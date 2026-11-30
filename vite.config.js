@@ -33,6 +33,11 @@ export default defineConfig(({ mode }) => {
                 interval: usePolling ? 500 : undefined,
             },
         },
+        // Bundle do SSR (vite build --ssr → bootstrap/ssr/ssr.js) autocontido: o processo Node
+        // roda sem node_modules (ex.: no container do PHP).
+        ssr: {
+            noExternal: true,
+        },
         build: {
             rollupOptions: {
                 output: {
@@ -53,6 +58,7 @@ export default defineConfig(({ mode }) => {
         plugins: [
             laravel({
                 input: 'resources/js/app.js',
+                ssr: 'resources/js/ssr.js',
                 refresh: [
                     'resources/views/**',
                     'routes/**',

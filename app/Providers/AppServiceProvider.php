@@ -12,6 +12,7 @@ use App\Policies\PsychosocialDocumentVersionPolicy;
 use App\Policies\TaskBoardPolicy;
 use App\Policies\TaskCardPolicy;
 use App\Policies\TaskCommentPolicy;
+use App\Support\Landing\PublicPagesSsrGateway;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Inertia\Ssr\Gateway as InertiaSsrGateway;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -28,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // SSR do Inertia só nas páginas públicas (landing); o resto segue no navegador.
+        $this->app->bind(InertiaSsrGateway::class, PublicPagesSsrGateway::class);
+
         $this->app->extend('auth.password', function (PasswordBrokerManager $manager, $app) {
             return new class($app) extends PasswordBrokerManager
             {
