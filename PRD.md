@@ -686,7 +686,11 @@ Apresentar a consultoria, gerar leads qualificados e dar acesso ao login. Todas 
 | `/diagnostico-comportamental` | `DiagnosticoComportamental` | Benefícios, resultados e formulário de interesse |
 | `/contratacao-de-talentos` | `ContratacaoTalentos` | Processo personalizado, benefícios e formulário |
 | `/direcionamento-estrategico` | `DirecionamentoEstrategico` | Decisões priorizadas, alinhamento e formulário |
-| `/sitemap.xml` | view `sitemap` | As 10 URLs públicas acima com `lastmod` |
+| `/politica-de-privacidade` | `PoliticaPrivacidade` | Política de privacidade (LGPD); texto provisório marcado com TODO até a versão definitiva |
+| `/sitemap.xml` | `SitemapController` | As 11 URLs públicas acima (lista `App\Support\Landing\PublicPages`) com `lastmod` (data da última alteração do componente da página), `changefreq` e `priority` |
+| `/robots.txt`, `/llms.txt` | arquivos em `public/` | `robots.txt` aponta para `https://talentsgestao.com/sitemap.xml`; `llms.txt` resume a Talents, os serviços e os links das páginas públicas para assistentes de IA |
+
+As páginas públicas são registradas por `PublicPages::render()`, que envia `canLogin`, `canRegister` e `seo` (`siteUrl` e `canonical`, absolutos a partir do `APP_URL`). O rodapé de todas elas traz o link da política de privacidade e a linha do CNPJ (`COMPANY_CNPJ` em `Components/Landing/seo.js`; vazia, a linha não aparece).
 
 ### 6.3 Formulário de interesse (lead)
 
@@ -704,7 +708,9 @@ Apresentar a consultoria, gerar leads qualificados e dar acesso ao login. Todas 
 - Hero com movimento: a primeira pintura já é a composição final; o canvas WebGL entra por fade. Sem WebGL ou com `prefers-reduced-motion`, cai para a versão estática (fallback técnico permitido pela regra de entrega).
 - Desempenho medido: CLS da Home no mobile reduzido para 0,006 (commit de 29/10/2026).
 - PWA (`vite-plugin-pwa`) com ícones e manifesto.
-- SEO: `sitemap.xml` com as páginas públicas.
+- SEO: `sitemap.xml` com as páginas públicas; `<head>` de cada página pelo `SeoHead` (título, descrição, canônica, Open Graph, Twitter e JSON-LD: organização e site na Home, trilha nas demais e serviço nas páginas de serviço).
+- SSR do Inertia só nas páginas de `PublicPages`: o HTML do servidor já traz H1, conteúdo e `<head>` completos para buscadores e bots sem JavaScript. O gateway `PublicPagesSsrGateway` envia ao processo Node (`resources/js/ssr.js`, bundle em `bootstrap/ssr/ssr.js`, `php artisan inertia:start-ssr`, porta 13714, endereço em `INERTIA_SSR_URL`) só esses componentes, com a lista de rotas do Ziggy fora do `data-page`. Área logada, Node fora do ar ou bundle ausente: a página sai renderizada no navegador, como antes. Componentes das páginas públicas não acessam `window`/`document` no setup; na hidratação, o primeiro render repete o do servidor (`utils/ssr.js`), e a Hero mede o leiaute e liga o WebGL no `onMounted`.
+- Google Analytics 4 só nas páginas públicas e só com `GA_MEASUREMENT_ID` (`services.google_analytics.measurement_id`); um `page_view` por navegação Inertia.
 
 ---
 
@@ -4075,6 +4081,12 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/pesquisa/{token}/obrigado` | `survey.public.thanks` | — | `Survey/ThankYou` |
 | GET | `/pesquisa/{token}/treinamento/{training}/arquivo` | `survey.public.training-material` | — | — |
 | GET | `/pesquisa/{token}/video/{video}` | `survey.public.orientation-video` | — | stream inline do vídeo exigido pela campanha |
+
+#### `/politica-de-privacidade`
+
+| Método | URI | Nome | Proteção | Tela |
+|--------|-----|------|----------|------|
+| GET | `/politica-de-privacidade` | `landing.privacidade` | — | `PoliticaPrivacidade` |
 
 #### `/pos-contratacao`
 
