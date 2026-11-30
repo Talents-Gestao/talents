@@ -2,105 +2,34 @@
 
 use App\Http\Controllers\LandingInterestController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SitemapController;
+use App\Support\Landing\PublicPages;
 use App\Support\WorkspaceManager;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.home');
+Route::get('/', fn () => PublicPages::render('Welcome'))->name('landing.home');
 
-Route::get('/para-empresas', function () {
-    return Inertia::render('ParaEmpresas', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.empresas');
+Route::get('/para-empresas', fn () => PublicPages::render('ParaEmpresas'))->name('landing.empresas');
 
-Route::get('/para-pessoas', function () {
-    return Inertia::render('ParaPessoas', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.pessoas');
+Route::get('/para-pessoas', fn () => PublicPages::render('ParaPessoas'))->name('landing.pessoas');
 
-Route::get('/nossos-clientes', function () {
-    return Inertia::render('NossosClientes', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.clientes');
+Route::get('/nossos-clientes', fn () => PublicPages::render('NossosClientes'))->name('landing.clientes');
 
-Route::get('/sobre', function () {
-    return Inertia::render('Sobre', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.sobre');
+Route::get('/sobre', fn () => PublicPages::render('Sobre'))->name('landing.sobre');
 
-Route::get('/contato', function () {
-    return Inertia::render('Contato', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.contato');
+Route::get('/contato', fn () => PublicPages::render('Contato'))->name('landing.contato');
 
-Route::get('/sitemap.xml', function () {
-    $base = rtrim(config('app.url'), '/');
+Route::get('/politica-de-privacidade', fn () => PublicPages::render('PoliticaPrivacidade'))->name('landing.privacidade');
 
-    $paths = [
-        '/',
-        '/para-empresas',
-        '/para-pessoas',
-        '/nossos-clientes',
-        '/sobre',
-        '/contato',
-        '/nr-1',
-        '/diagnostico-comportamental',
-        '/contratacao-de-talentos',
-        '/direcionamento-estrategico',
-    ];
+Route::get('/sitemap.xml', SitemapController::class)->name('landing.sitemap');
 
-    $urls = collect($paths)->map(fn (string $path) => [
-        'loc' => $base.$path,
-        'lastmod' => now()->toAtomString(),
-    ]);
+Route::get('/nr-1', fn () => PublicPages::render('Nr1'))->name('landing.nr1');
 
-    return response()
-        ->view('sitemap', ['urls' => $urls])
-        ->header('Content-Type', 'application/xml');
-})->name('landing.sitemap');
+Route::get('/diagnostico-comportamental', fn () => PublicPages::render('DiagnosticoComportamental'))->name('landing.diagnostico');
 
-Route::get('/nr-1', function () {
-    return Inertia::render('Nr1', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.nr1');
+Route::get('/contratacao-de-talentos', fn () => PublicPages::render('ContratacaoTalentos'))->name('landing.contratacao');
 
-Route::get('/diagnostico-comportamental', function () {
-    return Inertia::render('DiagnosticoComportamental', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.diagnostico');
-
-Route::get('/contratacao-de-talentos', function () {
-    return Inertia::render('ContratacaoTalentos', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.contratacao');
-
-Route::get('/direcionamento-estrategico', function () {
-    return Inertia::render('DirecionamentoEstrategico', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-})->name('landing.direcionamento');
+Route::get('/direcionamento-estrategico', fn () => PublicPages::render('DirecionamentoEstrategico'))->name('landing.direcionamento');
 
 Route::post('/interesse', [LandingInterestController::class, 'store'])
     ->middleware('throttle:public-landing-interest')

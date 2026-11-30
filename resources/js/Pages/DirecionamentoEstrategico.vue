@@ -1,12 +1,25 @@
 <script setup>
 import LandingInterestSourceField from '@/Components/Landing/LandingInterestSourceField.vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import LandingLegalFooter from '@/Components/Landing/LandingLegalFooter.vue';
+import SeoHead from '@/Components/Landing/SeoHead.vue';
+import { breadcrumbJsonLd, serviceJsonLd } from '@/Components/Landing/seo';
 
 defineProps({
     canLogin: Boolean,
     canRegister: Boolean,
 });
+
+const title = 'Talents — Direcionamento Estratégico';
+const description =
+    'Transforme dados de pessoas em decisões estruturadas para crescimento, produtividade e sustentabilidade do negócio.';
+
+const page = usePage();
+const jsonLd = computed(() => [
+    breadcrumbJsonLd(page.props.seo?.siteUrl, [{ name: 'Direcionamento Estratégico', path: '/direcionamento-estrategico' }]),
+    serviceJsonLd(page.props.seo?.siteUrl, { name: 'Direcionamento Estratégico', description, path: '/direcionamento-estrategico' }),
+]);
 
 const showContactModal = ref(false);
 
@@ -41,7 +54,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
-    <Head title="Talents — Direcionamento Estratégico" />
+    <SeoHead :title="title" :description="description" :json-ld="jsonLd" />
 
     <div class="app-shell min-h-screen scroll-smooth text-slate-900">
         <header class="landing-header">
@@ -204,11 +217,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
             <Link href="/" class="text-talents-700 hover:underline">Voltar à página inicial</Link>
             <span class="mx-2 text-slate-300">·</span>
             Talents &mdash; Gestão de Pessoas
+            <LandingLegalFooter />
         </footer>
 
-        <Teleport to="body">
+        <Teleport v-if="showContactModal" to="body">
             <div
-                v-if="showContactModal"
                 class="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-4 sm:items-center"
                 role="dialog"
                 aria-modal="true"

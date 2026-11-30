@@ -12,7 +12,7 @@ import {
     UserGroupIcon,
     UserPlusIcon,
 } from '@heroicons/vue/24/outline';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import HeroGlass from '@/Components/Landing/HeroGlass.vue';
 import LandingAlem from '@/Components/Landing/LandingAlem.vue';
@@ -20,6 +20,7 @@ import LandingFrentes from '@/Components/Landing/LandingFrentes.vue';
 import LandingPilaresBento from '@/Components/Landing/LandingPilaresBento.vue';
 import LandingRecrutamento from '@/Components/Landing/LandingRecrutamento.vue';
 import LandingLayout from '@/Components/Landing/LandingLayout.vue';
+import { organizationJsonLd, websiteJsonLd } from '@/Components/Landing/seo';
 
 defineProps({
     canLogin: Boolean,
@@ -196,48 +197,22 @@ const visionPoints = [
     'Fortalecemos empresas através das pessoas.',
 ];
 
-const organizationJsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'ProfessionalService',
-        name: 'Talents Gestão de Pessoas',
-        description,
-        url: typeof window !== 'undefined' ? window.location.origin : '',
-        logo: typeof window !== 'undefined' ? `${window.location.origin}/images/logo.png` : '/images/logo.png',
-        areaServed: 'BR',
-        serviceType: [
-            'Contratação de talentos',
-            'Recrutamento e seleção estratégica',
-            'Consultoria estratégica em gestão de pessoas',
-            'Desenvolvimento humano',
-            'Liderança',
-            'Cultura organizacional',
-            'Gestão de riscos psicossociais NR-1',
-        ],
-        email: 'contato@talentsgestao.com',
-        address: {
-            '@type': 'PostalAddress',
-            addressLocality: 'Várzea Paulista',
-            addressRegion: 'SP',
-            addressCountry: 'BR',
-        },
-    }),
-);
+const page = usePage();
+const jsonLd = computed(() => [
+    organizationJsonLd(page.props.seo?.siteUrl, description),
+    websiteJsonLd(page.props.seo?.siteUrl),
+]);
 </script>
 
 <template>
     <LandingLayout
         :title="title"
         :description="description"
+        :json-ld="jsonLd"
         :can-login="canLogin"
         :can-register="canRegister"
         glass-header
     >
-        <template #head>
-            <component :is="'script'" type="application/ld+json" head-key="jsonld-org">
-                {{ organizationJsonLd }}
-            </component>
-        </template>
 
         <HeroGlass />
 

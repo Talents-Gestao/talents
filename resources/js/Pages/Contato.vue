@@ -1,7 +1,9 @@
 <script setup>
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ContactForm from '@/Components/Landing/ContactForm.vue';
 import LandingLayout from '@/Components/Landing/LandingLayout.vue';
+import { breadcrumbJsonLd } from '@/Components/Landing/seo';
 
 defineProps({
     canLogin: Boolean,
@@ -12,30 +14,18 @@ const title = 'Contato — Fale com um Especialista | Talents';
 const description =
     'Entre em contato com a Talents. Consultoria estratégica em gestão de pessoas para empresas e profissionais. Vamos fortalecer sua empresa através das pessoas.';
 
-const breadcrumbJsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: typeof window !== 'undefined' ? window.location.origin : '' },
-            { '@type': 'ListItem', position: 2, name: 'Contato' },
-        ],
-    }),
-);
+const page = usePage();
+const jsonLd = computed(() => breadcrumbJsonLd(page.props.seo?.siteUrl, [{ name: 'Contato', path: '/contato' }]));
 </script>
 
 <template>
     <LandingLayout
         :title="title"
         :description="description"
+        :json-ld="jsonLd"
         :can-login="canLogin"
         :can-register="canRegister"
     >
-        <template #head>
-            <component :is="'script'" type="application/ld+json" head-key="jsonld-breadcrumb">
-                {{ breadcrumbJsonLd }}
-            </component>
-        </template>
 
         <section class="mx-auto max-w-6xl px-4 py-16 md:py-20">
             <div class="max-w-3xl">

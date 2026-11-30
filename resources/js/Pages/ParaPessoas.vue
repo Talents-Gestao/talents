@@ -11,10 +11,11 @@ import {
     SparklesIcon,
     UserIcon,
 } from '@heroicons/vue/24/outline';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import LandingCardGrid from '@/Components/Landing/LandingCardGrid.vue';
 import LandingLayout from '@/Components/Landing/LandingLayout.vue';
+import { breadcrumbJsonLd } from '@/Components/Landing/seo';
 
 defineProps({
     canLogin: Boolean,
@@ -84,30 +85,18 @@ const benefits = [
     },
 ];
 
-const breadcrumbJsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: typeof window !== 'undefined' ? window.location.origin : '' },
-            { '@type': 'ListItem', position: 2, name: 'Para Pessoas' },
-        ],
-    }),
-);
+const page = usePage();
+const jsonLd = computed(() => breadcrumbJsonLd(page.props.seo?.siteUrl, [{ name: 'Para Pessoas', path: '/para-pessoas' }]));
 </script>
 
 <template>
     <LandingLayout
         :title="title"
         :description="description"
+        :json-ld="jsonLd"
         :can-login="canLogin"
         :can-register="canRegister"
     >
-        <template #head>
-            <component :is="'script'" type="application/ld+json" head-key="jsonld-breadcrumb">
-                {{ breadcrumbJsonLd }}
-            </component>
-        </template>
 
         <section class="mx-auto max-w-6xl px-4 py-16 md:py-20">
             <p class="text-sm font-semibold uppercase tracking-widest text-talents-600">Para Pessoas</p>
