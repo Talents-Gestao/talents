@@ -1,17 +1,15 @@
 import '../css/app.css';
 import './bootstrap';
 
-import ConfirmModal from '@/Components/ConfirmModal.vue';
-import SessionExpiryMonitor from '@/Components/SessionExpiryMonitor.vue';
+import { pageTitle, renderRoot } from '@/appRoot';
 import { isSessionExpiredHttpStatus, redirectToLoginExpired } from '@/utils/sessionExpiry';
 import { recordAppNavigation } from '@/utils/navigationHistory';
+import { setHydrating } from '@/utils/ssr';
 import { registerSW } from 'virtual:pwa-register';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { createApp, h, Fragment } from 'vue';
+import { createApp, createSSRApp } from 'vue';
 import { ZiggyRelativeVue } from '@/plugins/ziggyRelative';
-
-const appName = import.meta.env.VITE_APP_NAME || 'Talents';
 
 let pendingVisitReplace = false;
 let replaceNextNavigation = false;
@@ -27,6 +25,11 @@ router.on('before', (event) => {
 });
 
 router.on('navigate', (event) => {
+    // GA4 (snippet do app.blade.php, só nas páginas públicas): um page_view por navegação.
+    if (typeof window.gtag === 'function' && event.detail.page.props?.seo) {
+        window.gtag('event', 'page_view', { page_location: window.location.href });
+    }
+
     const replace = pendingVisitReplace || replaceNextNavigation;
     recordAppNavigation(event.detail.page.url, { replace });
     pendingVisitReplace = false;
@@ -72,7 +75,7 @@ if (import.meta.env.PROD) {
 }
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: pageTitle,
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.vue`,
@@ -81,17 +84,22 @@ createInertiaApp({
     setup({ el, App, props, plugin }) {
         recordAppNavigation(props.initialPage?.url ?? window.location.href);
 
-        return createApp({
-            render: () =>
-                h(Fragment, null, [
-                    h(App, props),
-                    h(SessionExpiryMonitor),
-                    h(ConfirmModal),
-                ]),
+        // Páginas públicas chegam renderizadas pelo SSR: hidrata o HTML do servidor.
+        // As demais chegam com o #app vazio e montam do zero, como antes.
+        const hydrate = el.hasChildNodes();
+
+        const app = (hydrate ? createSSRApp : createApp)({
+            render: () => renderRoot(App, props),
         })
             .use(plugin)
-            .use(ZiggyRelativeVue)
-            .mount(el);
+            .use(ZiggyRelativeVue);
+
+        setHydrating(hydrate);
+        try {
+            return app.mount(el);
+        } finally {
+            setHydrating(false);
+        }
     },
     progress: {
         color: '#632a7e',

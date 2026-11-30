@@ -21,12 +21,17 @@ import {
     solveHomography,
     springStep,
 } from '@/utils/heroGlass.js';
+import { mustMatchServerRender } from '@/utils/ssr';
 
 /**
  * Hero "Designed in glass". A PRIMEIRA pintura já é a composição final, em HTML/CSS (mesmo leiaute, foto e texto do
  * vidro; painel em versão CSS), calculada de forma síncrona com o mesmo `heroLayout` do canvas. O WebGL entra por cima
  * com um fade de opacidade, sem mudar tamanho, posição nem imagem; só então o texto do DOM vira transparente (o canvas
  * passa a desenhá-lo). Sem WebGL, com reduced-motion ou aparelho fraco, fica só a composição estática (sem fade).
+ *
+ * SSR: no servidor não há tela para medir. O HTML sai com o texto da Hero (o H1 chega aos buscadores) e a camada
+ * fica oculta até medir (`hero-glass--measuring`, sem deslocar nada: tudo é absoluto dentro da Hero de altura fixa).
+ * Ao hidratar, o primeiro render repete o do servidor e a medição, a foto e o WebGL entram no onMounted.
  */
 
 const CONTENT = {
@@ -70,8 +75,10 @@ const supportsGlass = () => {
     }
 };
 
+// No servidor e ao hidratar o HTML do SSR, decisões que dependem do navegador ficam para o onMounted.
+const deferToMount = mustMatchServerRender();
 // static: composição final em HTML/CSS (1ª pintura e fallback) · glass: canvas entrando por cima (fade)
-const wantsGlass = supportsGlass();
+const wantsGlass = ref(deferToMount ? false : supportsGlass());
 const mode = ref('static');
 // canvas totalmente visível: o texto/foto do DOM ficam transparentes (o canvas os desenha)
 const settled = ref(false);
@@ -83,7 +90,7 @@ const geo = shallowRef(null);
 const layout = shallowRef(null);
 // Foto já em cache (ou pré-carregada pelo HTML) entra na 1ª pintura; senão, aparece com um fade ao carregar.
 const imageReady = ref(false);
-if (typeof Image !== 'undefined') {
+if (!deferToMount && typeof Image !== 'undefined') {
     const probe = new Image();
     probe.onload = () => (imageReady.value = true);
     probe.src = CONTENT.image.src;
@@ -125,7 +132,7 @@ const initialSize = () => {
     return { W: document.documentElement.clientWidth, H };
 };
 
-if (typeof window !== 'undefined') {
+if (!deferToMount) {
     const size = initialSize();
     applyGeometry(size.W, size.H);
 }
@@ -163,14 +170,18 @@ const restTransform = (gm) => {
     const k = camZ / (camZ - zf);
     return `translate(${gm.W / 2}px, ${gm.H / 2 - gm.fade / 2}px) scale(${k}) translate(${-gm.pw / 2}px, ${-gm.ph / 2}px)`;
 };
-const layerStyle = computed(() => ({ width: `${geo.value.pw}px`, height: `${geo.value.ph}px`, transform: restTransform(geo.value) }));
+const layerStyle = computed(() =>
+    geo.value ? { width: `${geo.value.pw}px`, height: `${geo.value.ph}px`, transform: restTransform(geo.value) } : {},
+);
 const cardStyle = computed(() => {
     const gm = geo.value;
+    if (!gm) return {};
     return { left: `${gm.mx}px`, top: `${gm.my}px`, width: `${gm.pw}px`, height: `${gm.ph}px` };
 });
 // Fundo da cena (mesmas cores e manchas do canvas), em CSS.
+// Antes de medir (SSR/hidratação), usa uma tela de referência: as manchas só mudam de raio depois.
 const staticBgStyle = computed(() => {
-    const { W, H } = geo.value;
+    const { W, H } = geo.value ?? { W: 1280, H: 720 };
     const r = Math.max(W, H * 1.4);
     const blob = (fx, fy, fr, rgb, a) => `radial-gradient(circle ${(fr * r).toFixed(1)}px at ${fx * 100}% ${fy * 100}%, rgba(${rgb},${a}), rgba(${rgb},0))`;
     return {
@@ -186,6 +197,7 @@ const staticBgStyle = computed(() => {
     };
 });
 const imageStyle = computed(() => {
+    if (!layout.value) return {};
     const b = layout.value.image;
     return {
         ...box(b),
@@ -195,18 +207,31 @@ const imageStyle = computed(() => {
 });
 const box = (b) => ({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
 const eyebrowStyle = computed(() => {
+    if (!layout.value) return {};
     const e = layout.value.eyebrow;
     return { left: `${e.x}px`, top: `${e.y}px`, fontSize: `${e.size}px`, lineHeight: `${e.lh}px`, letterSpacing: `${e.tracking}px` };
 });
 const headlineStyle = computed(() => {
+    if (!layout.value) return {};
     const h = layout.value.headline;
     return { left: `${h.x}px`, top: `${h.y}px`, fontSize: `${h.size}px`, lineHeight: `${h.lh}px`, letterSpacing: `${h.tracking}px` };
 });
 const subtitleStyle = computed(() => {
+    if (!layout.value) return {};
     const s = layout.value.subtitle;
     return { left: `${s.x}px`, top: `${s.y}px`, fontSize: `${s.size}px`, lineHeight: `${s.lh}px` };
 });
-const ctaStyle = (c) => ({ ...box(c), fontSize: `${c.size}px` });
+const ctaStyle = (c) => (layout.value ? { ...box(c), fontSize: `${c.size}px` } : {});
+
+// Texto da Hero: linhas medidas quando há leiaute; antes disso (SSR/hidratação), o texto inteiro.
+const lines = computed(() => ({
+    eyebrow: layout.value?.eyebrow.lines ?? [CONTENT.eyebrow],
+    headline: layout.value?.headline.lines ?? [CONTENT.title],
+    subtitle: layout.value?.subtitle.lines ?? [CONTENT.subtitle],
+}));
+const ctas = computed(
+    () => layout.value?.ctas ?? CONTENT.ctas.map((c, i) => ({ ...c, kind: i === 0 ? 'primary' : 'link' })),
+);
 
 const loadImage = (src) =>
     new Promise((resolve) => {
@@ -911,10 +936,16 @@ onMounted(() => {
         staticRo = new ResizeObserver(relayout);
         staticRo.observe(el);
     }
-    if (wantsGlass) {
-        init().catch(() => {
-            if (!disposed) toFallback();
-        });
+    if (deferToMount && supportsGlass()) {
+        // Hidratou o HTML do SSR sem o canvas: cria o canvas agora e inicia o WebGL no próximo tick.
+        wantsGlass.value = true;
+    }
+    if (wantsGlass.value) {
+        nextTick()
+            .then(init)
+            .catch(() => {
+                if (!disposed) toFallback();
+            });
     }
 });
 
@@ -928,7 +959,12 @@ onBeforeUnmount(() => {
     <div
         ref="rootEl"
         class="hero-glass"
-        :class="{ 'hero-glass--ready': imageReady, 'hero-glass--on': mode === 'glass', 'hero-glass--settled': settled }"
+        :class="{
+            'hero-glass--measuring': !layout,
+            'hero-glass--ready': imageReady,
+            'hero-glass--on': mode === 'glass',
+            'hero-glass--settled': settled,
+        }"
     >
         <div class="hero-glass__static" :style="staticBgStyle" aria-hidden="true" />
         <div class="hero-glass__card" :style="cardStyle" aria-hidden="true" />
@@ -948,16 +984,16 @@ onBeforeUnmount(() => {
                 decoding="async"
             />
             <p class="hg-text hg-fx hg-eyebrow" :style="eyebrowStyle">
-                <span v-for="(line, i) in layout.eyebrow.lines" :key="i" class="block whitespace-pre">{{ line }}{{ ' ' }}</span>
+                <span v-for="(line, i) in lines.eyebrow" :key="i" class="block whitespace-pre">{{ line }}{{ ' ' }}</span>
             </p>
             <h1 class="hg-text hg-fx hg-headline" :style="headlineStyle">
-                <span v-for="(line, i) in layout.headline.lines" :key="i" class="block whitespace-pre">{{ line }}{{ ' ' }}</span>
+                <span v-for="(line, i) in lines.headline" :key="i" class="block whitespace-pre">{{ line }}{{ ' ' }}</span>
             </h1>
             <p class="hg-text hg-fx hg-subtitle" :style="subtitleStyle">
-                <span v-for="(line, i) in layout.subtitle.lines" :key="i" class="block whitespace-pre">{{ line }}{{ ' ' }}</span>
+                <span v-for="(line, i) in lines.subtitle" :key="i" class="block whitespace-pre">{{ line }}{{ ' ' }}</span>
             </p>
             <Link
-                v-for="(c, i) in layout.ctas"
+                v-for="(c, i) in ctas"
                 :key="c.route"
                 :href="route(c.route)"
                 class="hg-cta hg-fx"
@@ -991,6 +1027,12 @@ onBeforeUnmount(() => {
         height: calc(100svh - 72px);
         min-height: 680px;
     }
+}
+
+/* Antes de medir (HTML do SSR, até hidratar): texto, foto e painel presentes no HTML, mas invisíveis. */
+.hero-glass--measuring .hero-glass__card,
+.hero-glass--measuring .hero-glass__layer {
+    visibility: hidden;
 }
 
 /* Composição estática: o fundo da cena e, no mesmo recorte do canvas, o painel e a foto. */

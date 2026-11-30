@@ -1,14 +1,18 @@
 <script setup>
 import { Bars3Icon, XMarkIcon } from '@heroicons/vue/24/outline';
-import { Head, Link } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
+import { onMounted, onUnmounted, ref } from 'vue';
 import ContactForm from './ContactForm.vue';
 import LandingHeaderGlass from './LandingHeaderGlass.vue';
+import LandingLegalFooter from './LandingLegalFooter.vue';
+import SeoHead from './SeoHead.vue';
 
-const props = defineProps({
+defineProps({
     title: { type: String, required: true },
     description: { type: String, required: true },
     canonical: { type: String, default: null },
+    /** Dados estruturados (schema.org) da página: objeto ou lista. */
+    jsonLd: { type: [Object, Array], default: null },
     canLogin: Boolean,
     canRegister: Boolean,
     /** Cabeçalho de vidro (Home); as demais páginas da landing seguem com o cabeçalho atual. */
@@ -32,23 +36,6 @@ const navLinks = [
     },
 ];
 
-const canonicalUrl = computed(() => {
-    if (props.canonical) {
-        return props.canonical;
-    }
-    if (typeof window !== 'undefined') {
-        return window.location.origin + window.location.pathname;
-    }
-    return '';
-});
-
-const ogImage = computed(() => {
-    if (typeof window !== 'undefined') {
-        return `${window.location.origin}/images/logo.png`;
-    }
-    return '/images/logo.png';
-});
-
 const openContact = () => {
     showContactModal.value = true;
     mobileOpen.value = false;
@@ -68,18 +55,9 @@ defineExpose({ openContact });
 </script>
 
 <template>
-    <Head :title="title">
-        <meta head-key="description" name="description" :content="description" />
-        <meta head-key="og:title" property="og:title" :content="title" />
-        <meta head-key="og:description" property="og:description" :content="description" />
-        <meta head-key="og:type" property="og:type" content="website" />
-        <meta head-key="og:image" property="og:image" :content="ogImage" />
-        <meta head-key="twitter:card" name="twitter:card" content="summary_large_image" />
-        <meta head-key="twitter:title" name="twitter:title" :content="title" />
-        <meta head-key="twitter:description" name="twitter:description" :content="description" />
-        <link v-if="canonicalUrl" head-key="canonical" rel="canonical" :href="canonicalUrl" />
+    <SeoHead :title="title" :description="description" :canonical="canonical" :json-ld="jsonLd">
         <slot name="head" />
-    </Head>
+    </SeoHead>
 
     <div class="app-shell min-h-screen scroll-smooth text-slate-900">
         <LandingHeaderGlass
@@ -237,12 +215,13 @@ defineExpose({ openContact });
                         Vagas
                     </a>
                 </div>
+                <LandingLegalFooter />
             </div>
         </footer>
 
-        <Teleport to="body">
+        <!-- v-if no Teleport (e não no conteúdo): fechado, não hidrata nada no <body> do HTML do SSR. -->
+        <Teleport v-if="showContactModal" to="body">
             <div
-                v-if="showContactModal"
                 class="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-4 sm:items-center"
                 role="dialog"
                 aria-modal="true"

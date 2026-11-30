@@ -11,13 +11,17 @@
         <link rel="apple-touch-icon" href="/pwa-icon.svg">
         <link rel="manifest" href="{{ asset('build/manifest.webmanifest') }}">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
-
-        <meta name="description" content="Talents — Consultoria estratégica em gestão de pessoas. Comportamento, liderança, cultura organizacional e desenvolvimento humano.">
-        <meta property="og:site_name" content="Talents Gestão de Pessoas">
-        <meta property="og:type" content="website">
-        <meta property="og:image" content="{{ rtrim(config('app.url'), '/') }}/images/logo.png">
-        <meta name="twitter:card" content="summary_large_image">
+        {{-- Páginas públicas (SSR): título, descrição, canônica, Open Graph e JSON-LD vêm do servidor Node. --}}
+        @inertiaHead
+        {{-- Sem SSR (área logada ou Node fora do ar): metadados padrão; o <title> é trocado no navegador. --}}
+        @if (empty($__inertiaSsrResponse))
+            <title inertia>{{ config('app.name', 'Laravel') }}</title>
+            <meta name="description" content="Talents — Consultoria estratégica em gestão de pessoas. Comportamento, liderança, cultura organizacional e desenvolvimento humano.">
+            <meta property="og:site_name" content="Talents Gestão de Pessoas">
+            <meta property="og:type" content="website">
+            <meta property="og:image" content="{{ rtrim(config('app.url'), '/') }}/images/logo.png">
+            <meta name="twitter:card" content="summary_large_image">
+        @endif
 
         <!-- Fonts (Figtree local; ver @font-face em resources/css/app.css) -->
         <link rel="preload" href="{{ Vite::asset('resources/fonts/figtree-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
@@ -31,7 +35,19 @@
         <!-- Scripts -->
         @routes
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
-        @inertiaHead
+
+        {{-- Google Analytics 4: só com GA_MEASUREMENT_ID e só nas páginas públicas (nunca na área logada).
+             O page_view sai do app.js a cada navegação Inertia (inclusive a primeira). --}}
+        @php($gaMeasurementId = config('services.google_analytics.measurement_id'))
+        @if ($gaMeasurementId && in_array($page['component'] ?? null, \App\Support\Landing\PublicPages::ssrComponents(), true))
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($gaMeasurementId) }}"></script>
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', @json($gaMeasurementId), { send_page_view: false });
+            </script>
+        @endif
     </head>
     <body class="font-sans antialiased">
         @inertia

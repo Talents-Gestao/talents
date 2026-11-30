@@ -69,6 +69,10 @@ abstract class TestCase extends BaseTestCase
         // Impede chamadas HTTP reais em todos os testes — qualquer Http::get/post não
         // interceptado com Http::fake() lança RequestException imediatamente.
         Http::preventStrayRequests();
+
+        // SSR das páginas públicas: sem o processo Node nos testes (com o bundle em bootstrap/ssr,
+        // a renderização viraria uma chamada HTTP barrada acima). PublicPagesSsrTest religa com Http::fake().
+        config(['inertia.ssr.enabled' => false]);
     }
 
     /**

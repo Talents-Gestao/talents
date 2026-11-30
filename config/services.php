@@ -41,4 +41,9 @@ return [
         'timeout' => (int) env('RECEITAWS_TIMEOUT', 60),
     ],
 
+    // Google Analytics 4 (só nas páginas públicas da landing). Vazio: o snippet não é renderizado.
+    'google_analytics' => [
+        'measurement_id' => env('GA_MEASUREMENT_ID'),
+    ],
+
 ];
