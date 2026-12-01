@@ -1,0 +1,137 @@
+/*
+ * «Ver como o cliente» (só Talents): modal quase em tela cheia com as telas do cliente. Escopado em .nr1-shell e feito
+ * só com os tokens do tema (nr1-shell.css). O quadro «Celular» tem o próprio container (.n1-cq), então as quebras de
+ * layout do painel (@container nr1) respondem aos ~390 px como no aparelho.
+ */
+.nr1-shell .n1-preview {
+    width: calc(100vw - var(--n1-space-8));
+    height: calc(100dvh - var(--n1-space-8));
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--n1-radius-lg);
+    background: var(--n1-surface-dim);
+    color: var(--n1-ink);
+    box-shadow: var(--n1-elevation-4);
+    overflow: hidden;
+}
+.nr1-shell .n1-preview[open] {
+    display: flex;
+    flex-direction: column;
+}
+.nr1-shell .n1-preview::backdrop {
+    background: rgba(32, 16, 44, 0.55);
+}
+
+/* Faixa do topo: identifica a prévia (fundo escuro da marca) */
+.nr1-shell .n1-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--n1-space-3);
+    flex-wrap: wrap;
+    padding: var(--n1-space-3) var(--n1-space-5);
+    background: var(--n1-deep);
+    color: #fff;
+}
+.nr1-shell .n1-preview-title {
+    margin: 0;
+    font-size: var(--n1-text-body);
+    font-weight: var(--n1-weight-strong);
+    line-height: var(--n1-leading-tight);
+    color: #fff;
+}
+.nr1-shell .n1-preview-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--n1-space-2);
+    flex-wrap: wrap;
+}
+
+/* Alternador Desktop / Celular (botões segmentados, estado em aria-pressed) */
+.nr1-shell .n1-segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--n1-radius-sm);
+    background: rgba(255, 255, 255, 0.12);
+}
+.nr1-shell .n1-segmented-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px var(--n1-space-3);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: var(--n1-weight-strong);
+    cursor: pointer;
+    transition: background-color var(--n1-duration-fast) var(--n1-ease), color var(--n1-duration-fast) var(--n1-ease);
+}
+.nr1-shell .n1-segmented-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.nr1-shell .n1-segmented-btn:active { background: rgba(255, 255, 255, 0.24); }
+.nr1-shell .n1-segmented-btn[aria-pressed='true'] { background: #fff; color: #4a2160; }
+.nr1-shell .n1-segmented-btn:focus-visible { outline: var(--n1-focus-width) solid #fff; outline-offset: var(--n1-focus-offset); }
+
+/* Abas das seções, na ordem da sidebar do cliente */
+.nr1-shell .n1-preview-tabs {
+    display: flex;
+    gap: var(--n1-space-1);
+    padding: var(--n1-space-2) var(--n1-space-5);
+    background: var(--n1-surface);
+    border-bottom: 1px solid var(--n1-border);
+    overflow-x: auto;
+}
+
+/* Palco: rola dentro do modal */
+.nr1-shell .n1-preview-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--n1-space-5);
+}
+.nr1-shell .n1-preview-viewport {
+    max-width: 1180px;
+    margin: 0 auto;
+}
+.nr1-shell .n1-preview-viewport.is-phone {
+    width: 390px;
+    max-width: 100%;
+    min-height: 100%;
+    padding: var(--n1-space-4) var(--n1-space-3);
+    border: 10px solid var(--n1-deep);
+    border-radius: 36px;
+    background: var(--n1-surface-dim);
+    box-shadow: var(--n1-elevation-3);
+}
+.nr1-shell .n1-preview-loading {
+    padding: var(--n1-space-10) var(--n1-space-4);
+    text-align: center;
+    font-size: var(--n1-text-body);
+    color: var(--n1-mut);
+}
+
+/* Aviso de ação bloqueada na prévia */
+.nr1-shell .n1-toast.warn span { color: #ffd58a; margin-right: 6px; }
+
+@media (max-width: 640px) {
+    .nr1-shell .n1-preview {
+        width: 100vw;
+        height: 100dvh;
+        border-radius: 0;
+    }
+    .nr1-shell .n1-preview-stage { padding: var(--n1-space-3); }
+    .nr1-shell .n1-preview-bar,
+    .nr1-shell .n1-preview-tabs { padding-left: var(--n1-space-3); padding-right: var(--n1-space-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nr1-shell .n1-segmented-btn { transition: none; }
+}
+@media print {
+    .nr1-shell .n1-preview { display: none !important; }
+}

@@ -1,5 +1,7 @@
 <script setup>
+import { ClipboardDocumentListIcon, UserGroupIcon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { ref } from 'vue';
 import CampaignStatus from './CampaignStatus.vue';
 import EmptyState from './EmptyState.vue';
@@ -42,7 +44,7 @@ const copy = async (url) => {
 
         <div class="n1-g12">
             <div class="n1-card c7">
-                <h2>Questionário psicossocial</h2>
+                <Nr1SectionHeader title="Questionário psicossocial" :icon="ClipboardDocumentListIcon" />
                 <div class="n1-g12">
                     <div class="c6 n1-smallbox"><div class="n1-cap">Questões</div><div class="n1-big">{{ campaign.questionnaire.questions }}</div></div>
                     <div class="c6 n1-smallbox"><div class="n1-cap">Dimensões</div><div class="n1-big">{{ campaign.questionnaire.dimensions }}</div></div>
@@ -63,7 +65,7 @@ const copy = async (url) => {
             </div>
 
             <div class="n1-card c5">
-                <h2>Participação na pesquisa</h2>
+                <Nr1SectionHeader title="Participação na pesquisa" :icon="UserGroupIcon" />
                 <template v-if="campaign.participation">
                     <div class="n1-big">{{ campaign.participation.percent_label ?? campaign.participation.completed }} <small v-if="!campaign.participation.percent_label">respostas</small></div>
                     <div v-if="campaign.participation.percent !== null" class="n1-progress"><span :style="{ width: Math.min(100, campaign.participation.percent) + '%' }"></span></div>

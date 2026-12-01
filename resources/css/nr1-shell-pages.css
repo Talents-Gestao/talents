@@ -10,7 +10,7 @@
 .nr1-shell .n1-g12 {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 15px;
+    gap: var(--n1-space-4);
 }
 .nr1-shell .c3 { grid-column: span 3; }
 .nr1-shell .c4 { grid-column: span 4; }
@@ -19,8 +19,9 @@
 .nr1-shell .c7 { grid-column: span 7; }
 .nr1-shell .c8 { grid-column: span 8; }
 .nr1-shell .c12 { grid-column: span 12; }
-.nr1-shell .n1-card h2 { font-size: 15px; letter-spacing: -0.015em; margin: 0 0 14px; }
-.nr1-shell .n1-card h3 { font-size: 13px; margin: 0 0 7px; }
+/* h2 de cartão ainda sem Nr1SectionHeader: mesmo tamanho, peso e respiro do título de seção */
+.nr1-shell .n1-card h2 { font-size: var(--n1-text-section); font-weight: var(--n1-weight-section); line-height: var(--n1-leading-tight); letter-spacing: var(--n1-tracking-title); margin: 0 0 var(--n1-space-4); }
+.nr1-shell .n1-card h3 { font-size: 14px; font-weight: var(--n1-weight-strong); margin: 0 0 var(--n1-space-2); }
 .nr1-shell .n1-hero { position: relative; overflow: hidden; }
 .nr1-shell .n1-hero::after {
     content: '✦';
@@ -51,7 +52,7 @@
 .nr1-shell .n1-stat.rose { background: linear-gradient(125deg, #fce2eb, #fff4f8); border-color: #f3dbe5; }
 .nr1-shell .n1-stat.gold { background: linear-gradient(125deg, #fff0cd, #fffaf0); border-color: #f5e7c3; }
 .nr1-shell .n1-big small { font-size: 15px; font-weight: 700; letter-spacing: 0; }
-.nr1-shell .n1-sectiontop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.nr1-shell .n1-sectiontop { display: flex; align-items: center; justify-content: space-between; gap: var(--n1-space-3); flex-wrap: wrap; margin-bottom: var(--n1-space-4); }
 .nr1-shell .n1-sectiontop h2 { margin: 0; }
 .nr1-shell .n1-pill.red { background: #fae8ec; color: #ad3d50; }
 .nr1-shell .n1-pill.gray { background: #efedf2; color: #6b6675; }
@@ -93,9 +94,9 @@
 .nr1-shell .n1-mini-head { font-size: 12px; font-weight: 750; }
 .nr1-shell .n1-bodycopy { font-size: 12.5px; line-height: 1.65; color: #62586b; }
 .nr1-shell .n1-divider { height: 1px; background: var(--n1-line); margin: 16px 0; }
-.nr1-shell .n1-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 20px; }
-.nr1-shell .n1-intro h1 { font-size: 31px; letter-spacing: -0.045em; margin: 7px 0; }
-.nr1-shell .n1-intro p { font-size: 13px; line-height: 1.55; color: var(--n1-mut); max-width: 800px; margin: 0; }
+.nr1-shell .n1-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--n1-space-4); margin-bottom: var(--n1-space-6); }
+.nr1-shell .n1-intro h1 { font-size: var(--n1-text-page); font-weight: var(--n1-weight-page); line-height: var(--n1-leading-tight); letter-spacing: -0.04em; margin: var(--n1-space-2) 0; }
+.nr1-shell .n1-intro p { font-size: var(--n1-text-subtitle); line-height: var(--n1-leading-body); color: var(--n1-mut); max-width: 800px; margin: 0; }
 .nr1-shell .n1-label { display: block; font-size: 11px; color: #6a5d71; font-weight: 750; margin-bottom: 6px; }
 .nr1-shell .n1-field { padding: 10px 11px; background: #fff; border-radius: 9px; border: 1px solid #ded7e4; width: 100%; color: var(--n1-ink); font-size: 12px; }
 .nr1-shell .n1-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -147,7 +148,7 @@
     .nr1-shell .n1-fields { grid-template-columns: 1fr; }
     .nr1-shell .n1-priority { grid-template-columns: 28px 1fr; }
     .nr1-shell .n1-priority .n1-pill { grid-column: 2; justify-self: start; }
-    .nr1-shell .n1-intro h1 { font-size: 25px; }
+    .nr1-shell .n1-intro h1 { font-size: var(--n1-text-page-sm); }
 }
 @media print {
     .nr1-shell .no-print { display: none !important; }

@@ -1,5 +1,7 @@
 <script setup>
+import { ClipboardDocumentCheckIcon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { computed } from 'vue';
 import EmptyState from './EmptyState.vue';
 import MeasureCard from './MeasureCard.vue';
@@ -44,10 +46,9 @@ const withResponsible = computed(() => (usingMeasures.value
             <div class="n1-card n1-stat gold c4"><div class="n1-cap">Sem responsável</div><div class="n1-big">{{ proposedCount - withResponsible }}</div></div>
 
             <section class="n1-card c12" aria-labelledby="legacy-plan-title">
-                <div class="n1-sectiontop">
-                    <h2 id="legacy-plan-title">{{ usingMeasures ? 'Medidas do plano de ação' : 'Medidas do parecer' }}</h2>
-                    <span class="n1-pill" :class="plan.published ? 'ok' : 'gray'">{{ plan.published ? `Publicado em ${plan.publishedAt}` : 'Rascunho' }}</span>
-                </div>
+                <Nr1SectionHeader id="legacy-plan-title" :title="usingMeasures ? 'Medidas do plano de ação' : 'Medidas do parecer'" :icon="ClipboardDocumentCheckIcon">
+                    <template #actions><span class="n1-pill" :class="plan.published ? 'ok' : 'gray'">{{ plan.published ? `Publicado em ${plan.publishedAt}` : 'Rascunho' }}</span></template>
+                </Nr1SectionHeader>
                 <template v-if="usingMeasures">
                     <MeasureCard
                         v-for="measure in measures"

@@ -1,5 +1,7 @@
 <script setup>
+import { FlagIcon } from '@heroicons/vue/24/outline';
 import { CheckIcon } from '@heroicons/vue/24/solid';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 
 /**
  * Etapas e configuração da campanha (V11 e modelo anterior), lidas do que está gravado: Configuração → Coleta →
@@ -14,10 +16,9 @@ const HINT = { done: 'Concluída', current: 'Em andamento', todo: 'A seguir', na
 
 <template>
     <section class="n1-card c12" aria-labelledby="campaign-steps-title">
-        <div class="n1-sectiontop">
-            <h2 id="campaign-steps-title">Etapas da campanha</h2>
-            <span class="n1-pill" :class="facts.publication.published ? 'ok' : 'gray'">{{ facts.publication.label }}</span>
-        </div>
+        <Nr1SectionHeader id="campaign-steps-title" title="Etapas da campanha" :icon="FlagIcon">
+            <template #actions><span class="n1-pill" :class="facts.publication.published ? 'ok' : 'gray'">{{ facts.publication.label }}</span></template>
+        </Nr1SectionHeader>
         <ol class="n1-stepper" aria-label="Etapas da campanha">
             <li
                 v-for="(step, index) in facts.steps"

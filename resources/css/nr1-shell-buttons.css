@@ -20,10 +20,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--n1-space-2);
     position: relative;
-    padding: 10px 14px;
-    border-radius: 9px;
+    padding: 10px var(--n1-space-4);
+    border-radius: var(--n1-radius-sm);
     border: 1px solid var(--b-bd);
     background: var(--b-bg);
     color: var(--b-fg);
@@ -34,13 +34,13 @@
     text-align: center;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    transition: background-color var(--n1-duration-fast) var(--n1-ease), color var(--n1-duration-fast) var(--n1-ease), border-color var(--n1-duration-fast) var(--n1-ease), box-shadow var(--n1-duration-fast) var(--n1-ease), transform 0.1s var(--n1-ease);
 }
 .nr1-shell .n1b:hover { background: var(--b-bg-h); color: var(--b-fg-h); border-color: var(--b-bd-h); }
 .nr1-shell .n1b:active { background: var(--b-bg-a); color: var(--b-fg-h); transform: translateY(1px); }
-.nr1-shell .n1b:focus-visible { outline: 3px solid var(--b-ring); outline-offset: 2px; }
+.nr1-shell .n1b:focus-visible { outline: var(--n1-focus-width) solid var(--b-ring); outline-offset: var(--n1-focus-offset); }
 .nr1-shell .n1b:disabled,
-.nr1-shell .n1b[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; transform: none; background: var(--b-bg); color: var(--b-fg); border-color: var(--b-bd); }
+.nr1-shell .n1b[aria-disabled='true'] { opacity: var(--n1-disabled-opacity); cursor: not-allowed; transform: none; background: var(--b-bg); color: var(--b-fg); border-color: var(--b-bd); }
 .nr1-shell .n1b.is-loading { cursor: progress; }
 .nr1-shell .n1b.is-loading::after {
     content: '';
@@ -53,9 +53,9 @@
 }
 @keyframes n1b-spin { to { transform: rotate(360deg); } }
 
-.nr1-shell .n1b--sm { padding: 7px 10px; font-size: 11px; }
+.nr1-shell .n1b--sm { padding: 6px 10px; font-size: var(--n1-text-caption); }
 /* lg: chamada principal da tela (ex.: «Solicitar orçamento Talents») */
-.nr1-shell .n1b--lg { padding: 15px 26px; font-size: 15px; letter-spacing: 0.04em; border-radius: 12px; }
+.nr1-shell .n1b--lg { padding: 15px 26px; font-size: 15px; letter-spacing: 0.04em; border-radius: var(--n1-radius-md); }
 .nr1-shell .n1b--block { width: 100%; }
 
 /* primary: fundo roxo escuro, texto branco (>= 5,5:1 no ponto mais claro do gradiente) */
@@ -75,14 +75,14 @@
 .nr1-shell .n1b--ghost-on-light { --b-bg: transparent; --b-fg: #5b2a73; --b-bd: transparent; --b-bg-h: #f5ecfa; --b-fg-h: #4a2160; --b-bd-h: transparent; --b-bg-a: #ebdcf5; }
 
 /* link: texto sublinhado no hover */
-.nr1-shell .n1b--link { --b-bg: transparent; --b-fg: #5b2a73; --b-bd: transparent; --b-bg-h: transparent; --b-fg-h: #3f1b55; --b-bd-h: transparent; --b-bg-a: transparent; padding: 2px 3px; font-weight: 700; border-radius: 4px; }
+.nr1-shell .n1b--link { --b-bg: transparent; --b-fg: #5b2a73; --b-bd: transparent; --b-bg-h: transparent; --b-fg-h: #3f1b55; --b-bd-h: transparent; --b-bg-a: transparent; padding: 2px var(--n1-space-1); font-weight: 700; border-radius: var(--n1-radius-xs); }
 .nr1-shell .n1b--link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* icon: botão quadrado só com ícone/glifo (use aria-label) */
 .nr1-shell .n1b--icon { width: 34px; height: 34px; padding: 0; }
 
 /* chip: pílula pequena, com estado selecionado */
-.nr1-shell .n1b--chip { --b-bg: #f5ecfa; --b-fg: #5b2a73; --b-bd: #e3d3ee; --b-bg-h: #ebdcf5; --b-fg-h: #4a2160; --b-bd-h: #d3bde4; border-radius: 99px; padding: 5px 11px; font-size: 11px; }
+.nr1-shell .n1b--chip { --b-bg: #f5ecfa; --b-fg: #5b2a73; --b-bd: #e3d3ee; --b-bg-h: #ebdcf5; --b-fg-h: #4a2160; --b-bd-h: #d3bde4; border-radius: var(--n1-radius-full); padding: var(--n1-space-1) var(--n1-space-3); font-size: var(--n1-text-caption); }
 .nr1-shell .n1b--chip.is-selected { --b-bg: #5b2a73; --b-fg: #fff; --b-bd: #5b2a73; --b-bg-h: #4a2160; --b-fg-h: #fff; --b-bd-h: #4a2160; --b-bg-a: #3a1750; }
 
 @media (prefers-reduced-motion: reduce) {

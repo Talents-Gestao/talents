@@ -1,5 +1,7 @@
 <script setup>
+import { CheckBadgeIcon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import InventoryBlock from './InventoryBlock.vue';
@@ -69,10 +71,11 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
 
             <!-- Talents: revisão e publicação -->
             <section v-if="isTalents" class="n1-card c12" aria-labelledby="parecer-publication-title">
-                <div class="n1-sectiontop">
-                    <h2 id="parecer-publication-title">Revisão e publicação</h2>
-                    <span v-if="round" class="n1-pill" :class="round.status === 'published' ? 'ok' : round.status === 'approved' ? 'blue' : round.status === 'draft' ? 'gray' : 'warn'">{{ round.status_label }}</span>
-                </div>
+                <Nr1SectionHeader id="parecer-publication-title" title="Revisão e publicação" :icon="CheckBadgeIcon">
+                    <template v-if="round" #actions>
+                        <span class="n1-pill" :class="round.status === 'published' ? 'ok' : round.status === 'approved' ? 'blue' : round.status === 'draft' ? 'gray' : 'warn'">{{ round.status_label }}</span>
+                    </template>
+                </Nr1SectionHeader>
 
                 <p v-if="documents.requiresPassegReview" class="n1-notice warn" role="status" data-passeg-notice>
                     Esta campanha ainda está marcada para exigir a revisão da PASSEG, etapa que saiu do painel.
@@ -118,10 +121,11 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
 
             <!-- Empresa: publicação, ciência e integração ao PGR -->
             <section v-else class="n1-card c12" aria-labelledby="parecer-company-title">
-                <div class="n1-sectiontop">
-                    <h2 id="parecer-company-title">Publicação</h2>
-                    <span v-if="round" class="n1-status ok"><span class="n1-dot" aria-hidden="true"></span>Publicado</span>
-                </div>
+                <Nr1SectionHeader id="parecer-company-title" title="Publicação" :icon="CheckBadgeIcon">
+                    <template v-if="round" #actions>
+                        <span class="n1-status ok"><span class="n1-dot" aria-hidden="true"></span>Publicado</span>
+                    </template>
+                </Nr1SectionHeader>
 
                 <p v-if="!round" class="n1-notice warn" role="status">Documento em revisão pela Talents.</p>
 

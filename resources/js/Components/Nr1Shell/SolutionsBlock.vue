@@ -1,5 +1,7 @@
 <script setup>
+import { SparklesIcon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { router } from '@inertiajs/vue3';
 import { onMounted } from 'vue';
 import CountUp from './CountUp.vue';
@@ -37,15 +39,17 @@ onMounted(() => {
 
 <template>
     <section :id="solutions.anchor" class="n1-card c12 n1-solutions" aria-labelledby="solutions-title" data-solutions-block>
-        <div class="n1-sectiontop">
-            <h2 id="solutions-title">
-                Soluções Talents<Nr1HelpTip
+        <Nr1SectionHeader id="solutions-title" title="Soluções Talents" :icon="SparklesIcon">
+            <template #title>
+                <Nr1HelpTip
                     label="as soluções"
                     :text="isCompany ? 'Caminhos indicados pela Talents a partir do que a pesquisa mostrou na sua empresa.' : 'Serviços que podem apoiar o plano de ação, a partir dos fatores sinalizados na pesquisa.'"
                 />
-            </h2>
-            <span v-if="solutions.recommendations.length" class="n1-badge-total"><CountUp :value="String(solutions.recommendations.length)" /> {{ solutions.recommendations.length === 1 ? 'frente de atenção' : 'frentes de atenção' }}</span>
-        </div>
+            </template>
+            <template v-if="solutions.recommendations.length" #actions>
+                <span class="n1-badge-total"><CountUp :value="String(solutions.recommendations.length)" /> {{ solutions.recommendations.length === 1 ? 'frente de atenção' : 'frentes de atenção' }}</span>
+            </template>
+        </Nr1SectionHeader>
 
         <p v-if="solutions.locked" class="n1-notice warn" role="status">Recomendações disponíveis quando o relatório for publicado.</p>
 

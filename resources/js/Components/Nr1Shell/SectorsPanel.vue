@@ -1,5 +1,7 @@
 <script setup>
+import { BuildingOffice2Icon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { ref } from 'vue';
 import LevelPill from './LevelPill.vue';
 import { GROUP_COLORS } from './nr1Theme';
@@ -24,10 +26,10 @@ const percentOf = (sector) => parseFloat(String(sector.percent_label ?? '0').rep
 
 <template>
     <div class="n1-card">
-        <div class="n1-sectiontop">
-            <h2>Onde estão os participantes<Nr1HelpTip label="os participantes" text="Três grupos de visualização, com todas as respostas contabilizadas. As cores diferenciam grupos, não níveis de risco." /></h2>
-            <span v-if="respondents" class="n1-pill blue">{{ respondents }} respostas</span>
-        </div>
+        <Nr1SectionHeader title="Onde estão os participantes" :icon="BuildingOffice2Icon">
+            <template #title><Nr1HelpTip label="os participantes" text="Três grupos de visualização, com todas as respostas contabilizadas. As cores diferenciam grupos, não níveis de risco." /></template>
+            <template v-if="respondents" #actions><span class="n1-pill blue">{{ respondents }} respostas</span></template>
+        </Nr1SectionHeader>
 
         <p v-if="message" class="n1-tiny" role="status">{{ message }}</p>
 

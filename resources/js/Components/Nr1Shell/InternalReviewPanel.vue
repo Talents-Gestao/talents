@@ -1,6 +1,8 @@
 <script setup>
+import { ShieldCheckIcon } from '@heroicons/vue/24/outline';
 import { useForm } from '@inertiajs/vue3';
 import Nr1Button from './Nr1Button.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { useNr1Toast } from './useNr1Toast';
 
 /**
@@ -23,10 +25,9 @@ const submit = () => form.post(props.review.save_url, { preserveScroll: true, on
 
 <template>
     <section class="n1-card n1-internal" aria-labelledby="n1-internal-title">
-        <div class="n1-sectiontop">
-            <h2 id="n1-internal-title">Revisão interna da Talents</h2>
-            <span class="n1-pill gray">Somente consultoria</span>
-        </div>
+        <Nr1SectionHeader id="n1-internal-title" title="Revisão interna da Talents" :icon="ShieldCheckIcon">
+            <template #actions><span class="n1-pill gray">Somente consultoria</span></template>
+        </Nr1SectionHeader>
         <p class="n1-bodycopy">
             Registre apenas situações que precisem de verificação antes de emitir o relatório. Não gera contratação automática nem substitui a análise profissional.
         </p>

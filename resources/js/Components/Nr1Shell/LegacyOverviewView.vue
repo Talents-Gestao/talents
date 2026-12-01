@@ -1,5 +1,7 @@
 <script setup>
+import { ChartBarIcon, HandThumbUpIcon } from '@heroicons/vue/24/outline';
 import CountUp from './CountUp.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import DimensionBadge from './DimensionBadge.vue';
 import EmptyState from './EmptyState.vue';
 import LevelPill from './LevelPill.vue';
@@ -77,10 +79,9 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
             <Nr1OverviewCards :cards="overview.cards" />
 
             <div class="n1-card c12">
-                <div class="n1-sectiontop">
-                    <h2>O que a equipe reconhece como positivo</h2>
-                    <span class="n1-pill ok">Pontos fortes da pesquisa</span>
-                </div>
+                <Nr1SectionHeader title="O que a equipe reconhece como positivo" :icon="HandThumbUpIcon">
+                    <template #actions><span class="n1-pill ok">Pontos fortes da pesquisa</span></template>
+                </Nr1SectionHeader>
                 <EmptyState
                     v-if="!(overview.strengths || []).length"
                     title="Pontos fortes indisponíveis"
@@ -111,10 +112,9 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
             </div>
 
             <div class="n1-card c12">
-                <div class="n1-sectiontop">
-                    <h2>Indicadores por dimensão</h2>
-                    <span class="n1-badge-proj">Pesquisa 1–5</span>
-                </div>
+                <Nr1SectionHeader title="Indicadores por dimensão" :icon="ChartBarIcon">
+                    <template #actions><span class="n1-badge-proj">Pesquisa 1–5</span></template>
+                </Nr1SectionHeader>
                 <div v-for="dimension in overview.dimensions" :key="dimension.title" class="n1-dimhead" style="cursor: default">
                     <span class="n1-dimname"><DimensionBadge :title="dimension.title" :size="26" />{{ dimension.title }}</span>
                     <span class="n1-track" role="img" :aria-label="`${dimension.title}: índice ${dimension.score_label} de 5, faixa ${dimension.band_label}`">

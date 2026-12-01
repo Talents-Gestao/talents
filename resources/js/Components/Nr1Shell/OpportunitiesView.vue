@@ -1,5 +1,7 @@
 <script setup>
+import { InboxStackIcon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import CountUp from './CountUp.vue';
@@ -57,13 +59,14 @@ const columns = computed(() => props.opportunities.stages.map((stage) => ({ ...s
             </div>
 
             <section class="n1-card c12" aria-labelledby="queue-title">
-                <div class="n1-sectiontop">
-                    <h2 id="queue-title">Fila comercial</h2>
-                    <div class="n1-tools no-print" role="group" aria-label="Visão da fila">
-                        <Nr1Button variant="chip" size="sm" :selected="view === 'fila'" @click="view = 'fila'">Fila</Nr1Button>
-                        <Nr1Button variant="chip" size="sm" :selected="view === 'quadro'" @click="view = 'quadro'">Quadro por estágio</Nr1Button>
-                    </div>
-                </div>
+                <Nr1SectionHeader id="queue-title" title="Fila comercial" :icon="InboxStackIcon">
+                    <template #actions>
+                        <div class="n1-tools no-print" role="group" aria-label="Visão da fila">
+                            <Nr1Button variant="chip" size="sm" :selected="view === 'fila'" @click="view = 'fila'">Fila</Nr1Button>
+                            <Nr1Button variant="chip" size="sm" :selected="view === 'quadro'" @click="view = 'quadro'">Quadro por estágio</Nr1Button>
+                        </div>
+                    </template>
+                </Nr1SectionHeader>
 
                 <div class="n1-filters no-print" role="group" aria-label="Filtros da fila">
                     <Nr1Button variant="chip" size="sm" :selected="!filters.status && !filters.origin" @click="apply({ status: '', origin: '' })">Todas</Nr1Button>

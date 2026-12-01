@@ -1,5 +1,7 @@
 <script setup>
+import { DocumentDuplicateIcon } from '@heroicons/vue/24/outline';
 import { router, usePage } from '@inertiajs/vue3';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { computed, ref } from 'vue';
 import { duplicatesHeadline, duplicatesOutcome, duplicatesSummary } from '@/utils/nr1MeasureDuplicates';
 import Nr1Button from './Nr1Button.vue';
@@ -50,10 +52,9 @@ const apply = () => {
 
 <template>
     <div class="n1-card c12 no-print" role="region" aria-labelledby="nr1-duplicates-title">
-        <div class="n1-sectiontop">
-            <h2 id="nr1-duplicates-title">Sugestões duplicadas</h2>
-            <span class="n1-pill warn">Só Talents</span>
-        </div>
+        <Nr1SectionHeader id="nr1-duplicates-title" title="Sugestões duplicadas" :icon="DocumentDuplicateIcon">
+            <template #actions><span class="n1-pill warn">Só Talents</span></template>
+        </Nr1SectionHeader>
         <p>{{ duplicatesHeadline(duplicates.groups) }} Só sai sugestão da Mia sem alteração; medidas manuais, editadas, confirmadas ou com evidência são sempre mantidas.</p>
         <Nr1Button v-if="!open" variant="primary" @click="open = true">Unificar sugestões duplicadas</Nr1Button>
 
