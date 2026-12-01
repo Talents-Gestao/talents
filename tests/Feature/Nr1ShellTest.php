@@ -27,10 +27,10 @@ class Nr1ShellTest extends TestCase
     use CreatesV11Campaign;
     use RefreshDatabase;
 
-    private const ALL = ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'solucoes', 'oportunidades'];
+    private const ALL = ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'];
 
     /** Menu da Talents: «Campanha NR-1» saiu do menu gerencial (6ce0407, PRD 8); a seção segue acessível pela URL. */
-    private const MENU = ['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'solucoes', 'oportunidades'];
+    private const MENU = ['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'];
 
     protected function setUp(): void
     {
@@ -102,7 +102,9 @@ class Nr1ShellTest extends TestCase
 
         $this->actingAs($admin)->get(route('client.surveys.index'))->assertOk();
         $this->actingAs($admin)->get(route('nr1.resultados', ['campanha' => $c->survey->id]))->assertOk();
-        $this->actingAs($admin)->get(route('client.surveys.documents.index', $c->survey))->assertOk();
+        // Documentos da empresa saíram: a URL antiga leva ao «Parecer».
+        $this->actingAs($admin)->get(route('client.surveys.documents.index', $c->survey))->assertRedirect(route('nr1.parecer', ['campanha' => $c->survey->id]));
+        $this->actingAs($admin)->get(route('nr1.documentos', ['campanha' => $c->survey->id]))->assertRedirect(route('nr1.parecer', ['campanha' => $c->survey->id]));
         $this->actingAs($owner)->get(route('admin.companies.surveys.results.show', [$c->company->id, $c->survey->id]))->assertOk();
         $this->actingAs($owner)->get(route('admin.nr1-opportunities.index'))->assertOk();
         $this->actingAs($owner)->get(route('admin.service-matches.index'))->assertOk();
@@ -133,7 +135,7 @@ class Nr1ShellTest extends TestCase
         $other = $this->campaign();
         $admin = User::factory()->companyAdmin($c->company->id)->create();
 
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'solucoes'], $this->menuOf($admin));
+        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer'], $this->menuOf($admin));
         $this->actingAs($admin)->get(route('nr1.campanha'))->assertOk();
         $this->actingAs($admin)->get(route('nr1.oportunidades'))->assertForbidden();
         $this->actingAs($admin)->get(route('nr1.resultados'))->assertOk()->assertInertia(fn (Assert $p) => $p
@@ -160,7 +162,7 @@ class Nr1ShellTest extends TestCase
 
         $this->assertSame(['oportunidades'], $this->menuOf($commercial));
         $this->actingAs($commercial)->get(route('nr1.index'))->assertRedirect(route('nr1.oportunidades'));
-        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'solucoes'] as $section) {
+        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'] as $section) {
             $this->actingAs($commercial)->get('/nr1/'.$section)->assertForbidden();
         }
     }
@@ -181,21 +183,21 @@ class Nr1ShellTest extends TestCase
         $this->get('/nr1')->assertRedirect(route('login'));
     }
 
-    public function test_the_external_reviewer_only_gets_documents_and_goes_to_the_review_area(): void
+    public function test_the_external_reviewer_only_gets_parecer_and_goes_to_the_review_area(): void
     {
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         $reviewer = User::factory()->externalReviewer($organization->id)->create();
 
         // Revisão externa desligada (padrão): nada no shell.
         config(['nr1.external_review.enabled' => false]);
-        $this->actingAs($reviewer)->get(route('nr1.documentos'))->assertForbidden();
+        $this->actingAs($reviewer)->get(route('nr1.parecer'))->assertForbidden();
 
         config(['nr1.external_review.enabled' => true]);
-        $this->actingAs($reviewer)->get(route('nr1.documentos'))->assertRedirect(route('external-review.index'));
-        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'solucoes', 'oportunidades'] as $section) {
+        $this->actingAs($reviewer)->get(route('nr1.parecer'))->assertRedirect(route('external-review.index'));
+        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'oportunidades'] as $section) {
             $this->actingAs($reviewer)->get('/nr1/'.$section)->assertForbidden();
         }
-        $this->actingAs($reviewer)->get(route('nr1.index'))->assertRedirect(route('nr1.documentos'));
+        $this->actingAs($reviewer)->get(route('nr1.index'))->assertRedirect(route('nr1.parecer'));
     }
 
     public function test_the_collaborator_gets_only_campaign_and_my_journey_through_the_campaign_link(): void
@@ -326,14 +328,15 @@ class Nr1ShellTest extends TestCase
         $c = $this->campaign();
         $user = User::factory()->companyUser($c->company->id)->create();
 
-        // Só «pesquisas»: campanha e soluções (como nas rotas antigas); visão geral e resultados leem o painel (relatórios).
+        // Só «pesquisas»: campanha (como nas rotas antigas); visão geral e resultados leem o painel (relatórios). As
+        // Soluções agora ficam dentro do Plano de ação, que exige planos_acao.
         UserPermission::query()->create([
             'user_workspace_id' => $user->workspaces()->firstOrFail()->id,
             'module' => PermissionModule::Pesquisas,
             'action' => PermissionAction::View,
         ]);
         // «Campanha NR-1» não aparece no menu (6ce0407), mas continua liberada pela mesma permissão.
-        $this->assertSame(['solucoes'], $this->menuOf($user));
+        $this->assertSame([], $this->menuOf($user));
         $this->actingAs($user)->get(route('nr1.campanha'))->assertOk();
         $this->actingAs($user)->get(route('nr1.resultados'))->assertForbidden();
         $this->actingAs($user)->get(route('nr1.plano-de-acao'))->assertForbidden();

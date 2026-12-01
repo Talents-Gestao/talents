@@ -31,6 +31,9 @@ final class Nr1Shell
 
     public const PROFILE_COLABORADOR = 'colaborador';
 
+    /** Âncora do bloco «Soluções Talents» no Plano de ação (destino de /nr1/solucoes). */
+    public const SOLUTIONS_ANCHOR = 'solucoes-talents';
+
     /** Seções na ordem do menu do protótipo: chave => [rótulo, ícone]. */
     public const SECTIONS = [
         'visao-geral' => ['Visão geral', '◫'],
@@ -38,21 +41,37 @@ final class Nr1Shell
         'minha-jornada' => ['Minha jornada', '♡'],
         'resultados' => ['Resultados da pesquisa', '▥'],
         'plano-de-acao' => ['Plano de ação', '☷'],
-        'documentos' => ['Documentos', '▤'],
-        // Só nas campanhas do modelo anterior: o Laudo (parecer técnico, publicação e documentos liberados).
-        'parecer' => ['Parecer e publicação', '✎'],
-        'solucoes' => ['Soluções Talents', '✦'],
+        // Parecer técnico, publicação e, por último, o Inventário de Riscos Psicossocial (V11 e modelo anterior).
+        // A antiga seção «Documentos» foi incorporada aqui: /nr1/documentos só redireciona.
+        'parecer' => ['Parecer', '✎'],
+        // As «Soluções Talents» viraram um bloco do Plano de ação: /nr1/solucoes só redireciona (#solucoes-talents).
         'oportunidades' => ['Oportunidades', '↗'],
     ];
 
     /** PERMISSIONS do HTML aprovado (colaborador: Campanha NR-1 e Minha jornada, conforme a diretriz do produto). */
     public const MATRIX = [
-        self::PROFILE_TALENTS => ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'parecer', 'solucoes', 'oportunidades'],
-        self::PROFILE_EMPRESA => ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'parecer', 'solucoes'],
-        self::PROFILE_PASSEG => ['documentos'],
-        self::PROFILE_COMERCIAL => ['solucoes', 'oportunidades'],
+        self::PROFILE_TALENTS => ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'],
+        self::PROFILE_EMPRESA => ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'],
+        // Revisor externo (desligado): a entrada leva direto a /revisao.
+        self::PROFILE_PASSEG => ['parecer'],
+        self::PROFILE_COMERCIAL => ['oportunidades'],
         self::PROFILE_COLABORADOR => ['campanha', 'minha-jornada'],
     ];
+
+    /**
+     * Bloco «Soluções Talents» dentro do Plano de ação: as mesmas permissões da antiga seção (Talents com
+     * `methodology:view`; empresa com `pesquisas:view`).
+     */
+    public static function canSeeSolutions(User $user, ?string $profile = null): bool
+    {
+        $profile ??= self::profileFor($user);
+
+        return match ($profile) {
+            self::PROFILE_TALENTS => $user->canAccessAdmin(AdminPermissionModule::Methodology, PermissionAction::View),
+            self::PROFILE_EMPRESA => $user->canAccess(PermissionModule::Pesquisas, PermissionAction::View),
+            default => false,
+        };
+    }
 
     /** Perfil do usuário autenticado no shell (colaborador não tem login: entra pelo link da campanha). */
     public static function profileFor(User $user): ?string
@@ -92,19 +111,17 @@ final class Nr1Shell
         return match ($profile) {
             self::PROFILE_TALENTS, self::PROFILE_COMERCIAL => match ($section) {
                 'oportunidades' => $user->canAccessAdmin(AdminPermissionModule::Nr1Oportunidades, PermissionAction::View),
-                'solucoes' => $user->canAccessAdmin(AdminPermissionModule::Methodology, PermissionAction::View),
                 default => $user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::View),
             },
-            // Mesmo módulo das rotas client antigas: plano = planos_acao; documentos e painel/KPIs (visão geral e
-            // resultados leem o painel psicossocial) = relatorios; campanha e soluções = pesquisas. O parecer (que antes
-            // ficava em Documentos) mantém as duas exigências de antes: relatorios e planos_acao.
-            self::PROFILE_EMPRESA => $section === 'parecer'
-                ? $user->canAccess(PermissionModule::Relatorios, PermissionAction::View) && $user->canAccess(PermissionModule::PlanosAcao, PermissionAction::View)
-                : $user->canAccess(match ($section) {
-                    'plano-de-acao' => PermissionModule::PlanosAcao,
-                    'documentos', 'visao-geral', 'resultados' => PermissionModule::Relatorios,
-                    default => PermissionModule::Pesquisas,
-                }, PermissionAction::View),
+            // Mesmo módulo das rotas client antigas: plano = planos_acao; parecer (com o Inventário, que antes ficava em
+            // Documentos) e painel/KPIs (visão geral e resultados leem o painel psicossocial) = relatorios; campanha =
+            // pesquisas. Dentro do parecer, o plano do modelo anterior continua exigindo planos_acao; dentro do plano, o
+            // bloco de Soluções continua exigindo pesquisas (canSeeSolutions).
+            self::PROFILE_EMPRESA => $user->canAccess(match ($section) {
+                'plano-de-acao' => PermissionModule::PlanosAcao,
+                'parecer', 'visao-geral', 'resultados' => PermissionModule::Relatorios,
+                default => PermissionModule::Pesquisas,
+            }, PermissionAction::View),
             self::PROFILE_PASSEG => DocumentShareService::enabled(),
             default => false,
         };
@@ -132,13 +149,13 @@ final class Nr1Shell
         return $items;
     }
 
-    /** Seção em que o perfil abre (HTML: Documentos para a PASSEG, Oportunidades para o Comercial). */
+    /** Seção em que o perfil abre (Parecer para a PASSEG, que segue para /revisao; Oportunidades para o Comercial). */
     public static function landingSection(User $user): ?string
     {
         $profile = self::profileFor($user);
         $keys = array_column(self::sectionsFor($user), 'key');
         $preferred = match ($profile) {
-            self::PROFILE_PASSEG => 'documentos',
+            self::PROFILE_PASSEG => 'parecer',
             self::PROFILE_COMERCIAL => 'oportunidades',
             default => 'visao-geral',
         };
@@ -162,10 +179,10 @@ final class Nr1Shell
         return route('nr1.'.$section, ['empresa' => $survey->company_id, 'campanha' => $survey->id]);
     }
 
-    /** Onde o parecer vive: «Parecer e publicação» no modelo anterior; Documentos na V11. */
+    /** Onde o parecer, a publicação e o Inventário vivem, nos dois modelos: a seção «Parecer». */
     public static function parecerUrl(Survey $survey): string
     {
-        return self::campaignUrl($survey->usesReviewFlow() ? 'documentos' : 'parecer', $survey);
+        return self::campaignUrl('parecer', $survey);
     }
 
     /**

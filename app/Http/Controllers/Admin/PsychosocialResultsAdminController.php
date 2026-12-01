@@ -12,6 +12,7 @@ use App\Models\Survey;
 use App\Services\Psychosocial\InternalReviewService;
 use App\Services\PsychosocialDashboardBuilder;
 use App\Services\PsychosocialDashboardExtras;
+use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,7 +45,7 @@ class PsychosocialResultsAdminController extends Controller
             'campaigns' => $this->extras->campaigns($survey, false, fn (Survey $s) => route('admin.companies.surveys.results.show', [$company->id, $s->id])),
             'links' => [
                 'plan' => route('admin.companies.surveys.measures.edit', [$company->id, $survey->id]),
-                'documents' => route('admin.companies.surveys.documents.index', [$company->id, $survey->id]),
+                'documents' => Nr1Shell::parecerUrl($survey),
                 'campaign' => route('admin.companies.surveys.campaign.show', [$company->id, $survey->id]),
             ],
             'published' => $survey->published_at?->format('d/m/Y H:i'),

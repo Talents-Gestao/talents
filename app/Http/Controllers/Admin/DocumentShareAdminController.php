@@ -35,7 +35,7 @@ class DocumentShareAdminController extends Controller
 
         // Campanha V11: o envio ao revisor é feito pela rodada de revisão (Documentos), com os dois documentos juntos.
         if ($survey->usesReviewFlow()) {
-            return back()->with('error', 'Nesta campanha o envio à PASSEG é feito em Documentos.');
+            return back()->with('error', 'Nesta campanha a revisão e a publicação são feitas no Parecer.');
         }
 
         $data = $request->validate([

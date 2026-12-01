@@ -100,7 +100,7 @@ class NoticeDestinationUrl
     {
         $surveyId = (int) PsychosocialReviewRound::query()->whereKey($roundId)->value('survey_id');
 
-        return $surveyId > 0 ? route('client.surveys.documents.index', $surveyId) : null;
+        return $surveyId > 0 ? route('nr1.parecer', ['campanha' => $surveyId]) : null;
     }
 
     private function proposalUrl(int $sourceId): string

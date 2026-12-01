@@ -98,14 +98,14 @@ class Nr1OldScreensRemovedTest extends TestCase
         foreach ([[$c->survey, $c->owner, $c->admin], [$v->survey, $v->owner, $v->admin]] as [$survey, $owner, $admin]) {
             $query = ['empresa' => $survey->company_id, 'campanha' => $survey->id];
             $staff = [route('admin.companies.show', $survey->company_id), route('admin.companies.surveys.measures.edit', [$survey->company_id, $survey->id])];
-            foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'parecer', 'solucoes'] as $section) {
+            foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'solucoes'] as $section) {
                 $staff[] = route('nr1.'.$section, $query);
             }
             foreach ($staff as $url) {
                 $this->assertNoOldLink($this->actingAs($owner)->followingRedirects()->get($url), $url);
             }
 
-            foreach ([route('client.dashboard'), route('nr1.resultados'), route('nr1.plano-de-acao'), route('nr1.documentos')] as $url) {
+            foreach ([route('client.dashboard'), route('nr1.resultados'), route('nr1.plano-de-acao'), route('nr1.parecer')] as $url) {
                 $this->assertNoOldLink($this->actingAs($admin)->followingRedirects()->get($url), $url);
             }
         }
@@ -119,7 +119,7 @@ class Nr1OldScreensRemovedTest extends TestCase
         $this->actingAs($c->owner)->get("/admin/companies/{$c->company->id}/surveys/{$c->survey->id}/action-plan")
             ->assertRedirect(route('nr1.parecer', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]));
         $this->actingAs($v->owner)->get("/admin/companies/{$v->company->id}/surveys/{$v->survey->id}/action-plan")
-            ->assertRedirect(route('nr1.documentos', ['empresa' => $v->company->id, 'campanha' => $v->survey->id]));
+            ->assertRedirect(route('nr1.parecer', ['empresa' => $v->company->id, 'campanha' => $v->survey->id]));
 
         $this->actingAs($c->admin)->get("/client/surveys/{$c->survey->id}/results")->assertRedirect(route('nr1.resultados', ['campanha' => $c->survey->id]));
         $this->actingAs($c->admin)->get("/client/surveys/{$c->survey->id}/action-plan")->assertRedirect(route('nr1.parecer', ['campanha' => $c->survey->id]));
@@ -242,13 +242,13 @@ class Nr1OldScreensRemovedTest extends TestCase
         $v = $this->v11();
         $query = ['empresa' => $v->company->id, 'campanha' => $v->survey->id];
 
-        $this->actingAs($v->owner)->get(route('nr1.documentos', $query))->assertOk()->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($v->owner)->get(route('nr1.parecer', $query))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.documents.opinion.saveUrl', route('admin.companies.surveys.action-plan.update', [$v->company->id, $v->survey->id])));
 
         $this->actingAs($v->owner)->put(route('admin.companies.surveys.action-plan.update', [$v->company->id, $v->survey->id]), ['technical_opinion' => '<p>Parecer da consultoria.</p>'])
-            ->assertRedirect(route('nr1.documentos', $query));
+            ->assertRedirect(route('nr1.parecer', $query));
 
-        $this->actingAs($v->owner)->get(route('nr1.documentos', $query))->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($v->owner)->get(route('nr1.parecer', $query))->assertInertia(fn (Assert $p) => $p
             ->where('section.documents.opinion.html', '<p>Parecer da consultoria.</p>'));
     }
 

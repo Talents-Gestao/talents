@@ -89,7 +89,7 @@ class Nr1BandLabelsByMethodTest extends TestCase
         $this->actingAs($owner)->get(route('nr1.resultados', $query))->assertInertia(fn (Assert $p) => $p
             ->where('section.legacy.results.panel.bandLabels', Nr1BandLabels::LEGACY));
 
-        foreach (['nr1.visao-geral', 'nr1.resultados', 'nr1.parecer', 'nr1.plano-de-acao', 'nr1.solucoes', 'nr1.documentos', 'nr1.campanha'] as $screen) {
+        foreach (['nr1.visao-geral', 'nr1.resultados', 'nr1.parecer', 'nr1.plano-de-acao', 'nr1.campanha'] as $screen) {
             $this->assertScreenHasNo(self::V11_ONLY, $this->actingAs($owner)->get(route($screen, $query)), $screen);
         }
 
@@ -112,12 +112,12 @@ class Nr1BandLabelsByMethodTest extends TestCase
             ->where('section.results.bands.0.label', 'Menor sinalização')
             ->where('section.results.bands.0.text', 'Menor sinalização de fatores desfavoráveis.'));
 
-        foreach (['nr1.visao-geral', 'nr1.resultados', 'nr1.parecer', 'nr1.plano-de-acao', 'nr1.solucoes', 'nr1.documentos', 'nr1.campanha'] as $screen) {
+        foreach (['nr1.visao-geral', 'nr1.resultados', 'nr1.parecer', 'nr1.plano-de-acao', 'nr1.campanha'] as $screen) {
             // Seção fora do perfil redireciona para a primeira disponível: vale a tela que abre.
             $this->assertScreenHasNo(self::LEGACY_ONLY, $this->actingAs($owner)->followingRedirects()->get(route($screen, $query)), $screen);
         }
 
-        foreach (['nr1.visao-geral', 'nr1.resultados', 'nr1.plano-de-acao', 'nr1.solucoes', 'nr1.documentos'] as $screen) {
+        foreach (['nr1.visao-geral', 'nr1.resultados', 'nr1.plano-de-acao', 'nr1.parecer'] as $screen) {
             $this->assertScreenHasNo(self::LEGACY_ONLY, $this->actingAs($admin)->get(route($screen)), $screen.' (empresa)');
         }
 

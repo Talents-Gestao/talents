@@ -54,6 +54,8 @@
 @keyframes n1b-spin { to { transform: rotate(360deg); } }
 
 .nr1-shell .n1b--sm { padding: 7px 10px; font-size: 11px; }
+/* lg: chamada principal da tela (ex.: «Solicitar orçamento Talents») */
+.nr1-shell .n1b--lg { padding: 15px 26px; font-size: 15px; letter-spacing: 0.04em; border-radius: 12px; }
 .nr1-shell .n1b--block { width: 100%; }
 
 /* primary: fundo roxo escuro, texto branco (>= 5,5:1 no ponto mais claro do gradiente) */

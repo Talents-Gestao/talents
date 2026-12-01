@@ -42,9 +42,10 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
 
     private function requests(object $c, ?User $as = null): array
     {
-        $page = $this->actingAs($as ?? $c->admin)->get(route('client.surveys.solutions', $c->survey))->assertOk();
+        // Os pedidos aparecem no bloco «Soluções Talents» do Plano de ação; sem nada a mostrar, o bloco nem vem.
+        $page = $this->actingAs($as ?? $c->admin)->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))->assertOk();
 
-        return $page->viewData('page')['props']['requests'];
+        return $page->viewData('page')['props']['section']['solutions']['requests'] ?? [];
     }
 
     public function test_status_follows_the_commercial_queue_with_the_four_company_labels(): void
@@ -76,14 +77,14 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
         app(Nr1OpportunityService::class)->requestTraining($c->survey, $c->admin, 'presencial', 'lideres');
         app(Nr1OpportunityService::class)->openSolution($c->survey, Nr1Opportunity::ORIGIN_SOLUTION_REQUEST, 'Clima e escuta', 'Pedido.', $c->admin);
 
-        $this->actingAs($c->admin)->get(route('client.surveys.solutions', $c->survey))->assertInertia(fn (Assert $page) => $page
-            ->has('requests', 2)
-            ->where('requests.0.kind', 'Conversa sobre solução')
-            ->where('requests.0.subject', 'Clima e escuta')
-            ->where('requests.1.kind', 'Proposta de treinamento')
-            ->where('requests.1.subject', 'Treinamento presencial · Líderes')
-            ->where('requests.1.status', 'requested')
-            ->whereType('requests.1.requested_at', 'string'));
+        $this->actingAs($c->admin)->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))->assertInertia(fn (Assert $page) => $page
+            ->has('section.solutions.requests', 2)
+            ->where('section.solutions.requests.0.kind', 'Conversa sobre solução')
+            ->where('section.solutions.requests.0.subject', 'Clima e escuta')
+            ->where('section.solutions.requests.1.kind', 'Proposta de treinamento')
+            ->where('section.solutions.requests.1.subject', 'Treinamento presencial · Líderes')
+            ->where('section.solutions.requests.1.status', 'requested')
+            ->whereType('section.solutions.requests.1.requested_at', 'string'));
     }
 
     public function test_nothing_internal_reaches_the_company(): void
@@ -100,7 +101,7 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
         ])->save();
         Nr1OpportunityEvent::query()->create(['opportunity_id' => $opportunity->id, 'user_id' => $commercial->id, 'action' => 'note', 'body' => self::SECRET.'-historico']);
 
-        $response = $this->actingAs($c->admin)->get(route('client.surveys.solutions', $c->survey))->assertOk();
+        $response = $this->actingAs($c->admin)->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))->assertOk();
         $content = $response->getContent();
         foreach (['-proxima', '-motivo', '-necessidade', '-historico'] as $suffix) {
             $this->assertStringNotContainsString(self::SECRET.$suffix, $content);
@@ -111,7 +112,7 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
         // Lista fechada de campos.
         $this->assertEqualsCanonicalizing(
             ['id', 'kind', 'subject', 'status', 'status_label', 'requested_at', 'updated_at'],
-            array_keys($response->viewData('page')['props']['requests'][0]),
+            array_keys($response->viewData('page')['props']['section']['solutions']['requests'][0]),
         );
     }
 
@@ -141,7 +142,7 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
         $this->assertCount(1, $this->requests($c));
         $this->assertSame('Treinamento online · Time', $this->requests($c)[0]['subject']);
 
-        // Outra empresa não abre a página desta campanha.
+        // Outra empresa não abre a URL antiga desta campanha (nem é redirecionada).
         $this->actingAs($outsider)->get(route('client.surveys.solutions', $c->survey))->assertNotFound();
     }
 

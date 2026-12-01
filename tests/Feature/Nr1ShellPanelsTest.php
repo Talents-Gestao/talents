@@ -28,7 +28,7 @@ use Tests\TestCase;
 
 /**
  * Visão geral (4 cartões e pontos fortes), Campanha NR-1 (etapas, QR, mínimo) e a nova navegação
- * Documentos × «Parecer e publicação», na V11 e no modelo anterior.
+ * Documentos × «Parecer», na V11 e no modelo anterior.
  */
 class Nr1ShellPanelsTest extends TestCase
 {
@@ -150,15 +150,25 @@ class Nr1ShellPanelsTest extends TestCase
             ->where('section.campaign.facts.steps.1.state', 'done'));
     }
 
-    public function test_parecer_e_publicacao_only_exists_for_legacy_and_v11_keeps_documents(): void
+    public function test_v11_has_parecer_instead_of_documents_and_the_old_url_redirects(): void
     {
         $c = $this->v11Campaign();
         $owner = User::factory()->talentsOwner()->create();
 
         $menu = $this->actingAs($owner)->get(route('nr1.visao-geral', $this->query($c)))->viewData('page')['props']['shell']['menu'];
-        $this->assertNotContains('parecer', array_column($menu, 'key'));
-        $this->assertContains('documentos', array_column($menu, 'key'));
-        $this->actingAs($owner)->get(route('nr1.parecer', $this->query($c)))->assertRedirect('/nr1/documentos?'.http_build_query($this->query($c)));
+        $this->assertContains('parecer', array_column($menu, 'key'));
+        $this->assertNotContains('documentos', array_column($menu, 'key'));
+        $this->actingAs($owner)->get('/nr1/documentos?'.http_build_query($this->query($c)))->assertRedirect(route('nr1.parecer', $this->query($c)));
+
+        // Parecer da V11: parecer técnico, revisão e publicação (sem a rodada PASSEG) e o Inventário.
+        $this->actingAs($owner)->get(route('nr1.parecer', $this->query($c)))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('section.label', 'Parecer')
+            ->where('section.documents.mode', 'talents')
+            ->has('section.documents.opinion')
+            ->has('section.documents.urls.publish')
+            ->missing('section.documents.urls.send')
+            ->missing('section.documents.reviewers')
+            ->missing('section.documents.urls.full'));
     }
 
     private function legacyCampaign(array $overrides = []): object
@@ -244,51 +254,51 @@ class Nr1ShellPanelsTest extends TestCase
             ->where('section.legacy.overview.cards.plan.total', 2));
     }
 
-    public function test_legacy_documents_is_the_document_central_and_the_laudo_moved_to_parecer(): void
+    public function test_legacy_inventory_is_the_last_block_of_parecer_with_history_only_for_talents(): void
     {
         $c = $this->legacyCampaign();
 
-        $this->actingAs($c->owner)->get(route('nr1.documentos', $this->query($c)))->assertOk()->assertInertia(fn (Assert $p) => $p
-            // Relatório executivo saiu do painel; o documento técnico se chama Inventário de Riscos Psicossocial.
-            ->has('section.legacy.central.documents', 1)
-            ->where('section.legacy.central.documents.0.key', 'tecnico')
-            ->where('section.legacy.central.documents.0.title', 'Inventário de Riscos Psicossocial')
-            ->where('section.legacy.central.status', 'Rascunho')
-            ->where('section.legacy.central.history', [])
-            ->where('section.legacy.central.parecerUrl', route('nr1.parecer'))
-            ->missing('section.legacy.documents'));
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $this->query($c)))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->has('section.legacy.documents.laudo')
+            ->where('section.legacy.inventory.title', 'Inventário de Riscos Psicossocial')
+            ->where('section.legacy.inventory.url', route('admin.companies.surveys.action-plan.document-pdf', [$c->company->id, $c->survey->id]))
+            ->where('section.legacy.inventory.history', [])
+            ->missing('section.legacy.central'));
 
-        // Publicado: histórico real, e a empresa recebe os arquivos.
+        // Publicado: histórico real para a Talents, e a empresa recebe o arquivo (sem histórico).
         ActionPlan::query()->create(['company_id' => $c->company->id, 'survey_id' => $c->survey->id, 'admin_published_at' => now()]);
-        $this->actingAs($c->owner)->get(route('nr1.documentos', $this->query($c)))->assertInertia(fn (Assert $p) => $p
-            ->where('section.legacy.central.status', 'Publicado')
-            ->where('section.legacy.central.history.0.label', 'Parecer e plano publicados para a empresa'));
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $this->query($c)))->assertInertia(fn (Assert $p) => $p
+            ->where('section.legacy.inventory.history.0.label', 'Parecer e plano publicados para a empresa'));
 
-        $this->actingAs($c->admin)->get(route('nr1.documentos'))->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->has('section.legacy.central.documents', 1)
-            ->where('section.legacy.central.documents.0.url', route('client.surveys.reports.action-plan', $c->survey->id))
-            ->where('section.legacy.central.parecerUrl', null));
+        $this->actingAs($c->admin)->get(route('nr1.parecer'))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('section.legacy.inventory.url', route('client.surveys.reports.action-plan', $c->survey->id))
+            ->where('section.legacy.inventory.history', null));
     }
 
-    public function test_company_sees_honest_state_before_publication_and_needs_planos_acao_for_parecer(): void
+    public function test_company_sees_no_inventory_before_publication_and_needs_only_relatorios_for_parecer(): void
     {
         $c = $this->legacyCampaign();
 
-        $this->actingAs($c->admin)->get(route('nr1.documentos'))->assertInertia(fn (Assert $p) => $p
-            ->has('section.legacy.central.documents', 1)
-            ->where('section.legacy.central.documents.0.url', null)
-            ->where('section.legacy.central.help', 'Documento em revisão pela Talents.'));
+        // Antes da publicação do parecer: o bloco do Inventário aparece sem link (só o aviso).
+        $this->actingAs($c->admin)->get(route('nr1.parecer'))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('section.legacy.inventory.url', null)
+            ->where('section.legacy.inventory.pending', 'Disponível quando a Talents publicar o parecer.'));
         $this->actingAs($c->admin)->get(route('nr1.plano-de-acao'))->assertInertia(fn (Assert $p) => $p
             ->where('section.legacy.plan.locked', true)->where('section.legacy.plan.items', []));
 
-        // company_user só com relatórios: vê Documentos, mas não «Parecer e publicação» (exige também planos_acao).
+        // company_user só com relatórios: abre o «Parecer» e vê o Inventário, mas não o parecer e o plano (planos_acao).
         $reader = User::factory()->companyUser($c->company->id)->create();
         foreach ([PermissionModule::Relatorios, PermissionModule::Pesquisas] as $module) {
             UserPermission::query()->create(['user_workspace_id' => $reader->workspaces()->firstOrFail()->id, 'module' => $module, 'action' => PermissionAction::View]);
         }
-        $menu = $this->actingAs($reader)->get(route('nr1.documentos'))->assertOk()->viewData('page')['props']['shell']['menu'];
-        $this->assertNotContains('parecer', array_column($menu, 'key'));
-        $this->actingAs($reader)->get(route('nr1.parecer'))->assertForbidden();
+        $page = $this->actingAs($reader)->get(route('nr1.parecer'))->assertOk();
+        $this->assertContains('parecer', array_column($page->viewData('page')['props']['shell']['menu'], 'key'));
+        $page->assertInertia(fn (Assert $p) => $p->where('section.legacy.documents.actionPlan', null)->has('section.legacy.inventory'));
+
+        // Sem relatórios: 403 (a matriz vale no back-end).
+        $planner = User::factory()->companyUser($c->company->id)->create();
+        UserPermission::query()->create(['user_workspace_id' => $planner->workspaces()->firstOrFail()->id, 'module' => PermissionModule::PlanosAcao, 'action' => PermissionAction::View]);
+        $this->actingAs($planner)->get(route('nr1.parecer'))->assertForbidden();
     }
 
     public function test_legacy_campaign_uses_the_same_layout_with_questionnaire_link_and_qr(): void

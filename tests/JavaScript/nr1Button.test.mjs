@@ -11,7 +11,7 @@ test('cada variante gera a classe base, a da variante e a do tamanho', () => {
 
 test('variantes do contrato: primary, secondary, inverse, ghost-on-dark, ghost-on-light, link, icon e chip', () => {
     assert.deepEqual(VARIANTS, ['primary', 'secondary', 'inverse', 'ghost-on-dark', 'ghost-on-light', 'link', 'icon', 'chip']);
-    assert.deepEqual(SIZES, ['md', 'sm']);
+    assert.deepEqual(SIZES, ['md', 'sm', 'lg']);
 });
 
 test('estados e modificadores viram classes (block, loading, selected)', () => {

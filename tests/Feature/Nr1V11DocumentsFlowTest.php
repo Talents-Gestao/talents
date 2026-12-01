@@ -7,15 +7,17 @@ namespace Tests\Feature;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Exceptions\PsychosocialDocumentException;
+use App\Http\Controllers\Admin\ReviewRoundAdminController;
 use App\Models\ApproverOrganization;
 use App\Models\DocumentShare;
 use App\Models\DocumentShareReview;
+use App\Models\Nr1Opportunity;
 use App\Models\PsychosocialDocument;
 use App\Models\PsychosocialDocumentVersion;
 use App\Models\PsychosocialMeasure;
+use App\Models\PsychosocialPassegOptionChange;
 use App\Models\PsychosocialReviewAcknowledgement;
 use App\Models\PsychosocialReviewEvent;
-use App\Models\PsychosocialPassegOptionChange;
 use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\SurveyCampaignRegistration;
@@ -226,12 +228,14 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $round = $this->rounds->publish($this->rounds->approve($round, $flow->reviewer), $flow->talents);
 
         $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $flow->survey))
+            ->assertRedirect(route('nr1.parecer', ['campanha' => $flow->survey->id]));
+        $this->actingAs($flow->admin)->get(route('nr1.parecer', ['campanha' => $flow->survey->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Client/Surveys/Documents')
-                ->where('round.status_label', 'Publicado')
-                ->where('round.protocol', $round->protocol)
-                ->has('round.versions', 2));
+                ->where('section.documents.mode', 'company')
+                ->where('section.documents.round.status_label', 'Publicado')
+                ->where('section.documents.round.protocol', $round->protocol)
+                ->has('section.documents.round.versions', 2));
         $this->actingAs($flow->admin)->get(route('client.surveys.psychosocial-documents.download', [$flow->survey, 'technical_report']))->assertOk();
         $this->actingAs($flow->admin)->get(route('client.surveys.executive-brief.download', $flow->survey))->assertOk();
 
@@ -507,12 +511,9 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $documents = app(PsychosocialDocumentService::class);
         $company = $flow->company;
 
-        $this->assertSame([], $documents->documentsSummary($flow->survey), 'V11: subsídio, dossiê e resumo antigo ficam ocultos.');
-
-        // Liberação direta e validação pela empresa não existem na V11 (e nada é apagado nem criado).
+        // Liberação direta não existe na V11 (e nada é apagado nem criado).
         foreach ([
             route('admin.companies.surveys.pgr-subsidy.release', [$company->id, $flow->survey->id]),
-            route('admin.companies.surveys.evidence-dossier.release', [$company->id, $flow->survey->id]),
             route('admin.companies.surveys.executive-brief.release', [$company->id, $flow->survey->id]),
         ] as $url) {
             $this->actingAs($flow->talents)->post($url)->assertRedirect()->assertSessionHas('error');
@@ -523,22 +524,19 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->actingAs($flow->admin)
             ->get(route('client.surveys.psychosocial-documents.download', [$flow->survey, 'pgr_subsidy']))->assertNotFound();
         $this->actingAs($flow->admin)
-            ->get(route('client.surveys.psychosocial-documents.download', [$flow->survey, 'evidence_dossier']))->assertNotFound();
+            ->get("/client/surveys/{$flow->survey->id}/documentos/evidence_dossier/download")->assertNotFound();
         $this->actingAs($flow->admin)
-            ->get(route('nr1.documentos', ['campanha' => $flow->survey->id]))
+            ->get(route('nr1.parecer', ['campanha' => $flow->survey->id]))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('section.documents.mode', 'company')
                 ->missing('section.legacy'));
         $this->assertNotNull($published->protocol);
 
-        // Campanha antiga (método antigo): resumo e dossiê na lista; inventário PGR fora da UI/summary.
-        $old = $this->createSurveyFixture();
-        $summary = $documents->documentsSummary($old->survey);
+        // Tipos que ainda geram versão: sem o dossiê de evidências (removido do produto).
         $this->assertSame(
-            [PsychosocialDocument::TYPE_EXECUTIVE_BRIEF, PsychosocialDocument::TYPE_EVIDENCE_DOSSIER],
-            array_column($summary, 'type'),
+            [PsychosocialDocument::TYPE_EXECUTIVE_BRIEF, PsychosocialDocument::TYPE_PGR_SUBSIDY, PsychosocialDocument::TYPE_TECHNICAL_REPORT],
+            $documents::supportedTypes(),
         );
-        $this->assertFalse($old->survey->usesReviewFlow());
     }
 
     public function test_acknowledgement_is_one_per_publication_with_user_date_and_protocol(): void
@@ -589,10 +587,10 @@ class Nr1V11DocumentsFlowTest extends TestCase
         } catch (LogicException) {
         }
 
-        // Na V11 a "validação" da empresa não existe mais.
+        // A «validação» da empresa não existe mais (rota removida).
         $this->actingAs($recorder)
-            ->post(route('client.surveys.psychosocial-documents.validate', [$flow->survey, 'executive_brief']), ['declaration_accepted' => '1'])
-            ->assertSessionHas('error');
+            ->post("/client/surveys/{$flow->survey->id}/documentos/executive_brief/validar", ['declaration_accepted' => '1'])
+            ->assertNotFound();
         $this->assertSame(0, PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->count());
 
         // Nova publicação = nova ciência (a anterior fica no histórico).
@@ -656,14 +654,15 @@ class Nr1V11DocumentsFlowTest extends TestCase
         }
         $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
 
-        // Talents (owner): a Central abre; a campanha de outra empresa e a de método antigo são 404.
-        $this->actingAs($flow->talents)->get($adminUrls[0][1])
+        // Talents (owner): a URL antiga da Central leva ao «Parecer», que mostra a rodada; a campanha de outra empresa
+        // e a de método antigo são 404.
+        $query = ['empresa' => $company->id, 'campanha' => $survey->id];
+        $this->actingAs($flow->talents)->get($adminUrls[0][1])->assertRedirect(route('nr1.parecer', $query));
+        $this->actingAs($flow->talents)->get(route('nr1.parecer', $query))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Documents/Central')
-                ->where('externalReviewEnabled', true)
-                ->where('round.status_label', 'Em edição')
-                ->where('canStart', false));
+                ->where('section.documents.round.status_label', 'Em edição')
+                ->where('section.documents.canStart', false));
         $other = $this->createSurveyFixture();
         $this->actingAs($flow->talents)->get(route('admin.companies.surveys.documents.index', [$other->company->id, $survey->id]))->assertNotFound();
         $this->actingAs($flow->talents)->get(route('admin.companies.surveys.documents.index', [$other->company->id, $other->survey->id]))->assertNotFound();
@@ -676,7 +675,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->actingAs($none)->get(route('client.surveys.documents.index', $survey))->assertForbidden();
         $outsider = User::factory()->companyAdmin($other->company->id)->create();
         $this->actingAs($outsider)->get(route('client.surveys.documents.index', $survey))->assertNotFound();
-        $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $survey))->assertOk();
+        $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $survey))->assertRedirect(route('nr1.parecer', ['campanha' => $survey->id]));
         $this->assertTrue($round->isPublished());
     }
 
@@ -781,11 +780,11 @@ class Nr1V11DocumentsFlowTest extends TestCase
     public function test_publishing_creates_the_automatic_solution_suggestions_as_to_qualify_only(): void
     {
         $flow = $this->flow(requirePasseg: false);
-        $this->assertSame(0, \App\Models\Nr1Opportunity::query()->count());
+        $this->assertSame(0, Nr1Opportunity::query()->count());
 
         $round = $this->direct($flow);
 
-        $suggestions = \App\Models\Nr1Opportunity::query()->get();
+        $suggestions = Nr1Opportunity::query()->get();
         $this->assertGreaterThan(0, $suggestions->count());
         foreach ($suggestions as $row) {
             $this->assertSame(['solution_suggestion', 'to_qualify', null], [$row->origin, $row->status, $row->requested_by]);
@@ -796,7 +795,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $before = $suggestions->count();
         $second = $this->rounds->publish($this->rounds->regenerate($this->rounds->start($flow->survey->fresh(), $flow->talents), $flow->talents), $flow->talents);
         $this->assertSame(2, $second->round_number);
-        $this->assertSame($before, \App\Models\Nr1Opportunity::query()->count());
+        $this->assertSame($before, Nr1Opportunity::query()->count());
     }
 
     public function test_direct_path_keeps_t02_the_company_sees_nothing_until_published(): void
@@ -809,7 +808,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
         $this->rounds->publish($round, $flow->talents);
 
-        $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $flow->survey))->assertOk();
+        $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $flow->survey))->assertRedirect(route('nr1.parecer', ['campanha' => $flow->survey->id]));
         $this->actingAs($flow->admin)->get(route('client.surveys.psychosocial-documents.download', [$flow->survey, 'technical_report']))->assertOk();
     }
 
@@ -930,18 +929,21 @@ class Nr1V11DocumentsFlowTest extends TestCase
     {
         $flow = $this->flow(requirePasseg: false);
         $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
-        $url = route('admin.companies.surveys.documents.index', [$flow->company->id, $flow->survey->id]);
+        $url = route('nr1.parecer', ['empresa' => $flow->company->id, 'campanha' => $flow->survey->id]);
 
         $this->actingAs($flow->talents)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('requiresPassegReview', false)
-            ->where('round.actions.send', false)
-            ->where('round.actions.publish', true));
+            ->where('section.documents.requiresPassegReview', false)
+            ->where('section.documents.round.actions.publish', true));
 
+        // Campanha ainda marcada para exigir a PASSEG: Publicar fica bloqueado e o «Parecer» mostra o aviso para
+        // dispensá-la (a rodada da PASSEG não aparece mais na tela).
         $flow->survey->forceFill(['requires_passeg_review' => true])->save();
         $this->actingAs($flow->talents)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('requiresPassegReview', true)
-            ->where('round.actions.send', true)
-            ->where('round.actions.publish', false));
+            ->where('section.documents.requiresPassegReview', true)
+            ->where('section.documents.canChangeReviewRequirement', true)
+            ->has('section.documents.urls.reviewRequirement')
+            ->missing('section.documents.urls.send')
+            ->where('section.documents.round.actions.publish', false));
     }
 
     public function test_requirement_changes_are_audited_with_actor_date_previous_and_new_value(): void
@@ -981,14 +983,11 @@ class Nr1V11DocumentsFlowTest extends TestCase
             }
         }
 
-        // A tela da Talents mostra o histórico, do mais recente para o mais antigo.
-        $this->actingAs($flow->talents)
-            ->get(route('admin.companies.surveys.documents.index', [$flow->company->id, $flow->survey->id]))
-            ->assertInertia(fn (Assert $page) => $page
-                ->has('requirementChanges', 2)
-                ->where('requirementChanges.0.by', 'Talents Owner')
-                ->where('requirementChanges.0.previous', true)
-                ->where('requirementChanges.0.new', false)
-                ->where('requirementChanges.1.at', '03/11/2026 10:30'));
+        // O histórico segue disponível nos dados da rodada, do mais recente para o mais antigo (fora da tela, que não
+        // mostra mais a PASSEG).
+        $props = app(ReviewRoundAdminController::class)->panelProps($flow->company, $flow->survey->fresh());
+        $this->assertCount(2, $props['requirementChanges']);
+        $this->assertSame(['Talents Owner', true, false], [$props['requirementChanges'][0]['by'], $props['requirementChanges'][0]['previous'], $props['requirementChanges'][0]['new']]);
+        $this->assertSame('03/11/2026 10:30', $props['requirementChanges'][1]['at']);
     }
 }

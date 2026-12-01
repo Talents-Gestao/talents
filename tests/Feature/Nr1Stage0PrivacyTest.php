@@ -15,6 +15,7 @@ use App\Models\SurveyMethodVersion;
 use App\Models\SurveyResponse;
 use App\Models\User;
 use App\Services\Nr1AiAnalyzer;
+use App\Services\PsychosocialDashboardBuilder;
 use App\Services\SurveyResultCalculator;
 use App\Support\Nr1GroupPrivacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -133,7 +134,7 @@ class Nr1Stage0PrivacyTest extends TestCase
             ->get(route('nr1.resultados', ['campanha' => $campaign->fx->survey->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->has('section'));
-        $this->assertSame([], app(\App\Services\PsychosocialDashboardBuilder::class)->build($campaign->fx->survey->fresh())['sectors']);
+        $this->assertSame([], app(PsychosocialDashboardBuilder::class)->build($campaign->fx->survey->fresh())['sectors']);
     }
 
     public function test_company_csv_export_is_aggregated_only(): void
@@ -304,13 +305,10 @@ class Nr1Stage0PrivacyTest extends TestCase
         $this->actingAs($outsider)->get(route('client.surveys.psychosocial-dashboard.export.csv', $survey))->assertNotFound();
         $this->actingAs($outsider)->get(route('client.surveys.psychosocial-dashboard.export.json', $survey))->assertNotFound();
         $this->actingAs($outsider)->get(route('client.surveys.executive-brief.download', $survey))->assertNotFound();
-        foreach (['executive_brief', 'pgr_subsidy', 'evidence_dossier'] as $type) {
+        foreach (['executive_brief', 'pgr_subsidy', 'technical_report'] as $type) {
             $this->actingAs($outsider)
                 ->get(route('client.surveys.psychosocial-documents.download', [$survey, $type]))
                 ->assertNotFound();
-            $this->actingAs($outsider)
-                ->post(route('client.surveys.psychosocial-documents.validate', [$survey, $type]))
-                ->assertStatus(404);
         }
     }
 }

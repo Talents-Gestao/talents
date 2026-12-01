@@ -16,16 +16,16 @@ use App\Models\User;
 use App\Services\Psychosocial\DocumentShareService;
 use App\Services\Psychosocial\PsychosocialDocumentService;
 use App\Services\Psychosocial\ReviewRoundService;
+use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\ReviewRoundPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Central de documentos da Talents (campanha V11): gera os dois documentos, envia à PASSEG, publica.
- * O revisor externo age em /revisao; a empresa recebe em /client depois de "Publicado".
+ * Rodada de revisão e publicação da Talents (campanha V11): gera os dois documentos, publica (e, quando exigida, envia
+ * à PASSEG). A tela é a seção «Parecer» do painel NR-1; a antiga Central de documentos só redireciona para ela.
+ * O revisor externo age em /revisao; a empresa recebe no painel depois de "Publicado".
  */
 class ReviewRoundAdminController extends Controller
 {
@@ -34,22 +34,27 @@ class ReviewRoundAdminController extends Controller
         private readonly PsychosocialDocumentService $documents,
     ) {}
 
-    public function index(Company $company, Survey $survey): Response
+    /** URL antiga da Central de documentos (favoritos, e-mails): leva ao «Parecer» da campanha. */
+    public function index(Company $company, Survey $survey): RedirectResponse
+    {
+        $this->authorizeSurvey($company, $survey);
+
+        return redirect(Nr1Shell::parecerUrl($survey));
+    }
+
+    /**
+     * Dados da rodada para o «Parecer» do painel NR-1 (Talents).
+     *
+     * @return array<string, mixed>
+     */
+    public function panelProps(Company $company, Survey $survey): array
     {
         $this->authorizeSurvey($company, $survey);
 
         $current = $this->rounds->currentRound($survey);
         $published = $this->rounds->publishedRound($survey);
 
-        return Inertia::render('Admin/Documents/Central', [
-            'company' => ['id' => $company->id, 'name' => $company->name],
-            'survey' => [
-                'id' => $survey->id,
-                'title' => $survey->title,
-                'published_at' => $survey->published_at?->format('d/m/Y H:i'),
-            ],
-            'campaignUrl' => route('admin.companies.surveys.campaign.show', [$company->id, $survey->id]),
-            'resultsUrl' => route('admin.companies.surveys.results.show', [$company->id, $survey->id]),
+        return [
             'externalReviewEnabled' => DocumentShareService::enabled(),
             'requiresPassegReview' => (bool) $survey->requires_passeg_review,
             'requirementChanges' => PsychosocialPassegOptionChange::query()->where('survey_id', $survey->id)->with('user:id,name')->orderByDesc('id')->get()
@@ -70,7 +75,7 @@ class ReviewRoundAdminController extends Controller
             'reviewers' => $this->reviewers(),
             'approvalMeaning' => ReviewRoundService::APPROVAL_MEANING,
             'statusLabels' => PsychosocialReviewRound::STATUS_LABELS,
-        ]);
+        ];
     }
 
     public function start(Request $request, Company $company, Survey $survey): RedirectResponse
@@ -151,13 +156,13 @@ class ReviewRoundAdminController extends Controller
 
     private function back(Company $company, Survey $survey): RedirectResponse
     {
-        // Ações disparadas pelo shell NR-1 voltam para ele (só caminhos internos /nr1); sem o campo, a tela antiga de sempre.
+        // Ações disparadas pelo shell NR-1 voltam para ele (só caminhos internos /nr1); sem o campo, o «Parecer».
         $return = request()->input('_nr1_return');
         if (is_string($return) && str_starts_with($return, '/nr1') && ! str_contains($return, '//')) {
             return redirect()->to($return);
         }
 
-        return redirect()->route('admin.companies.surveys.documents.index', [$company->id, $survey->id]);
+        return redirect(Nr1Shell::parecerUrl($survey));
     }
 
     /**

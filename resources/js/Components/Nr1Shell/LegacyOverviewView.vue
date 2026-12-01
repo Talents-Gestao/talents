@@ -129,7 +129,7 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
 
         <div class="n1-tools no-print" style="margin-top: 16px">
             <Nr1Button v-if="resultsUrl" variant="primary" inertia :href="resultsUrl">Ver o diagnóstico completo →</Nr1Button>
-            <Nr1Button v-if="documentsUrl" inertia :href="documentsUrl">Parecer e publicação →</Nr1Button>
+            <Nr1Button v-if="documentsUrl" inertia :href="documentsUrl">Parecer →</Nr1Button>
         </div>
     </div>
 </template>

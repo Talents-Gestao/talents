@@ -17,6 +17,10 @@ Route::middleware(['web'])->prefix('nr1')->name('nr1.')->group(function () {
         Route::get('/', [ShellController::class, 'index'])->name('index');
         // Talents: escolha de empresa quando não há uma em foco (só nome e quantidade de campanhas).
         Route::get('empresas', [ShellController::class, 'companies'])->name('empresas');
+        // A seção «Documentos» foi incorporada ao «Parecer»: a URL antiga só redireciona (mantém empresa/campanha).
+        Route::get('documentos', [LegacyUrlRedirectController::class, 'shellDocuments'])->name('documentos');
+        // As «Soluções Talents» viraram um bloco do Plano de ação: a URL antiga leva ao bloco (#solucoes-talents).
+        Route::get('solucoes', [LegacyUrlRedirectController::class, 'shellSolutions'])->name('solucoes');
 
         foreach (array_keys(Nr1Shell::SECTIONS) as $section) {
             if ($section === 'minha-jornada') {

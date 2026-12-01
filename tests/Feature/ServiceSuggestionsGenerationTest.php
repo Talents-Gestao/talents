@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\CommercialProductPricingType;
+use App\Jobs\GenerateServiceSuggestionsJob;
 use App\Models\AiSetting;
 use App\Models\CommercialProduct;
 use App\Models\Nr1Opportunity;
 use App\Models\SurveyResult;
 use App\Models\SurveyServiceSuggestion;
 use App\Models\User;
-use App\Jobs\GenerateServiceSuggestionsJob;
 use App\Services\ServiceSuggestionsGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -108,18 +108,20 @@ class ServiceSuggestionsGenerationTest extends TestCase
         $admin = User::factory()->companyAdmin($fx->company->id)->create();
         $q = ['empresa' => $fx->company->id, 'campanha' => $fx->survey->id];
 
-        $this->actingAs($owner)->get(route('nr1.solucoes', $q))->assertOk()->assertInertia(fn (Assert $page) => $page
+        // As Soluções são o bloco do Plano de ação.
+        $this->actingAs($owner)->get(route('nr1.plano-de-acao', $q))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('section.solutions.serviceSuggestions.items.0.product_name', 'Diagnóstico empresarial')
             ->where('section.solutions.serviceSuggestions.items.0.status', 'pending'));
 
-        $this->actingAs($admin)->get(route('nr1.solucoes'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('section.solutions.serviceSuggestions.items', []));
+        // Antes de liberar, a empresa não recebe a sugestão (sem nada a mostrar, o bloco nem vem).
+        $before = $this->actingAs($admin)->get(route('nr1.plano-de-acao'))->assertOk()->viewData('page')['props']['section']['solutions'] ?? null;
+        $this->assertSame([], $before['serviceSuggestions']['items'] ?? []);
 
         $this->actingAs($owner)->post(route('admin.companies.surveys.service-suggestions.release', [$fx->company->id, $fx->survey->id]))
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        $this->actingAs($admin)->get(route('nr1.solucoes'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($admin)->get(route('nr1.plano-de-acao'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('section.solutions.serviceSuggestions.items.0.status', 'approved')
             ->where('section.solutions.serviceSuggestions.items.0.rationale', 'O resultado pede uma leitura mais funda da gestão.'));
 

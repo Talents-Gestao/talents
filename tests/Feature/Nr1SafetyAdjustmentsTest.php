@@ -87,11 +87,11 @@ class Nr1SafetyAdjustmentsTest extends TestCase
         $v = $this->v11();
         ActionPlan::query()->create(['company_id' => $v->company->id, 'survey_id' => $v->survey->id, 'technical_opinion' => '<p>Parecer reservado.</p>', 'admin_published_at' => now(), 'technical_opinion_file_path' => 'x/parecer.pdf', 'technical_opinion_file_name' => 'parecer.pdf']);
 
-        $page = $this->actingAs($v->admin)->get(route('nr1.documentos'))->assertOk()->assertInertia(fn (Assert $p) => $p->missing('section.documents.opinion'));
+        $page = $this->actingAs($v->admin)->get(route('nr1.parecer'))->assertOk()->assertInertia(fn (Assert $p) => $p->missing('section.documents.opinion'));
         $this->assertStringNotContainsString('Parecer reservado', $page->getContent());
         $this->actingAs($v->admin)->get(route('client.surveys.action-plan.technical-opinion-file', $v->survey))->assertNotFound();
 
-        $this->actingAs($v->owner)->get(route('nr1.documentos', ['empresa' => $v->company->id, 'campanha' => $v->survey->id]))->assertOk()
+        $this->actingAs($v->owner)->get(route('nr1.parecer', ['empresa' => $v->company->id, 'campanha' => $v->survey->id]))->assertOk()
             ->assertInertia(fn (Assert $p) => $p->where('section.documents.opinion.html', '<p>Parecer reservado.</p>'));
     }
 

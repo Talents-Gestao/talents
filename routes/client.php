@@ -3,12 +3,14 @@
 use App\Http\Controllers\Client\AcompanhamentoController;
 use App\Http\Controllers\Client\ActionPlanController;
 use App\Http\Controllers\Client\ActionPlanMeasureController;
-use App\Http\Controllers\Client\DocumentsController;
+use App\Http\Controllers\Client\ActionPlanQuoteController;
+use App\Http\Controllers\Client\CampaignTrainingController;
 use App\Http\Controllers\Client\ClientEvaluationController;
 use App\Http\Controllers\Client\CompanyNoticeController as ClientCompanyNoticeController;
 use App\Http\Controllers\Client\ComplaintController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\DepartmentController;
+use App\Http\Controllers\Client\DocumentsController;
 use App\Http\Controllers\Client\ExecutiveBriefController;
 use App\Http\Controllers\Client\ExportController;
 use App\Http\Controllers\Client\Feedback\FeedbackDashboardController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\Client\ReportController;
 use App\Http\Controllers\Client\RhidApiController;
 use App\Http\Controllers\Client\RhidComplianceController;
 use App\Http\Controllers\Client\RhidSettingsController;
+use App\Http\Controllers\Client\SolutionsController;
 use App\Http\Controllers\Client\StrategicCalendarController as ClientStrategicCalendarController;
 use App\Http\Controllers\Client\SuggestionController;
 use App\Http\Controllers\Client\SurveyAudienceController;
@@ -91,18 +94,18 @@ Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('clie
         Route::post('surveys/{survey}/recalculate', [SurveyResultsController::class, 'recalculate'])->name('surveys.recalculate');
         Route::post('surveys/{survey}/audiencias', [SurveyAudienceController::class, 'store'])->name('surveys.audiences.store');
         Route::patch('surveys/{survey}/audiencias/{link}', [SurveyAudienceController::class, 'update'])->name('surveys.audiences.update');
-        Route::post('surveys/{survey}/treinamentos/{modality}/{audience}/proposta', [\App\Http\Controllers\Client\CampaignTrainingController::class, 'requestProposal'])
+        Route::post('surveys/{survey}/treinamentos/{modality}/{audience}/proposta', [CampaignTrainingController::class, 'requestProposal'])
             ->whereIn('modality', ['online', 'presencial'])->whereIn('audience', ['time', 'lideres'])->name('surveys.trainings.request');
         Route::post('mapa-proposito/analisar', [PurposeMapCampaignController::class, 'analyze'])->name('mapa-proposito.analyze');
     });
 
     // Soluções Talents: só depois de «Publicado»; pedir conversa exige edição em Pesquisas.
     Route::middleware(['can.module:pesquisas', 'survey.published'])->group(function () {
-        Route::get('surveys/{survey}/solucoes', [\App\Http\Controllers\Client\SolutionsController::class, 'show'])->name('surveys.solutions');
+        Route::get('surveys/{survey}/solucoes', [SolutionsController::class, 'show'])->name('surveys.solutions');
     });
     Route::middleware(['can.module:pesquisas,edit', 'survey.published'])->group(function () {
-        Route::post('surveys/{survey}/solucoes/{match}/conversa', [\App\Http\Controllers\Client\SolutionsController::class, 'requestConversation'])->whereNumber('match')->name('surveys.solutions.request');
-        Route::post('surveys/{survey}/solucoes-sugeridas/{suggestion}/conversa', [\App\Http\Controllers\Client\SolutionsController::class, 'requestSuggestedService'])->whereNumber('suggestion')->name('surveys.service-suggestions.request');
+        Route::post('surveys/{survey}/solucoes/{match}/conversa', [SolutionsController::class, 'requestConversation'])->whereNumber('match')->name('surveys.solutions.request');
+        Route::post('surveys/{survey}/solucoes-sugeridas/{suggestion}/conversa', [SolutionsController::class, 'requestSuggestedService'])->whereNumber('suggestion')->name('surveys.service-suggestions.request');
     });
 
     Route::middleware(['can.module:planos_acao', 'survey.published'])->group(function () {
@@ -110,6 +113,11 @@ Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('clie
         Route::patch('action-plan-items/{item}', [ActionPlanController::class, 'updateItem'])->name('action-plan-items.update');
         Route::get('surveys/{survey}/plano-de-acao/{measure}/evidencias/{evidence}', [ActionPlanMeasureController::class, 'downloadEvidence'])
             ->whereNumber(['measure', 'evidence'])->name('surveys.measures.evidences.download');
+    });
+
+    // «Solicitar orçamento Talents» no Plano de ação: só depois de «Publicado» e com a ação `edit` do plano.
+    Route::middleware(['can.module:planos_acao,edit', 'survey.published'])->group(function () {
+        Route::post('surveys/{survey}/plano-de-acao/orcamento', [ActionPlanQuoteController::class, 'store'])->name('surveys.action-plan.quote');
     });
 
     // Plano de ação (Caderno §11): a empresa confirma, executa e mede só depois de "Publicado" e com a ação `edit`.
@@ -137,14 +145,11 @@ Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('clie
         Route::get('surveys/{survey}/resumo-executivo/download', [ExecutiveBriefController::class, 'download'])->name('surveys.executive-brief.download');
         Route::get('surveys/{survey}/documentos', [DocumentsController::class, 'index'])->name('surveys.documents.index');
         Route::get('surveys/{survey}/documentos/{type}/download', [PsychosocialDocumentController::class, 'download'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'evidence_dossier', 'technical_report'])
+            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'technical_report'])
             ->name('surveys.psychosocial-documents.download');
     });
 
     Route::middleware(['can.module:relatorios,validate', 'survey.published'])->group(function () {
-        Route::post('surveys/{survey}/documentos/{type}/validar', [PsychosocialDocumentController::class, 'validateInSystem'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'evidence_dossier'])
-            ->name('surveys.psychosocial-documents.validate');
         // Campanha V11: ciência da publicação (uma por publicação) e integração ao PGR (campo separado, com evidência).
         Route::post('surveys/{survey}/documentos/ciencia', [DocumentsController::class, 'acknowledge'])->name('surveys.documents.acknowledge');
         Route::post('surveys/{survey}/documentos/integracao-pgr', [DocumentsController::class, 'confirmPgrIntegration'])->name('surveys.documents.pgr-integration');
@@ -342,7 +347,7 @@ Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('clie
         Route::post('cards/{card}/mover', [ClientTasksCardMoveController::class, 'store'])->name('cards.move');
         Route::post('cards/{card}/comentarios', [ClientTasksCardCommentController::class, 'store'])->name('cards.comentarios.store');
         Route::post('checklists/{checklist}/itens', [ClientTasksCardChecklistItemController::class, 'store'])->name('checklists.itens.store');
-        Route::patch('checklist-itens/{item}',[ClientTasksCardChecklistItemController::class, 'update'])->name('checklist-itens.update');
+        Route::patch('checklist-itens/{item}', [ClientTasksCardChecklistItemController::class, 'update'])->name('checklist-itens.update');
         Route::post('cards/{card}/anexos', [ClientTasksCardAttachmentController::class, 'store'])->name('cards.anexos.store');
         Route::delete('anexos/{attachment}', [ClientTasksCardAttachmentController::class, 'destroy'])->name('anexos.destroy');
         Route::post('{board}/favoritar', [ClientTasksBoardFavoriteController::class, 'store'])->name('favoritar')->whereNumber('board');

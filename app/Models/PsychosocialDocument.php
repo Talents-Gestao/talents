@@ -18,15 +18,19 @@ class PsychosocialDocument extends Model
 
     public const TYPE_PGR_SUBSIDY = 'pgr_subsidy';
 
+    /**
+     * Dossiê de evidências: removido do produto. Nenhum documento novo nasce com este tipo; os já emitidos ficam no banco
+     * como histórico (LGPD) e não aparecem na interface.
+     */
     public const TYPE_EVIDENCE_DOSSIER = 'evidence_dossier';
 
     /** Relatório técnico + plano de ação: o segundo documento final do fluxo V11 (Caderno §12). */
     public const TYPE_TECHNICAL_REPORT = 'technical_report';
 
+    /** Tipos que podem ser gravados (gerados) hoje. */
     public const TYPES = [
         self::TYPE_EXECUTIVE_BRIEF,
         self::TYPE_PGR_SUBSIDY,
-        self::TYPE_EVIDENCE_DOSSIER,
         self::TYPE_TECHNICAL_REPORT,
     ];
 

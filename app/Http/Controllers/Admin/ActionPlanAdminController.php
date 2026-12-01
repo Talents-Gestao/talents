@@ -82,7 +82,7 @@ class ActionPlanAdminController extends Controller
     }
 
     /**
-     * Dados do Laudo («Parecer e publicação» no painel NR-1).
+     * Dados do Laudo («Parecer» no painel NR-1).
      *
      * @return array<string, mixed>
      */
@@ -134,7 +134,7 @@ class ActionPlanAdminController extends Controller
                 // Campanha V11: documentos e publicação vivem na Central de documentos (fluxo de revisão).
                 'uses_review_flow' => $survey->usesReviewFlow(),
                 'documents_url' => $survey->usesReviewFlow()
-                    ? Nr1Shell::campaignUrl('documentos', $survey)
+                    ? Nr1Shell::campaignUrl('parecer', $survey)
                     : null,
             ],
             // Resumo executivo permanece no backend (V11 / rotas), mas a UI do parecer legado usa o relatório técnico.
@@ -157,8 +157,6 @@ class ActionPlanAdminController extends Controller
                     PsychosocialDocument::TYPE_PGR_SUBSIDY
                 ),
             ),
-            // Mantido para compatibilidade; a UI do parecer legado não exibe o dossiê.
-            'psychosocialDocuments' => app(PsychosocialDocumentService::class)->documentsSummary($survey),
             'plan' => $plan ? [
                 'id' => $plan->id,
                 'admin_published_at' => $plan->admin_published_at?->format('d/m/Y H:i'),
@@ -381,10 +379,10 @@ class ActionPlanAdminController extends Controller
             $round = $current === null || $current->isPublished() ? $rounds->start($survey, $request->user()) : $current;
             $rounds->regenerate($round, $request->user());
         } catch (PsychosocialDocumentException $exception) {
-            return back(fallback: Nr1Shell::campaignUrl('documentos', $survey))->with('error', 'Resultados recalculados, mas a nova versão não foi gerada: '.$exception->getMessage());
+            return back(fallback: Nr1Shell::campaignUrl('parecer', $survey))->with('error', 'Resultados recalculados, mas a nova versão não foi gerada: '.$exception->getMessage());
         }
 
-        return back(fallback: Nr1Shell::campaignUrl('documentos', $survey))->with('success', 'Resultados recalculados. Nova versão dos documentos em edição; a publicada não mudou.');
+        return back(fallback: Nr1Shell::campaignUrl('parecer', $survey))->with('success', 'Resultados recalculados. Nova versão dos documentos em edição; a publicada não mudou.');
     }
 
     public function update(Request $request, Company $company, Survey $survey): RedirectResponse
@@ -598,7 +596,7 @@ class ActionPlanAdminController extends Controller
     }
 
     /**
-     * Props de UI do resumo / AEP-PGR no parecer legado (sem dossiê).
+     * Props de UI do resumo / AEP-PGR / inventário no parecer legado. Fluxo: liberar → publicar, sem validação.
      *
      * @param  array<string, mixed>|null  $summary
      * @return array<string, mixed>
@@ -613,35 +611,20 @@ class ActionPlanAdminController extends Controller
             'type' => $type,
             'label' => PsychosocialDocumentService::label($type),
             'version_number' => null,
-            'kind' => null,
-            'seal' => null,
             'pdf_status' => null,
             'released_at' => null,
             'ready' => false,
-            'validated' => false,
-            'validatable' => false,
         ];
 
         $companyId = $company->id;
         $surveyId = $survey->id;
 
-        [$releaseRoute, $releaseParams, $validateRoute] = match ($type) {
-            PsychosocialDocument::TYPE_EXECUTIVE_BRIEF => [
-                'admin.companies.surveys.executive-brief.release',
-                [$companyId, $surveyId],
-                'admin.companies.surveys.executive-brief.validate',
-            ],
-            PsychosocialDocument::TYPE_TECHNICAL_REPORT => [
-                'admin.companies.surveys.technical-report.release',
-                [$companyId, $surveyId],
-                'admin.companies.surveys.technical-report.validate',
-            ],
-            default => [
-                'admin.companies.surveys.pgr-subsidy.release',
-                [$companyId, $surveyId],
-                null,
-            ],
+        $releaseRoute = match ($type) {
+            PsychosocialDocument::TYPE_EXECUTIVE_BRIEF => 'admin.companies.surveys.executive-brief.release',
+            PsychosocialDocument::TYPE_TECHNICAL_REPORT => 'admin.companies.surveys.technical-report.release',
+            default => 'admin.companies.surveys.pgr-subsidy.release',
         };
+        $releaseParams = [$companyId, $surveyId];
 
         $downloadRoute = $type === PsychosocialDocument::TYPE_EXECUTIVE_BRIEF
             ? 'admin.companies.surveys.executive-brief.download'
@@ -661,15 +644,10 @@ class ActionPlanAdminController extends Controller
 
         return array_merge($base, [
             'ready' => (bool) ($base['ready'] ?? false),
-            'validated' => (bool) ($base['validated'] ?? false),
-            'validatable' => (bool) ($base['validatable'] ?? false),
             'urls' => [
                 'release' => route($releaseRoute, $releaseParams),
                 'download' => route($downloadRoute, $downloadParams),
                 'preview' => route($previewRoute, $previewParams),
-                'validate' => $validateRoute !== null
-                    ? route($validateRoute, [$companyId, $surveyId])
-                    : null,
             ],
         ]);
     }

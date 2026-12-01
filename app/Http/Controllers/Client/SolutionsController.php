@@ -13,31 +13,43 @@ use App\Models\SurveyServiceSuggestion;
 use App\Services\Nr1\Nr1SolutionService;
 use App\Services\SurveyServiceSuggestionService;
 use App\Support\Nr1ServiceCards;
+use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Soluções Talents para a empresa: três cartões de serviço e recomendações por dimensão em atenção, só depois de
- * «Publicado» (a rota passa por survey.published). Ver a tela não cria nada; «Solicitar conversa» é um POST explícito.
+ * Soluções Talents para a empresa: recomendações por dimensão em atenção e serviços do catálogo liberados, só depois de
+ * «Publicado» (as rotas passam por survey.published). A tela é o bloco «Soluções Talents» do Plano de ação no painel
+ * NR-1; a URL antiga só redireciona. Ver a tela não cria nada; «Solicitar conversa» é um POST explícito.
  */
 class SolutionsController extends Controller
 {
     public function __construct(private readonly Nr1SolutionService $solutions) {}
 
-    public function show(Request $request, Survey $survey): Response
+    /** URL antiga das Soluções da empresa: leva ao bloco de Soluções do Plano de ação da campanha. */
+    public function show(Request $request, Survey $survey): RedirectResponse
     {
         $this->authorizeSurvey($request, $survey);
 
-        return Inertia::render('Client/Surveys/Solutions', [
-            'survey' => ['id' => $survey->id, 'title' => $survey->title],
+        return redirect()->to(route('nr1.plano-de-acao', ['campanha' => $survey->id]).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
+    }
+
+    /**
+     * Dados do bloco «Soluções Talents» do Plano de ação (empresa).
+     *
+     * @return array<string, mixed>
+     */
+    public function panelProps(Request $request, Survey $survey): array
+    {
+        $this->authorizeSurvey($request, $survey);
+
+        return [
             'cards' => Nr1ServiceCards::all(),
             'recommendations' => $this->solutions->recommendations($survey, forCompany: true),
             'requests' => $this->solutions->companyRequests($survey),
             'canRequest' => $request->user()->canAccess(PermissionModule::Pesquisas, PermissionAction::Edit),
             'serviceSuggestions' => app(SurveyServiceSuggestionService::class)->payload($survey, forTalents: false),
-        ]);
+        ];
     }
 
     public function requestSuggestedService(Request $request, Survey $survey, SurveyServiceSuggestion $suggestion): RedirectResponse

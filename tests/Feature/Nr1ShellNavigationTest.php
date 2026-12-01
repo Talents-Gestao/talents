@@ -107,38 +107,42 @@ class Nr1ShellNavigationTest extends TestCase
         $owner = User::factory()->talentsOwner()->create();
 
         $q = fn (Survey $s) => '/nr1/visao-geral?'.http_build_query(['empresa' => $s->company_id, 'campanha' => $s->id]);
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'solucoes', 'oportunidades'], $this->menuKeys($owner, $q($c->survey)));
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'parecer', 'solucoes', 'oportunidades'], $this->menuKeys($owner, $q($legacy)));
+        // «Documentos» saiu: o «Parecer» existe nos dois modelos, no mesmo lugar do menu.
+        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'], $this->menuKeys($owner, $q($c->survey)));
+        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'], $this->menuKeys($owner, $q($legacy)));
 
         $this->actingAs($owner)->get($q($c->survey))->assertInertia(fn (Assert $p) => $p
             ->component('Nr1/Section')->where('shell.profile', 'talents')->where('shell.current', 'visao-geral')->where('shell.pickerUrl', '/nr1/empresas'));
 
-        // «Parecer e publicação»: no legado, logo depois de Documentos, com o rótulo e a rota de antes, e ativo na própria seção.
+        // «Parecer»: rótulo novo, mesma rota, ativo na própria seção, com o Inventário como último bloco.
         $legacyQuery = ['empresa' => $legacy->company_id, 'campanha' => $legacy->id];
         $this->actingAs($owner)->get(route('nr1.parecer', $legacyQuery))->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->where('shell.current', 'parecer')->where('section.key', 'parecer')->where('section.label', 'Parecer e publicação')
-            ->where('shell.menu.4.key', 'parecer')->where('shell.menu.4.label', 'Parecer e publicação')
-            ->where('shell.menu.4.href', route('nr1.parecer', $legacyQuery, false))
-            ->where('shell.menu.3.key', 'documentos')->has('section.legacy.documents'));
-        // Na V11 o item some e a URL direta leva a Documentos (o parecer e a publicação vivem lá).
+            ->where('shell.current', 'parecer')->where('section.key', 'parecer')->where('section.label', 'Parecer')
+            ->where('shell.menu.3.key', 'parecer')->where('shell.menu.3.label', 'Parecer')
+            ->where('shell.menu.3.href', route('nr1.parecer', $legacyQuery, false))
+            ->has('section.legacy.documents')->has('section.legacy.inventory'));
+        // Na V11 o «Parecer» abre (antes redirecionava para Documentos) e a URL antiga de Documentos leva a ele.
         $v11Query = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
-        $this->actingAs($owner)->get(route('nr1.parecer', $v11Query))->assertRedirect(route('nr1.documentos', $v11Query));
+        $this->actingAs($owner)->get(route('nr1.parecer', $v11Query))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('section.key', 'parecer')->where('section.documents.mode', 'talents'));
+        $this->actingAs($owner)->get(route('nr1.documentos', $v11Query))->assertRedirect(route('nr1.parecer', $v11Query));
 
-        // Troca de campanha pelo seletor: a URL da seção atual com a nova campanha abre a mesma seção, com o menu do novo tipo.
-        foreach (['resultados', 'plano-de-acao', 'documentos', 'visao-geral'] as $section) {
-            foreach ([[$legacyQuery, true], [$v11Query, false]] as [$query, $isLegacy]) {
+        // Troca de campanha pelo seletor: a URL da seção atual com a nova campanha abre a mesma seção, com o mesmo menu
+        // nos dois modelos (sem «Documentos», com «Parecer»).
+        foreach (['resultados', 'plano-de-acao', 'parecer', 'visao-geral'] as $section) {
+            foreach ([$legacyQuery, $v11Query] as $query) {
                 $this->actingAs($owner)->get(route('nr1.'.$section, $query))->assertOk()->assertInertia(fn (Assert $p) => $p
                     ->where('shell.current', $section)->where('context.survey.id', $query['campanha'])
-                    ->where('shell.menu', fn ($menu) => collect($menu)->contains('key', 'parecer') === $isLegacy));
+                    ->where('shell.menu', fn ($menu) => collect($menu)->contains('key', 'parecer') && ! collect($menu)->contains('key', 'documentos')));
             }
         }
 
         $companyAdmin = User::factory()->companyAdmin($c->company->id)->create();
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'solucoes'], $this->menuKeys($companyAdmin, '/nr1/visao-geral'));
+        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer'], $this->menuKeys($companyAdmin, '/nr1/visao-geral'));
         $this->actingAs($companyAdmin)->get('/nr1/resultados')->assertInertia(fn (Assert $p) => $p->where('shell.profile', 'empresa')->where('shell.current', 'resultados')->where('shell.pickerUrl', null));
 
         $commercial = $this->adminWith(AdminPermissionModule::Nr1Oportunidades, AdminPermissionModule::Methodology);
-        $this->assertSame(['solucoes', 'oportunidades'], $this->menuKeys($commercial, '/nr1/oportunidades'));
+        $this->assertSame(['oportunidades'], $this->menuKeys($commercial, '/nr1/oportunidades'));
         $this->actingAs($commercial)->get('/nr1/visao-geral')->assertForbidden();
     }
 

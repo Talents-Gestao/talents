@@ -22,7 +22,7 @@ class SurveyPublicationAdminController extends Controller
 
         // Campanha V11: "Publicado" nasce da publicação dos documentos (fluxo de revisão), nunca de um botão avulso.
         if ($survey->usesReviewFlow()) {
-            return back()->with('error', 'Nesta campanha a publicação é feita em Documentos, depois da revisão.');
+            return back()->with('error', 'Nesta campanha a publicação é feita no Parecer, depois da revisão.');
         }
 
         if ($survey->published_at !== null) {

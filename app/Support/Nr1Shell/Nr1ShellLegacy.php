@@ -12,9 +12,8 @@ use App\Http\Controllers\Client\SurveyResultsController;
 use App\Models\ActionPlan;
 use App\Models\ActionPlanItem;
 use App\Models\Company;
-use App\Models\PsychosocialMeasure;
-use App\Models\PsychosocialDocument;
 use App\Models\PsychosocialDocumentVersion;
+use App\Models\PsychosocialMeasure;
 use App\Models\Survey;
 use App\Models\SurveyCampaignRegistration;
 use App\Models\User;
@@ -26,8 +25,6 @@ use App\Support\Nr1InstrumentMatrix;
 use App\Support\Nr1RiskScenarioResolver;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Http\Request;
-use Inertia\Response as InertiaResponse;
-use ReflectionProperty;
 
 /**
  * Campanhas do modelo anterior (sem fluxo de revisão) dentro do shell NR-1, única tela delas: as regras de acesso,
@@ -44,20 +41,6 @@ final class Nr1ShellLegacy
     }
 
     /**
-     * Props resolvidas de um controller que ainda responde com Inertia, sem as props compartilhadas.
-     *
-     * @param  callable(): InertiaResponse  $call
-     * @return array<string, mixed>
-     */
-    public static function capture(callable $call, Request $request): array
-    {
-        $response = $call();
-        $props = (new ReflectionProperty($response, 'props'))->getValue($response);
-
-        return $response->resolveProperties($request, $props);
-    }
-
-    /**
      * Dados da seção legada. Retorna null quando a seção não existe no modelo anterior (só aviso).
      *
      * @return array<string, mixed>
@@ -71,12 +54,12 @@ final class Nr1ShellLegacy
             'forTalents' => $forTalents,
         ];
 
-        // A empresa precisa dos mesmos módulos das rotas antigas (Resultados: pesquisas; Plano/Parecer: planos_acao;
-        // relatórios liberados: relatorios).
+        // A empresa precisa dos mesmos módulos das rotas antigas (Resultados: pesquisas; Plano: planos_acao; Parecer,
+        // com o Inventário publicado: relatorios — o plano dentro do parecer continua pedindo planos_acao).
         if (! $forTalents) {
             $module = match ($section) {
-                'parecer', 'plano-de-acao' => PermissionModule::PlanosAcao,
-                'documentos' => PermissionModule::Relatorios,
+                'plano-de-acao' => PermissionModule::PlanosAcao,
+                'parecer' => PermissionModule::Relatorios,
                 default => PermissionModule::Pesquisas,
             };
             abort_unless($user->canAccess($module, PermissionAction::View), 403);
@@ -87,8 +70,10 @@ final class Nr1ShellLegacy
             'campanha' => ['campaign' => $this->campaign($survey, $forTalents)],
             'resultados' => ['results' => $this->results($request, $survey, $company, $forTalents)],
             'plano-de-acao' => ['plan' => $this->plan($survey, $company, $user, $forTalents)],
-            'documentos' => ['central' => $this->central($request, $survey, $company, $forTalents)],
-            'parecer' => ['documents' => $this->documents($request, $survey, $company, $forTalents)],
+            'parecer' => [
+                'documents' => $this->documents($request, $user, $survey, $company, $forTalents),
+                'inventory' => $this->inventory($survey, $company, $forTalents),
+            ],
             default => [],
         };
     }
@@ -356,104 +341,60 @@ final class Nr1ShellLegacy
     }
 
     /**
-     * Central de documentos no modelo anterior: o documento oficial (Inventário de Riscos Psicossocial) com o arquivo
-     * que existe hoje, a situação da publicação do Laudo e o histórico REAL (versões liberadas e validadas dos
-     * documentos e a publicação do parecer). Não há revisão PASSEG neste modelo. O relatório executivo saiu do painel.
+     * Último bloco do «Parecer» no modelo anterior (antes na seção Documentos): o Inventário de Riscos Psicossocial com
+     * o arquivo que existe hoje e, só para a Talents, o histórico REAL (publicação do parecer e versões liberadas). A
+     * empresa só recebe o link depois da publicação do parecer. Fluxo: liberar → publicar, sem validação nem PASSEG.
      *
-     * @return array<string, mixed>
+     * @return array{title: string, text: string, url: ?string, pending: string, history: ?list<array{at: ?string, label: string}>}
      */
-    private function central(Request $request, Survey $survey, ?Company $company, bool $forTalents): array
+    private function inventory(Survey $survey, ?Company $company, bool $forTalents): array
     {
         $plan = ActionPlan::query()->where('survey_id', $survey->id)->where('company_id', $survey->company_id)->first();
         $published = $plan?->admin_published_at !== null;
         $staff = $forTalents && $company !== null;
 
-        $inventory = PsychosocialDocument::query()
-            ->where('survey_id', $survey->id)
-            ->where('type', PsychosocialDocument::TYPE_TECHNICAL_REPORT)
-            ->with('currentVersion')
-            ->first()?->currentVersion;
-
-        $documents = [
-            [
-                'key' => 'tecnico',
-                'title' => 'Inventário de Riscos Psicossocial',
-                'text' => 'Parecer técnico com metodologia, resultados, prioridades e o plano de ação com responsáveis e prazos.',
-                'url' => match (true) {
-                    $staff => route('admin.companies.surveys.action-plan.document-pdf', [$company->id, $survey->id]),
-                    $published => route('client.surveys.reports.action-plan', $survey->id),
-                    default => null,
-                },
-                'pending' => 'Disponível quando a Talents publicar o parecer.',
-            ],
+        $block = [
+            'title' => 'Inventário de Riscos Psicossocial',
+            'text' => 'Parecer técnico com metodologia, resultados, prioridades e o plano de ação com responsáveis e prazos.',
+            'url' => match (true) {
+                $staff => route('admin.companies.surveys.action-plan.document-pdf', [$company->id, $survey->id]),
+                $published => route('client.surveys.reports.action-plan', $survey->id),
+                default => null,
+            },
+            'pending' => 'Disponível quando a Talents publicar o parecer.',
+            'history' => null,
         ];
+
+        if (! $staff) {
+            return $block;
+        }
 
         $history = collect();
         if ($plan?->admin_published_at !== null) {
             $history->push(['at' => $plan->admin_published_at, 'label' => 'Parecer e plano publicados para a empresa']);
         }
-        // Versões já liberadas (ou validadas) dos documentos do Laudo: nunca há rascunho nesta tabela.
+        // Versões liberadas dos documentos do Laudo (nunca há rascunho nesta tabela). Versões validadas e dossiês
+        // antigos ficam no banco como histórico, fora da tela: não há mais etapa de validação nem dossiê.
         PsychosocialDocumentVersion::query()
-            ->whereHas('document', fn ($query) => $query->where('survey_id', $survey->id))
+            ->where('kind', PsychosocialDocumentVersion::KIND_RELEASED)
+            ->whereHas('document', fn ($query) => $query->where('survey_id', $survey->id)
+                ->whereIn('type', PsychosocialDocumentService::supportedTypes()))
             ->with('document')
             ->get()
             ->each(function (PsychosocialDocumentVersion $version) use ($history): void {
                 $label = PsychosocialDocumentService::label($version->document->type);
                 $history->push([
                     'at' => $version->created_at,
-                    'label' => $version->kind === PsychosocialDocumentVersion::KIND_VALIDATED
-                        ? "{$label}: validação informada registrada (versão {$version->version_number})"
-                        : "{$label}: versão {$version->version_number} liberada",
+                    'label' => "{$label}: versão {$version->version_number} liberada",
                 ]);
             });
 
-        return [
-            'documents' => $documents,
-            'status' => $published ? 'Publicado' : ($staff ? 'Rascunho' : 'Em preparação'),
-            'published' => $published,
-            'version' => $inventory?->version_number,
-            'help' => match (true) {
-                $published => 'Parecer e plano publicados. Os arquivos estão disponíveis para a empresa.',
-                $staff => 'O parecer ainda não foi publicado para a empresa. A publicação é feita em «Parecer e publicação».',
-                default => 'Documento em revisão pela Talents.',
-            },
-            'parecerUrl' => $staff ? route('nr1.parecer') : null,
-            'released' => $forTalents ? null : $this->releasedDocuments($request, $survey),
+        return array_merge($block, [
             'history' => $history->sortByDesc('at')->map(fn (array $row) => [
                 'at' => $row['at']?->format('d/m/Y H:i'),
                 'label' => $row['label'],
             ])->values()->all(),
-        ];
-    }
-
-    /**
-     * Empresa: versões liberadas pela Talents (dossiê) com download e a validação no sistema. O resumo executivo
-     * saiu do painel: não é listado nem validado aqui (a rota de download continua para PDFs já gerados).
-     *
-     * @return array<string, mixed>
-     */
-    private function releasedDocuments(Request $request, Survey $survey): array
-    {
-        $user = $request->user();
-        $documents = app(PsychosocialDocumentService::class)->documentsSummary($survey);
-
-        return [
-            'documents' => collect($documents)
-                ->reject(fn (array $doc) => $doc['type'] === PsychosocialDocument::TYPE_EXECUTIVE_BRIEF)
-                ->filter(fn (array $doc) => $doc['pdf_status'] === PsychosocialDocumentVersion::PDF_READY || ($doc['validatable'] ?? false))
-                ->map(fn (array $doc) => [
-                    'type' => $doc['type'],
-                    'label' => $doc['label'],
-                    'version_number' => $doc['version_number'],
-                    'validatable' => (bool) ($doc['validatable'] ?? false),
-                    'download_url' => $doc['pdf_status'] === PsychosocialDocumentVersion::PDF_READY
-                        ? route('client.surveys.psychosocial-documents.download', [$survey->id, $doc['type']])
-                        : null,
-                    'validate_url' => route('client.surveys.psychosocial-documents.validate', [$survey->id, $doc['type']]),
-                ])->values()->all(),
-            'canValidate' => $user->canAccess(PermissionModule::Relatorios, PermissionAction::Validate) && ! $user->isSuperAdmin() && ! $user->isOwner(),
-            'declaration' => PsychosocialDocumentService::IN_SYSTEM_DECLARATION,
-        ];
+        ]);
     }
 
     /** Exportações agregadas e impressão do painel (mesmas rotas e mesmo registro de acesso). */
@@ -485,10 +426,15 @@ final class Nr1ShellLegacy
      *
      * @return array<string, mixed>
      */
-    private function documents(Request $request, Survey $survey, ?Company $company, bool $forTalents): array
+    private function documents(Request $request, User $user, Survey $survey, ?Company $company, bool $forTalents): array
     {
         if ($forTalents && $company !== null) {
             return ['laudo' => app(ActionPlanAdminController::class)->laudoProps($company, $survey)];
+        }
+
+        // O parecer e o plano publicados seguem a regra de antes (planos_acao); sem ela, a empresa vê só o Inventário.
+        if (! $user->canAccess(PermissionModule::PlanosAcao, PermissionAction::View)) {
+            return ['actionPlan' => null, 'reports' => []];
         }
 
         $plan = app(ActionPlanController::class)->opinionProps($request, $survey);

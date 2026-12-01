@@ -97,8 +97,7 @@
         @endif
     </p>
     <p class="muted">
-        Liberado em {{ \Illuminate\Support\Carbon::parse($snapshot['released_at'])->format('d/m/Y H:i') }} &mdash;
-        {{ empty($validation) ? 'Aguardando validação do responsável técnico.' : 'Versão validada; o conteúdo abaixo é o mesmo da versão liberada.' }}
+        Liberado em {{ \Illuminate\Support\Carbon::parse($snapshot['released_at'])->format('d/m/Y H:i') }}.
     </p>
     <p>{{ $pgr['purpose'] ?? 'Este documento reúne os achados da pesquisa como subsídio para a AEP e para o inventário de riscos do PGR. Não substitui a avaliação do responsável técnico.' }}</p>
 
@@ -295,8 +294,6 @@
             @endforeach
         </tbody>
     </table>
-
-    @include('psychosocial.partials.validation', ['validation' => $validation ?? null])
 
     <div class="footer">{{ $snapshot['reference'] }}</div>
 </body>

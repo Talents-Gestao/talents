@@ -15,13 +15,11 @@ use App\Services\Psychosocial\ReviewRoundService;
 use App\Support\ReviewRoundPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /**
- * Documentos da campanha V11 para a empresa: só a rodada PUBLICADA (nada de rascunho nem de parecer interno),
- * a ciência da publicação e a confirmação da integração ao PGR, sempre em campo separado e com evidência.
- * As rotas passam por `survey.published` (T02) e por Relatórios (escrita exige a ação `validate`).
+ * Publicação da campanha V11 para a empresa (seção «Parecer» do painel NR-1): só a rodada PUBLICADA (nada de rascunho
+ * nem de parecer interno), a ciência da publicação e a confirmação da integração ao PGR, sempre em campo separado e com
+ * evidência. As rotas passam por `survey.published` (T02) e por Relatórios (escrita exige a ação `validate`).
  */
 class DocumentsController extends Controller
 {
@@ -30,15 +28,27 @@ class DocumentsController extends Controller
 
     public function __construct(private readonly ReviewRoundService $rounds) {}
 
-    public function index(Request $request, Survey $survey): Response
+    /** URL antiga dos documentos da empresa (favoritos, e-mails): leva ao «Parecer» da campanha. */
+    public function index(Request $request, Survey $survey): RedirectResponse
+    {
+        $this->authorizeSurvey($request, $survey);
+
+        return redirect()->route('nr1.parecer', ['campanha' => $survey->id]);
+    }
+
+    /**
+     * Dados da publicação para o «Parecer» do painel NR-1 (empresa).
+     *
+     * @return array<string, mixed>
+     */
+    public function panelProps(Request $request, Survey $survey): array
     {
         $this->authorizeSurvey($request, $survey);
 
         $round = $this->rounds->publishedRound($survey);
         $round?->loadMissing(['executiveVersion.document', 'technicalVersion.document']);
 
-        return Inertia::render('Client/Surveys/Documents', [
-            'survey' => ['id' => $survey->id, 'title' => $survey->title],
+        return [
             'round' => $round ? array_merge(ReviewRoundPresenter::base($round), [
                 'versions' => ReviewRoundPresenter::versions(
                     $round,
@@ -51,7 +61,7 @@ class DocumentsController extends Controller
             ]) : null,
             'canRecord' => $this->canRecord($request->user()),
             'approvalMeaning' => ReviewRoundService::APPROVAL_MEANING,
-        ]);
+        ];
     }
 
     public function acknowledge(Request $request, Survey $survey): RedirectResponse

@@ -202,7 +202,7 @@ A matriz é editada em **Configuração → Equipe**, por usuário, com o compon
 | `sugestoes` | Voz do Time · Canal de sugestões e dúvidas | Sugestões por empresa selecionada |
 | `strategic_calendar` | Calendário estratégico | Calendário e envio de avisos às empresas |
 | `tarefas` | Tarefas | Quadros, processos-modelo, cartões |
-| `methodology` | Direcionamento Estratégico | Templates de satisfação, regras de Soluções NR-1 e seção «Soluções Talents» do painel NR-1 |
+| `methodology` | Direcionamento Estratégico | Templates de satisfação, regras de Soluções NR-1 e bloco «Soluções Talents» do Plano de ação do painel NR-1 |
 | `financeiro_resumo` | Financeiro · Resumo | Resumo financeiro |
 | `financeiro_vendas` | Financeiro · Vendas | Vendas e parcelas |
 | `financeiro_comissoes` | Financeiro · Comissões | Comissões, pagamentos e devoluções |
@@ -277,10 +277,10 @@ O painel NR-1 (`/nr1`) tem perfis próprios, derivados do papel e das permissõe
 
 | Perfil | Quem | Seções que pode ver | Abre em |
 |--------|------|---------------------|---------|
-| Talents | `super_admin` com `companies:view` | Visão geral, Resultados, Plano de ação, Documentos, Parecer e publicação, Soluções Talents, Oportunidades (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
-| Comercial | `super_admin` sem `companies:view`, com `nr1_oportunidades:view` | Soluções Talents (só com `methodology:view`), Oportunidades | Oportunidades |
-| Empresa | `company_admin` ou `company_user` | Visão geral, Resultados, Plano de ação, Documentos, Parecer e publicação, Soluções Talents (Campanha NR-1 fora do menu) | Visão geral |
-| PASSEG | `external_reviewer` | Documentos (só com a revisão externa ligada; redireciona para `/revisao`) | Documentos |
+| Talents | `super_admin` com `companies:view` | Visão geral, Resultados, Plano de ação (com o bloco «Soluções Talents», se tiver `methodology:view`), Parecer, Oportunidades (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
+| Comercial | `super_admin` sem `companies:view`, com `nr1_oportunidades:view` | Oportunidades (a seção Soluções saiu do painel; as regras ficam em `/admin/solucoes-nr1`) | Oportunidades |
+| Empresa | `company_admin` ou `company_user` | Visão geral, Resultados, Plano de ação (com o bloco «Soluções Talents», se tiver `pesquisas`), Parecer (com `relatorios`) (Campanha NR-1 fora do menu) | Visão geral |
+| PASSEG | `external_reviewer` | Parecer (só com a revisão externa ligada; redireciona para `/revisao`) | Parecer |
 | Colaborador | sem login, pelo link | Campanha NR-1 e Minha jornada | Minha jornada |
 
 A decisão é a mesma para o menu e para a rota: esconder o item nunca é a única barreira; a rota responde 403/404 se o perfil não pode ver a seção. Detalhes no capítulo 8.
@@ -469,10 +469,9 @@ O painel NR-1 não tem layout próprio: abre dentro do layout padrão do perfil 
 | 2 | Minha jornada | `/nr1/jornada/{token}/minha-jornada` | ♡ |
 | 3 | Resultados da pesquisa | `/nr1/resultados` | ▥ |
 | 4 | Plano de ação | `/nr1/plano-de-acao` | ☷ |
-| 5 | Documentos | `/nr1/documentos` | ▤ |
-| 6 | Parecer e publicação | `/nr1/parecer` (só campanhas do modelo anterior) | ✎ |
-| 7 | Soluções Talents | `/nr1/solucoes` | ✦ |
-| 8 | Oportunidades | `/nr1/oportunidades` | ↗ |
+| 5 | Parecer | `/nr1/parecer` (V11 e modelo anterior; `/nr1/documentos` redireciona para cá) | ✎ |
+| — | Soluções Talents | bloco do Plano de ação (`/nr1/plano-de-acao#solucoes-talents`); `/nr1/solucoes` redireciona para lá | — |
+| 6 | Oportunidades | `/nr1/oportunidades` | ↗ |
 | — | Campanha NR-1 | `/nr1/campanha` (fora do menu gerencial; colaborador mantém no link da jornada) | ▶ |
 
 Ícones: os da sub-navegação são Heroicons do sistema por seção; o glifo da tabela é a reserva para uma seção sem ícone mapeado. Cabeçalho (inalterado, dentro do conteúdo): «← Voltar à empresa» (Talents com empresa em foco → página da empresa; Empresa → Painel) ou «← Voltar ao Talents» (Comercial), monograma/logo da empresa, «NR-1 · PESQUISA PSICOSSOCIAL», nome da empresa, linha de contexto (respostas · campanha) e seletor de campanha quando há mais de uma. Não há seletor de empresa no cabeçalho: a empresa vem da entrada (`?empresa=&campanha=` nos links do menu, lembrada na sessão). «Trocar empresa» (`/nr1/empresas`) limpa o foco da sessão para a próxima escolha não devolver à empresa anterior.
@@ -585,7 +584,7 @@ sequenceDiagram
     E->>E: vê Visão geral, Resultados, Plano e Documentos
     E->>E: confirma medidas, executa, registra evidências e eficácia
     E->>T: registra ciência e integração ao PGR
-    E->>T: solicita conversa em Soluções Talents
+    E->>T: solicita conversa nas Soluções Talents (Plano de ação)
 ```
 
 #### 4.7.4 Denúncia
@@ -1449,7 +1448,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 6. «Outros Setores» é recalculado com as respostas originais, nunca por média de médias nem com supressão de respondentes do total.
 7. A Talents sugere responsáveis e prazos; a empresa confirma ou altera; tudo fica no histórico com evidências.
 8. Só dois documentos finais na V11: relatório executivo e relatório técnico integrado ao plano de ação.
-9. A revisão da PASSEG vive dentro de Documentos, não como aba separada.
+9. A revisão e a publicação vivem dentro do Parecer, não como aba separada; a rodada da PASSEG saiu da tela (8.9.6).
 10. Resultados e documentos oficiais só ficam visíveis à empresa após a publicação.
 11. Soluções comerciais só depois da publicação, por critério de pertinência, nunca venda automática por nota.
 12. Sem matriz 4×4 no painel e sem selo automático de conformidade legal.
@@ -1464,11 +1463,11 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 | 04 | Colaboradores | Respondem pelo link ou QR do seu público, de forma anônima | `/pesquisa/{token}` ou `/nr1/jornada/{token}` |
 | 05 | Sistema | Calcula resultados a cada envio e no recálculo | `SurveyResultCalculator` |
 | 06 | Talents | Revisa dados (Revisão interna), propõe o plano de ação, gera a análise da Mia | Resultados, Plano de ação |
-| 07 | Talents | Gera os documentos da rodada e, se exigido, envia à PASSEG | Documentos |
+| 07 | Talents | Gera os documentos da rodada (a PASSEG saiu do painel) | Parecer |
 | 08 | PASSEG | Aprova ou solicita alteração (texto obrigatório) | `/revisao` (desligado por padrão) |
-| 09 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Documentos |
-| 10 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Documentos |
-| 11 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Soluções Talents, Oportunidades |
+| 09 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Parecer |
+| 10 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
+| 11 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Plano de ação (Soluções Talents), Oportunidades |
 
 ### 8.4 Métodos, instrumentos e faixas
 
@@ -1671,12 +1670,13 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 | Minha jornada | Link do colaborador | Não existe (404) |
 | Resultados | Abas Dimensões / Setores / 39 perguntas + Revisão interna (Talents) | Laudo 01 Diagnóstico (radar, setores, mapa de calor, perguntas, insights). No Detalhamento por pergunta, a média exibida é índice de risco (1–5): enunciado favorável inverte (`6 − resposta`, via `reverse_score`), igual ao `Nr1Scoring`. As barras e o selo de cada pergunta seguem a polaridade (fonte única `reverse_score`): verde = enunciado favorável, âmbar = desfavorável; com o instrumento em `polarity_audit_status = pending_audit` (`polarityPending` no payload), tudo cinza: a Talents vê o selo «Polaridade pendente de auditoria» e a legenda; a empresa vê só o cinza neutro, sem selo nem legenda sobre auditoria. Legenda curta no topo. A barra «Ir para» é estática: faz parte do fluxo e rola com o conteúdo (não fica fixa no topo); no celular fica em uma linha com rolagem horizontal; os atalhos rolam suave até a seção, que para com um pequeno respiro (`scroll-margin-top`). No painel da empresa não aparecem a Mia nem o convite de parecer com especialista |
 | Plano de ação | Medidas V11 | Plano do legado (itens do parecer) |
-| Documentos | Central de documentos com rodada de revisão | Documento oficial: Inventário de Riscos Psicossocial (o relatório executivo saiu do painel). A empresa só vê os arquivos que a Talents publicou. A situação da publicação, a PASSEG e o histórico ficam na Talents |
-| Parecer e publicação | Não aparece (URL redireciona) | Laudo 02 Parecer + 03 Publicar + Documentos liberados |
-| Soluções Talents | Regras dimensão → serviço | Disponível também no legado |
+| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (sem a rodada PASSEG; Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
+| Plano de ação → Soluções Talents | Bloco depois das ações: regras dimensão → serviço e serviços do catálogo (8.9.8) | Mesmo bloco, também no legado |
 | Oportunidades | Fila comercial | Fila comercial |
 
-URLs antigas (`/admin/companies/{c}/surveys/{s}/action-plan`, `/client/surveys/{s}/results`, `…/painel-psicossocial`, `…/action-plan`, `…/plano-de-acao`) só redirecionam para o painel (`LegacyUrlRedirectController`), para não quebrar favoritos e e-mails já enviados.
+A seção **Documentos** saiu do painel: o conteúdo que ainda é usado foi para o **Parecer** (antes «Parecer e publicação»; a rota `/nr1/parecer` não mudou), que agora existe nos dois modelos, logo depois do Plano de ação. Não há mais seção só do modelo anterior (`ShellController::ONLY_LEGACY` e o equivalente no JS saíram): trocar de campanha no cabeçalho mantém o Parecer. Ícone de publicação na sub-navegação (Publicado / Em revisão / Em edição): sempre no Parecer.
+
+URLs antigas (`/admin/companies/{c}/surveys/{s}/action-plan`, `/client/surveys/{s}/results`, `…/painel-psicossocial`, `…/action-plan`, `…/plano-de-acao`) só redirecionam para o painel (`LegacyUrlRedirectController`), para não quebrar favoritos e e-mails já enviados. O mesmo vale para Documentos: `/nr1/documentos` (`shellDocuments`, mantém `empresa`/`campanha`), `/admin/companies/{c}/surveys/{s}/documentos` e `/client/surveys/{s}/documentos` levam ao Parecer da campanha (com as mesmas checagens de empresa, campanha V11, publicação e permissão de antes). As páginas `Admin/Documents/Central` e `Client/Surveys/Documents` foram apagadas; o aviso «Relatório publicado» e o link «Parecer» da tela de resultados do admin apontam para o Parecer.
 
 ### 8.9 Painel NR-1 — seções
 
@@ -1727,9 +1727,15 @@ Abas com `role=tablist`, setas, Home e End. Também: cartão da **Mia** (`MiaCar
 
 #### 8.9.5 Plano de ação (V11)
 
-**Contadores:** Ações propostas, Responsáveis confirmados (ex.: 0/6), Aguardando confirmação.
+**Tela do painel (`PlanView`).** Só leitura, para todos os perfis. Contador «Ações propostas»; cada medida é um item de accordion (`MeasureAccordionItem`): o cabeçalho mostra o fator/dimensão e a faixa (rótulo do método por `Nr1BandLabels`); aberto, mostra só o texto da ação a ser realizada. A tela não tem mais campos de preenchimento (indicador, ação, responsável, prazo, origem do prazo, andamento), «Salvar sugestão», chips «Sugestão Talents»/«Proposta»/status, o bloco «Execução, evidências e histórico» nem os contadores «Responsáveis confirmados» e «Aguardando confirmação». A mudança é só de interface: colunas, models e rotas de sugestão, confirmação e execução continuam (a Talents edita as sugestões no cadastro de medidas, 8.10.3, e no parecer). «Ver impressão do plano» abre todas as medidas antes de imprimir.
 
-**Cartão de medida (`MeasureCard`):** dimensão com índice, faixa e setores apontados (casados com a medida pela chave normalizada da dimensão, `Nr1MeasureCatalog::dimensionKey`: caixa, acento e espaços não importam; o título da dimensão segue uma regra só, `Nr1DimensionTitle`, para painel, plano e prompt da Mia), chips «Sugestão Talents» × «Confirmada pela empresa», status, linha do tempo, responsável e prazo sugeridos e confirmados, aferição, evidências e histórico antes/depois (`PsychosocialMeasurePresenter`).
+**Ordem da página (V11 e modelo anterior):** 1. Ações (accordion das medidas; no modelo anterior, a lista do plano legado); 2. bloco **«Soluções Talents»** (8.9.8, `SolutionsBlock`, âncora `#solucoes-talents`, antes uma seção própria do painel), logo depois de todas as ações; 3. o botão roxo «SOLICITAR ORÇAMENTO TALENTS» no final (só V11: o servidor só aceita orçamento de campanha V11, e no modelo anterior o botão não aparece).
+
+**«SOLICITAR ORÇAMENTO TALENTS» (empresa).** Botão roxo de destaque na tela, para usuário da empresa com `planos_acao:edit`, campanha publicada e plano com medidas. Grava um pedido na fila de oportunidades NR-1 (8.9.9) com origem `action_plan_quote` («Orçamento do plano de ação»): empresa, campanha, solicitante, data/hora e a lista das medidas do plano naquele momento (fator e ação, em `need`). Mostra o toast «Orçamento solicitado. A Talents entrará em contato.» e dispara o aviso «Nova solicitação de proposta» para a Talents (8.13) e «Nova oportunidade NR-1» para o Comercial. Sem duplicidade: com pedido em aberto (Nova ou Em análise) para a mesma campanha, o botão fica desativado com a data e a situação do pedido, e o servidor responde «Já existe uma solicitação de orçamento em aberto para esta campanha. A Talents entrará em contato.» (chave `open_key` com índice único). Pedido «Respondida» (ou encerrado na fila) libera novo pedido. Rota `POST /client/surveys/{s}/plano-de-acao/orcamento` (`can.module:planos_acao,edit` + `survey.published`; campanha de outra empresa: 404).
+
+**«Orçamentos solicitados» (só Talents).** Botão com o contador de pedidos em aberto, que abre um modal com empresa, campanha, solicitante, data e situação (Nova / Em análise / Respondida), com troca de situação para quem tem `companies:edit`. Situação × estágio da fila: Nova = Novo; Em análise = A qualificar ou Em contato (grava Em contato); Respondida = Proposta enviada (Ganho e Perdido aparecem só para leitura, decididos na fila). Voltar uma respondida para Nova/Em análise é recusado se a campanha já tem outro pedido em aberto. A lista só vai nas props da Talents (a empresa recebe só o próprio pedido em aberto, sem lista nem URL da Talents). Rota `PATCH /admin/companies/{c}/surveys/{s}/plano-de-acao/orcamentos/{opportunity}` (`admin.can:companies,edit`; empresa, campanha ou origem que não batem: 404; usuário da empresa: 403).
+
+**Cartão de medida (`MeasureCard`, parecer do modelo anterior):** dimensão com índice, faixa e setores apontados (casados com a medida pela chave normalizada da dimensão, `Nr1MeasureCatalog::dimensionKey`: caixa, acento e espaços não importam; o título da dimensão segue uma regra só, `Nr1DimensionTitle`, para painel, plano e prompt da Mia), chips «Sugestão Talents» × «Confirmada pela empresa», status, linha do tempo, responsável e prazo sugeridos e confirmados, aferição, evidências e histórico antes/depois (`PsychosocialMeasurePresenter`).
 
 | Campo | Comportamento |
 |-------|---------------|
@@ -1818,23 +1824,22 @@ stateDiagram-v2
 
 Regras: o plano não «parece implementado» só por ter sido impresso ou publicado; a ordem gerencial da pesquisa não é prioridade legal de risco; a impressão do plano está dentro do relatório técnico, não em documento oficial separado. As medidas novas não leem nem escrevem `action_plan_items` (tabela do plano legado).
 
-#### 8.9.6 Documentos (V11) — Central de documentos
+#### 8.9.6 Parecer (V11)
 
-Documento oficial exibido no painel: **Inventário de Riscos Psicossocial** (antes «Relatório técnico + plano de ação»). A rodada de revisão continua gerando e publicando também o relatório executivo (8.11), mas ele não aparece mais no painel. Detalhes em 8.11.
+Antiga «Central de documentos» (seção Documentos, removida). Tela `ParecerView`, de cima para baixo. Documento oficial exibido no painel: **Inventário de Riscos Psicossocial** (antes «Relatório técnico + plano de ação»). A rodada de revisão continua gerando e publicando também o relatório executivo (8.11), mas ele não aparece no painel. Detalhes em 8.11. A empresa abre o Parecer com `relatorios` (antes Documentos também exigia só `relatorios`).
 
-| Elemento | Conteúdo |
-|----------|----------|
-| Documentos oficiais | o Inventário de Riscos Psicossocial com «Imprimir ↓» (abre o PDF congelado, com versão, identificador e data) |
-| Revisão | stepper (`ReviewStepper`): Em edição → Em revisão PASSEG → Alteração solicitada ou Aprovado pela PASSEG → Publicado; passos PASSEG aparecem como «Não exigida» quando a revisão não é exigida |
-| Checklist de publicação | pendências que impedem publicar (`PublicationChecklist`) |
-| Histórico | eventos reais (`ReviewTimeline`): autor, data, de → para |
-| Ações Talents | Iniciar nova revisão, Gerar documentos, Enviar à PASSEG, Exigir/dispensar revisão PASSEG, Publicar (step-up de MFA) |
-| Empresa | só versões publicadas; «Ciência da empresa» e «Integração ao PGR» (com `relatorios:validate`) |
-| PASSEG | aprova e solicita alteração em `/revisao` (fora do painel) |
+| Bloco | Conteúdo |
+|-------|----------|
+| Parecer técnico | só Talents: texto da Talents com apoio da Mia (`TechnicalOpinionCard`) |
+| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar (step-up de MFA), dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). **Sem a rodada PASSEG:** não há stepper com passos PASSEG, «Enviar à PASSEG» nem «Exigir revisão PASSEG». Se uma campanha ainda estiver marcada para exigi-la (`requires_passeg_review`, padrão `false`), o bloco mostra o aviso com «Dispensar a revisão PASSEG» (rota e auditoria de sempre, só entre rodadas), para a publicação não travar |
+| Publicação (empresa) | só a rodada publicada: versão, data, protocolo, «Ciência da empresa» e «Integração ao PGR» (com `relatorios:validate`) e histórico visível à empresa |
+| Inventário de Riscos Psicossocial | último bloco (`InventoryBlock`): «Imprimir ↓» abre o PDF congelado, com versão, identificador e data. Talents: a versão da rodada atual (ou a última publicada); empresa: só a versão publicada |
 
-#### 8.9.7 Parecer e publicação (modelo anterior)
+As rotas de ação seguem com as URLs de antes (`…/documentos/revisao…`, `…/documentos/exigir-revisao`, `…/documentos/versoes/{version}/download`, `/client/surveys/{s}/documentos/ciencia|integracao-pgr`). As rotas da PASSEG (`…/revisao/{round}/enviar`, `/revisao`) continuam no back-end, sem botão no painel. Os dados vêm de `ReviewRoundAdminController::panelProps` e `Client\DocumentsController::panelProps`.
 
-Só aparece em campanhas do modelo anterior; na V11 a URL redireciona para Documentos. A empresa precisa de `relatorios` **e** `planos_acao`.
+#### 8.9.7 Parecer (modelo anterior)
+
+Antes «Parecer e publicação». A empresa abre com `relatorios`; o parecer e o plano publicados dentro dele continuam exigindo também `planos_acao` (sem ela, a empresa vê só o Inventário). O último bloco é o **Inventário de Riscos Psicossocial** (antes na seção Documentos): Talents com «Imprimir ↓» (PDF do parecer) e o histórico (publicação do parecer e versões liberadas); empresa com «Baixar» só depois da publicação do parecer (antes disso, «Disponível quando a Talents publicar o parecer.»), sem histórico. Os cards de situação da publicação e «Revisão PASSEG — não se aplica» da antiga seção Documentos saíram.
 
 | Etapa do Laudo | Conteúdo |
 |----------------|----------|
@@ -1846,10 +1851,13 @@ Só aparece em campanhas do modelo anterior; na V11 a URL redireciona para Docum
 
 Rotas de ação do legado (admin): `PUT …/action-plan` (parecer e anexos), `POST …/action-plan/generate-suggested` (plano sugerido), `GET|POST …/action-plan/document-pdf` e `…/pdf`, `POST …/technical-opinion`, `GET …/technical-opinion-file`, `GET …/nr1-reports/{type}` (relatório executivo e encaminhamento técnico). Itens do plano legado: `PATCH /client/action-plan-items/{item}` (responsável, prazo, status `pending|in_progress|done`).
 
-#### 8.9.8 Soluções Talents
+#### 8.9.8 Soluções Talents (bloco do Plano de ação)
+
+Não é mais uma seção do painel: é um bloco do Plano de ação (8.9.5), logo depois das ações, em cartão único no padrão do plano (subseções separadas por linha, `Nr1Button`). O item saiu da sidebar (empresa e admin, nos dois modelos); `/nr1/solucoes` redireciona para `/nr1/plano-de-acao#solucoes-talents` (mantém `empresa`/`campanha`) e `/client/surveys/{s}/solucoes` também (mesmas checagens de empresa, campanha V11 e publicação de antes). A página `Client/Surveys/Solutions` foi apagada. Os dados vêm de `Nr1ShellStageD::solutions`/`solutionsForLegacy` e `Client\SolutionsController::panelProps`.
 
 | Elemento | Regra |
 |----------|-------|
+| Quem vê o bloco | as mesmas permissões da antiga seção (`Nr1Shell::canSeeSolutions`): Talents com `methodology:view`; empresa com `pesquisas:view` (e, para abrir o plano, `planos_acao:view`). Empresa sem nada a mostrar (sem recomendação revisada, sem serviço do catálogo liberado e sem pedido): o bloco não vem, sem estado vazio. A Talents sempre vê o bloco (com o aviso de bloqueado antes da publicação) |
 | 3 serviços fixos (`Nr1ServiceCards`) | Só na Talents: 01 Pesquisa Psicossocial (Serviço realizado) · 02 Avaliação Complementar (Sob proposta) · 03 Intervenção Organizacional (Sob proposta). A empresa não vê esses cards |
 | Recomendações | uma por dimensão em atenção, a partir das regras configuráveis (`Nr1ServiceMatch`). No modelo anterior a seção do questionário entra na regra correspondente (Demandas → Demandas e Sobrecarga, Apoio da gestão → Liderança e Gestão, e as demais seções HSE nas regras de clima ou percepção). A Talents vê essas recomendações na campanha antiga; a empresa, depois da publicação |
 | Serviços do catálogo | ao gravar o status da pesquisa como encerrada (`closed`), e já havendo resultado, a própria campanha enfileira **uma** geração a partir dos produtos ativos (`commercial_products`); nasce «Aguardando aprovação»; a Talents edita ou dispensa e «Liberar para a empresa» é o que o cliente vê em «Serviços que a empresa pode contratar»; «Solicitar conversa» cria o lead. O comando `nr1:generate-service-suggestions` só reprocessa campanhas antigas que ficaram sem essa geração |
@@ -1857,7 +1865,7 @@ Rotas de ação do legado (admin): `PUT …/action-plan` (parecer e anexos), `PO
 | Empresa | texto da empresa, sem o fluxo interno da Mia e sem os três serviços fixos. Vê as recomendações já liberadas e os serviços do catálogo já aprovados; vazio avisa que ainda não há indicação. «Solicitar conversa» cria lead (`solution_request`); «Meus pedidos». Só regras **ativas e revisadas** (`NR1_SOLUTIONS_REQUIRE_REVIEW=true`) |
 | Sugestão automática | sem clique da empresa, gera só oportunidade «A qualificar» (`solution_suggestion`), nunca interesse declarado |
 | Talents | vê as ativas e consulta a oportunidade |
-| Comercial | só com `methodology:view`, sem campanha em foco |
+| Comercial | não tem mais a seção (só Oportunidades); as regras continuam em `/admin/solucoes-nr1` |
 
 Regras padrão (seed da migration de `nr1_service_matches`):
 
@@ -1884,7 +1892,7 @@ Textos provisórios até aprovação da gestora (pergunta 11 do Caderno).
 | Ações (`nr1_oportunidades:edit`) | Assumir, mudar estágio (Perdido exige motivo), registrar próxima ação (texto até 1.000 e data) |
 | Empresa | nunca acessa (403) |
 
-Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitada. Estágios: Novo, A qualificar, Em contato, Proposta enviada, Ganho, Perdido. Recusa de serviço encerra só a proposta, sem declarar obrigação legal cumprida e sem alterar classificação. Eventos em `nr1_opportunity_events`. Detalhe de campanha publicada para o Comercial: `/admin/oportunidades-nr1/{survey}` (dimensões e setores agregados).
+Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitada, Orçamento do plano de ação (8.9.5; o pedido de orçamento deixa de estar em aberto já em «Proposta enviada»). Estágios: Novo, A qualificar, Em contato, Proposta enviada, Ganho, Perdido. Recusa de serviço encerra só a proposta, sem declarar obrigação legal cumprida e sem alterar classificação. Eventos em `nr1_opportunity_events`. Detalhe de campanha publicada para o Comercial: `/admin/oportunidades-nr1/{survey}` (dimensões e setores agregados).
 
 ### 8.10 Telas de apoio do admin (fora do painel)
 
@@ -1905,17 +1913,19 @@ Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitad
 
 #### 8.10.3 Medidas — `/admin/companies/{c}/surveys/{s}/medidas`
 
-**Página:** `Admin/Measures/Edit` («Nova medida» e «Medidas do plano de ação»). Cada medida gerada pela Mia tem o botão «Editar» para ajustar a sugestão enquanto a campanha não está publicada. O texto da Mia não lista as medidas. No card do parecer, cada medida usa a mesma visualização do menu Plano de Ação (índice, faixa, linha do tempo, responsável e prazo sugeridos) e lista os setores em que aquela dimensão está em atenção. Dá para incluir medida, completar a sugestão, mudar o status e pedir nova geração da Mia, sem sair para o cadastro de medidas. Ao encerrar a pesquisa (`status` fechado ou `ends_at` passado), o agendamento `nr1:generate-action-measures` (de hora em hora) enfileira **uma** geração por IA (`action_measures_generated_at`); o botão «Atualizar medidas» nesta página dispara outra chamada e substitui só sugestões ainda «A aprovar». O texto da Mia no parecer descreve o cenário com mais detalhe e linguagem próxima de quem lê, sem plano de ação nem lista de medidas. A geração do parecer usa pelo menos 4.000 tokens de resposta.
+**Página:** `Admin/Measures/Edit` («Nova medida» e «Medidas do plano de ação»). Cada medida gerada pela Mia tem o botão «Editar» para ajustar a sugestão enquanto a campanha não está publicada. O texto da Mia não lista as medidas. No card do parecer, cada medida usa o cartão completo (`MeasureCard`: índice, faixa, linha do tempo, responsável e prazo sugeridos; o menu Plano de Ação mostra só o accordion de leitura, 8.9.5) e lista os setores em que aquela dimensão está em atenção. Dá para incluir medida, completar a sugestão, mudar o status e pedir nova geração da Mia, sem sair para o cadastro de medidas. Ao encerrar a pesquisa (`status` fechado ou `ends_at` passado), o agendamento `nr1:generate-action-measures` (de hora em hora) enfileira **uma** geração por IA (`action_measures_generated_at`); o botão «Atualizar medidas» nesta página dispara outra chamada e substitui só sugestões ainda «A aprovar». O texto da Mia no parecer descreve o cenário com mais detalhe e linguagem próxima de quem lê, sem plano de ação nem lista de medidas. A geração do parecer usa pelo menos 4.000 tokens de resposta.
 
 #### 8.10.4 Resultados psicossociais — `/admin/companies/{c}/surveys/{s}/resultados-psicossociais`
 
 **Página:** `Admin/Surveys/PsychosocialResults` (cabeçalho, abas do painel e Revisão interna). Também `POST …/revisao-interna`, `POST …/recalcular`, `POST …/ai-analysis` e `GET …/dados-brutos/csv` (com `nr1_dados_brutos`).
 
-#### 8.10.5 Documentos (admin) — `/admin/companies/{c}/surveys/{s}/documentos`
+#### 8.10.5 Documentos (admin) — removida
 
-**Página:** `Admin/Documents/Central` (Documentos oficiais, Documentos da revisão atual, Revisão do relatório técnico e plano de ação). Rotas em 8.11.
+A página `Admin/Documents/Central` foi apagada: `/admin/companies/{c}/surveys/{s}/documentos` redireciona para o Parecer da campanha (8.9.6), onde ficam a revisão, a publicação e o Inventário. As rotas de ação continuam (8.11).
 
 ### 8.11 Documentos NR-1
+
+Na interface, os documentos vivem na seção **Parecer** do painel (8.9.6 e 8.9.7): a antiga seção Documentos e as páginas `Admin/Documents/Central` e `Client/Surveys/Documents` saíram, e as URLs delas redirecionam para o Parecer. Dados de documentos, versões e rodadas já emitidos continuam no banco, e o que já foi publicado continua abrindo e baixando pelas mesmas rotas de download.
 
 #### 8.11.1 Tipos (`PsychosocialDocument`)
 
@@ -1924,17 +1934,18 @@ Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitad
 | `executive_brief` | Resumo executivo / Relatório executivo | V11 e legado | Campanha, adesão, panorama das 7 dimensões, pontos fortes, atenções, ações com responsável e prazo; 1–2 páginas |
 | `technical_report` | Inventário de Riscos Psicossocial | V11 e legado | Dados da empresa, parecer técnico (seção 2), participação e resultados (seção 3), pontos positivos, prioridades e plano completo; sem Anexo A (instrumento), Anexo B nem controle documental; documento único centralizado |
 | `pgr_subsidy` | Inventário de Riscos PGR | legado (fora da UI) | Tipo mantido no backend para versões antigas; não aparece mais no parecer nem na centralização de publicação |
-| `evidence_dossier` | Dossiê de evidências | legado | Anexos (AEP, observação, inventário, outros) e lista congelada; bloqueado com polaridade pendente |
+
+**Dossiê de evidências (`evidence_dossier`): removido.** Não aparece em nenhuma tela (card, gerar, liberar, baixar, upload de anexos AEP/observação/inventário/outros e avisos ligados a ele), não tem mais rotas nem ações de controller, e o tipo saiu das listas de geração (`PsychosocialDocument::TYPES`, `PsychosocialDocumentService::supportedTypes()`): o model recusa gravar documento novo com esse tipo. Dossiês já emitidos, seus anexos (`psychosocial_document_attachments`) e arquivos ficam no banco e no disco como histórico (LGPD), sem migration destrutiva.
 
 #### 8.11.2 Versões, snapshot e hash
 
 1. Liberar um documento gera uma **versão** (`psychosocial_document_versions`, `kind = released`) com o **snapshot congelado** (JSON canônico, `CanonicalJson`) e seu hash.
 2. O PDF é sempre a impressão do snapshot (`pdf_status`: `queued` → `ready` | `failed`; geração na fila; `pdf_sha256`).
 3. Só os campos do PDF podem mudar depois de criada a versão; o resto é imutável.
-4. Validar cria uma versão-filha (`kind = validated`) com o mesmo snapshot e o mesmo hash, mais o bloco de validação. Selo: «pendente de validação» → «validado».
+4. **Sem etapa de validação.** O fluxo é liberar versão → publicar. Não há botão «Validar», selo «pendente de validação»/«validado» nem bloco de validação na tela ou no PDF, e nada cria versão-filha `kind = validated`. Versões validadas já gravadas (com `validation_block` e linha em `psychosocial_document_validations`) ficam no banco como histórico; se uma delas é a versão atual, continua abrindo e baixando o arquivo congelado como qualquer versão. A coluna `seal` segue gravada nas versões novas só por compatibilidade com o model e não aparece na interface. O hash de conteúdo (`content_sha256`) mantém a mesma fórmula (bloco de validação nulo).
 5. Recalcular a campanha **não** altera hashes nem arquivos emitidos; corrigir dados exige nova versão.
 6. Lacuna de dado permanece nula: o sistema não infere.
-7. Checklist de publicação (`DocumentPublicationChecklist`, cenário T19): olha o snapshot da versão; nenhum documento oficial sai com «CNPJ não informado», «profissional a identificar» ou elegíveis fictícios.
+7. Checklist de publicação (`DocumentPublicationChecklist`, cenário T19): olha o snapshot da versão e o PDF pronto (não depende de validação); nenhum documento oficial sai com «CNPJ não informado», «profissional a identificar» ou elegíveis fictícios.
 
 #### 8.11.3 Rodada de revisão (V11, `PsychosocialReviewRound`)
 
@@ -1950,8 +1961,8 @@ Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitad
 |------|--------------|-------|
 | Iniciar revisão | `POST …/documentos/revisao` | cria rodada N em edição |
 | Gerar documentos | `POST …/documentos/revisao/{round}/gerar` | gera versões dos dois documentos |
-| Exigir revisão PASSEG | `POST …/documentos/exigir-revisao` | liga/desliga `requires_passeg_review` |
-| Enviar à PASSEG | `POST …/documentos/revisao/{round}/enviar` | revisor (obrig.) e dias de compartilhamento (1–90; padrão 30) |
+| Exigir revisão PASSEG | `POST …/documentos/exigir-revisao` | liga/desliga `requires_passeg_review`; no Parecer só aparece «Dispensar» quando a campanha ainda a exige |
+| Enviar à PASSEG | `POST …/documentos/revisao/{round}/enviar` | revisor (obrig.) e dias de compartilhamento (1–90; padrão 30); rota mantida, sem botão no painel (a rodada PASSEG saiu da tela) |
 | Publicar | `POST …/documentos/revisao/{round}/publicar` | exige step-up de MFA; recusa se a revisão é exigida e não foi aprovada, ou se há pendências no checklist; grava `published_at` da campanha e publica aviso |
 | Baixar versão | `GET …/documentos/versoes/{version}/download` | registrado no log de acesso |
 
@@ -1959,34 +1970,31 @@ Ações do revisor (em `/revisao`): comentar, aprovar, solicitar alteração (te
 
 «Aprovado pela PASSEG» significa revisão documental; «Integração ao PGR confirmada» é um registro separado que só existe com evidência de SST.
 
-#### 8.11.4 Documentos do legado: liberação e validação
+#### 8.11.4 Documentos do legado: liberação e publicação
 
 | Ação | Rota (admin) | Regra |
 |------|--------------|-------|
 | Prévia do resumo (modal) | `GET …/resumo-executivo/previa` | PDF ao vivo; rotas mantidas, mas o botão do resumo está **inativo** no parecer legado |
-| Prévia / publicar Inventário de Riscos Psicossocial (legado) | `GET …/documentos/technical_report/previa` · `POST …/relatorio-tecnico/liberar` · `POST …/relatorio-tecnico/validar` | documento único do parecer legado; publicar envia a versão ao painel da empresa e o botão ganha o visto; o parecer só publica com esse PDF pronto. O PDF leva o logo da Talents no cabeçalho; versão já gravada só muda ao substituir a publicação |
+| Prévia / publicar Inventário de Riscos Psicossocial (legado) | `GET …/documentos/technical_report/previa` · `POST …/relatorio-tecnico/liberar` | documento único do parecer legado; publicar envia a versão ao painel da empresa e o botão ganha o visto; o parecer só publica com esse PDF pronto. O PDF leva o logo da Talents no cabeçalho; versão já gravada só muda ao substituir a publicação |
 | Prévia do documento | `GET …/documentos/{type}/previa` | mesma regra para subsídio AEP/PGR e demais tipos do modal |
 | Liberar resumo executivo | `POST …/resumo-executivo/liberar` | congela versão (V11 / API); UI do parecer legado não usa mais este botão |
 | Liberar subsídio AEP/PGR | `POST …/subsidio-pgr/liberar` | bloqueado com auditoria pendente (ex.: instrumento HSE-IT) ou polaridade não homologada |
-| Liberar dossiê | `POST …/dossie/liberar` | até 20 anexos (tipo AEP, observação, inventário, outros; 20 MB cada); mesmo bloqueio |
-| Validação informada | `POST …/documentos/{type}/validacao-informada` | nome, função, registro, data e prova (até 10 MB) |
-| Validação no sistema | `POST /client/surveys/{s}/documentos/{type}/validar` | declaração do usuário com `relatorios:validate` |
 | Compartilhar com revisor | `POST …/documentos/{type}/compartilhar` | revisor e expiração (máx. 90 dias); exige revisão externa ligada |
 | Download | `GET …/documentos/{type}/download` e `/client/surveys/{s}/documentos/{type}/download` | versão congelada; `?inline=1` para visualizar no navegador; registrado no log de acesso |
 | Download do resumo | `GET …/resumo-executivo/download` | mesma regra; o modal do parecer usa a prévia, não este download |
 
-Caminhos de validação (`PsychosocialDocumentValidation`): `in_system` (no sistema) e `informed` (informada, com prova anexa).
+Os tipos aceitos nas rotas `{type}` são `executive_brief`, `pgr_subsidy` e `technical_report`. Removidas (passam a responder 404): `POST …/resumo-executivo/validar`, `POST …/relatorio-tecnico/validar`, `POST …/documentos/{type}/validacao-informada`, `POST /client/surveys/{s}/documentos/{type}/validar`, `POST …/dossie/liberar` e `GET …/dossie/anexos/{attachment}`. Na Central de documentos do modelo anterior, a empresa vê só o Inventário publicado (sem a lista de «documentos liberados» nem o bloco «Validar»), e o histórico lista só versões liberadas. A permissão `relatorios:validate` continua: é a que registra a ciência e a integração ao PGR na V11 (8.11.3).
 
 ### 8.12 Regras de Soluções (admin `/admin/solucoes-nr1`)
 
-Cada regra (`nr1_service_matches`): fator (dimensão), serviço, serviços elegíveis, texto consultivo, confiança (Alta/Média/Baixa), ativa, responsável comercial e marca de revisão (`POST …/{match}/revisar`). Com `NR1_SOLUTIONS_REQUIRE_REVIEW=true` (padrão), a empresa só vê regra revisada.
+Cada regra (`nr1_service_matches`): fator (dimensão), serviço, serviços elegíveis, texto consultivo, confiança (Alta/Média/Baixa), ativa, responsável comercial e marca de revisão (`POST …/{match}/revisar`). Com `NR1_SOLUTIONS_REQUIRE_REVIEW=true` (padrão), a empresa só vê regra revisada. A página de regras não mudou; o que a empresa vê dessas regras agora aparece no bloco «Soluções Talents» do Plano de ação (8.9.8).
 
 ### 8.13 Avisos do NR-1 (`PublishNr1Notice`, `NoticeVisibility`)
 
 | Evento | Quem recebe |
 |--------|-------------|
 | Nova oportunidade NR-1 | Comercial (`nr1_oportunidades`) e o próprio responsável |
-| Nova solicitação de proposta ou conversa | Talents |
+| Nova solicitação de proposta (treinamento ou orçamento do plano de ação) ou conversa | Talents |
 | Relatório publicado | Empresa da campanha |
 
 Vão para o sino e, com SMTP configurado, por e-mail (`Nr1NoticeMail`); sempre só a quem pode abrir a área.
@@ -2330,7 +2338,7 @@ O item de menu abre o painel NR-1 (capítulo 8). As telas antigas de lista e cam
 | Campanha | `/client/surveys/{s}` | links anônimos por público, orientação, participação e treinamentos |
 | Editar | `/client/surveys/{s}/edit` | título, período, status, grupo mínimo |
 | Documentos | `/client/surveys/{s}/documentos` | documentos oficiais, publicados, ciência, integração ao PGR |
-| Soluções | `/client/surveys/{s}/solucoes` | recomendações e «Meus pedidos» |
+| Soluções | `/client/surveys/{s}/solucoes` | redireciona para o bloco «Soluções Talents» do Plano de ação (`/nr1/plano-de-acao#solucoes-talents`) |
 | Links por público | `POST/PATCH …/audiencias` | criar e alterar (habilitado, abertura, fechamento) |
 | Exportações | `…/export/csv`, `…/export/json`, `…/painel-psicossocial/export/*`, `…/painel-psicossocial/imprimir` | agregadas, com `relatorios` |
 | Relatórios PDF | `…/reports/executive`, `technical`, `referral`, `action-plan` | com `relatorios` |
@@ -2566,8 +2574,7 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 | Servidor (PHP e nginx) | 512 MB por requisição |
 | Áudio de entrevista | até 500 MB (`config('interview.max_upload_mb')`) |
 | Logo da empresa | 2 MB |
-| Anexos NR-1 (parecer, relatórios, evidências, dossiê, material de treinamento) | 20 MB cada |
-| Prova de validação informada | 10 MB |
+| Anexos NR-1 (parecer, relatórios, evidências, material de treinamento) | 20 MB cada |
 | Anexo interno de candidato (PDF, PNG, JPG ou JPEG, tipo conferido pelo conteúdo) | 5 MB |
 
 ### 14.4 Idioma, datas e moeda
@@ -3044,7 +3051,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/remover-contratacao` | `admin.companies.surveys.campaign.uncontract` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/videos` | `admin.companies.surveys.campaign.videos` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/dados-brutos/csv` | `admin.companies.surveys.raw-export.csv` | auth · admin.can:companies · admin.can:nr1_dados_brutos,view | — |
-| GET | `/admin/companies/{company}/surveys/{survey}/documentos` | `admin.companies.surveys.documents.index` | auth · admin.can:companies | `Admin/Documents/Central` |
+| GET | `/admin/companies/{company}/surveys/{survey}/documentos` | `admin.companies.surveys.documents.index` | auth · admin.can:companies | — (redireciona para o Parecer da campanha) |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/exigir-revisao` | `admin.companies.surveys.documents.review-requirement` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao` | `admin.companies.surveys.documents.start` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao/{round}/enviar` | `admin.companies.surveys.documents.send` | auth · admin.can:companies | — |
@@ -3054,13 +3061,11 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/compartilhar` | `admin.companies.surveys.psychosocial-documents.share` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/download` | `admin.companies.surveys.psychosocial-documents.download` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/previa` | `admin.companies.surveys.psychosocial-documents.preview` | auth · admin.can:companies | — |
-| POST | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/validacao-informada` | `admin.companies.surveys.psychosocial-documents.validate-informed` | auth · admin.can:companies | — |
-| GET | `/admin/companies/{company}/surveys/{survey}/dossie/anexos/{attachment}` | `admin.companies.surveys.evidence-dossier.attachments.download` | auth · admin.can:companies | — |
-| POST | `/admin/companies/{company}/surveys/{survey}/dossie/liberar` | `admin.companies.surveys.evidence-dossier.release` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/medidas` | `admin.companies.surveys.measures.edit` | auth · admin.can:companies | `Admin/Measures/Edit` |
 | POST | `/admin/companies/{company}/surveys/{survey}/medidas` | `admin.companies.surveys.measures.store` | auth · admin.can:companies | — |
 | PATCH | `/admin/companies/{company}/surveys/{survey}/medidas/{measure}` | `admin.companies.surveys.measures.status` | auth · admin.can:companies | — |
 | PATCH | `/admin/companies/{company}/surveys/{survey}/medidas/{measure}/sugestao` | `admin.companies.surveys.measures.suggestion` | auth · admin.can:companies | — |
+| PATCH | `/admin/companies/{company}/surveys/{survey}/plano-de-acao/orcamentos/{opportunity}` | `admin.companies.surveys.action-plan-quotes.status` | auth · admin.can:companies · admin.can:companies,edit | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/nr1-reports/{type}` | `admin.companies.surveys.nr1-reports.download` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/publicar` | `admin.companies.surveys.publication.store` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/recalcular` | `admin.companies.surveys.recalculate` | auth · admin.can:companies | — |
@@ -3069,7 +3074,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/admin/companies/{company}/surveys/{survey}/resumo-executivo/previa` | `admin.companies.surveys.executive-brief.preview` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/resumo-executivo/liberar` | `admin.companies.surveys.executive-brief.release` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/relatorio-tecnico/liberar` | `admin.companies.surveys.technical-report.release` | auth · admin.can:companies | — |
-| POST | `/admin/companies/{company}/surveys/{survey}/relatorio-tecnico/validar` | `admin.companies.surveys.technical-report.validate` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/revisao-interna` | `admin.companies.surveys.internal-review.store` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/subsidio-pgr/liberar` | `admin.companies.surveys.pgr-subsidy.release` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/technical-opinion` | `admin.companies.surveys.technical-opinion` | auth · admin.can:companies | — |
@@ -3810,11 +3814,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/client/surveys/{survey}/audiencias` | `client.surveys.audiences.store` | auth · can.module:pesquisas,edit | — |
 | PATCH | `/client/surveys/{survey}/audiencias/{link}` | `client.surveys.audiences.update` | auth · can.module:pesquisas,edit | — |
 | GET | `/client/surveys/{survey}/audiencias/{link}/qr` | `client.surveys.audiences.qr` | auth · can.module:pesquisas | — |
-| GET | `/client/surveys/{survey}/documentos` | `client.surveys.documents.index` | auth · can.module:relatorios · survey.published | `Client/Surveys/Documents` |
+| GET | `/client/surveys/{survey}/documentos` | `client.surveys.documents.index` | auth · can.module:relatorios · survey.published | — (redireciona para o Parecer da campanha) |
 | POST | `/client/surveys/{survey}/documentos/ciencia` | `client.surveys.documents.acknowledge` | auth · can.module:relatorios,validate · survey.published | — |
 | POST | `/client/surveys/{survey}/documentos/integracao-pgr` | `client.surveys.documents.pgr-integration` | auth · can.module:relatorios,validate · survey.published | — |
 | GET | `/client/surveys/{survey}/documentos/{type}/download` | `client.surveys.psychosocial-documents.download` | auth · can.module:relatorios · survey.published | — |
-| POST | `/client/surveys/{survey}/documentos/{type}/validar` | `client.surveys.psychosocial-documents.validate` | auth · can.module:relatorios,validate · survey.published | — |
 | GET | `/client/surveys/{survey}/edit` | `client.surveys.edit` | auth · can.module:pesquisas | `Client/Surveys/Edit` |
 | GET | `/client/surveys/{survey}/export/csv` | `client.surveys.export.csv` | auth · can.module:relatorios · survey.published | — |
 | GET | `/client/surveys/{survey}/export/json` | `client.surveys.export.json` | auth · can.module:relatorios · survey.published | — |
@@ -3824,6 +3827,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/client/surveys/{survey}/painel-psicossocial/export/perguntas` | `client.surveys.psychosocial-dashboard.export.items` | auth · can.module:relatorios · survey.published | — |
 | GET | `/client/surveys/{survey}/painel-psicossocial/imprimir` | `client.surveys.psychosocial-dashboard.print` | auth · can.module:relatorios · survey.published | — |
 | GET | `/client/surveys/{survey}/plano-de-acao` | — | auth | — |
+| POST | `/client/surveys/{survey}/plano-de-acao/orcamento` | `client.surveys.action-plan.quote` | auth · can.module:planos_acao,edit · survey.published | — |
 | POST | `/client/surveys/{survey}/plano-de-acao/{measure}/ajustar` | `client.surveys.measures.adjust` | auth · can.module:planos_acao,edit · survey.published | — |
 | POST | `/client/surveys/{survey}/plano-de-acao/{measure}/concluir` | `client.surveys.measures.complete` | auth · can.module:planos_acao,edit · survey.published | — |
 | POST | `/client/surveys/{survey}/plano-de-acao/{measure}/confirmar` | `client.surveys.measures.confirm` | auth · can.module:planos_acao,edit · survey.published | — |
@@ -3839,7 +3843,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/client/surveys/{survey}/reports/technical` | `client.surveys.reports.technical` | auth · can.module:relatorios · survey.published | — |
 | GET | `/client/surveys/{survey}/results` | — | auth | — |
 | GET | `/client/surveys/{survey}/resumo-executivo/download` | `client.surveys.executive-brief.download` | auth · can.module:relatorios · survey.published | — |
-| GET | `/client/surveys/{survey}/solucoes` | `client.surveys.solutions` | auth · can.module:pesquisas · survey.published | `Client/Surveys/Solutions` |
+| GET | `/client/surveys/{survey}/solucoes` | `client.surveys.solutions` | auth · can.module:pesquisas · survey.published | — (redireciona para `/nr1/plano-de-acao#solucoes-talents`) |
 | POST | `/client/surveys/{survey}/solucoes/{match}/conversa` | `client.surveys.solutions.request` | auth · can.module:pesquisas,edit · survey.published | — |
 | POST | `/client/surveys/{survey}/treinamentos/{modality}/{audience}/proposta` | `client.surveys.trainings.request` | auth · can.module:pesquisas,edit | — |
 
@@ -3882,14 +3886,14 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 |--------|-----|------|----------|------|
 | GET | `/nr1` | `nr1.index` | auth | — |
 | GET | `/nr1/campanha` | `nr1.campanha` | auth | `Nr1/Section` |
-| GET | `/nr1/documentos` | `nr1.documentos` | auth | `Nr1/Section` |
+| GET | `/nr1/documentos` | `nr1.documentos` | auth | — (redireciona para `/nr1/parecer`, mantendo `empresa`/`campanha`) |
 | GET | `/nr1/empresas` | `nr1.empresas` | auth (perfil Talents, `companies:view`) | `Nr1/Companies` |
 | GET | `/nr1/jornada/{token}/{section?}` | `nr1.jornada` | — | `Survey/Closed`, `Nr1/Section` |
 | GET | `/nr1/oportunidades` | `nr1.oportunidades` | auth | `Nr1/Section` |
 | GET | `/nr1/parecer` | `nr1.parecer` | auth | `Nr1/Section` |
 | GET | `/nr1/plano-de-acao` | `nr1.plano-de-acao` | auth | `Nr1/Section` |
 | GET | `/nr1/resultados` | `nr1.resultados` | auth | `Nr1/Section` |
-| GET | `/nr1/solucoes` | `nr1.solucoes` | auth | `Nr1/Section` |
+| GET | `/nr1/solucoes` | `nr1.solucoes` | auth | — (redireciona para `/nr1/plano-de-acao#solucoes-talents`, mantendo `empresa`/`campanha`) |
 | GET | `/nr1/visao-geral` | `nr1.visao-geral` | auth | `Nr1/Section` |
 
 #### `/revisao`
@@ -4236,8 +4240,8 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `psychosocial_measure_events` | `id`, `measure_id`, `user_id`, `field`, `old_value`, `new_value`, `reason`, `created_at` |
 | `psychosocial_documents` | `id`, `survey_id`, `company_id`, `type`, `current_version_id`, `created_at/updated_at` |
 | `psychosocial_document_versions` | `id`, `document_id`, `version_number`, `public_identifier`, `kind`, `parent_version_id`, `method_version_id`, `instrument_version_id`, `snapshot_schema`, `snapshot`, `snapshot_sha256`, `validation_block`, `content_sha256`, `seal`, `pdf_status`, `pdf_path`, `pdf_sha256`, `pdf_error`, `created_at` |
-| `psychosocial_document_validations` | `id`, `version_id`, `path`, `user_id`, `validated_at`, `declaration_text`, `declaration_accepted`, `informed_name`, `informed_role`, `informed_registry`, `informed_date`, `proof_file_path`, `proof_file_name`, `proof_sha256`, `recorded_by`, `recorded_at` |
-| `psychosocial_document_attachments` | `id`, `version_id`, `kind`, `file_path`, `file_name`, `sha256`, `uploaded_by`, `created_at` |
+| `psychosocial_document_validations` (só histórico: a etapa de validação foi removida, 8.11.2) | `id`, `version_id`, `path`, `user_id`, `validated_at`, `declaration_text`, `declaration_accepted`, `informed_name`, `informed_role`, `informed_registry`, `informed_date`, `proof_file_path`, `proof_file_name`, `proof_sha256`, `recorded_by`, `recorded_at` |
+| `psychosocial_document_attachments` (só histórico do dossiê removido, 8.11.1) | `id`, `version_id`, `kind`, `file_path`, `file_name`, `sha256`, `uploaded_by`, `created_at` |
 | `psychosocial_access_logs` | `id`, `user_id`, `company_id`, `survey_id`, `resource`, `document_version_id`, `ip`, `created_at` |
 | `document_shares` | `id`, `company_id`, `survey_id`, `document_version_id`, `reviewer_id`, `approver_organization_id`, `shared_by`, `shared_at`, `expires_at`, `revoked_at`, `created_at/updated_at` |
 | `document_share_reviews` | `id`, `document_share_id`, `user_id`, `kind`, `body`, `created_at` |
@@ -4531,8 +4535,6 @@ Extraído das validações inline dos controllers (`$request->validate`). «obri
 | `Admin/PontoPanelController.php::listJustifications` | ini (obrig.; string); fim (obrig.; string); page (opc.; integer; mín 0); maxSize (opc.; integer; máx 500; mín 1); people (opc.; lista); people.* (opc.; integer); justificationTypes (opc.; lista); justificationTypes.* (opc.; integer) |
 | `Admin/PontoPanelController.php::storeJustification` | idPerson (obrig.; integer; mín 1); idJustificationType (obrig.; integer; mín 1); justificativa (obrig.; string; máx 2000); inicio (obrig.; string); fim (obrig.; string); minutesDiurno (opc.; integer; mín 0); minutesNoturno (opc.; integer; mín 0) |
 | `Admin/PontoPanelController.php::updateJustification` | idPerson (obrig.; integer; mín 1); idJustificationType (obrig.; integer; mín 1); justificativa (obrig.; string; máx 2000); inicio (obrig.; string); fim (obrig.; string); minutesDiurno (opc.; integer; mín 0); minutesNoturno (opc.; integer; mín 0) |
-| `Admin/PsychosocialDocumentAdminController.php::releaseDossier` | attachments (opc.; lista; máx 20); attachments.*.kind (obrig.; string); attachments.*.file (obrig.; file; máx 20480) |
-| `Admin/PsychosocialDocumentAdminController.php::validateInformed` | name (obrig.; string; máx 255); role (obrig.; string; máx 255); registry (opc.; string; máx 64); date (obrig.; date); proof (obrig.; file; máx 10240) |
 | `Admin/PsychosocialMeasureAdminController.php::updateSuggestion` | factor_label (obrig.; string; máx 255); measure_description (obrig.; string; máx 5000); objective (opc.; string; máx 5000); expected_result (opc.; string; máx 5000); responsible_text (opc.; string; máx 255); suggested_due_date (opc.; date); suggested_due_origin (opc.; string); suggested_due_note (opc.; string; máx 2000); indicator (opc.; string; máx 255); reason (opc.; string; máx 2000) |
 | `Admin/PsychosocialMeasureAdminController.php::store` | factor_label (obrig.; string; máx 255); measure_description (obrig.; string; máx 5000); evidence_basis (obrig.; string); responsible_text (opc.; string; máx 255); suggested_due_date (opc.; date); objective (opc.; string; máx 5000); expected_result (opc.; string; máx 5000); indicator (opc.; string; máx 255) |
 | `Admin/PsychosocialMeasureAdminController.php::updateStatus` | status (obrig.; string) |

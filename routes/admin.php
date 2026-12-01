@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActionPlanAdminController;
+use App\Http\Controllers\Admin\ActionPlanQuoteAdminController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AiSettingsController;
 use App\Http\Controllers\Admin\BusinessDiagnosticController;
@@ -217,20 +218,12 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
             ->name('companies.surveys.executive-brief.download');
         Route::get('companies/{company}/surveys/{survey}/resumo-executivo/previa', [ExecutiveBriefAdminController::class, 'preview'])
             ->name('companies.surveys.executive-brief.preview');
-        Route::post('companies/{company}/surveys/{survey}/resumo-executivo/validar', [ExecutiveBriefAdminController::class, 'validateInSystem'])
-            ->name('companies.surveys.executive-brief.validate');
         Route::post('companies/{company}/surveys/{survey}/subsidio-pgr/liberar', [PsychosocialDocumentAdminController::class, 'releaseSubsidy'])
             ->name('companies.surveys.pgr-subsidy.release');
         Route::post('companies/{company}/surveys/{survey}/relatorio-tecnico/liberar', [PsychosocialDocumentAdminController::class, 'releaseTechnicalReport'])
             ->name('companies.surveys.technical-report.release');
         Route::post('companies/{company}/surveys/{survey}/documentos/atualizar-publicados', [PsychosocialDocumentAdminController::class, 'replacePublished'])
             ->name('companies.surveys.documents.replace-published');
-        Route::post('companies/{company}/surveys/{survey}/relatorio-tecnico/validar', [PsychosocialDocumentAdminController::class, 'validateTechnicalReportInSystem'])
-            ->name('companies.surveys.technical-report.validate');
-        Route::post('companies/{company}/surveys/{survey}/dossie/liberar', [PsychosocialDocumentAdminController::class, 'releaseDossier'])
-            ->name('companies.surveys.evidence-dossier.release');
-        Route::get('companies/{company}/surveys/{survey}/dossie/anexos/{attachment}', [PsychosocialDocumentAdminController::class, 'downloadAttachment'])
-            ->name('companies.surveys.evidence-dossier.attachments.download');
         Route::get('companies/{company}/surveys/{survey}/medidas', [PsychosocialMeasureAdminController::class, 'edit'])
             ->name('companies.surveys.measures.edit');
         Route::post('companies/{company}/surveys/{survey}/medidas', [PsychosocialMeasureAdminController::class, 'store'])
@@ -240,6 +233,10 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::patch('companies/{company}/surveys/{survey}/medidas/unificar-duplicadas', [PsychosocialMeasureAdminController::class, 'unifyDuplicates'])
             ->middleware('admin.can:companies,edit')
             ->name('companies.surveys.measures.unify-duplicates');
+        Route::patch('companies/{company}/surveys/{survey}/plano-de-acao/orcamentos/{opportunity}', [ActionPlanQuoteAdminController::class, 'updateStatus'])
+            ->whereNumber('opportunity')
+            ->middleware('admin.can:companies,edit')
+            ->name('companies.surveys.action-plan-quotes.status');
         Route::patch('companies/{company}/surveys/{survey}/medidas/{measure}/sugestao', [PsychosocialMeasureAdminController::class, 'updateSuggestion'])
             ->name('companies.surveys.measures.suggestion');
         Route::patch('companies/{company}/surveys/{survey}/medidas/{measure}', [PsychosocialMeasureAdminController::class, 'updateStatus'])
@@ -251,16 +248,13 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::post('companies/{company}/surveys/{survey}/solucoes-sugeridas/{suggestion}/dispensar', [SurveyServiceSuggestionAdminController::class, 'dismiss'])
             ->name('companies.surveys.service-suggestions.dismiss');
         Route::get('companies/{company}/surveys/{survey}/documentos/{type}/previa', [PsychosocialDocumentAdminController::class, 'preview'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'evidence_dossier', 'technical_report'])
+            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'technical_report'])
             ->name('companies.surveys.psychosocial-documents.preview');
         Route::get('companies/{company}/surveys/{survey}/documentos/{type}/download', [PsychosocialDocumentAdminController::class, 'download'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'evidence_dossier', 'technical_report'])
+            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'technical_report'])
             ->name('companies.surveys.psychosocial-documents.download');
-        Route::post('companies/{company}/surveys/{survey}/documentos/{type}/validacao-informada', [PsychosocialDocumentAdminController::class, 'validateInformed'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'evidence_dossier', 'technical_report'])
-            ->name('companies.surveys.psychosocial-documents.validate-informed');
         Route::post('companies/{company}/surveys/{survey}/documentos/{type}/compartilhar', [DocumentShareAdminController::class, 'store'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'evidence_dossier', 'technical_report'])
+            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'technical_report'])
             ->name('companies.surveys.psychosocial-documents.share');
         // Campanha NR-1 V11: treinamentos contratados por público e total de elegíveis (só a Talents).
         Route::get('companies/{company}/surveys/{survey}/campanha-nr1', [CampaignAdminController::class, 'show'])

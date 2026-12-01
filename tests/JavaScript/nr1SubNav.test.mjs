@@ -11,19 +11,22 @@ import {
 } from '../../resources/js/Components/Nr1Shell/nr1SubNav.js';
 
 const sections = (keys) => keys.map((key) => ({ key, label: key, icon: '', href: `/nr1/${key}` }));
-const LEGACY_MENU = sections(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'parecer', 'solucoes', 'oportunidades']);
-const V11_MENU = sections(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'solucoes', 'oportunidades']);
+// «Documentos» e «Soluções Talents» saíram do menu: os dois modelos têm o mesmo menu, com o «Parecer» depois do Plano de ação.
+const LEGACY_MENU = sections(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades']);
+const V11_MENU = sections(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades']);
 
 describe('lista da sub-sidebar por tipo de campanha', () => {
-    it('shows «Parecer e publicação» right after Documentos only on the previous model', () => {
-        const legacy = subNavItems(LEGACY_MENU, 'parecer').map((item) => item.key);
-        assert.equal(legacy.indexOf('parecer'), legacy.indexOf('documentos') + 1);
-        assert.equal(subNavItems(LEGACY_MENU, 'parecer').find((item) => item.active).key, 'parecer');
-        assert.equal(subNavItems(V11_MENU, 'documentos').some((item) => item.key === 'parecer'), false);
+    it('shows «Parecer» right after Plano de ação on both models, without Documentos', () => {
+        for (const menu of [LEGACY_MENU, V11_MENU]) {
+            const keys = subNavItems(menu, 'parecer').map((item) => item.key);
+            assert.equal(keys.indexOf('parecer'), keys.indexOf('plano-de-acao') + 1);
+            assert.equal(keys.includes('documentos'), false);
+            assert.equal(subNavItems(menu, 'parecer').find((item) => item.active).key, 'parecer');
+        }
     });
 
-    it('never leaves an active item that does not exist after switching to a V11 campaign', () => {
-        assert.equal(subNavItems(V11_MENU, 'parecer').some((item) => item.active), false);
+    it('never leaves an active item that does not exist in the menu', () => {
+        assert.equal(subNavItems(V11_MENU, 'documentos').some((item) => item.active), false);
     });
 
     it('gives every section a pastel accent from the panel palette', () => {
@@ -35,26 +38,25 @@ describe('lista da sub-sidebar por tipo de campanha', () => {
 });
 
 describe('sectionAfterCampaignSwitch', () => {
-    it('keeps the current section when it exists for the new campaign', () => {
-        for (const section of ['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'solucoes']) {
-            assert.equal(sectionAfterCampaignSwitch(section, V11_MENU, { id: 2, legacy: true }), section);
-            assert.equal(sectionAfterCampaignSwitch(section, LEGACY_MENU, { id: 3, legacy: false }), section);
+    it('keeps the current section when it exists for the new campaign (Parecer included, on both models)', () => {
+        for (const section of ['visao-geral', 'resultados', 'plano-de-acao', 'parecer']) {
+            assert.equal(sectionAfterCampaignSwitch(section, V11_MENU), section);
+            assert.equal(sectionAfterCampaignSwitch(section, LEGACY_MENU), section);
         }
-        assert.equal(sectionAfterCampaignSwitch('parecer', LEGACY_MENU, { id: 4, legacy: true }), 'parecer');
     });
 
-    it('falls back to Visão geral (never Campanha NR-1) when the section does not exist for the new campaign', () => {
-        assert.equal(sectionAfterCampaignSwitch('parecer', LEGACY_MENU, { id: 5, legacy: false }), 'visao-geral');
-        assert.equal(sectionAfterCampaignSwitch('inexistente', V11_MENU, { id: 5 }), 'visao-geral');
-        assert.equal(sectionAfterCampaignSwitch('parecer', sections(['campanha', 'solucoes']), { id: 5 }), 'solucoes');
-        assert.equal(sectionAfterCampaignSwitch('campanha', V11_MENU, { id: 5 }), 'visao-geral');
+    it('falls back to Visão geral (never Campanha NR-1) when the section does not exist in the menu', () => {
+        assert.equal(sectionAfterCampaignSwitch('documentos', V11_MENU), 'visao-geral');
+        assert.equal(sectionAfterCampaignSwitch('inexistente', V11_MENU), 'visao-geral');
+        assert.equal(sectionAfterCampaignSwitch('parecer', sections(['campanha', 'oportunidades'])), 'oportunidades');
+        assert.equal(sectionAfterCampaignSwitch('campanha', V11_MENU), 'visao-geral');
     });
 
     it('builds the visit with the menu href and the company and campaign query', () => {
         const visit = campaignSwitchVisit({ current: 'resultados', menu: V11_MENU }, { company: { id: 9 } }, { id: 7, legacy: true });
         assert.deepEqual(visit, { section: 'resultados', href: '/nr1/resultados', query: { campanha: 7, empresa: 9 } });
         const company = campaignSwitchVisit({ current: 'parecer', menu: LEGACY_MENU }, { company: null }, { id: 6, legacy: false });
-        assert.deepEqual(company, { section: 'visao-geral', href: '/nr1/visao-geral', query: { campanha: 6 } });
+        assert.deepEqual(company, { section: 'parecer', href: '/nr1/parecer', query: { campanha: 6 } });
         const withQuery = campaignSwitchVisit(
             { current: 'resultados', menu: [{ key: 'resultados', href: '/nr1/resultados?empresa=1&campanha=2' }] },
             { company: { id: 9 } },
@@ -66,7 +68,7 @@ describe('sectionAfterCampaignSwitch', () => {
 
 describe('subNavBadges', () => {
     it('only uses the status already in the header context', () => {
-        assert.deepEqual(subNavBadges({ survey: { statusBadge: { label: 'Publicado', tone: 'ok' } } }, V11_MENU), { documentos: { label: 'Publicado', tone: 'ok' } });
+        assert.deepEqual(subNavBadges({ survey: { statusBadge: { label: 'Publicado', tone: 'ok' } } }, V11_MENU), { parecer: { label: 'Publicado', tone: 'ok' } });
         assert.deepEqual(subNavBadges({ survey: { statusBadge: { label: 'Em revisão', tone: 'warn' } } }, LEGACY_MENU), { parecer: { label: 'Em revisão', tone: 'warn' } });
         assert.deepEqual(subNavBadges({ survey: { statusBadge: { label: 'Encerrada', tone: 'gray' } } }, LEGACY_MENU), {});
         assert.deepEqual(subNavBadges({ survey: null }, V11_MENU), {});
@@ -79,7 +81,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), '
 const menu = [
     { key: 'visao-geral', label: 'Visão geral', icon: '◫', href: '/nr1/visao-geral' },
     { key: 'campanha', label: 'Campanha NR-1', icon: '▶', href: '/nr1/campanha' },
-    { key: 'parecer', label: 'Parecer e publicação', icon: '✎', href: '/nr1/parecer' },
+    { key: 'parecer', label: 'Parecer', icon: '✎', href: '/nr1/parecer' },
 ];
 
 describe('subNavItems', () => {

@@ -8,6 +8,7 @@ use App\Actions\SyncUserPermissions;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Enums\UserRole;
+use App\Exceptions\PsychosocialDocumentException;
 use App\Models\Department;
 use App\Models\PsychosocialAccessLog;
 use App\Models\PsychosocialDocument;
@@ -27,6 +28,7 @@ use App\Support\Nr1InstrumentMatrix;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -162,7 +164,7 @@ class PgrSubsidyValidationPhaseNineTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_campaign_without_pending_audit_releases_pgr_subsidy_released_pending_validation(): void
+    public function test_campaign_without_pending_audit_releases_pgr_subsidy(): void
     {
         $campaign = $this->seedCascadeCampaign();
         app(PsychosocialMeasureService::class)->createEngineSuggestion($campaign->fx->survey, [
@@ -205,197 +207,97 @@ class PgrSubsidyValidationPhaseNineTest extends TestCase
         $this->assertSame(1, PsychosocialMeasure::query()->count());
     }
 
-    public function test_user_without_validate_permission_gets_403_and_creates_no_version(): void
+    /**
+     * Fluxo sem validação: liberar versão → publicar. As rotas de validar (empresa e Talents) não existem mais, e nada
+     * cria versão-filha `validated`.
+     */
+    public function test_validation_routes_are_gone_and_nothing_creates_a_validated_version(): void
     {
+        foreach ([
+            'client.surveys.psychosocial-documents.validate',
+            'admin.companies.surveys.psychosocial-documents.validate-informed',
+            'admin.companies.surveys.executive-brief.validate',
+            'admin.companies.surveys.technical-report.validate',
+        ] as $name) {
+            $this->assertFalse(Route::has($name), "A rota {$name} deveria ter sido removida.");
+        }
+
         $campaign = $this->seedCascadeCampaign();
         $this->releaseSubsidy($campaign);
-        $user = User::factory()->create([
-            'company_id' => $campaign->fx->company->id,
-            'role' => UserRole::CompanyUser,
-        ]);
-        $this->grant($user, PermissionModule::Relatorios, PermissionAction::View);
-
-        $this->actingAs($user)
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), ['declaration_accepted' => '1'])
-            ->assertForbidden();
-
-        $this->assertSame(1, PsychosocialDocumentVersion::query()->count());
-        $this->assertSame(0, PsychosocialDocumentValidation::query()->count());
-    }
-
-    public function test_in_system_validation_creates_child_with_same_snapshot_hash_and_new_pdf(): void
-    {
-        $campaign = $this->seedCascadeCampaign();
-        $released = $this->releaseSubsidy($campaign);
-        $releasedState = $released->only(['snapshot_sha256', 'content_sha256', 'pdf_path', 'pdf_sha256', 'pdf_status', 'seal', 'kind']);
+        $survey = $campaign->fx->survey;
 
         $this->actingAs($campaign->client)
-            ->from(route('nr1.resultados', ['campanha' => $campaign->fx->survey->id]))
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), ['declaration_accepted' => '1'])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        $validated = PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->sole();
-        $released = $released->fresh();
-
-        $this->assertSame($releasedState, $released->only(array_keys($releasedState)));
-        $this->assertSame($released->id, $validated->parent_version_id);
-        $this->assertSame($released->snapshot_sha256, $validated->snapshot_sha256);
-        $this->assertSame($released->snapshot, $validated->snapshot);
-        $this->assertNotSame($released->content_sha256, $validated->content_sha256);
-        $this->assertSame(PsychosocialDocumentVersion::SEAL_VALIDATED, $validated->seal);
-        $this->assertSame(PsychosocialDocumentVersion::KIND_VALIDATED, $validated->kind);
-        $this->assertSame(PsychosocialDocumentVersion::PDF_READY, $validated->pdf_status);
-        $this->assertNotSame($released->pdf_path, $validated->pdf_path);
-        Storage::disk('local')->assertExists($released->pdf_path);
-        Storage::disk('local')->assertExists($validated->pdf_path);
-        $this->assertSame($validated->id, PsychosocialDocument::query()->sole()->current_version_id);
-
-        $row = PsychosocialDocumentValidation::query()->sole();
-        $this->assertSame(PsychosocialDocumentValidation::PATH_IN_SYSTEM, $row->path);
-        $this->assertSame($campaign->client->id, $row->user_id);
-        $this->assertTrue($row->declaration_accepted);
-        $this->assertSame(PsychosocialDocumentService::IN_SYSTEM_DECLARATION, $row->declaration_text);
-    }
-
-    public function test_validating_the_same_released_again_is_refused(): void
-    {
-        $campaign = $this->seedCascadeCampaign();
-        $this->releaseSubsidy($campaign);
-        $url = route('client.surveys.psychosocial-documents.validate', [
-            $campaign->fx->survey->id,
-            PsychosocialDocument::TYPE_PGR_SUBSIDY,
-        ]);
-
-        $this->actingAs($campaign->client)->post($url, ['declaration_accepted' => '1'])->assertSessionHasNoErrors();
-        $this->actingAs($campaign->client)->from(route('nr1.resultados', ['campanha' => $campaign->fx->survey->id]))
-            ->post($url, ['declaration_accepted' => '1'])
-            ->assertRedirect()
-            ->assertSessionHas('error');
-
-        $this->assertSame(1, PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->count());
-        $this->assertSame(1, PsychosocialDocumentValidation::query()->count());
-    }
-
-    public function test_informed_validation_without_proof_creates_nothing(): void
-    {
-        $campaign = $this->seedCascadeCampaign();
-        $this->releaseSubsidy($campaign);
-
+            ->post("/client/surveys/{$survey->id}/documentos/pgr_subsidy/validar", ['declaration_accepted' => '1'])
+            ->assertNotFound();
         $this->actingAs($campaign->admin)
-            ->from(route('nr1.parecer', ['empresa' => $campaign->fx->company->id, 'campanha' => $campaign->fx->survey->id]))
-            ->post(route('admin.companies.surveys.psychosocial-documents.validate-informed', [
-                $campaign->fx->company->id,
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), [
+            ->post("/admin/companies/{$campaign->fx->company->id}/surveys/{$survey->id}/documentos/pgr_subsidy/validacao-informada", [
                 'name' => 'Maria SST',
                 'role' => 'Técnica de segurança',
                 'date' => now()->toDateString(),
+                'proof' => UploadedFile::fake()->create('comprovante.pdf', 40, 'application/pdf'),
             ])
-            ->assertSessionHasErrors('proof');
+            ->assertNotFound();
+        $this->actingAs($campaign->admin)
+            ->post("/admin/companies/{$campaign->fx->company->id}/surveys/{$survey->id}/relatorio-tecnico/validar", ['declaration_accepted' => '1'])
+            ->assertNotFound();
 
-        $this->assertSame(1, PsychosocialDocumentVersion::query()->count());
+        $this->assertSame(0, PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->count());
         $this->assertSame(0, PsychosocialDocumentValidation::query()->count());
     }
 
-    public function test_informed_validation_with_proof_creates_child_and_row_without_changing_company(): void
+    public function test_new_pdf_has_no_validation_block_nor_validation_seal(): void
     {
         $campaign = $this->seedCascadeCampaign();
-        $campaign->fx->company->update(['legal_name' => 'Razão Original Ltda']);
-        $released = $this->releaseSubsidy($campaign);
-        $proof = UploadedFile::fake()->create('comprovante.pdf', 40, 'application/pdf');
+        $version = $this->releaseSubsidy($campaign);
 
-        $this->actingAs($campaign->admin)
-            ->post(route('admin.companies.surveys.psychosocial-documents.validate-informed', [
-                $campaign->fx->company->id,
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), [
-                'name' => 'Maria SST',
-                'role' => 'Técnica de segurança',
-                'registry' => '',
-                'date' => now()->toDateString(),
-                'proof' => $proof,
-            ])
-            ->assertRedirect(route('nr1.parecer', ['empresa' => $campaign->fx->company->id, 'campanha' => $campaign->fx->survey->id]))
-            ->assertSessionHasNoErrors();
+        $html = app(PsychosocialDocumentService::class)->renderHtml(PsychosocialDocument::TYPE_PGR_SUBSIDY, $version->snapshot);
 
-        $validated = PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->sole();
-        $this->assertSame($released->snapshot_sha256, $validated->snapshot_sha256);
-        $this->assertNotSame($released->content_sha256, $validated->content_sha256);
-
-        $row = PsychosocialDocumentValidation::query()->sole();
-        $this->assertSame(PsychosocialDocumentValidation::PATH_INFORMED, $row->path);
-        $this->assertSame('Maria SST', $row->informed_name);
-        $this->assertSame('Técnica de segurança', $row->informed_role);
-        $this->assertNull($row->informed_registry);
-        $this->assertSame($campaign->admin->id, $row->recorded_by);
-        $this->assertNotNull($row->proof_file_path);
-        Storage::disk('local')->assertExists($row->proof_file_path);
-        $this->assertSame(hash('sha256', Storage::disk('local')->get($row->proof_file_path)), $row->proof_sha256);
-
-        $company = $campaign->fx->company->fresh();
-        $this->assertSame('Razão Original Ltda', $company->legal_name);
-        $this->assertSame('11.111.111/0001-11', $company->cnpj);
+        $this->assertStringNotContainsString('Aguardando validação', $html);
+        $this->assertStringNotContainsString('Versão validada', $html);
+        $this->assertStringNotContainsString('<h2>Validação</h2>', $html);
+        $this->assertNull($version->validation_block);
     }
 
     public function test_recalculating_does_not_change_hashes_or_files(): void
     {
         $campaign = $this->seedCascadeCampaign();
         $released = $this->releaseSubsidy($campaign);
-        $this->actingAs($campaign->client)
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), ['declaration_accepted' => '1']);
-        $validated = PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->sole();
 
-        $before = [
-            $released->fresh()->only(['snapshot_sha256', 'content_sha256', 'pdf_sha256', 'pdf_path']),
-            $validated->fresh()->only(['snapshot_sha256', 'content_sha256', 'pdf_sha256', 'pdf_path']),
-        ];
-        $releasedBytes = Storage::disk('local')->get($released->pdf_path);
-        $validatedBytes = Storage::disk('local')->get($validated->pdf_path);
+        $before = $released->fresh()->only(['snapshot_sha256', 'content_sha256', 'pdf_sha256', 'pdf_path']);
+        $bytes = Storage::disk('local')->get($released->pdf_path);
 
         app(SurveyResultCalculator::class)->recalculate($campaign->fx->survey->fresh());
 
-        $this->assertSame($before[0], $released->fresh()->only(['snapshot_sha256', 'content_sha256', 'pdf_sha256', 'pdf_path']));
-        $this->assertSame($before[1], $validated->fresh()->only(['snapshot_sha256', 'content_sha256', 'pdf_sha256', 'pdf_path']));
-        $this->assertSame($releasedBytes, Storage::disk('local')->get($released->pdf_path));
-        $this->assertSame($validatedBytes, Storage::disk('local')->get($validated->pdf_path));
+        $this->assertSame($before, $released->fresh()->only(['snapshot_sha256', 'content_sha256', 'pdf_sha256', 'pdf_path']));
+        $this->assertSame($bytes, Storage::disk('local')->get($released->pdf_path));
     }
 
-    public function test_no_evidence_dossier_is_created(): void
+    public function test_no_evidence_dossier_is_created_nor_releasable(): void
     {
         $campaign = $this->seedCascadeCampaign();
         $this->releaseSubsidy($campaign);
-        $this->actingAs($campaign->client)
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), ['declaration_accepted' => '1']);
 
-        $this->assertSame(0, PsychosocialDocument::query()->where('type', PsychosocialDocument::TYPE_EVIDENCE_DOSSIER)->count());
+        $this->assertNotContains(PsychosocialDocument::TYPE_EVIDENCE_DOSSIER, PsychosocialDocumentService::supportedTypes());
+        $this->assertNotContains(PsychosocialDocument::TYPE_EVIDENCE_DOSSIER, PsychosocialDocument::TYPES);
+
+        try {
+            app(PsychosocialDocumentService::class)->release($campaign->fx->survey, PsychosocialDocument::TYPE_EVIDENCE_DOSSIER);
+            $this->fail('O dossiê não deveria mais ser liberado.');
+        } catch (PsychosocialDocumentException) {
+        }
+
         $this->assertSame([PsychosocialDocument::TYPE_PGR_SUBSIDY], PsychosocialDocument::query()->pluck('type')->all());
     }
 
-    public function test_download_of_validated_version_does_not_call_dompdf(): void
+    /**
+     * Histórico: uma versão `validated` gravada antes da remoção continua a versão atual e baixa normalmente, com o
+     * arquivo congelado (sem chamar o DomPDF).
+     */
+    public function test_historical_validated_version_still_downloads_without_calling_dompdf(): void
     {
         $campaign = $this->seedCascadeCampaign();
-        $this->releaseSubsidy($campaign);
-        $this->actingAs($campaign->client)
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]), ['declaration_accepted' => '1']);
-        $validated = PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->sole();
+        $released = $this->releaseSubsidy($campaign);
+        $validated = $this->historicalValidated($released);
 
         Pdf::shouldReceive('loadView', 'loadHTML', 'loadFile', 'setPaper')->never();
 
@@ -411,44 +313,33 @@ class PgrSubsidyValidationPhaseNineTest extends TestCase
         $this->assertSame($validated->id, $log->document_version_id);
     }
 
-    public function test_hse_executive_brief_can_still_be_validated(): void
+    /** Versão-filha validada como ficou gravada antes da remoção da etapa (o banco mantém o histórico). */
+    private function historicalValidated(PsychosocialDocumentVersion $released): PsychosocialDocumentVersion
     {
-        $campaign = $this->seedCascadeCampaign();
-        $campaign->fx->survey->instrumentVersion->update([
-            'instrument_code' => Nr1InstrumentMatrix::CODE_HSE_IT,
-            'polarity_audit_status' => Nr1InstrumentMatrix::AUDIT_PENDING,
+        $block = ['path' => 'in_system', 'validated_by' => ['id' => 1, 'name' => 'Responsável'], 'validated_at' => now()->toIso8601String()];
+        $path = 'psychosocial-documents/historico/validada.pdf';
+        Storage::disk('local')->put($path, '%PDF-historico');
+
+        $validated = PsychosocialDocumentVersion::query()->create([
+            'document_id' => $released->document_id,
+            'version_number' => $released->version_number + 1,
+            'public_identifier' => 'SUB-HIST-'.Str::upper(Str::random(6)),
+            'kind' => PsychosocialDocumentVersion::KIND_VALIDATED,
+            'parent_version_id' => $released->id,
+            'method_version_id' => $released->method_version_id,
+            'instrument_version_id' => $released->instrument_version_id,
+            'snapshot_schema' => $released->snapshot_schema,
+            'snapshot' => $released->snapshot,
+            'snapshot_sha256' => $released->snapshot_sha256,
+            'validation_block' => $block,
+            'content_sha256' => hash('sha256', 'historico'),
+            'seal' => PsychosocialDocumentVersion::SEAL_VALIDATED,
+            'pdf_status' => PsychosocialDocumentVersion::PDF_READY,
+            'pdf_path' => $path,
+            'pdf_sha256' => hash('sha256', '%PDF-historico'),
         ]);
+        PsychosocialDocument::query()->whereKey($released->document_id)->firstOrFail()->update(['current_version_id' => $validated->id]);
 
-        $this->actingAs($campaign->admin)
-            ->post(route('admin.companies.surveys.executive-brief.release', [$campaign->fx->company->id, $campaign->fx->survey->id]))
-            ->assertSessionHasNoErrors();
-
-        $this->actingAs($campaign->client)
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_EXECUTIVE_BRIEF,
-            ]), ['declaration_accepted' => '1'])
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame(1, PsychosocialDocument::query()->where('type', PsychosocialDocument::TYPE_EXECUTIVE_BRIEF)->count());
-        $this->assertSame(0, PsychosocialDocument::query()->where('type', PsychosocialDocument::TYPE_PGR_SUBSIDY)->count());
-        $this->assertSame(1, PsychosocialDocumentVersion::query()->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)->count());
-    }
-
-    public function test_in_system_validation_without_declaration_creates_nothing(): void
-    {
-        $campaign = $this->seedCascadeCampaign();
-        $this->releaseSubsidy($campaign);
-
-        $this->actingAs($campaign->client)
-            ->from(route('nr1.resultados', ['campanha' => $campaign->fx->survey->id]))
-            ->post(route('client.surveys.psychosocial-documents.validate', [
-                $campaign->fx->survey->id,
-                PsychosocialDocument::TYPE_PGR_SUBSIDY,
-            ]))
-            ->assertSessionHasErrors('declaration_accepted');
-
-        $this->assertSame(1, PsychosocialDocumentVersion::query()->count());
-        $this->assertSame(0, PsychosocialDocumentValidation::query()->count());
+        return $validated;
     }
 }
