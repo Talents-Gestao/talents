@@ -3,6 +3,7 @@
 use App\Http\Controllers\Nr1\LegacyUrlRedirectController;
 use App\Http\Controllers\Nr1\ShellController;
 use App\Support\Nr1Shell\Nr1Shell;
+use App\Support\Nr1Shell\Nr1ShellPreview;
 use Illuminate\Support\Facades\Route;
 
 // Shell NR-1: navegação própria, única interface do NR-1.
@@ -21,6 +22,10 @@ Route::middleware(['web'])->prefix('nr1')->name('nr1.')->group(function () {
         Route::get('documentos', [LegacyUrlRedirectController::class, 'shellDocuments'])->name('documentos');
         // As «Soluções Talents» viraram um bloco do Plano de ação: a URL antiga leva ao bloco (#solucoes-talents).
         Route::get('solucoes', [LegacyUrlRedirectController::class, 'shellSolutions'])->name('solucoes');
+        // «Ver como o cliente» (só Talents): a seção montada como para o gestor da empresa. Somente leitura (GET, JSON).
+        Route::get('previa-cliente/{section}', [ShellController::class, 'preview'])
+            ->whereIn('section', Nr1ShellPreview::sections())
+            ->name('preview');
 
         foreach (array_keys(Nr1Shell::SECTIONS) as $section) {
             if ($section === 'minha-jornada') {

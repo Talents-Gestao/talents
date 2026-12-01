@@ -1,10 +1,12 @@
 <script setup>
+import { DocumentTextIcon } from '@heroicons/vue/24/outline';
 import { router, useForm } from '@inertiajs/vue3';
 import Underline from '@tiptap/extension-underline';
 import StarterKit from '@tiptap/starter-kit';
 import { EditorContent, useEditor } from '@tiptap/vue-3';
 import { computed, onBeforeUnmount, onUnmounted, ref, watch } from 'vue';
 import Nr1Button from './Nr1Button.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { useNr1Toast } from './useNr1Toast';
 
 /**
@@ -60,10 +62,9 @@ onUnmounted(stopPoll);
 
 <template>
     <section class="n1-card c12" aria-labelledby="opinion-title">
-        <div class="n1-sectiontop">
-            <h2 id="opinion-title">Parecer técnico</h2>
-            <span class="n1-pill gray">Só Talents e PASSEG</span>
-        </div>
+        <Nr1SectionHeader id="opinion-title" title="Parecer técnico" :icon="DocumentTextIcon">
+            <template #actions><span class="n1-pill gray">Só Talents e PASSEG</span></template>
+        </Nr1SectionHeader>
 
             <p class="n1-tiny">A empresa não vê este texto. Ele não muda os PDFs já emitidos.</p>
             <editor-content v-if="editor" :editor="editor" />

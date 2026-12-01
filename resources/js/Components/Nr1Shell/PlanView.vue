@@ -1,5 +1,6 @@
 <script setup>
-import { ShoppingCartIcon } from '@heroicons/vue/24/outline';
+import { ClipboardDocumentCheckIcon, ShoppingCartIcon } from '@heroicons/vue/24/outline';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { router } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import Nr1HelpTip from './Nr1HelpTip.vue';
@@ -33,12 +34,15 @@ onMounted(() => window.addEventListener('beforeprint', openAllMeasures));
 onBeforeUnmount(() => window.removeEventListener('beforeprint', openAllMeasures));
 
 const requestQuote = (url) => {
-    requesting.value = true;
     router.post(
         url,
         {},
         {
             preserveScroll: true,
+            // Só quando a visita começa: na prévia «Ver como o cliente» ela é cancelada antes e o botão não fica carregando.
+            onStart: () => {
+                requesting.value = true;
+            },
             onSuccess: (page) => {
                 const flash = page.props.flash ?? {};
                 if (flash.error) {
@@ -77,9 +81,7 @@ const requestQuote = (url) => {
 
             <!-- 1. Ações -->
             <div ref="list" class="n1-card c12">
-                <div class="n1-sectiontop">
-                    <h2>Medidas preventivas e acompanhamento</h2>
-                </div>
+                <Nr1SectionHeader title="Medidas preventivas e acompanhamento" :icon="ClipboardDocumentCheckIcon" subtitle="Ações do plano para cada fator sinalizado na pesquisa." />
                 <EmptyState v-if="!plan.measures.length" title="Ainda não há medidas no plano" text="As ações sugeridas para cada prioridade aparecem aqui assim que o plano for gerado." />
                 <MeasureAccordionItem v-for="measure in plan.measures" :key="measure.id" :measure="measure" />
 
@@ -98,6 +100,7 @@ const requestQuote = (url) => {
                         aria-describedby="quote-status"
                         :loading="requesting"
                         :disabled="Boolean(plan.quote.open)"
+                        disabled-reason="Já existe um orçamento solicitado para este plano."
                         @click="requestQuote(plan.quote.url)"
                     >
                         <ShoppingCartIcon class="n1-quote-icon" aria-hidden="true" />

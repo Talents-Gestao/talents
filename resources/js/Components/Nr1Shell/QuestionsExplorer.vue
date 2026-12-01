@@ -1,5 +1,7 @@
 <script setup>
+import { ChatBubbleLeftRightIcon } from '@heroicons/vue/24/outline';
 import Nr1HelpTip from './Nr1HelpTip.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { computed, ref } from 'vue';
 import DimensionBadge from './DimensionBadge.vue';
 import EmptyState from './EmptyState.vue';
@@ -48,10 +50,10 @@ const isDefault = computed(() => dimension.value === 'all' && sort.value === 'or
 
 <template>
     <div class="n1-card">
-        <div class="n1-sectiontop">
-            <h2>O que dizem as 39 perguntas<Nr1HelpTip label="as perguntas" text="Cada cartão mostra a distribuição das respostas. Os percentuais favoráveis respeitam o sentido da afirmação." /></h2>
-            <span class="n1-pill blue">Visualização agregada</span>
-        </div>
+        <Nr1SectionHeader title="O que dizem as 39 perguntas" :icon="ChatBubbleLeftRightIcon">
+            <template #title><Nr1HelpTip label="as perguntas" text="Cada cartão mostra a distribuição das respostas. Os percentuais favoráveis respeitam o sentido da afirmação." /></template>
+            <template #actions><span class="n1-pill blue">Visualização agregada</span></template>
+        </Nr1SectionHeader>
 
         <div class="n1-filters" role="group" aria-label="Filtros das perguntas">
             <Nr1Button variant="chip" size="sm" :selected="isDefault" @click="reset">Todas</Nr1Button>

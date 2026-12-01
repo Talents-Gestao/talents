@@ -1,5 +1,7 @@
 <script setup>
+import { SparklesIcon } from '@heroicons/vue/24/outline';
 import { router } from '@inertiajs/vue3';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { marked } from 'marked';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import Nr1Button from './Nr1Button.vue';
@@ -53,13 +55,14 @@ onUnmounted(stopPoll);
 </script>
 
 <template>
-    <section class="n1-card no-print" aria-labelledby="mia-title" style="margin-top: 17px">
-        <div class="n1-sectiontop">
-            <h2 id="mia-title">Mia · Assistente NR-1</h2>
-            <Nr1Button v-if="ai.canRequest" size="sm" variant="primary" :loading="requesting" :disabled="ai.pending" @click="request">
-                {{ ai.content ? 'Pedir nova análise' : 'Perguntar à Mia' }}
-            </Nr1Button>
-        </div>
+    <section class="n1-card no-print n1-section-gap" aria-labelledby="mia-title">
+        <Nr1SectionHeader id="mia-title" title="Mia · Assistente NR-1" :icon="SparklesIcon">
+            <template v-if="ai.canRequest" #actions>
+                <Nr1Button size="sm" variant="primary" :loading="requesting" :disabled="ai.pending" disabled-reason="A Mia já está gerando uma análise." @click="request">
+                    {{ ai.content ? 'Pedir nova análise' : 'Perguntar à Mia' }}
+                </Nr1Button>
+            </template>
+        </Nr1SectionHeader>
         <p class="n1-tiny">
             A Mia avalia o cenário a partir dos dados agregados desta pesquisa. Não substitui parecer com especialista nem a avaliação por profissionais habilitados.
         </p>

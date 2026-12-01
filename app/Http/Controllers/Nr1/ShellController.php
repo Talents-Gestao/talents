@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Nr1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\PsychosocialAccessLog;
 use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
@@ -20,12 +21,15 @@ use App\Support\Nr1Shell\Nr1ShellCompanyPicker;
 use App\Support\Nr1Shell\Nr1ShellContext;
 use App\Support\Nr1Shell\Nr1ShellLegacy;
 use App\Support\Nr1Shell\Nr1ShellPageData;
+use App\Support\Nr1Shell\Nr1ShellPreview;
 use App\Support\Nr1Shell\Nr1ShellStageD;
 use App\Support\SurveyPublicationGate;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Shell NR-1 (/nr1): navegação e apresentação próprias. Não recalcula nada: lê PsychosocialDashboardBuilder, o gate de
@@ -111,15 +115,114 @@ class ShellController extends Controller
                     $profile === Nr1Shell::PROFILE_EMPRESA, $profile === Nr1Shell::PROFILE_TALENTS && $context->company !== null => '← Voltar à empresa',
                     default => '← Voltar ao Talents',
                 },
+                'preview' => $profile === Nr1Shell::PROFILE_TALENTS ? $this->previewLinks($context->company, $context->survey) : null,
             ],
             'context' => $this->contextPayload($context, $profile),
-            'section' => [
-                'key' => $section,
-                'label' => Nr1Shell::SECTIONS[$section][0],
-                'kpis' => $context->survey && $this->readsResults($section) && ! Nr1ShellLegacy::isLegacy($context->survey) ? $this->kpis($context->survey, $profile) : [],
-                'links' => $this->links($profile, $section, $context),
-            ] + $this->pageProps($request, $pages, $user, $profile, $section, $context),
+            'section' => $this->sectionPayload($request, $pages, $user, $profile, $section, $context->company, $context->survey),
         ]);
+    }
+
+    /**
+     * «Ver como o cliente» (só Talents, somente leitura): a seção montada exatamente como para o gestor da empresa
+     * (perfil Empresa, mesmos presenters e regras), com um gestor simulado em memória. Não grava nada: sem trilha de
+     * acesso, sem foco de empresa na sessão. Campanha ainda não publicada: o conteúdo vem como ficará, com o aviso.
+     */
+    public function preview(Request $request, string $section, Nr1ShellPageData $pages): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless(Nr1Shell::profileFor($user) === Nr1Shell::PROFILE_TALENTS && Nr1Shell::allows($user, $section, Nr1Shell::PROFILE_TALENTS), 403);
+        abort_unless(in_array($section, Nr1ShellPreview::sections(), true), 404);
+
+        $data = $request->validate([
+            'empresa' => ['required', 'integer'],
+            'campanha' => ['required', 'integer'],
+        ]);
+        $survey = Survey::query()->where('company_id', $data['empresa'])->findOrFail($data['campanha']);
+        $company = $survey->company()->firstOrFail();
+
+        $viewer = Nr1ShellPreview::viewerFor($company);
+        $asClient = Nr1ShellPreview::requestAs($request, $viewer);
+        $profile = Nr1Shell::PROFILE_EMPRESA;
+        $published = SurveyPublicationGate::allows($survey);
+        $respondents = SurveyResponse::query()->where('survey_id', $survey->id)->whereNotNull('completed_at')->count();
+        $insufficient = $this->sampleHidden($survey, $respondents, $profile);
+
+        $menu = array_map(fn (string $key) => [
+            'key' => $key,
+            'label' => Nr1Shell::SECTIONS[$key][0],
+            'icon' => Nr1Shell::SECTIONS[$key][1],
+            'href' => route('nr1.'.$key, ['campanha' => $survey->id], absolute: false),
+            'allowed' => Nr1Shell::allows($viewer, $key, $profile),
+        ], Nr1ShellPreview::sections());
+
+        $payload = [
+            'menu' => $menu,
+            'current' => $section,
+            'published' => $published,
+            'context' => [
+                'company' => ['id' => $company->id, 'name' => $company->name, 'logo_url' => $company->logo_url],
+                'survey' => [
+                    'id' => $survey->id,
+                    'title' => $survey->title,
+                    'year' => ($survey->starts_at ?? $survey->created_at)?->year,
+                    'respondents' => $insufficient ? null : $respondents,
+                    'insufficientSample' => $insufficient,
+                    'published' => $published,
+                ],
+                'awaitingPublication' => false,
+                'collaborator' => false,
+            ],
+            'section' => null,
+            'unavailable' => null,
+        ];
+
+        // Seção que o gestor da empresa não abre (módulo não habilitado no plano): a mesma recusa da rota, explicada.
+        if (! Nr1Shell::allows($viewer, $section, $profile)) {
+            return response()->json(['unavailable' => 'O cliente não tem acesso a esta seção: o módulo correspondente não está habilitado no plano da empresa.'] + $payload);
+        }
+
+        try {
+            $payload['section'] = $this->sectionPayload($asClient, $pages, $viewer, $profile, $section, $company, $survey, preview: true);
+        } catch (HttpExceptionInterface) {
+            $payload['unavailable'] = 'O cliente não tem acesso a esta seção com o plano atual da empresa.';
+        }
+
+        return response()->json($payload);
+    }
+
+    /**
+     * Endereços da prévia por seção, com empresa e campanha em foco (null sem campanha).
+     *
+     * @return array<string, string>|null
+     */
+    private function previewLinks(?Company $company, ?Survey $survey): ?array
+    {
+        if ($company === null || $survey === null) {
+            return null;
+        }
+
+        $links = [];
+        foreach (Nr1ShellPreview::sections() as $key) {
+            $links[$key] = route('nr1.preview', ['section' => $key, 'empresa' => $company->id, 'campanha' => $survey->id], absolute: false);
+        }
+
+        return $links;
+    }
+
+    /**
+     * Conteúdo da seção (o mesmo para a tela e para a prévia).
+     *
+     * @return array<string, mixed>
+     */
+    private function sectionPayload(Request $request, Nr1ShellPageData $pages, User $user, string $profile, string $section, ?Company $company, ?Survey $survey, bool $preview = false): array
+    {
+        return [
+            'key' => $section,
+            'label' => Nr1Shell::SECTIONS[$section][0],
+            'kpis' => $survey && $this->readsResults($section) && ! Nr1ShellLegacy::isLegacy($survey) ? $this->kpis($survey, $profile) : [],
+            'links' => $this->links($profile, $section, $company, $survey),
+        ] + $this->pageProps($request, $pages, $user, $profile, $section, $company, $survey, $preview);
     }
 
     /**
@@ -127,16 +230,15 @@ class ShellController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function pageProps(Request $request, Nr1ShellPageData $pages, User $user, string $profile, string $section, Nr1ShellContext $context): array
+    private function pageProps(Request $request, Nr1ShellPageData $pages, User $user, string $profile, string $section, ?Company $company, ?Survey $survey, bool $preview = false): array
     {
-        $survey = $context->survey;
         $stageD = app(Nr1ShellStageD::class);
         // Oportunidades é global (fila comercial): não depende da campanha em foco nem do modelo dela.
         if ($section === 'oportunidades') {
             return ['opportunities' => $stageD->opportunities($request)];
         }
-        // Trilha do painel gerencial: cada leitura de resultados pela empresa fica registrada.
-        if ($survey !== null && $profile === Nr1Shell::PROFILE_EMPRESA && $this->readsResults($section)) {
+        // Trilha do painel gerencial: cada leitura de resultados pela empresa fica registrada (a prévia da Talents não).
+        if (! $preview && $survey !== null && $profile === Nr1Shell::PROFILE_EMPRESA && $this->readsResults($section)) {
             PsychosocialAccessLog::query()->create([
                 'user_id' => $user->id,
                 'company_id' => $survey->company_id,
@@ -150,7 +252,7 @@ class ShellController extends Controller
         // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo). O Plano de ação leva também o bloco
         // «Soluções Talents» (as regras das dimensões valem no legado: a seção do questionário entra na regra equivalente).
         if ($survey !== null && Nr1ShellLegacy::isLegacy($survey)) {
-            $legacy = ['legacy' => app(Nr1ShellLegacy::class)->section($request, $user, $profile, $section, $survey, $context->company)];
+            $legacy = ['legacy' => app(Nr1ShellLegacy::class)->section($request, $user, $profile, $section, $survey, $company)];
 
             return $section === 'plano-de-acao'
                 ? $legacy + ['solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutionsForLegacy($profile, $survey, $user))]
@@ -167,12 +269,12 @@ class ShellController extends Controller
         return match ($section) {
             'visao-geral' => ['overview' => $pages->overview($survey, $hide, $this->insufficientMessage($survey))],
             'campanha' => ['campaign' => $pages->campaign($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS, $hide)],
-            'resultados' => ['results' => $pages->results($request, $survey, $hide, $this->insufficientMessage($survey), $context->company, $profile === Nr1Shell::PROFILE_TALENTS)],
+            'resultados' => ['results' => $pages->results($request, $survey, $hide, $this->insufficientMessage($survey), $company, $profile === Nr1Shell::PROFILE_TALENTS)],
             'plano-de-acao' => [
                 'plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS),
                 'solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutions($request, $profile, $survey)),
             ],
-            'parecer' => ['documents' => $stageD->documents($request, $user, $profile, $survey, $context->company)],
+            'parecer' => ['documents' => $stageD->documents($request, $user, $profile, $survey, $company)],
         };
     }
 
@@ -374,10 +476,8 @@ class ShellController extends Controller
      *
      * @return list<array{label: string, href: string}>
      */
-    private function links(string $profile, string $section, Nr1ShellContext $context): array
+    private function links(string $profile, string $section, ?Company $company, ?Survey $survey): array
     {
-        $company = $context->company;
-        $survey = $context->survey;
         $links = [];
 
         if ($profile === Nr1Shell::PROFILE_TALENTS && $company && $survey) {

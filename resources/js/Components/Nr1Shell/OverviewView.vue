@@ -1,5 +1,7 @@
 <script setup>
+import { ChartBarIcon, ClipboardDocumentCheckIcon, ExclamationTriangleIcon, HandThumbUpIcon, UserGroupIcon } from '@heroicons/vue/24/outline';
 import Nr1Button from './Nr1Button.vue';
+import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import CountUp from './CountUp.vue';
 import DimensionBadge from './DimensionBadge.vue';
 import DimensionBars from './DimensionBars.vue';
@@ -74,10 +76,9 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
             <Nr1OverviewCards :cards="overview.cards" :priorities-count="overview.attention.length" />
 
             <div class="n1-card c12">
-                <div class="n1-sectiontop">
-                    <h2>O que a equipe reconhece como positivo</h2>
-                    <span class="n1-pill ok">Pontos fortes da pesquisa</span>
-                </div>
+                <Nr1SectionHeader title="O que a equipe reconhece como positivo" :icon="HandThumbUpIcon">
+                    <template #actions><span class="n1-pill ok">Pontos fortes da pesquisa</span></template>
+                </Nr1SectionHeader>
                 <EmptyState v-if="!overview.strengths.length" title="Pontos fortes indisponíveis" :text="overview.strengthsEmpty ?? 'Ainda não há respostas suficientes para calcular os pontos fortes.'" />
                 <template v-else>
                     <div class="n1-positive">
@@ -97,19 +98,17 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
             </div>
 
             <div class="n1-card c7">
-                <div class="n1-sectiontop">
-                    <h2>Indicadores das sete dimensões</h2>
-                    <span class="n1-badge-proj">Pesquisa 1–5</span>
-                </div>
+                <Nr1SectionHeader title="Indicadores das sete dimensões" :icon="ChartBarIcon">
+                    <template #actions><span class="n1-badge-proj">Pesquisa 1–5</span></template>
+                </Nr1SectionHeader>
                 <DimensionBars :dimensions="overview.dimensions" :items="overview.items" />
                 <p class="n1-tiny" style="margin-top: 10px">Clique em uma dimensão para ver as perguntas e a distribuição das respostas.</p>
             </div>
 
             <div class="n1-card c5">
-                <div class="n1-sectiontop">
-                    <h2>O que merece atenção</h2>
-                    <span class="n1-badge-total">{{ overview.attention.length }} prioridades</span>
-                </div>
+                <Nr1SectionHeader title="O que merece atenção" :icon="ExclamationTriangleIcon">
+                    <template #actions><span class="n1-badge-total">{{ overview.attention.length }} prioridades</span></template>
+                </Nr1SectionHeader>
                 <EmptyState v-if="!overview.attention.length" title="Nenhuma dimensão em atenção" text="Quando houver prioridades, elas aparecem aqui em ordem de índice." />
                 <div v-for="(item, index) in overview.attention" :key="item.title" class="n1-priority n1-lift" :style="{ '--dim': dimensionMeta(item.title).color }">
                     <span class="n1-priority-n" :style="{ background: dimensionMeta(item.title).tint }">{{ index + 1 }}</span>
@@ -122,10 +121,11 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
             </div>
 
             <div class="n1-card c7">
-                <div class="n1-sectiontop">
-                    <h2>Próximas ações</h2>
-                    <Nr1Button variant="secondary" size="sm" inertia class="no-print" v-if="planUrl" :href="planUrl">Ver plano completo →</Nr1Button>
-                </div>
+                <Nr1SectionHeader title="Próximas ações" :icon="ClipboardDocumentCheckIcon">
+                    <template v-if="planUrl" #actions>
+                        <Nr1Button variant="secondary" size="sm" inertia class="no-print" :href="planUrl">Ver plano completo →</Nr1Button>
+                    </template>
+                </Nr1SectionHeader>
                 <EmptyState v-if="!overview.nextActions.length" title="Ainda não há medidas no plano" text="As ações sugeridas para cada prioridade aparecem aqui assim que o plano for gerado." />
                 <div v-for="(action, index) in overview.nextActions" :key="action.id" class="n1-highlight n1-lift" :style="{ '--dim': dimensionMeta(action.factor).color }">
                     <div class="n1-row">
@@ -141,7 +141,7 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
             </div>
 
             <div v-if="overview.groups.length" class="n1-card c5">
-                <h2>Participação por grupo</h2>
+                <Nr1SectionHeader title="Participação por grupo" :icon="UserGroupIcon" />
                 <GroupDonut :groups="overview.groups" />
                 <div v-if="overview.othersCount" class="n1-smallbox n1-protect">
                     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" fill="#e4f4ee" stroke="#168a80" stroke-width="1.6" stroke-linejoin="round" /><path d="M9 12l2 2 4-4" fill="none" stroke="#168a80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
