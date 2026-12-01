@@ -13,7 +13,7 @@ defineProps({
 
 <template>
     <article
-        class="dashboard-accent-dark relative overflow-hidden !px-6 !py-4 text-white shadow-sm !shadow-md sm:!px-7 sm:!py-4.5"
+        class="dashboard-accent-dark relative overflow-hidden !px-6 !py-4 text-white !shadow-md sm:!px-7 sm:!py-4.5"
     >
         <div class="dashboard-hero-blob -left-8 -top-10 h-24 w-24 bg-talents-300/20" />
         <div class="dashboard-hero-blob -right-6 -bottom-8 h-20 w-20 bg-violet-300/15" />
