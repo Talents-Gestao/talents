@@ -85,8 +85,11 @@
 .nr1-shell .n1-solutions-part .n1-offer { box-shadow: none; }
 
 /* «Solicitar orçamento Talents» */
-.nr1-shell .n1-quote-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border: 2px solid #c9a6dc; background: linear-gradient(120deg, #faf4fd, #f1e4f8); }
-.nr1-shell .n1-quote-cta h2 { margin: 0 0 4px; color: #4a2160; }
+/* No fim do card «Medidas preventivas e acompanhamento», depois da última medida */
+.nr1-shell .n1-quote-inline { border-top: 1px solid var(--n1-line); margin-top: 6px; padding-top: 16px; display: grid; gap: 10px; }
+.nr1-shell .n1-quote-inline .n1-tiny { margin: 0; text-align: center; }
+.nr1-shell .n1-quote-btn { min-height: 56px; justify-content: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.nr1-shell .n1-quote-btn .n1-quote-icon { width: 22px; height: 22px; flex: none; }
 .nr1-shell .n1-quote-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #5a2d75; color: #fff; font-size: 11px; font-weight: 700; }
 
 /* Modal «Orçamentos solicitados» */

@@ -234,9 +234,9 @@ class Nr1ShellLegacyTest extends TestCase
                 ->missing('section.overview')->where('section.kpis', []));
         }
 
-        // Menu do legado: sem Campanha NR-1 nem Documentos; «Parecer» depois do Plano de ação.
+        // Menu do legado: sem Campanha NR-1 nem Documentos; Visão geral, Resultados, Parecer, Plano de ação.
         $menu = $this->actingAs($c->owner)->get('/nr1/visao-geral?'.http_build_query($q))->viewData('page')['props']['shell']['menu'];
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'], array_column($menu, 'key'));
+        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'oportunidades'], array_column($menu, 'key'));
 
         // O seletor de campanha marca as antigas.
         $this->actingAs($c->owner)->get(route('nr1.visao-geral', $q))->assertInertia(fn (Assert $p) => $p
@@ -300,9 +300,10 @@ class Nr1ShellLegacyTest extends TestCase
         $this->assertStringNotContainsString('AdminLayout', $laudo);
         $this->assertStringContainsString('shellMode: { type: Boolean, default: false }', $laudo);
         $this->assertStringContainsString("const activeStep = ref(props.shellMode ? 'opinion' : 'results');", $laudo);
-        foreach (['openTechnicalReportModal', 'openExportPdfModal'] as $exposed) {
-            $this->assertStringContainsString($exposed.',', $laudo);
-        }
+        $this->assertStringContainsString('openTechnicalReportModal,', $laudo);
+        // «Plano com resultados + parecer» saiu do Parecer: o mesmo PDF abre em Plano de ação → «Ver impressão do plano».
+        $this->assertStringNotContainsString('openExportPdfModal', $laudo);
+        $this->assertStringNotContainsString('Plano com resultados', $laudo);
         // O subsídio PGR saiu da interface (13ca718, PRD 8): o Laudo não abre mais esse modal.
         $this->assertStringNotContainsString('openPgrSubsidyModal', $laudo);
         $this->assertStringNotContainsString('PsychosocialDocumentsAdminPanel', $laudo);

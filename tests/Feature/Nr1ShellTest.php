@@ -27,10 +27,10 @@ class Nr1ShellTest extends TestCase
     use CreatesV11Campaign;
     use RefreshDatabase;
 
-    private const ALL = ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'];
+    private const ALL = ['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha', 'oportunidades'];
 
     /** Menu da Talents: «Campanha NR-1» saiu do menu gerencial (6ce0407, PRD 8); a seção segue acessível pela URL. */
-    private const MENU = ['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'];
+    private const MENU = ['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'oportunidades'];
 
     protected function setUp(): void
     {
@@ -135,7 +135,7 @@ class Nr1ShellTest extends TestCase
         $other = $this->campaign();
         $admin = User::factory()->companyAdmin($c->company->id)->create();
 
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer'], $this->menuOf($admin));
+        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao'], $this->menuOf($admin));
         $this->actingAs($admin)->get(route('nr1.campanha'))->assertOk();
         $this->actingAs($admin)->get(route('nr1.oportunidades'))->assertForbidden();
         $this->actingAs($admin)->get(route('nr1.resultados'))->assertOk()->assertInertia(fn (Assert $p) => $p

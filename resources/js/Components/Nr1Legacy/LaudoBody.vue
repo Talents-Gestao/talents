@@ -72,7 +72,6 @@ const props = defineProps({
 
 const { canAdmin } = useAdminPermissions();
 const showDeleteSurveyModal = ref(false);
-const showExportPdfModal = ref(false);
 const showPublishConfirmModal = ref(false);
 const showTechnicalReportModal = ref(false);
 const previewingPlanPdf = ref(false);
@@ -309,25 +308,12 @@ const confirmPublish = () => {
     submit();
 };
 
-const openExportPdfModal = () => {
-    showExportPdfModal.value = true;
-};
-
 const registrationUrl = computed(() =>
     route('admin.companies.surveys.registration.edit', [props.company.id, props.survey.id]),
 );
 
 const openTechnicalReportModal = () => {
     showTechnicalReportModal.value = true;
-};
-
-const confirmExportPdf = () => {
-    const url = route('admin.companies.surveys.action-plan.pdf', {
-        company: props.company.id,
-        survey: props.survey.id,
-    });
-    showExportPdfModal.value = false;
-    window.open(url, '_blank', 'noopener');
 };
 
 const deleteSurvey = () => {
@@ -508,7 +494,6 @@ const submit = () => {
 
 defineExpose({
     openTechnicalReportModal,
-    openExportPdfModal,
 });
 </script>
 
@@ -681,12 +666,6 @@ defineExpose({
                 />
             </div>
 
-            <div class="flex flex-wrap gap-2">
-                <SecondaryButton type="button" disabled title="Inativo por enquanto">
-                    Plano com resultados + parecer
-                </SecondaryButton>
-            </div>
-
             <div class="space-y-4">
                 <CompanyShowAccordion
                     ref="opinionSection"
@@ -746,10 +725,7 @@ defineExpose({
                     :company-id="company.id"
                     :survey-id="survey.id"
                     :measures="actionMeasures.measures"
-                    :statuses="actionMeasures.statuses"
                     :can-edit-suggestion="actionMeasures.canEditSuggestion"
-                    :due-origins="actionMeasures.dueOrigins"
-                    :effectiveness-results="actionMeasures.effectivenessResults"
                     :measures-ai="actionMeasures.measuresAi"
                 />
                 </CompanyShowAccordion>
@@ -935,19 +911,6 @@ defineExpose({
             <div class="mt-6 flex justify-end gap-2">
                 <SecondaryButton type="button" @click="showDeleteSurveyModal = false">Cancelar</SecondaryButton>
                 <DangerButton type="button" @click="deleteSurvey">Sim, excluir pesquisa</DangerButton>
-            </div>
-        </div>
-    </Modal>
-
-    <Modal :show="showExportPdfModal" max-width="md" @close="showExportPdfModal = false">
-        <div class="p-6">
-            <h2 class="text-lg font-medium text-gray-900">Plano com resultados + parecer</h2>
-            <p class="mt-2 text-sm text-gray-600">
-                Gera o PDF com indicadores, gráficos e o parecer técnico gravado nesta campanha.
-            </p>
-            <div class="mt-6 flex justify-end gap-2">
-                <SecondaryButton type="button" @click="showExportPdfModal = false">Cancelar</SecondaryButton>
-                <PrimaryButton type="button" @click="confirmExportPdf">Abrir PDF</PrimaryButton>
             </div>
         </div>
     </Modal>

@@ -52,12 +52,15 @@ const ICONS = {
     oportunidades: ArrowTrendingUpIcon,
 };
 
-/** Fundo pastel + traço do ícone (contraste ≥ 3:1 para o ícone sobre o próprio quadrado). */
+/** Fundo pastel + traço do ícone (contraste AA, ≥ 4,5:1, do ícone sobre o próprio quadrado). */
 const ACCENT_CLASSES = {
     lilac: 'bg-[#f3eaf9] text-[#7a3f94]',
     green: 'bg-[#e3f3ee] text-[#137567]',
     gold: 'bg-[#fcf0db] text-[#9a5c0d]',
     coral: 'bg-[#fde8ea] text-[#b23d55]',
+    blue: 'bg-[#e8eafa] text-[#3f4396]',
+    teal: 'bg-[#def4f1] text-[#0f6a62]',
+    gray: 'bg-[#eeebf2] text-[#4b4557]',
 };
 
 const BADGE_CLASSES = {

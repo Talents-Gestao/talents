@@ -107,9 +107,9 @@ class Nr1ShellNavigationTest extends TestCase
         $owner = User::factory()->talentsOwner()->create();
 
         $q = fn (Survey $s) => '/nr1/visao-geral?'.http_build_query(['empresa' => $s->company_id, 'campanha' => $s->id]);
-        // «Documentos» saiu: o «Parecer» existe nos dois modelos, no mesmo lugar do menu.
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'], $this->menuKeys($owner, $q($c->survey)));
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'], $this->menuKeys($owner, $q($legacy)));
+        // Ordem da sidebar nos dois modelos: Visão geral, Resultados, Parecer, Plano de ação e, depois, Oportunidades.
+        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'oportunidades'], $this->menuKeys($owner, $q($c->survey)));
+        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'oportunidades'], $this->menuKeys($owner, $q($legacy)));
 
         $this->actingAs($owner)->get($q($c->survey))->assertInertia(fn (Assert $p) => $p
             ->component('Nr1/Section')->where('shell.profile', 'talents')->where('shell.current', 'visao-geral')->where('shell.pickerUrl', '/nr1/empresas'));
@@ -118,8 +118,8 @@ class Nr1ShellNavigationTest extends TestCase
         $legacyQuery = ['empresa' => $legacy->company_id, 'campanha' => $legacy->id];
         $this->actingAs($owner)->get(route('nr1.parecer', $legacyQuery))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('shell.current', 'parecer')->where('section.key', 'parecer')->where('section.label', 'Parecer')
-            ->where('shell.menu.3.key', 'parecer')->where('shell.menu.3.label', 'Parecer')
-            ->where('shell.menu.3.href', route('nr1.parecer', $legacyQuery, false))
+            ->where('shell.menu.2.key', 'parecer')->where('shell.menu.2.label', 'Parecer')
+            ->where('shell.menu.2.href', route('nr1.parecer', $legacyQuery, false))
             ->has('section.legacy.documents')->has('section.legacy.inventory'));
         // Na V11 o «Parecer» abre (antes redirecionava para Documentos) e a URL antiga de Documentos leva a ele.
         $v11Query = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
@@ -138,7 +138,7 @@ class Nr1ShellNavigationTest extends TestCase
         }
 
         $companyAdmin = User::factory()->companyAdmin($c->company->id)->create();
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer'], $this->menuKeys($companyAdmin, '/nr1/visao-geral'));
+        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao'], $this->menuKeys($companyAdmin, '/nr1/visao-geral'));
         $this->actingAs($companyAdmin)->get('/nr1/resultados')->assertInertia(fn (Assert $p) => $p->where('shell.profile', 'empresa')->where('shell.current', 'resultados')->where('shell.pickerUrl', null));
 
         $commercial = $this->adminWith(AdminPermissionModule::Nr1Oportunidades, AdminPermissionModule::Methodology);

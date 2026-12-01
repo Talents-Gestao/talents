@@ -63,15 +63,18 @@ export function campaignSwitchVisit(shell, context, target) {
     return { section, href, query };
 }
 
-/** Cor pastel do ícone de cada seção (acentos dos cartões do painel: lilás, verde, dourado, coral). */
+/**
+ * Cor pastel do ícone de cada seção, uma por item, sem repetir (paleta do shell: lilás, dourado, azul, coral, verde,
+ * cinza e verde-água; ícone com contraste AA sobre o fundo). O estado ativo é o mesmo para todos.
+ */
 export const SECTION_ACCENTS = {
     'visao-geral': 'lilac',
-    campanha: 'green',
-    'minha-jornada': 'coral',
     resultados: 'gold',
+    parecer: 'blue',
     'plano-de-acao': 'coral',
-    parecer: 'gold',
-    oportunidades: 'coral',
+    campanha: 'green',
+    'minha-jornada': 'gray',
+    oportunidades: 'teal',
 };
 const ACCENT_CYCLE = ['lilac', 'green', 'gold', 'coral'];
 
