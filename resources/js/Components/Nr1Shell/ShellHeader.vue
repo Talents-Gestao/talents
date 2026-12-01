@@ -14,7 +14,7 @@ const props = defineProps({
     context: { type: Object, required: true },
 });
 
-const PRINTABLE = ['visao-geral', 'resultados', 'plano-de-acao', 'documentos'];
+const PRINTABLE = ['visao-geral', 'resultados', 'plano-de-acao', 'parecer'];
 const canPrint = computed(() => !props.context.collaborator && PRINTABLE.includes(props.shell.current));
 const print = () => window.print();
 

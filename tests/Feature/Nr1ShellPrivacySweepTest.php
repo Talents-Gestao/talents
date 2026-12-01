@@ -57,7 +57,7 @@ class Nr1ShellPrivacySweepTest extends TestCase
         $other = $this->published('Empresa Alheia Confidencial');
         $admin = User::factory()->companyAdmin($mine->company->id)->create();
 
-        foreach (['nr1.visao-geral', 'nr1.campanha', 'nr1.resultados', 'nr1.plano-de-acao', 'nr1.documentos', 'nr1.solucoes'] as $name) {
+        foreach (['nr1.visao-geral', 'nr1.campanha', 'nr1.resultados', 'nr1.plano-de-acao', 'nr1.parecer'] as $name) {
             $json = $this->payloadJson($this->actingAs($admin)->get(route($name))->assertOk());
             $this->assertStringNotContainsString('Empresa Alheia Confidencial', $json, "{$name}: dado de outra empresa");
             $this->assertStringNotContainsString($other->survey->public_token, $json, "{$name}: token de outra campanha");
@@ -87,7 +87,7 @@ class Nr1ShellPrivacySweepTest extends TestCase
         foreach (['sectors', 'measures', 'documents', 'opportunities', 'recommendations'] as $resultKey) {
             $this->assertStringNotContainsString('"'.$resultKey.'"', $json, "a jornada não carrega {$resultKey}");
         }
-        foreach (['nr1.resultados', 'nr1.documentos', 'nr1.plano-de-acao', 'nr1.oportunidades'] as $name) {
+        foreach (['nr1.resultados', 'nr1.parecer', 'nr1.plano-de-acao', 'nr1.oportunidades'] as $name) {
             $this->get(route($name))->assertRedirect(); // sem login: nunca abre
         }
     }
@@ -106,7 +106,7 @@ class Nr1ShellPrivacySweepTest extends TestCase
         foreach (['"dimensions"', '"sectors"', '"measures"', '"participation"', '"documents"', '"recommendations"', $c->survey->public_token] as $leak) {
             $this->assertStringNotContainsString($leak, $json, "o Comercial não recebe {$leak}");
         }
-        foreach (['nr1.resultados', 'nr1.plano-de-acao', 'nr1.documentos', 'nr1.campanha', 'nr1.visao-geral', 'nr1.solucoes'] as $name) {
+        foreach (['nr1.resultados', 'nr1.plano-de-acao', 'nr1.parecer', 'nr1.campanha', 'nr1.visao-geral'] as $name) {
             $this->actingAs($user)->get(route($name, ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))->assertForbidden();
         }
     }
@@ -117,7 +117,7 @@ class Nr1ShellPrivacySweepTest extends TestCase
         $other = $this->published('Empresa Alheia Confidencial');
         $admin = User::factory()->companyAdmin($mine->company->id)->create();
 
-        $json = $this->payloadJson($this->actingAs($admin)->get(route('nr1.documentos', ['empresa' => $other->company->id, 'campanha' => $other->survey->id]))->assertOk());
+        $json = $this->payloadJson($this->actingAs($admin)->get(route('nr1.parecer', ['empresa' => $other->company->id, 'campanha' => $other->survey->id]))->assertOk());
         $this->assertStringNotContainsString('Empresa Alheia Confidencial', $json);
         $this->assertInstanceOf(Company::class, $mine->company);
     }

@@ -3,7 +3,7 @@ import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 
 const props = defineProps({
     show: { type: Boolean, default: false },
@@ -15,32 +15,20 @@ const props = defineProps({
     /** Pré-visualização ao vivo (inline) — o modal sempre usa esta URL para exibir o PDF. */
     previewUrl: { type: String, default: null },
     releaseUrl: { type: String, default: null },
-    validateUrl: { type: String, default: null },
-    canValidate: { type: Boolean, default: false },
     /** Link opcional para completar o cadastro técnico (campos do PDF). */
     registrationUrl: { type: String, default: null },
     /** Chave em sessionStorage para reabrir o modal após o redirect da liberação. */
     persistKey: { type: String, default: null },
-    /** Publicação direta no painel NR-1 da empresa, sem a etapa de validação. */
+    /** Publicação direta no painel NR-1 da empresa (fluxo: liberar → publicar, sem validação). */
     publishMode: { type: Boolean, default: false },
-    declarationText: {
-        type: String,
-        default:
-            'Declaro que revisei este documento e que a validação se refere ao conteúdo congelado desta versão.',
-    },
 });
 
-const emit = defineEmits(['close', 'released', 'validated']);
+const emit = defineEmits(['close', 'released']);
 
 const releasing = ref(false);
-const declarationAccepted = ref(false);
 const loadingPdf = ref(false);
 const pdfError = ref(null);
 const pdfObjectUrl = ref(null);
-
-const validateForm = useForm({
-    declaration_accepted: false,
-});
 
 const hasVersion = computed(() => Boolean(props.document?.version_number));
 
@@ -61,17 +49,11 @@ const statusLabel = computed(() => {
     if (!hasVersion.value) {
         return 'Prévia ao vivo';
     }
-    if (props.document.validated) {
-        return `Validado · versão ${versionNumber.value}`;
-    }
-    if (props.document.validatable) {
-        return `Liberado · pendente de validação · versão ${versionNumber.value}`;
-    }
-    return `Versão ${versionNumber.value}`;
+    return `Liberado · versão ${versionNumber.value}`;
 });
 
 const statusToneClass = computed(() => {
-    if (publishedToCompany.value || props.document?.validated) {
+    if (publishedToCompany.value) {
         return 'bg-emerald-50 text-emerald-900 ring-emerald-200';
     }
     if (!hasVersion.value) {
@@ -91,7 +73,7 @@ const releaseLabel = computed(() => {
     if (props.publishMode) {
         return publishedToCompany.value ? 'Substituir publicação' : 'Publicar para a empresa';
     }
-    return hasVersion.value ? 'Liberar nova versão' : 'Liberar para validação';
+    return hasVersion.value ? 'Liberar nova versão' : 'Liberar versão';
 });
 
 const revokePdfUrl = () => {
@@ -153,9 +135,6 @@ watch(
     () => props.show,
     async (open) => {
         if (!open) {
-            declarationAccepted.value = false;
-            validateForm.reset();
-            validateForm.clearErrors();
             pdfError.value = null;
             revokePdfUrl();
             return;
@@ -208,27 +187,6 @@ const release = () => {
         },
     );
 };
-
-const validate = () => {
-    if (!props.validateUrl || !props.canValidate) {
-        return;
-    }
-    rememberOpen();
-    validateForm.declaration_accepted = declarationAccepted.value;
-    validateForm.post(props.validateUrl, {
-        preserveScroll: true,
-        onSuccess: () => {
-            declarationAccepted.value = false;
-            validateForm.reset();
-            emit('validated');
-        },
-        onError: () => {
-            if (props.persistKey && typeof sessionStorage !== 'undefined') {
-                sessionStorage.removeItem('nr1-legacy-doc-modal');
-            }
-        },
-    });
-};
 </script>
 
 <template>
@@ -269,21 +227,7 @@ const validate = () => {
                             }}
                         </dd>
                     </div>
-                    <div v-if="!publishMode" class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2">
-                        <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-500">Validação</dt>
-                        <dd class="mt-0.5 text-sm font-semibold text-slate-900">
-                            {{
-                                !hasVersion
-                                    ? 'Liberar para validar'
-                                    : document?.validated
-                                      ? 'Validado'
-                                      : document?.validatable
-                                        ? 'Pendente'
-                                        : '—'
-                            }}
-                        </dd>
-                    </div>
-                    <div v-else class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2">
+                    <div v-if="publishMode" class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2">
                         <dt class="text-[11px] font-medium uppercase tracking-wide text-slate-500">Painel da empresa</dt>
                         <dd class="mt-0.5 text-sm font-semibold text-slate-900">
                             {{ publishedToCompany ? 'Publicado' : 'Não publicado' }}
@@ -312,27 +256,6 @@ const validate = () => {
                     :title="title"
                     class="h-[min(55vh,32rem)] w-full rounded-xl border border-slate-200 bg-white"
                 />
-
-                <div
-                    v-if="!publishMode && canValidate && validateUrl && hasVersion"
-                    class="mt-4 rounded-xl border border-talents-200 bg-talents-50/60 p-4"
-                >
-                    <p class="text-sm font-semibold text-talents-950">Validar (Talents)</p>
-                    <p class="mt-1 text-xs text-talents-900/80">
-                        Confirma a revisão da versão {{ versionNumber }} congelada neste documento.
-                    </p>
-                    <label class="mt-3 flex items-start gap-2 text-sm text-talents-950">
-                        <input
-                            v-model="declarationAccepted"
-                            type="checkbox"
-                            class="mt-1 rounded border-slate-300 text-talents-700 focus:ring-talents-600"
-                        />
-                        <span>{{ declarationText }}</span>
-                    </label>
-                    <p v-if="validateForm.errors.declaration_accepted" class="mt-2 text-sm text-red-600">
-                        {{ validateForm.errors.declaration_accepted }}
-                    </p>
-                </div>
             </div>
 
             <div
@@ -368,14 +291,6 @@ const validate = () => {
                     @click="release"
                 >
                     {{ releaseLabel }}
-                </PrimaryButton>
-                <PrimaryButton
-                    v-if="!publishMode && canValidate && validateUrl && hasVersion"
-                    type="button"
-                    :disabled="!declarationAccepted || validateForm.processing"
-                    @click="validate"
-                >
-                    {{ validateForm.processing ? 'Validando…' : 'Validar' }}
                 </PrimaryButton>
             </div>
         </div>

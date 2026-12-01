@@ -6,8 +6,8 @@ namespace Tests\Feature;
 
 use App\Models\ActionPlan;
 use App\Models\Company;
-use App\Models\PsychosocialMeasure;
 use App\Models\Department;
+use App\Models\PsychosocialMeasure;
 use App\Models\Survey;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyResponse;
@@ -77,10 +77,14 @@ class Nr1ShellLegacyTest extends TestCase
             ->has('section.legacy.results.panel.questionDistributions')->where('section.legacy.results.client', null)
             ->where('section.legacy.results.nextUrl', route('nr1.parecer'))->missing('section.results'));
 
-        // O Laudo (parecer técnico e publicação) saiu de Documentos para «Parecer e publicação».
+        // «Parecer»: o Laudo (parecer técnico e publicação) e, por último, o Inventário (antes em Documentos), com o
+        // histórico só para a Talents.
         $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->has('section.legacy.documents.laudo.technicalOpinionGeneratePostUrl')->has('section.legacy.documents.laudo.publication')
-            ->where('section.legacy.documents.laudo.company.id', $c->company->id));
+            ->where('section.legacy.documents.laudo.company.id', $c->company->id)
+            ->where('section.legacy.inventory.title', 'Inventário de Riscos Psicossocial')
+            ->where('section.legacy.inventory.url', route('admin.companies.surveys.action-plan.document-pdf', [$c->company->id, $c->survey->id]))
+            ->where('section.legacy.inventory.history', []));
 
         $this->actingAs($c->owner)->get(route('nr1.campanha', $q))->assertInertia(fn (Assert $p) => $p
             ->where('section.legacy.campaign.completed', 6)->has('section.legacy.campaign.period')->missing('section.campaign'));
@@ -91,7 +95,7 @@ class Nr1ShellLegacyTest extends TestCase
         // Plano de ação e Soluções também abrem no legado: o plano do parecer (só leitura) e os serviços com aviso honesto.
         $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.legacy.plan.locked', false)->where('section.legacy.plan.items', [])->where('section.legacy.plan.action', null)->where('section.legacy.plan.editUrl', route('nr1.parecer')));
-        $this->actingAs($c->owner)->get(route('nr1.solucoes', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.solutions.legacy', true)->where('section.solutions.recommendations', [])->where('section.solutions.canRequest', false));
     }
 
@@ -141,7 +145,7 @@ class Nr1ShellLegacyTest extends TestCase
         // (SurveyTemplateLock) recusa renomear seção de campanha que já coletou; por isso a gravação vai direto.
         DB::table('survey_template_sections')->where('id', $c->survey->template->sections()->first()->id)->update(['title' => 'Demandas']);
 
-        $this->actingAs($c->owner)->get(route('nr1.solucoes', [
+        $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', [
             'empresa' => $c->company->id,
             'campanha' => $c->survey->id,
         ]))->assertOk()->assertInertia(fn (Assert $p) => $p
@@ -186,12 +190,12 @@ class Nr1ShellLegacyTest extends TestCase
         // Exige publicação e ainda não publicada: a empresa não vê a campanha nem nada dela.
         $this->actingAs($c->admin)->get(route('nr1.resultados'))->assertInertia(fn (Assert $p) => $p
             ->where('context.survey', null)->where('context.awaitingPublication', true)->missing('section.legacy'));
-        $this->actingAs($c->admin)->get(route('nr1.documentos', ['campanha' => $c->survey->id]))->assertInertia(fn (Assert $p) => $p->where('context.survey', null)->missing('section.legacy'));
+        $this->actingAs($c->admin)->get(route('nr1.parecer', ['campanha' => $c->survey->id]))->assertInertia(fn (Assert $p) => $p->where('context.survey', null)->missing('section.legacy'));
 
         // company_user sem permissão nos módulos do legado: 403 (a matriz vale no back-end).
         $c->survey->forceFill(['published_at' => now()])->save();
         $this->actingAs($companyUser)->get(route('nr1.resultados'))->assertForbidden();
-        $this->actingAs($companyUser)->get(route('nr1.documentos'))->assertForbidden();
+        $this->actingAs($companyUser)->get(route('nr1.parecer'))->assertForbidden();
     }
 
     public function test_every_survey_of_the_company_page_opens_the_panel_and_the_menu_follows_for_legacy_only_companies(): void
@@ -223,16 +227,16 @@ class Nr1ShellLegacyTest extends TestCase
         $c = $this->legacy();
         $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
 
-        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'parecer'] as $section) {
+        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'] as $section) {
             $this->actingAs($c->owner)->get('/nr1/'.$section.'?'.http_build_query($q))->assertOk()->assertInertia(fn (Assert $p) => $p
                 ->where('section.legacy.notice', 'Pesquisa no modelo anterior')
                 ->missing('section.legacy.fullUrl')
                 ->missing('section.overview')->where('section.kpis', []));
         }
 
-        // Menu do legado: sem Campanha NR-1; «Parecer e publicação» logo depois de Documentos.
+        // Menu do legado: sem Campanha NR-1 nem Documentos; «Parecer» depois do Plano de ação.
         $menu = $this->actingAs($c->owner)->get('/nr1/visao-geral?'.http_build_query($q))->viewData('page')['props']['shell']['menu'];
-        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'documentos', 'parecer', 'solucoes', 'oportunidades'], array_column($menu, 'key'));
+        $this->assertSame(['visao-geral', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'], array_column($menu, 'key'));
 
         // O seletor de campanha marca as antigas.
         $this->actingAs($c->owner)->get(route('nr1.visao-geral', $q))->assertInertia(fn (Assert $p) => $p
@@ -247,7 +251,7 @@ class Nr1ShellLegacyTest extends TestCase
         $noPermission = User::factory()->companyUser($a->company->id)->create();
 
         // Passa a campanha e a empresa alheias na URL: o shell ignora e fica no que é da própria empresa.
-        foreach (['visao-geral', 'campanha', 'resultados', 'documentos'] as $section) {
+        foreach (['visao-geral', 'campanha', 'resultados', 'parecer'] as $section) {
             $page = $this->actingAs($intruder)->get('/nr1/'.$section.'?'.http_build_query(['empresa' => $a->company->id, 'campanha' => $a->survey->id]))->assertOk();
             $props = $page->viewData('page')['props'];
             $this->assertSame($b->company->id, $props['context']['company']['id']);
@@ -260,7 +264,7 @@ class Nr1ShellLegacyTest extends TestCase
         // Sem permissão nos módulos do legado: 403 no painel e nas telas antigas.
         $a->survey->forceFill(['published_at' => now()])->save();
         $this->actingAs($noPermission)->get(route('nr1.resultados'))->assertForbidden();
-        $this->actingAs($noPermission)->get(route('nr1.documentos'))->assertForbidden();
+        $this->actingAs($noPermission)->get(route('nr1.parecer'))->assertForbidden();
         // Empresa não abre o painel do Talents (Resultados do admin) nem o Laudo da outra empresa.
         $this->actingAs($intruder)->get(url('/admin/companies/'.$a->company->id.'/surveys/'.$a->survey->id.'/action-plan'))->assertForbidden();
         $this->actingAs($intruder)->get(url('/client/surveys/'.$a->survey->id.'/results'))->assertNotFound();
@@ -280,7 +284,7 @@ class Nr1ShellLegacyTest extends TestCase
             }
         }
 
-        foreach (['visao-geral', 'campanha', 'resultados', 'documentos'] as $section) {
+        foreach (['visao-geral', 'campanha', 'resultados', 'parecer'] as $section) {
             $this->actingAs($owner)->get('/nr1/'.$section.'?'.http_build_query($q))->assertOk()
                 ->assertInertia(fn (Assert $p) => $p->has('section.legacy')->where('context.survey.id', $f->survey->id));
             $this->actingAs($admin)->get('/nr1/'.$section)->assertOk()

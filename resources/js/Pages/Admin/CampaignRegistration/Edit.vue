@@ -91,7 +91,7 @@ const labelClass = 'block text-sm font-medium text-slate-700';
                     <div>
                         <div class="flex items-center gap-1">
                             <label :class="labelClass" for="unit_name">Unidade</label>
-                            <InfoTooltip text="Estabelecimento ou local em que a campanha foi aplicada. Esse nome sai na identificação do Inventário de Riscos Psicossocial e do dossiê." />
+                            <InfoTooltip text="Estabelecimento ou local em que a campanha foi aplicada. Esse nome sai na identificação do Inventário de Riscos Psicossocial." />
                         </div>
                         <input id="unit_name" v-model="form.unit_name" type="text" :class="inputClass" />
                         <InputError :message="form.errors.unit_name" class="mt-1" />
@@ -115,7 +115,7 @@ const labelClass = 'block text-sm font-medium text-slate-700';
                     <div>
                         <div class="flex items-center gap-1">
                             <label :class="labelClass" for="cnpj_snapshot">CNPJ (cópia)</label>
-                            <InfoTooltip text="CNPJ impresso no subsídio e no dossiê. É uma cópia desta campanha, não uma atualização do cadastro da empresa." />
+                            <InfoTooltip text="CNPJ impresso nos documentos da campanha. É uma cópia desta campanha, não uma atualização do cadastro da empresa." />
                         </div>
                         <input id="cnpj_snapshot" v-model="form.cnpj_snapshot" type="text" :class="inputClass" />
                         <InputError :message="form.errors.cnpj_snapshot" class="mt-1" />
@@ -184,7 +184,7 @@ const labelClass = 'block text-sm font-medium text-slate-700';
                     <div>
                         <div class="flex items-center gap-1">
                             <label :class="labelClass" for="observation_summary">Resumo da observação</label>
-                            <InfoTooltip text="O que foi visto em visita, entrevista ou posto de trabalho. Complementa a AEP e entra no dossiê como contexto da evidência." />
+                            <InfoTooltip text="O que foi visto em visita, entrevista ou posto de trabalho. Complementa a AEP como contexto da evidência." />
                         </div>
                         <textarea id="observation_summary" v-model="form.observation_summary" rows="4" :class="inputClass" />
                         <InputError :message="form.errors.observation_summary" class="mt-1" />

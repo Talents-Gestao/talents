@@ -29,23 +29,16 @@ export function subNavItems(menu, current) {
         }));
 }
 
-/** Seções que só existem nas campanhas do modelo anterior (espelha ShellController::ONLY_LEGACY). */
-export const ONLY_LEGACY_SECTIONS = ['parecer'];
-
 /** Fora do menu gerencial (espelha ShellController::HIDDEN_FROM_MENU). */
 export const HIDDEN_FROM_MENU_SECTIONS = ['campanha'];
 
 /**
- * Seção ao trocar de campanha no cabeçalho: fica na seção atual; se ela não existir para a nova campanha (fora do menu
- * do perfil, ou «Parecer e publicação» indo para uma V11), cai em «Visão geral» — nunca em «Campanha NR-1» por acaso.
+ * Seção ao trocar de campanha no cabeçalho: fica na seção atual; se ela não existir no menu do perfil, cai em
+ * «Visão geral» — nunca em «Campanha NR-1» por acaso. O «Parecer» existe nos dois modelos (V11 e anterior).
  */
-export function sectionAfterCampaignSwitch(current, menu, target) {
+export function sectionAfterCampaignSwitch(current, menu) {
     const keys = (Array.isArray(menu) ? menu : []).map((item) => item?.key).filter(Boolean);
-    const legacy = Boolean(target?.legacy);
-    const fits = (key) =>
-        keys.includes(key)
-        && (legacy || !ONLY_LEGACY_SECTIONS.includes(key))
-        && !HIDDEN_FROM_MENU_SECTIONS.includes(key);
+    const fits = (key) => keys.includes(key) && !HIDDEN_FROM_MENU_SECTIONS.includes(key);
     if (fits(current)) {
         return current;
     }
@@ -58,7 +51,7 @@ export function sectionAfterCampaignSwitch(current, menu, target) {
 
 /** Destino da troca de campanha: href da seção (do menu do servidor) e a query de empresa e campanha. */
 export function campaignSwitchVisit(shell, context, target) {
-    const section = sectionAfterCampaignSwitch(shell?.current, shell?.menu, target);
+    const section = sectionAfterCampaignSwitch(shell?.current, shell?.menu);
     const rawHref = (shell?.menu ?? []).find((item) => item.key === section)?.href ?? null;
     // O menu já pode trazer ?empresa=&campanha=; a visita monta a query nova a partir do alvo.
     const href = rawHref ? String(rawHref).split('?')[0] : null;
@@ -77,9 +70,7 @@ export const SECTION_ACCENTS = {
     'minha-jornada': 'coral',
     resultados: 'gold',
     'plano-de-acao': 'coral',
-    documentos: 'lilac',
     parecer: 'gold',
-    solucoes: 'green',
     oportunidades: 'coral',
 };
 const ACCENT_CYCLE = ['lilac', 'green', 'gold', 'coral'];
@@ -90,7 +81,7 @@ export function accentFor(key, index = 0) {
 
 /**
  * Selos da trilha, só com o que já vem no contexto do cabeçalho (nenhum cálculo novo): o estado de publicação vai em
- * Documentos (V11) ou em Parecer e publicação (modelo anterior). Ativa/Encerrada não ganha selo de seção após a
+ * Parecer (V11 e modelo anterior). Ativa/Encerrada não ganha selo de seção após a
  * saída de Campanha NR-1 do menu gerencial.
  *
  * @returns {Record<string, {label: string, tone: string}>}
@@ -105,7 +96,7 @@ export function subNavBadges(context, menu) {
     if (!publicationLabels.includes(badge.label)) {
         return {};
     }
-    const target = keys.includes('parecer') ? 'parecer' : 'documentos';
+    const target = 'parecer';
 
     return keys.includes(target) ? { [target]: { label: badge.label, tone: badge.tone ?? 'gray' } } : {};
 }

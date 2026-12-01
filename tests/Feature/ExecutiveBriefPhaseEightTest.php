@@ -8,6 +8,7 @@ use App\Models\Department;
 use App\Models\PsychosocialAccessLog;
 use App\Models\PsychosocialDocument;
 use App\Models\PsychosocialDocumentVersion;
+use App\Models\PsychosocialMeasure;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyCampaignRegistration;
 use App\Models\SurveyResponse;
@@ -21,8 +22,10 @@ use App\Support\CanonicalJson;
 use App\Support\Nr1InstrumentMatrix;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
@@ -100,7 +103,7 @@ class ExecutiveBriefPhaseEightTest extends TestCase
         return PsychosocialDocumentVersion::query()->latest('id')->firstOrFail();
     }
 
-    private function clientDownload(object $campaign): \Illuminate\Testing\TestResponse
+    private function clientDownload(object $campaign): TestResponse
     {
         return $this->actingAs($campaign->client)
             ->get(route('client.surveys.executive-brief.download', $campaign->fx->survey));
@@ -282,7 +285,7 @@ class ExecutiveBriefPhaseEightTest extends TestCase
 
         $this->assertSame(['A aprovar'], array_column($version->snapshot['measures'], 'status_label'));
         $this->assertStringContainsString('A aprovar', $this->html($version));
-        $this->assertSame(1, \App\Models\PsychosocialMeasure::query()->count());
+        $this->assertSame(1, PsychosocialMeasure::query()->count());
     }
 
     public function test_recalculating_after_release_keeps_snapshot_and_pdf(): void
@@ -345,7 +348,7 @@ class ExecutiveBriefPhaseEightTest extends TestCase
     {
         $campaign = $this->seedCascadeCampaign();
         $version = $this->release($campaign);
-        \Illuminate\Support\Facades\DB::table('psychosocial_document_versions')
+        DB::table('psychosocial_document_versions')
             ->where('id', $version->id)
             ->update(['pdf_status' => PsychosocialDocumentVersion::PDF_QUEUED]);
         Pdf::shouldReceive('loadView', 'loadHTML', 'loadFile', 'setPaper')->never();
@@ -412,10 +415,10 @@ class ExecutiveBriefPhaseEightTest extends TestCase
 
         $this->clientDownload($campaign)->assertNotFound();
         $this->actingAs($campaign->client)
-            ->get(route('nr1.documentos', ['campanha' => $campaign->fx->survey->id]))
+            ->get(route('nr1.parecer', ['campanha' => $campaign->fx->survey->id]))
             ->assertOk()
-            // O resumo executivo saiu do painel: nem link nem campo para ele na Central da empresa.
-            ->assertInertia(fn ($page) => $page->missing('section.legacy.central.released.briefUrl'));
+            // O resumo executivo saiu do painel: nem link nem campo para ele no «Parecer» da empresa.
+            ->assertInertia(fn ($page) => $page->has('section.legacy.inventory')->missing('section.legacy.inventory.briefUrl'));
     }
 
     public function test_other_company_cannot_release_or_download(): void

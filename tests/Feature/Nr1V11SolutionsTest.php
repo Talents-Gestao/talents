@@ -50,9 +50,23 @@ class Nr1V11SolutionsTest extends TestCase
         Nr1ServiceMatch::query()->update(['reviewed_at' => now()]);
     }
 
+    /** URL antiga das Soluções da empresa (hoje só redireciona ao bloco do Plano de ação). */
     private function solutionsUrl(object $c): string
     {
         return route('client.surveys.solutions', $c->survey);
+    }
+
+    /**
+     * Bloco «Soluções Talents» do Plano de ação, como a empresa (ou outro usuário) o recebe; null quando não vem.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function solutionsBlock(object $c, ?User $as = null): ?array
+    {
+        return $this->actingAs($as ?? $c->admin)
+            ->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))
+            ->assertOk()
+            ->viewData('page')['props']['section']['solutions'] ?? null;
     }
 
     private function requestUrl(object $c, int $matchId): string
@@ -88,42 +102,42 @@ class Nr1V11SolutionsTest extends TestCase
         $this->assertSame(0, Nr1Opportunity::query()->count());
 
         $c->survey->forceFill(['published_at' => now()])->save();
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('Client/Surveys/Solutions')
-            ->has('cards', 3)
-            ->where('cards.0.title', 'Pesquisa Psicossocial')
-            ->where('cards.0.status', 'Serviço realizado')
-            ->where('cards.1.title', 'Avaliação Complementar')
-            ->where('cards.1.status', 'Sob proposta')
-            ->where('cards.2.title', 'Intervenção Organizacional'));
+        // A URL antiga leva ao bloco de Soluções do Plano de ação.
+        $this->actingAs($c->admin)->get($this->solutionsUrl($c))
+            ->assertRedirect(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]).'#solucoes-talents');
+        $block = $this->solutionsBlock($c);
+        $this->assertSame('company', $block['mode']);
+        $this->assertSame('solucoes-talents', $block['anchor']);
+        $this->assertSame(
+            [['Pesquisa Psicossocial', 'Serviço realizado'], ['Avaliação Complementar', 'Sob proposta'], ['Intervenção Organizacional', 'Sob proposta']],
+            array_map(fn (array $card) => [$card['title'], $card['status']], $block['cards']),
+        );
     }
 
     public function test_company_only_sees_reviewed_active_rules_of_dimensions_in_attention(): void
     {
         $c = $this->campaign();
 
-        // Nada revisado: nada aparece para a empresa.
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertInertia(fn (Assert $page) => $page->has('recommendations', 0));
+        // Nada revisado: nada a mostrar para a empresa, e o bloco nem vem (sem estado vazio).
+        $this->assertNull($this->solutionsBlock($c));
 
         // Revisadas: uma por dimensão em atenção (o conjunto de teste tem 6 em atenção e Autonomia fora).
         $this->approveAll();
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertInertia(function (Assert $page) {
-            $recommendations = collect($page->toArray()['props']['recommendations']);
-            $this->assertCount(6, $recommendations);
-            $first = $recommendations->firstWhere('factor', 'Demandas e Sobrecarga');
-            $this->assertSame(['3,30', 'Média'], [$first['score_label'], $first['confidence_label']]);
-            $this->assertSame('Diagnóstico Empresarial e Contratação de Talentos', $first['service_name']);
-            $this->assertSame(['id', 'factor', 'score_label', 'risk_level', 'band_label', 'service_name', 'eligible_services', 'text', 'confidence', 'confidence_label', 'requested'], array_keys($first));
-        });
+        $recommendations = collect($this->solutionsBlock($c)['recommendations']);
+        $this->assertCount(6, $recommendations);
+        $first = $recommendations->firstWhere('factor', 'Demandas e Sobrecarga');
+        $this->assertSame(['3,30', 'Média'], [$first['score_label'], $first['confidence_label']]);
+        $this->assertSame('Diagnóstico Empresarial e Contratação de Talentos', $first['service_name']);
+        $this->assertSame(['id', 'factor', 'score_label', 'risk_level', 'band_label', 'service_name', 'eligible_services', 'text', 'confidence', 'confidence_label', 'requested'], array_keys($first));
 
         // Regra inativa some.
         $this->match('Segurança Psicológica')->update(['active' => false]);
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertInertia(fn (Assert $page) => $page->has('recommendations', 5));
+        $this->assertCount(5, $this->solutionsBlock($c)['recommendations']);
 
         // Revisão desligada por configuração: a empresa vê as ativas mesmo sem revisão.
         Nr1ServiceMatch::query()->update(['reviewed_at' => null]);
         config(['nr1.solutions.require_review' => false]);
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertInertia(fn (Assert $page) => $page->has('recommendations', 5));
+        $this->assertCount(5, $this->solutionsBlock($c)['recommendations']);
     }
 
     public function test_request_conversation_creates_the_lead_with_company_survey_service_need_date_and_requester(): void
@@ -133,8 +147,8 @@ class Nr1V11SolutionsTest extends TestCase
         $match = $this->match('Liderança e Gestão');
 
         // Ver a tela não cria nada.
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertOk();
-        $this->assertSame(0, Nr1Opportunity::query()->count());
+        $this->solutionsBlock($c);
+        $this->assertSame(0, Nr1Opportunity::query()->count(), 'ver o bloco não cria nada');
 
         $this->actingAs($c->admin)->post($this->requestUrl($c, $match->id), ['note' => 'Queremos começar em janeiro.'])->assertSessionHas('success');
 
@@ -150,10 +164,8 @@ class Nr1V11SolutionsTest extends TestCase
         // Duplicado aberto: recusado; a tela mostra «Conversa solicitada».
         $this->actingAs($c->admin)->post($this->requestUrl($c, $match->id))->assertSessionHas('error');
         $this->assertSame(1, Nr1Opportunity::query()->count());
-        $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertInertia(function (Assert $page) {
-            $row = collect($page->toArray()['props']['recommendations'])->firstWhere('factor', 'Liderança e Gestão');
-            $this->assertTrue($row['requested']);
-        });
+        $row = collect($this->solutionsBlock($c)['recommendations'])->firstWhere('factor', 'Liderança e Gestão');
+        $this->assertTrue($row['requested']);
 
         // Outro serviço segue livre.
         $this->actingAs($c->admin)->post($this->requestUrl($c, $this->match('Segurança Psicológica')->id))->assertSessionHas('success');
@@ -181,10 +193,12 @@ class Nr1V11SolutionsTest extends TestCase
         $this->approveAll();
         $match = $this->match('Demandas e Sobrecarga');
 
-        // Usuário da empresa só com ver em Pesquisas: vê, não pede.
+        // Usuário da empresa só com ver em Pesquisas e no Plano de ação: vê o bloco, não pede.
         $user = User::factory()->companyUser($c->company->id)->create();
-        UserPermission::query()->create(['user_workspace_id' => $user->workspaces()->firstOrFail()->id, 'module' => PermissionModule::Pesquisas->value, 'action' => PermissionAction::View->value]);
-        $this->actingAs($user)->get($this->solutionsUrl($c))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canRequest', false));
+        foreach ([PermissionModule::Pesquisas, PermissionModule::PlanosAcao] as $module) {
+            UserPermission::query()->create(['user_workspace_id' => $user->workspaces()->firstOrFail()->id, 'module' => $module->value, 'action' => PermissionAction::View->value]);
+        }
+        $this->assertFalse($this->solutionsBlock($c, $user)['canRequest']);
         $this->actingAs($user)->post($this->requestUrl($c, $match->id))->assertForbidden();
 
         // Outra empresa: 404. Regra de dimensão que não está em atenção: recusada. Regra inexistente: recusada.
@@ -317,8 +331,7 @@ class Nr1V11SolutionsTest extends TestCase
         $c = $this->campaign();
         $this->approveAll();
 
-        $response = $this->actingAs($c->admin)->get($this->solutionsUrl($c))->assertOk();
-        $json = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+        $json = json_encode($this->solutionsBlock($c), JSON_UNESCAPED_UNICODE);
 
         foreach (['session_token', 'survey_answers', '"answers"', 'age_range', 'tenure', 'respondent_id', 'lost_reason', 'internalReview'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $json);

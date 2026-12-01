@@ -28,6 +28,18 @@ class LegacyUrlRedirectController extends Controller
         return redirect(Nr1Shell::parecerUrl($survey));
     }
 
+    /** `/nr1/documentos` (seção removida): vai para «Parecer» com a mesma empresa/campanha; o acesso é decidido lá. */
+    public function shellDocuments(Request $request): RedirectResponse
+    {
+        return redirect()->route('nr1.parecer', $request->query());
+    }
+
+    /** `/nr1/solucoes` (seção removida): vai ao bloco de Soluções do Plano de ação, com a mesma empresa/campanha. */
+    public function shellSolutions(Request $request): RedirectResponse
+    {
+        return redirect()->to(route('nr1.plano-de-acao', $request->query()).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
+    }
+
     public function clientResults(Request $request, Survey $survey): RedirectResponse
     {
         return $this->toClientSection($request->user(), $survey, 'resultados');
@@ -36,7 +48,9 @@ class LegacyUrlRedirectController extends Controller
     public function clientPlan(Request $request, Survey $survey): RedirectResponse
     {
         $user = $request->user();
-        $section = ! $survey->usesReviewFlow() && Nr1Shell::allows($user, 'parecer') ? 'parecer' : 'plano-de-acao';
+        $section = ! $survey->usesReviewFlow() && Nr1Shell::allows($user, 'parecer') && Nr1Shell::allows($user, 'plano-de-acao')
+            ? 'parecer'
+            : 'plano-de-acao';
 
         return $this->toClientSection($user, $survey, $section);
     }

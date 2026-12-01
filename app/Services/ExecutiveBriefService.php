@@ -23,9 +23,7 @@ class ExecutiveBriefService
 
     private const TYPE = PsychosocialDocument::TYPE_EXECUTIVE_BRIEF;
 
-    public function __construct(private readonly PsychosocialDocumentService $documents)
-    {
-    }
+    public function __construct(private readonly PsychosocialDocumentService $documents) {}
 
     public function release(Survey $survey): PsychosocialDocumentVersion
     {
@@ -66,10 +64,9 @@ class ExecutiveBriefService
 
     /**
      * @param  array<string, mixed>  $snapshot
-     * @param  array<string, mixed>|null  $validationBlock
      */
-    public function renderHtml(array $snapshot, ?array $validationBlock = null): string
+    public function renderHtml(array $snapshot): string
     {
-        return $this->documents->renderHtml(self::TYPE, $snapshot, $validationBlock);
+        return $this->documents->renderHtml(self::TYPE, $snapshot);
     }
 }

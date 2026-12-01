@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Enums\AdminPermissionModule;
 use App\Enums\CompanyNoticeAudience;
-use App\Enums\CompanyNoticeEventKind;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Mail\Nr1NoticeMail;
@@ -15,18 +14,21 @@ use App\Models\CompanyNotice;
 use App\Models\MailSetting;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1ServiceMatch;
+use App\Models\PsychosocialMeasure;
 use App\Models\Survey;
+use App\Models\SurveyCampaignRegistration;
 use App\Models\User;
 use App\Models\UserPermission;
 use App\Services\Nr1\Nr1OpportunityService;
+use App\Services\Nr1\Nr1SolutionService;
 use App\Services\Psychosocial\ReviewRoundService;
+use App\Services\PsychosocialMeasureService;
 use App\Support\Notices\NoticeDestinationUrl;
 use App\Support\Notices\UnreadNoticeCounter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\Support\CreatesV11Campaign;
 use Tests\TestCase;
@@ -158,7 +160,7 @@ class Nr1V11NoticesTest extends TestCase
         CompanyNotice::query()->delete();
         app(Nr1OpportunityService::class)->openSolution($c->survey, Nr1Opportunity::ORIGIN_SOLUTION_SUGGESTION, $service, 'Dimensão em atenção.', null);
         CompanyNotice::query()->delete();
-        app(\App\Services\Nr1\Nr1SolutionService::class)->requestConversation($c->survey, $c->admin, $match->id, null);
+        app(Nr1SolutionService::class)->requestConversation($c->survey, $c->admin, $match->id, null);
         $this->assertSame(['nr1_proposal_requested'], $this->kinds());
     }
 
@@ -180,7 +182,7 @@ class Nr1V11NoticesTest extends TestCase
 
     private function registration(object $c): void
     {
-        \App\Models\SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $c->survey->id], [
+        SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $c->survey->id], [
             'company_id' => $c->survey->company_id,
             'legal_name_snapshot' => 'Empresa V11 Ltda',
             'cnpj_snapshot' => '11.222.333/0001-81',
@@ -192,9 +194,9 @@ class Nr1V11NoticesTest extends TestCase
             'technical_responsible_registration' => 'CRP 06/123456',
             'approving_organization_name' => 'Organização aprovadora',
         ]);
-        app(\App\Services\PsychosocialMeasureService::class)->createManual($c->survey, [
+        app(PsychosocialMeasureService::class)->createManual($c->survey, [
             'factor_label' => 'Demandas e Sobrecarga',
-            'evidence_basis' => \App\Models\PsychosocialMeasure::BASIS_QUESTIONNAIRE_INDICATION,
+            'evidence_basis' => PsychosocialMeasure::BASIS_QUESTIONNAIRE_INDICATION,
             'measure_description' => 'Revisar a distribuição das tarefas.',
             'responsible_text' => 'Gestão',
             'suggested_due_date' => now()->addDays(30)->toDateString(),
@@ -276,7 +278,7 @@ class Nr1V11NoticesTest extends TestCase
         $this->assertSame([], $kinds($plain));
 
         // Sem sugestão nova, não há novo aviso.
-        $this->assertSame(0, app(\App\Services\Nr1\Nr1SolutionService::class)->suggest($c->survey->fresh()));
+        $this->assertSame(0, app(Nr1SolutionService::class)->suggest($c->survey->fresh()));
         $this->assertSame(1, CompanyNotice::query()->where('event_kind', 'nr1_opportunity_created')->count());
     }
 
@@ -378,7 +380,7 @@ class Nr1V11NoticesTest extends TestCase
 
         $this->assertSame(route('admin.nr1-opportunities.opportunity', $opportunity->id), $url->url($created, admin: true));
         $this->assertSame(route('admin.companies.surveys.campaign.show', [$c->company->id, $c->survey->id]), $url->url($requested, admin: true));
-        $this->assertSame(route('client.surveys.documents.index', $c->survey->id), $url->url($published, admin: false));
+        $this->assertSame(route('nr1.parecer', ['campanha' => $c->survey->id]), $url->url($published, admin: false));
         $this->assertSame($round->survey_id, $c->survey->id);
     }
 }

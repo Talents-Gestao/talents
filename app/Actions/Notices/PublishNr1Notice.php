@@ -9,7 +9,6 @@ use App\Enums\CompanyNoticeEventKind;
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
 use App\Mail\Nr1NoticeMail;
-use App\Models\CompanyNotice;
 use App\Models\MailSetting;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1Training;
@@ -17,6 +16,7 @@ use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\User;
 use App\Support\Notices\NoticeVisibility;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -78,7 +78,7 @@ class PublishNr1Notice
 
         $this->talents(
             CompanyNoticeEventKind::Nr1ProposalRequested,
-            $opportunity->origin === Nr1Opportunity::ORIGIN_TRAINING ? 'Nova solicitação de proposta' : 'Nova solicitação de conversa',
+            in_array($opportunity->origin, [Nr1Opportunity::ORIGIN_TRAINING, Nr1Opportunity::ORIGIN_ACTION_PLAN_QUOTE], true) ? 'Nova solicitação de proposta' : 'Nova solicitação de conversa',
             "{$opportunity->company?->name} pediu: {$this->describe($opportunity)} (campanha «{$opportunity->survey?->title}»)"
                 .($opportunity->requester ? ', por '.$opportunity->requester->name : '').'.',
             $opportunity,
@@ -90,7 +90,7 @@ class PublishNr1Notice
     {
         $round->loadMissing('survey:id,title');
         $title = 'Relatório publicado';
-        $body = "Os relatórios da campanha «{$round->survey?->title}» foram publicados (protocolo {$round->protocol}). Consulte em Documentos.";
+        $body = "Os relatórios da campanha «{$round->survey?->title}» foram publicados (protocolo {$round->protocol}). Consulte no Parecer, no painel NR-1.";
 
         $notice = $this->safely(fn () => $this->publish->handle(
             companyId: (int) $round->company_id,
@@ -137,7 +137,7 @@ class PublishNr1Notice
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, User>
+     * @return Collection<int, User>
      */
     private function talentsRecipients(CompanyNoticeEventKind $kind)
     {
@@ -182,6 +182,10 @@ class PublishNr1Notice
             $audience = $opportunity->audience === 'lideres' ? 'Líderes' : 'Time';
 
             return ($opportunity->modality === Nr1Training::MODALITY_IN_PERSON ? 'treinamento presencial' : 'treinamento online').' para '.$audience;
+        }
+
+        if ($opportunity->origin === Nr1Opportunity::ORIGIN_ACTION_PLAN_QUOTE) {
+            return 'orçamento das medidas do plano de ação';
         }
 
         return 'solução «'.$opportunity->service_key.'»';

@@ -4,7 +4,7 @@
  * Estados: repouso, hover, focus-visible, active, disabled e loading (todos na CSS, por variante).
  */
 export const VARIANTS = ['primary', 'secondary', 'inverse', 'ghost-on-dark', 'ghost-on-light', 'link', 'icon', 'chip'];
-export const SIZES = ['md', 'sm'];
+export const SIZES = ['md', 'sm', 'lg'];
 
 export function buttonClasses({ variant = 'secondary', size = 'md', block = false, loading = false, selected = false } = {}) {
     const safeVariant = VARIANTS.includes(variant) ? variant : 'secondary';

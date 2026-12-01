@@ -20,10 +20,39 @@ class Nr1Opportunity extends Model
 
     public const ORIGIN_SOLUTION_REQUEST = 'solution_request';
 
+    /** «Solicitar orçamento Talents» no Plano de ação: orçamento das medidas do plano da campanha. */
+    public const ORIGIN_ACTION_PLAN_QUOTE = 'action_plan_quote';
+
     public const ORIGIN_LABELS = [
         self::ORIGIN_TRAINING => 'Treinamento',
         self::ORIGIN_SOLUTION_SUGGESTION => 'Solução sugerida',
         self::ORIGIN_SOLUTION_REQUEST => 'Solução solicitada',
+        self::ORIGIN_ACTION_PLAN_QUOTE => 'Orçamento do plano de ação',
+    ];
+
+    /** Serviço gravado no pedido de orçamento (aparece como «serviço» na fila comercial). */
+    public const ACTION_PLAN_QUOTE_SERVICE = 'Medidas do plano de ação';
+
+    /**
+     * Situação do pedido de orçamento no modal da Talents × estado gravado na fila comercial.
+     * Nova = new; Em análise = in_contact; Respondida = proposal_sent (o fechamento Ganho/Perdido segue na fila).
+     */
+    public const QUOTE_STATUS_NEW = 'new';
+
+    public const QUOTE_STATUS_IN_REVIEW = 'in_review';
+
+    public const QUOTE_STATUS_ANSWERED = 'answered';
+
+    public const QUOTE_STATUS_LABELS = [
+        self::QUOTE_STATUS_NEW => 'Nova',
+        self::QUOTE_STATUS_IN_REVIEW => 'Em análise',
+        self::QUOTE_STATUS_ANSWERED => 'Respondida',
+    ];
+
+    public const QUOTE_STATUS_TO_STATUS = [
+        self::QUOTE_STATUS_NEW => self::STATUS_NEW,
+        self::QUOTE_STATUS_IN_REVIEW => self::STATUS_IN_CONTACT,
+        self::QUOTE_STATUS_ANSWERED => self::STATUS_PROPOSAL_SENT,
     ];
 
     public const STATUS_NEW = 'new';
@@ -78,6 +107,29 @@ class Nr1Opportunity extends Model
     public function isOpen(): bool
     {
         return ! in_array($this->status, self::CLOSED_STATUSES, true);
+    }
+
+    /** Situação do pedido de orçamento (Nova / Em análise / Respondida) a partir do estado da fila. */
+    public function quoteStatus(): string
+    {
+        return match ($this->status) {
+            self::STATUS_NEW => self::QUOTE_STATUS_NEW,
+            self::STATUS_TO_QUALIFY, self::STATUS_IN_CONTACT => self::QUOTE_STATUS_IN_REVIEW,
+            default => self::QUOTE_STATUS_ANSWERED,
+        };
+    }
+
+    /**
+     * Pedido de orçamento «em aberto» para a empresa: Nova ou Em análise. Respondido (ou encerrado na fila) libera novo
+     * pedido; os demais tipos seguem abertos até Ganho/Perdido.
+     */
+    public static function keepsOpenKey(string $origin, string $status): bool
+    {
+        if (in_array($status, self::CLOSED_STATUSES, true)) {
+            return false;
+        }
+
+        return $origin !== self::ORIGIN_ACTION_PLAN_QUOTE || $status !== self::STATUS_PROPOSAL_SENT;
     }
 
     /**

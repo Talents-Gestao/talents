@@ -79,30 +79,47 @@ class LegacyParecerPublicationGateTest extends TestCase
         ];
     }
 
-    private function releaseAndValidateTechnicalReport(object $campaign): PsychosocialDocumentVersion
+    /** Fluxo: liberar versão → publicar (sem etapa de validação). */
+    private function releaseTechnicalReport(object $campaign): PsychosocialDocumentVersion
     {
         $this->actingAs($campaign->admin)
             ->post(route('admin.companies.surveys.technical-report.release', [
                 $campaign->fx->company->id,
                 $campaign->fx->survey->id,
             ]))
-            ->assertRedirect();
-
-        $this->actingAs($campaign->admin)
-            ->post(route('admin.companies.surveys.technical-report.validate', [
-                $campaign->fx->company->id,
-                $campaign->fx->survey->id,
-            ]), ['declaration_accepted' => '1'])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        return PsychosocialDocumentVersion::query()
-            ->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)
-            ->latest('id')
-            ->firstOrFail();
+        return PsychosocialDocument::query()->where('type', PsychosocialDocument::TYPE_TECHNICAL_REPORT)->sole()->currentVersion;
     }
 
-    public function test_publishing_parecer_without_validated_technical_report_is_rejected(): void
+    /** Versão-filha validada gravada antes da remoção da etapa (histórico que fica no banco). */
+    private function historicalValidated(PsychosocialDocumentVersion $released): PsychosocialDocumentVersion
+    {
+        $validated = PsychosocialDocumentVersion::query()->create([
+            'document_id' => $released->document_id,
+            'version_number' => $released->version_number + 1,
+            'public_identifier' => 'RT-HIST-'.$released->id,
+            'kind' => PsychosocialDocumentVersion::KIND_VALIDATED,
+            'parent_version_id' => $released->id,
+            'method_version_id' => $released->method_version_id,
+            'instrument_version_id' => $released->instrument_version_id,
+            'snapshot_schema' => $released->snapshot_schema,
+            'snapshot' => $released->snapshot,
+            'snapshot_sha256' => $released->snapshot_sha256,
+            'validation_block' => ['path' => 'in_system', 'validated_by' => ['id' => 1, 'name' => 'Talents']],
+            'content_sha256' => hash('sha256', 'historico'),
+            'seal' => PsychosocialDocumentVersion::SEAL_VALIDATED,
+            'pdf_status' => PsychosocialDocumentVersion::PDF_READY,
+            'pdf_path' => $released->pdf_path,
+            'pdf_sha256' => $released->pdf_sha256,
+        ]);
+        PsychosocialDocument::query()->whereKey($released->document_id)->firstOrFail()->update(['current_version_id' => $validated->id]);
+
+        return $validated;
+    }
+
+    public function test_publishing_parecer_without_technical_report_is_rejected(): void
     {
         $campaign = $this->seedLegacyCampaign();
 
@@ -111,7 +128,7 @@ class LegacyParecerPublicationGateTest extends TestCase
                 $campaign->fx->company->id,
                 $campaign->fx->survey->id,
             ]), [
-                'technical_opinion' => '<p>Parecer sem relatório técnico validado.</p>',
+                'technical_opinion' => '<p>Parecer sem inventário publicado.</p>',
             ])
             ->assertSessionHasErrors('technical_opinion');
 
@@ -154,17 +171,17 @@ class LegacyParecerPublicationGateTest extends TestCase
         $this->assertNotNull($campaign->fx->survey->fresh()->published_at);
     }
 
-    public function test_publishing_parecer_with_validated_technical_report_succeeds(): void
+    public function test_publishing_parecer_with_a_historical_validated_technical_report_still_succeeds(): void
     {
         $campaign = $this->seedLegacyCampaign();
-        $this->releaseAndValidateTechnicalReport($campaign);
+        $this->historicalValidated($this->releaseTechnicalReport($campaign));
 
         $this->actingAs($campaign->admin)
             ->put(route('admin.companies.surveys.action-plan.update', [
                 $campaign->fx->company->id,
                 $campaign->fx->survey->id,
             ]), [
-                'technical_opinion' => '<p>Parecer com relatório técnico validado.</p>',
+                'technical_opinion' => '<p>Parecer com versão validada antiga.</p>',
             ])
             ->assertRedirect(route('nr1.parecer', [
                 'empresa' => $campaign->fx->company->id,
@@ -175,7 +192,7 @@ class LegacyParecerPublicationGateTest extends TestCase
         $plan = ActionPlan::query()->where('survey_id', $campaign->fx->survey->id)->firstOrFail();
         $this->assertNotNull($plan->admin_published_at);
         $this->assertNotNull($campaign->fx->survey->fresh()->published_at);
-        $this->assertStringContainsString('Parecer com relatório técnico validado.', (string) $plan->technical_opinion);
+        $this->assertStringContainsString('Parecer com versão validada antiga.', (string) $plan->technical_opinion);
     }
 
     public function test_company_shell_sees_legacy_campaign_after_parecer_publication(): void
@@ -188,7 +205,7 @@ class LegacyParecerPublicationGateTest extends TestCase
             ->where('context.survey', null)
             ->where('context.awaitingPublication', true));
 
-        $this->releaseAndValidateTechnicalReport($campaign);
+        $this->releaseTechnicalReport($campaign);
         $this->actingAs($campaign->admin)
             ->put(route('admin.companies.surveys.action-plan.update', [
                 $campaign->fx->company->id,
@@ -206,36 +223,10 @@ class LegacyParecerPublicationGateTest extends TestCase
                 ->where('context.awaitingPublication', false));
     }
 
-    public function test_talents_can_validate_technical_report_in_system_without_proof(): void
+    public function test_legacy_parecer_shell_exposes_technical_report_without_validation_nor_dossier(): void
     {
         $campaign = $this->seedLegacyCampaign();
-
-        $this->actingAs($campaign->admin)
-            ->post(route('admin.companies.surveys.technical-report.release', [
-                $campaign->fx->company->id,
-                $campaign->fx->survey->id,
-            ]))
-            ->assertRedirect();
-
-        $this->actingAs($campaign->admin)
-            ->post(route('admin.companies.surveys.technical-report.validate', [
-                $campaign->fx->company->id,
-                $campaign->fx->survey->id,
-            ]), ['declaration_accepted' => '1'])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        $validated = PsychosocialDocumentVersion::query()
-            ->where('kind', PsychosocialDocumentVersion::KIND_VALIDATED)
-            ->sole();
-        $this->assertSame(PsychosocialDocumentVersion::SEAL_VALIDATED, $validated->seal);
-        $this->assertSame(PsychosocialDocument::TYPE_TECHNICAL_REPORT, $validated->document->type);
-    }
-
-    public function test_legacy_parecer_shell_exposes_technical_report_validation_flags_without_dossier_toolbar(): void
-    {
-        $campaign = $this->seedLegacyCampaign();
-        $this->releaseAndValidateTechnicalReport($campaign);
+        $this->releaseTechnicalReport($campaign);
 
         $legacy = (string) file_get_contents(resource_path('js/Components/Nr1Shell/LegacyDocumentsView.vue'));
         $this->assertStringNotContainsString('Liberar resumo executivo', $legacy);
@@ -247,6 +238,11 @@ class LegacyParecerPublicationGateTest extends TestCase
         $this->assertStringNotContainsString('openExportPdfModal', $legacy);
         $this->assertStringNotContainsString('openExecutiveBriefModal', $legacy);
 
+        $modal = (string) file_get_contents(resource_path('js/Components/Nr1Legacy/Nr1DocumentPreviewModal.vue'));
+        foreach (['validateUrl', 'canValidate', 'Validar', 'pendente de validação', 'Validado'] as $gone) {
+            $this->assertStringNotContainsString($gone, $modal, "O modal do inventário ainda tem «{$gone}».");
+        }
+
         $this->actingAs($campaign->admin)
             ->get(route('nr1.parecer', [
                 'empresa' => $campaign->fx->company->id,
@@ -255,10 +251,12 @@ class LegacyParecerPublicationGateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('section.legacy.documents.laudo.executiveBrief', null)
-                ->where('section.legacy.documents.laudo.technicalReport.validated', true)
                 ->where('section.legacy.documents.laudo.technicalReport.ready', true)
-                ->where('section.legacy.documents.laudo.technicalReport.validatable', false)
-                ->has('section.legacy.documents.laudo.technicalReport.urls.validate')
+                ->missing('section.legacy.documents.laudo.technicalReport.validated')
+                ->missing('section.legacy.documents.laudo.technicalReport.validatable')
+                ->missing('section.legacy.documents.laudo.technicalReport.seal')
+                ->missing('section.legacy.documents.laudo.technicalReport.urls.validate')
+                ->missing('section.legacy.documents.laudo.psychosocialDocuments')
                 ->has('section.legacy.documents.laudo.pgrSubsidy.urls.release')
             );
     }

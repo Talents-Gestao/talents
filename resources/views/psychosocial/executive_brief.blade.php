@@ -39,8 +39,7 @@
             Gerado em {{ \Illuminate\Support\Carbon::parse($snapshot['released_at'])->format('d/m/Y H:i') }} &mdash;
             a revisão documental, a publicação e a ciência da empresa são registradas no sistema, com protocolo de encaminhamento.
         @else
-            Liberado em {{ \Illuminate\Support\Carbon::parse($snapshot['released_at'])->format('d/m/Y H:i') }} &mdash;
-            {{ empty($validation) ? 'Aguardando validação do responsável técnico.' : 'Versão validada; o conteúdo abaixo é o mesmo da versão liberada.' }}
+            Liberado em {{ \Illuminate\Support\Carbon::parse($snapshot['released_at'])->format('d/m/Y H:i') }}.
         @endif
     </p>
 
@@ -156,8 +155,6 @@
             <tr><th>Organização que aprova</th><td>{{ $orGap($registration['approving_organization_name']) }}</td></tr>
         </tbody>
     </table>
-
-    @include('psychosocial.partials.validation', ['validation' => $validation ?? null])
 
     <div class="footer">{{ $snapshot['reference'] }}</div>
 </body>

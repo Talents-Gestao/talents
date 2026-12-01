@@ -104,7 +104,7 @@
 .nr1-shell .n1-card:has(> table),
 .nr1-shell .n1-card .n1-table-wrap { overflow-x: auto; }
 
-/* Parecer e publicação (modelo anterior, Tailwind por janela): mesmas grades, pela largura do miolo. */
+/* Parecer (modelo anterior, Tailwind por janela): mesmas grades, pela largura do miolo. */
 @container nr1 (max-width: 900px) {
     .nr1-shell .lg\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

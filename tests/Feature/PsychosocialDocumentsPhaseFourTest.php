@@ -346,13 +346,21 @@ class PsychosocialDocumentsPhaseFourTest extends TestCase
         Storage::disk('local')->assertExists('psychosocial/anexo.pdf');
     }
 
+    public function test_evidence_dossier_header_is_no_longer_created(): void
+    {
+        $fx = $this->createSurveyFixture();
+
+        $this->expectException(PsychosocialDocumentException::class);
+        $this->createDocument($fx->survey, PsychosocialDocument::TYPE_EVIDENCE_DOSSIER);
+    }
+
     public function test_schema_and_models_never_call_dompdf_nor_queue_jobs(): void
     {
         Queue::fake();
         Pdf::shouldReceive('loadView', 'loadHTML', 'loadFile', 'setPaper')->never();
 
         $fx = $this->createSurveyFixture();
-        $document = $this->createDocument($fx->survey, PsychosocialDocument::TYPE_EVIDENCE_DOSSIER);
+        $document = $this->createDocument($fx->survey, PsychosocialDocument::TYPE_TECHNICAL_REPORT);
         $released = $this->createReleased($document);
         $validated = $this->createValidated($released);
         $document->update(['current_version_id' => $validated->id]);

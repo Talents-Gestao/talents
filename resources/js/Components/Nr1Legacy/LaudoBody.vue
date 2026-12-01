@@ -66,7 +66,6 @@ const props = defineProps({
     executiveBrief: { type: Object, default: null },
     technicalReport: { type: Object, default: null },
     pgrSubsidy: { type: Object, default: null },
-    psychosocialDocuments: { type: Array, default: () => [] },
     /** Shell NR-1: sem cabeçalho do laudo e sem a etapa 01 (Diagnóstico). A página antiga não passa esta prop. */
     shellMode: { type: Boolean, default: false },
 });

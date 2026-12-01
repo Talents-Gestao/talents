@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Nr1Shell;
 
+use App\Enums\PermissionAction;
+use App\Enums\PermissionModule;
 use App\Http\Controllers\Admin\Nr1OpportunityController;
 use App\Http\Controllers\Admin\ReviewRoundAdminController;
 use App\Http\Controllers\Client\DocumentsController;
@@ -32,43 +34,38 @@ final class Nr1ShellStageD
     public function __construct(private readonly Nr1SolutionService $solutions) {}
 
     /**
-     * Central de documentos da V11. Talents: rodada atual, publicada, histórico, pendências e ações. Empresa: só a
-     * rodada PUBLICADA, ciência e confirmação da integração ao PGR.
+     * «Parecer» da V11 (antiga Central de documentos). Talents: parecer técnico, rodada atual e publicada, pendências,
+     * ações e histórico; a rodada da PASSEG não aparece na tela (só o aviso para dispensá-la, se uma campanha ainda a
+     * exigir). Empresa: só a rodada PUBLICADA, ciência e confirmação da integração ao PGR.
      *
      * @return array<string, mixed>
      */
     public function documents(Request $request, User $user, string $profile, Survey $survey, ?Company $company): array
     {
         if ($profile === Nr1Shell::PROFILE_TALENTS && $company !== null) {
-            $props = Nr1ShellLegacy::capture(fn () => app(ReviewRoundAdminController::class)->index($company, $survey), $request);
+            $props = app(ReviewRoundAdminController::class)->panelProps($company, $survey);
             $base = [$company->id, $survey->id];
             $round = $props['round'];
 
             return [
                 'mode' => 'talents',
                 'requiresPassegReview' => $props['requiresPassegReview'],
-                'externalReviewEnabled' => $props['externalReviewEnabled'],
                 'canChangeReviewRequirement' => $props['canChangeReviewRequirement'],
-                'requirementChanges' => $props['requirementChanges'],
                 'canStart' => $props['canStart'],
-                'reviewers' => $props['reviewers'],
-                'approvalMeaning' => $props['approvalMeaning'],
                 'round' => $round,
                 'publishedRound' => $props['publishedRound'],
                 'urls' => [
                     'start' => route('admin.companies.surveys.documents.start', $base),
                     'reviewRequirement' => route('admin.companies.surveys.documents.review-requirement', $base),
                     'regenerate' => $round ? route('admin.companies.surveys.documents.regenerate', [...$base, $round['id']]) : null,
-                    'send' => $round ? route('admin.companies.surveys.documents.send', [...$base, $round['id']]) : null,
                     'publish' => $round ? route('admin.companies.surveys.documents.publish', [...$base, $round['id']]) : null,
                     'registration' => route('admin.companies.surveys.registration.edit', $base),
-                    'full' => route('admin.companies.surveys.documents.index', $base),
                 ],
                 'opinion' => $this->opinionForTalents($survey, $company),
             ];
         }
 
-        $props = Nr1ShellLegacy::capture(fn () => app(DocumentsController::class)->index($request, $survey), $request);
+        $props = app(DocumentsController::class)->panelProps($request, $survey);
 
         return [
             'mode' => 'company',
@@ -100,15 +97,15 @@ final class Nr1ShellStageD
     }
 
     /**
-     * Soluções Talents de uma campanha: três cartões e recomendações das regras (a empresa só recebe regras ativas e
-     * revisadas, e só depois de «Publicado»).
+     * Bloco «Soluções Talents» do Plano de ação (V11): três cartões e recomendações das regras (a empresa só recebe
+     * regras ativas e revisadas, e só depois de «Publicado»).
      *
      * @return array<string, mixed>
      */
     public function solutions(Request $request, string $profile, Survey $survey): array
     {
         if ($profile === Nr1Shell::PROFILE_EMPRESA) {
-            $props = Nr1ShellLegacy::capture(fn () => app(SolutionsController::class)->show($request, $survey), $request);
+            $props = app(SolutionsController::class)->panelProps($request, $survey);
 
             return [
                 'mode' => 'company',
@@ -136,26 +133,6 @@ final class Nr1ShellStageD
     }
 
     /**
-     * Soluções sem campanha em foco (perfil Comercial): só os três cartões e o atalho das regras.
-     *
-     * @return array<string, mixed>
-     */
-    public function solutionsWithoutSurvey(): array
-    {
-        return [
-            'mode' => 'staff',
-            'cards' => Nr1ServiceCards::all(),
-            'recommendations' => [],
-            'requests' => [],
-            'canRequest' => false,
-            'locked' => false,
-            'noSurvey' => true,
-            'rulesUrl' => route('admin.service-matches.index'),
-            'serviceSuggestions' => ['generated_at' => null, 'pending' => false, 'can_moderate' => false, 'release_url' => null, 'items' => []],
-        ];
-    }
-
-    /**
      * Soluções numa campanha do modelo anterior. As regras das dimensões valem também aqui: a seção do
      * questionário anterior entra na regra correspondente. Os serviços do catálogo entram pela sugestão da Mia.
      *
@@ -165,7 +142,7 @@ final class Nr1ShellStageD
     {
         $staff = $profile !== Nr1Shell::PROFILE_EMPRESA;
         $forTalents = $profile === Nr1Shell::PROFILE_TALENTS;
-        $canRequest = $user !== null && ! $staff && $user->canAccess(\App\Enums\PermissionModule::Pesquisas, \App\Enums\PermissionAction::Edit);
+        $canRequest = $user !== null && ! $staff && $user->canAccess(PermissionModule::Pesquisas, PermissionAction::Edit);
 
         $publishedForCompany = $survey !== null && SurveyPublicationGate::allows($survey);
 

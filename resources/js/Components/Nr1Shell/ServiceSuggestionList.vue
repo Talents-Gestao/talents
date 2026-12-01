@@ -11,6 +11,8 @@ const props = defineProps({
         default: () => ({ generated_at: null, pending: false, can_moderate: false, release_url: null, items: [] }),
     },
     canRequest: { type: Boolean, default: false },
+    /** Dentro do bloco «Soluções Talents» do Plano de ação: sem cartão próprio, título de subseção. */
+    embedded: { type: Boolean, default: false },
 });
 
 const { push } = useNr1Toast();
@@ -51,14 +53,14 @@ const request = (item) => {
 </script>
 
 <template>
-    <section class="n1-card c12" aria-labelledby="catalog-suggestions-title">
+    <section :class="embedded ? 'n1-solutions-part' : 'n1-card c12'" aria-labelledby="catalog-suggestions-title">
         <div class="n1-sectiontop">
-            <h2 id="catalog-suggestions-title">
+            <component :is="embedded ? 'h3' : 'h2'" id="catalog-suggestions-title">
                 {{ suggestions.can_moderate ? 'Serviços que a empresa pode contratar' : 'Serviços indicados para a sua empresa' }}<Nr1HelpTip
                     label="os serviços"
                     :text="suggestions.can_moderate ? 'A Mia olha o catálogo de produtos e os resultados quando a pesquisa encerra. A Talents revisa o texto e só então a empresa vê a sugestão.' : 'Indicações da Talents para apoiar o que a pesquisa mostrou na sua empresa.'"
                 />
-            </h2>
+            </component>
             <Nr1Button
                 v-if="suggestions.can_moderate && suggestions.items.some((item) => item.status === 'pending')"
                 size="sm"

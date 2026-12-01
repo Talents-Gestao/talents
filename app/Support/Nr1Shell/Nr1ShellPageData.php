@@ -8,6 +8,7 @@ use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Models\Company;
+use App\Models\Nr1Opportunity;
 use App\Models\Nr1OrientationVideo;
 use App\Models\PsychosocialInternalReview;
 use App\Models\PsychosocialMeasure;
@@ -18,6 +19,7 @@ use App\Models\SurveyCampaignRegistration;
 use App\Models\User;
 use App\Services\Nr1\Nr1CampaignOverview;
 use App\Services\Nr1\Nr1JourneyBuilder;
+use App\Services\Nr1\Nr1OpportunityService;
 use App\Services\Nr1\Nr1OrientationVideoService;
 use App\Services\Psychosocial\InternalReviewService;
 use App\Services\PsychosocialDashboardBuilder;
@@ -300,6 +302,74 @@ class Nr1ShellPageData
                 ->orderBy('name')->get(['id', 'name'])->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name])->all() : [],
             'effectivenessResults' => PsychosocialMeasure::EFFECTIVENESS_RESULTS,
             'fullUrl' => $forTalents ? route('admin.companies.surveys.measures.edit', [$survey->company_id, $survey->id]) : null,
+            'quote' => $forTalents ? null : $this->quoteForCompany($survey, $user, $rows->isNotEmpty()),
+            'quotes' => $forTalents ? $this->quotesForTalents($survey, $user) : null,
+        ];
+    }
+
+    /**
+     * «Solicitar orçamento Talents» (empresa): URL do pedido (com `planos_acao:edit` e campanha publicada) e o pedido em
+     * aberto, se houver. Nunca leva a lista de pedidos nem dados da Talents.
+     *
+     * @return array{url: ?string, open: ?array{requested_at: ?string, status_label: string}}
+     */
+    private function quoteForCompany(Survey $survey, User $user, bool $hasMeasures): array
+    {
+        $open = app(Nr1OpportunityService::class)->openActionPlanQuote($survey);
+        // Mesma regra do serviço: o orçamento do plano vale para campanhas V11.
+        $canRequest = $hasMeasures
+            && $survey->usesReviewFlow()
+            && SurveyPublicationGate::allows($survey)
+            && $user->canAccess(PermissionModule::PlanosAcao, PermissionAction::Edit);
+
+        return [
+            'url' => $canRequest ? route('client.surveys.action-plan.quote', $survey->id) : null,
+            'open' => $open === null ? null : [
+                'requested_at' => $open->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
+                'status_label' => Nr1Opportunity::QUOTE_STATUS_LABELS[$open->quoteStatus()],
+            ],
+        ];
+    }
+
+    /**
+     * «Orçamentos solicitados» (só Talents): pedidos de orçamento da campanha, do mais recente ao mais antigo.
+     *
+     * @return array{rows: list<array<string, mixed>>, open_count: int, statuses: array<string, string>, canEdit: bool}
+     */
+    private function quotesForTalents(Survey $survey, User $user): array
+    {
+        $canEdit = $user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::Edit);
+        $survey->loadMissing('company:id,name');
+
+        $rows = Nr1Opportunity::query()
+            ->where('survey_id', $survey->id)
+            ->where('company_id', $survey->company_id)
+            ->where('origin', Nr1Opportunity::ORIGIN_ACTION_PLAN_QUOTE)
+            ->with('requester:id,name')
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->get()
+            ->map(fn (Nr1Opportunity $quote): array => [
+                'id' => $quote->id,
+                'company' => $survey->company?->name,
+                'survey' => $survey->title,
+                'requester' => $quote->requester?->name ?? '—',
+                'requested_at' => $quote->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
+                'status' => $quote->quoteStatus(),
+                'status_label' => Nr1Opportunity::QUOTE_STATUS_LABELS[$quote->quoteStatus()],
+                // Ganho/Perdido é decidido na fila comercial; aqui fica só de leitura.
+                'closed_label' => $quote->isOpen() ? null : Nr1Opportunity::STATUS_LABELS[$quote->status],
+                'need' => $quote->need,
+                'url' => $canEdit && $quote->isOpen()
+                    ? route('admin.companies.surveys.action-plan-quotes.status', [$survey->company_id, $survey->id, $quote->id])
+                    : null,
+            ])
+            ->values()->all();
+
+        return [
+            'rows' => $rows,
+            'open_count' => collect($rows)->whereIn('status', [Nr1Opportunity::QUOTE_STATUS_NEW, Nr1Opportunity::QUOTE_STATUS_IN_REVIEW])->count(),
+            'statuses' => Nr1Opportunity::QUOTE_STATUS_LABELS,
+            'canEdit' => $canEdit,
         ];
     }
 

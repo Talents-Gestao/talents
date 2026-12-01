@@ -41,9 +41,6 @@ class ShellController extends Controller
         Nr1Shell::PROFILE_COLABORADOR => 'Colaborador',
     ];
 
-    /** Seções que só existem no modelo anterior: o Laudo (parecer técnico e publicação). Na V11 a publicação vive em Documentos. */
-    private const ONLY_LEGACY = ['parecer'];
-
     /** Fora do menu de Talents/Empresa: questionário, participação e dimensões passam a viver na Visão geral. */
     private const HIDDEN_FROM_MENU = ['campanha'];
 
@@ -92,16 +89,6 @@ class ShellController extends Controller
 
         $context = Nr1ShellContext::resolve($request, $user, $profile);
 
-        // «Parecer e publicação» só existe no modelo anterior; na V11 (ou sem campanha) a URL direta leva a Documentos.
-        $legacy = $context->survey !== null && Nr1ShellLegacy::isLegacy($context->survey);
-        if (! $legacy && in_array($section, self::ONLY_LEGACY, true)) {
-            $target = collect(['documentos', 'visao-geral', 'resultados'])
-                ->first(fn (string $key) => Nr1Shell::allows($user, $key, $profile));
-            abort_if($target === null, 403);
-
-            return redirect()->route('nr1.'.$target, $request->query());
-        }
-
         return Inertia::render('Nr1/Section', [
             'shell' => [
                 'profile' => $profile,
@@ -110,8 +97,7 @@ class ShellController extends Controller
                     fn (array $item) => $item + ['href' => $this->sectionHref($item['key'], $context)],
                     array_filter(
                         Nr1Shell::sectionsFor($user),
-                        fn (array $item) => ($legacy || ! in_array($item['key'], self::ONLY_LEGACY, true))
-                            && ! in_array($item['key'], self::HIDDEN_FROM_MENU, true),
+                        fn (array $item) => ! in_array($item['key'], self::HIDDEN_FROM_MENU, true),
                     ),
                 )),
                 'current' => $section,
@@ -149,14 +135,6 @@ class ShellController extends Controller
         if ($section === 'oportunidades') {
             return ['opportunities' => $stageD->opportunities($request)];
         }
-        // Comercial (sem campanha em foco): só os cartões de serviço.
-        if ($section === 'solucoes' && $survey === null && $profile === Nr1Shell::PROFILE_COMERCIAL) {
-            return ['solutions' => $stageD->solutionsWithoutSurvey()];
-        }
-        // Modelo anterior: as regras de Soluções usam as 7 dimensões da V11; ficam os serviços e um aviso honesto.
-        if ($section === 'solucoes' && $survey !== null && Nr1ShellLegacy::isLegacy($survey)) {
-            return ['solutions' => $stageD->solutionsForLegacy($profile, $survey, $user)];
-        }
         // Trilha do painel gerencial: cada leitura de resultados pela empresa fica registrada.
         if ($survey !== null && $profile === Nr1Shell::PROFILE_EMPRESA && $this->readsResults($section)) {
             PsychosocialAccessLog::query()->create([
@@ -169,12 +147,17 @@ class ShellController extends Controller
             ]);
         }
 
-        // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo).
+        // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo). O Plano de ação leva também o bloco
+        // «Soluções Talents» (as regras das dimensões valem no legado: a seção do questionário entra na regra equivalente).
         if ($survey !== null && Nr1ShellLegacy::isLegacy($survey)) {
-            return ['legacy' => app(Nr1ShellLegacy::class)->section($request, $user, $profile, $section, $survey, $context->company)];
+            $legacy = ['legacy' => app(Nr1ShellLegacy::class)->section($request, $user, $profile, $section, $survey, $context->company)];
+
+            return $section === 'plano-de-acao'
+                ? $legacy + ['solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutionsForLegacy($profile, $survey, $user))]
+                : $legacy;
         }
 
-        if ($survey === null || ! in_array($section, ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'documentos', 'solucoes'], true)) {
+        if ($survey === null || ! in_array($section, ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'], true)) {
             return [];
         }
 
@@ -185,10 +168,38 @@ class ShellController extends Controller
             'visao-geral' => ['overview' => $pages->overview($survey, $hide, $this->insufficientMessage($survey))],
             'campanha' => ['campaign' => $pages->campaign($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS, $hide)],
             'resultados' => ['results' => $pages->results($request, $survey, $hide, $this->insufficientMessage($survey), $context->company, $profile === Nr1Shell::PROFILE_TALENTS)],
-            'plano-de-acao' => ['plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS)],
-            'documentos' => ['documents' => $stageD->documents($request, $user, $profile, $survey, $context->company)],
-            'solucoes' => ['solutions' => $stageD->solutions($request, $profile, $survey)],
+            'plano-de-acao' => [
+                'plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS),
+                'solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutions($request, $profile, $survey)),
+            ],
+            'parecer' => ['documents' => $stageD->documents($request, $user, $profile, $survey, $context->company)],
         };
+    }
+
+    /**
+     * Bloco «Soluções Talents» do Plano de ação (antiga seção). Mesmas permissões de antes (Nr1Shell::canSeeSolutions) e
+     * as mesmas regras de conteúdo (a empresa só recebe regra ativa e revisada, depois da publicação). Para a empresa,
+     * sem nada a mostrar, o bloco não vem (sem estado vazio).
+     *
+     * @param  callable(): array<string, mixed>  $build
+     * @return array<string, mixed>|null
+     */
+    private function solutionsBlock(User $user, string $profile, callable $build): ?array
+    {
+        if (! Nr1Shell::canSeeSolutions($user, $profile)) {
+            return null;
+        }
+
+        $solutions = $build();
+
+        if (($solutions['mode'] ?? null) === 'company'
+            && ($solutions['recommendations'] ?? []) === []
+            && ($solutions['serviceSuggestions']['items'] ?? []) === []
+            && ($solutions['requests'] ?? []) === []) {
+            return null;
+        }
+
+        return $solutions + ['anchor' => Nr1Shell::SOLUTIONS_ANCHOR];
     }
 
     /** Colaborador: entra pelo link da campanha (sem login) e vê só Campanha NR-1 e Minha jornada. */
@@ -375,7 +386,6 @@ class ShellController extends Controller
                 'visao-geral', 'resultados' => [['Abrir resultados (com Revisão interna)', route('admin.companies.surveys.results.show', $args)]],
                 'campanha' => [['Abrir a campanha NR-1', route('admin.companies.surveys.campaign.show', $args)]],
                 'plano-de-acao' => [['Abrir o plano de ação', route('admin.companies.surveys.measures.edit', $args)]],
-                'documentos' => [['Abrir a central de documentos', route('admin.companies.surveys.documents.index', $args)]],
                 default => [],
             };
         }
@@ -383,15 +393,12 @@ class ShellController extends Controller
         if ($profile === Nr1Shell::PROFILE_EMPRESA && $survey) {
             $links = match ($section) {
                 'campanha' => [['Abrir a campanha', route('client.surveys.show', $survey)]],
-                'documentos' => [['Abrir os documentos', route('client.surveys.documents.index', $survey)]],
-                'solucoes' => [['Abrir as Soluções Talents', route('client.surveys.solutions', $survey)]],
                 default => [],
             };
         }
 
         if (in_array($profile, [Nr1Shell::PROFILE_TALENTS, Nr1Shell::PROFILE_COMERCIAL], true)) {
             $links = array_merge($links, match ($section) {
-                'solucoes' => [['Abrir as regras das Soluções', route('admin.service-matches.index')]],
                 'oportunidades' => [['Abrir a fila de oportunidades', route('admin.nr1-opportunities.index')]],
                 default => [],
             });

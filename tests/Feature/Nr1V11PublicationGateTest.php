@@ -70,7 +70,6 @@ class Nr1V11PublicationGateTest extends TestCase
             ['get', route('client.surveys.export.csv', $survey)],
             ['get', route('client.surveys.executive-brief.download', $survey)],
             ['get', route('client.surveys.psychosocial-documents.download', [$survey, 'pgr_subsidy'])],
-            ['post', route('client.surveys.psychosocial-documents.validate', [$survey, 'pgr_subsidy'])],
             ['post', route('client.surveys.ai-analysis', $survey)],
         ];
     }
