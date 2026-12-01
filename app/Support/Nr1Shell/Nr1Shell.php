@@ -36,22 +36,23 @@ final class Nr1Shell
 
     /** Seções na ordem do menu do protótipo: chave => [rótulo, ícone]. */
     public const SECTIONS = [
+        // Ordem da sidebar: Visão geral, Resultados, Parecer, Plano de ação e, depois, as demais na ordem de antes.
         'visao-geral' => ['Visão geral', '◫'],
-        'campanha' => ['Campanha NR-1', '▶'],
-        'minha-jornada' => ['Minha jornada', '♡'],
         'resultados' => ['Resultados da pesquisa', '▥'],
-        'plano-de-acao' => ['Plano de ação', '☷'],
         // Parecer técnico, publicação e, por último, o Inventário de Riscos Psicossocial (V11 e modelo anterior).
         // A antiga seção «Documentos» foi incorporada aqui: /nr1/documentos só redireciona.
         'parecer' => ['Parecer', '✎'],
+        'plano-de-acao' => ['Plano de ação', '☷'],
+        'campanha' => ['Campanha NR-1', '▶'],
+        'minha-jornada' => ['Minha jornada', '♡'],
         // As «Soluções Talents» viraram um bloco do Plano de ação: /nr1/solucoes só redireciona (#solucoes-talents).
         'oportunidades' => ['Oportunidades', '↗'],
     ];
 
     /** PERMISSIONS do HTML aprovado (colaborador: Campanha NR-1 e Minha jornada, conforme a diretriz do produto). */
     public const MATRIX = [
-        self::PROFILE_TALENTS => ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'],
-        self::PROFILE_EMPRESA => ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'],
+        self::PROFILE_TALENTS => ['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha', 'oportunidades'],
+        self::PROFILE_EMPRESA => ['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha'],
         // Revisor externo (desligado): a entrada leva direto a /revisao.
         self::PROFILE_PASSEG => ['parecer'],
         self::PROFILE_COMERCIAL => ['oportunidades'],
