@@ -82,9 +82,23 @@ describe('prévia «Ver como o cliente»: telas', () => {
     const page = read('resources/js/Pages/Nr1/Section.vue');
     const guard = read('resources/js/Components/Nr1Shell/useNr1PreviewGuard.js');
 
-    it('puts «Ver como o cliente» with an eye icon in the header, only when the preview links exist', () => {
-        assert.match(header, /<EyeIcon class="n1-icon-sm" aria-hidden="true" \/>Ver como o cliente/);
+    it('puts a single «Ver como o cliente» in the main header (left of the news icon), only when the preview links exist', () => {
         assert.match(header, /canPreview\(props\.shell\.preview, props\.shell\.current\)/);
+        assert.match(header, /<template v-if="previewable">\s*<Teleport defer to="#app-header-actions">/);
+        assert.match(header, /<EyeIcon class="nr1-preview-trigger-icon" aria-hidden="true" \/>Ver como o cliente/);
+        // Celular: só o ícone, com nome acessível e dica.
+        assert.match(header, /<Teleport defer to="#app-header-actions-mobile">\s*<button[^>]*aria-label="Ver como o cliente"[^>]*title="Ver como o cliente"/);
+        // Saiu do card da campanha: nenhum Nr1Button de prévia no cabeçalho do painel.
+        assert.doesNotMatch(header, /<Nr1Button[^>]*data-client-preview/);
+        // O layout só oferece as áreas vazias, à esquerda do jornal; não conhece o NR-1.
+        const topbar = read('resources/js/Components/AppTopBar.vue');
+        assert.match(topbar, /<div id="app-header-actions"[^>]*\/>\s*<NewsFeedDrawer \/>/);
+        assert.match(read('resources/js/Components/SidebarLayout.vue'), /<div id="app-header-actions-mobile"[^>]*\/>\s*<NewsFeedDrawer \/>/);
+        assert.doesNotMatch(topbar, /nr1|Nr1|preview/i);
+        // Roxo da marca com texto branco, ícone de 20px.
+        const css = read('resources/css/nr1-shell-preview.css');
+        assert.match(css, /\.nr1-preview-trigger \{[^}]*background: #5a2d75;[^}]*color: #fff;/);
+        assert.match(css, /\.nr1-preview-trigger-icon \{ width: 20px; height: 20px;/);
     });
 
     it('is an accessible modal: native showModal (focus trapped, Esc closes), aria-modal and a labelled title', () => {

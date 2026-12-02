@@ -135,6 +135,44 @@
     color: var(--n1-mut);
 }
 
+/*
+ * «Ver como o cliente» no header principal (Teleport para as áreas de ações do layout, fora de .nr1-shell): por isso
+ * as cores vêm do primary do painel (n1b--primary) e não dos tokens. Este CSS só carrega nas páginas do NR-1.
+ * Roxo da marca com texto branco (contraste ~9:1), 40px de altura como os ícones do header, foco visível.
+ */
+.nr1-preview-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #5a2d75;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(97, 54, 125, 0.22);
+    transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.nr1-preview-trigger:hover { background: #4b2262; box-shadow: 0 6px 16px rgba(97, 54, 125, 0.3); }
+.nr1-preview-trigger:active { background: #3f1b55; }
+.nr1-preview-trigger:focus-visible { outline: 3px solid #7a3f94; outline-offset: 2px; }
+.nr1-preview-trigger-icon { width: 20px; height: 20px; flex: none; }
+/* Celular: só o ícone (aria-label e title no botão) */
+.nr1-preview-trigger.is-icon { width: 40px; padding: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .nr1-preview-trigger { transition: none; }
+}
+@media print {
+    .nr1-preview-trigger { display: none !important; }
+}
+
 /* Aviso de ação bloqueada na prévia */
 .nr1-shell .n1-toast.warn span { color: #ffd58a; margin-right: 6px; }
 
