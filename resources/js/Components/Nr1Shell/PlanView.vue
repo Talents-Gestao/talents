@@ -72,7 +72,7 @@ const requestQuote = (url) => {
         </div>
 
         <div class="n1-g12">
-            <div class="n1-card n1-stat teal c4 n1-lift">
+            <div class="n1-card n1-stat n1-stat-wide teal c12 n1-lift">
                 <div class="n1-cap">Ações propostas</div>
                 <div class="n1-big"><CountUp :value="String(plan.counters.total)" /></div>
             </div>
