@@ -8,15 +8,15 @@
 .nr1-shell .n1-tabfade-enter-active, .nr1-shell .n1-tabfade-leave-active { transition: opacity 0.16s ease, transform 0.16s ease; }
 .nr1-shell .n1-tabfade-enter-from, .nr1-shell .n1-tabfade-leave-to { opacity: 0; transform: translateY(6px); }
 .nr1-shell .n1-sln { margin: 12px 0; }
-.nr1-shell .n1-sln p { font-size: 11.5px; line-height: 1.5; color: var(--n1-mut); margin: 6px 0 0; }
+.nr1-shell .n1-sln p { font-size: var(--n1-text-support); line-height: 1.5; color: var(--n1-support); margin: 6px 0 0; }
 
 /* Filtros e cartões de pergunta */
 .nr1-shell .n1-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 13px 0 4px; }
 .nr1-shell .n1-qgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; position: relative; }
 .nr1-shell .n1-qcard { border: 1px solid #e7e0ed; border-radius: 15px; padding: 15px; background: #fff; }
 .nr1-shell .n1-qcard--extra { display: none; }
-.nr1-shell .n1-qcard h3 { font-size: 12.5px; line-height: 1.45; margin: 9px 0 11px; min-height: 36px; }
-.nr1-shell .n1-qdim { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 750; color: var(--n1-mut); }
+.nr1-shell .n1-qcard h3 { font-size: var(--n1-text-action); line-height: 1.45; margin: 9px 0 11px; min-height: 36px; }
+.nr1-shell .n1-qdim { display: inline-flex; align-items: center; gap: 6px; font-size: var(--n1-text-support); font-weight: var(--n1-weight-label); color: var(--n1-support); }
 .nr1-shell .n1-qlist-move, .nr1-shell .n1-qlist-enter-active, .nr1-shell .n1-qlist-leave-active { transition: transform 0.3s ease, opacity 0.25s ease; }
 .nr1-shell .n1-qlist-enter-from, .nr1-shell .n1-qlist-leave-to { opacity: 0; transform: translateY(8px); }
 .nr1-shell .n1-qlist-leave-active { position: absolute; }
@@ -28,41 +28,43 @@
 .nr1-shell .n1-sicon { width: 40px; height: 40px; padding: 8px; border-radius: 12px; color: var(--sector); background: color-mix(in srgb, var(--sector) 12%, white); }
 .nr1-shell .n1-sector h3 { font-size: 17px; margin: 14px 0 6px; }
 .nr1-shell .n1-scount { font-size: 35px; font-weight: 900; letter-spacing: -0.05em; color: var(--sector); }
-.nr1-shell .n1-scount small { font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--n1-mut); margin-left: 6px; }
-.nr1-shell .n1-sribbon { display: flex; align-items: center; gap: 9px; font-size: 11px; font-weight: 800; color: #756b82; }
+.nr1-shell .n1-scount small { font-size: var(--n1-text-support); font-weight: var(--n1-weight-label); letter-spacing: 0; color: var(--n1-mut); margin-left: 6px; }
+.nr1-shell .n1-sribbon { display: flex; align-items: center; gap: 9px; font-size: var(--n1-text-support); font-weight: var(--n1-weight-label); color: var(--n1-support); }
 .nr1-shell .n1-sribbon span { height: 8px; border-radius: 20px; flex: 1; background: #ebe5ef; overflow: hidden; }
 .nr1-shell .n1-sribbon i { display: block; height: 100%; border-radius: 20px; background: var(--sector); }
-.nr1-shell .n1-linkbtn { margin-top: 10px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 11px; font-weight: 750; color: #5b2a73; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
+.nr1-shell .n1-linkbtn { margin-top: 10px; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); color: #5b2a73; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
 .nr1-shell .n1-linkbtn:hover { color: #3f1b55; }
 .nr1-shell .n1-linkbtn:focus-visible { outline: 3px solid #7a3f94; outline-offset: 2px; }
 .nr1-shell .n1-sdims { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; animation: n1-expand 0.2s ease; }
-.nr1-shell .n1-sdims li { display: grid; grid-template-columns: 1fr 34px 128px; gap: 8px; align-items: center; font-size: 11px; }
-.nr1-shell .n1-sdims li .n1-pill { justify-self: start; }
+/* Cartão de setor é estreito: nome, nota e faixa quebram linha em vez de espremer o nome */
+.nr1-shell .n1-sdims li { display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 4px; align-items: center; font-size: var(--n1-text-support); }
+.nr1-shell .n1-sdims li > span:not(.n1-pill) { flex: 1 1 120px; min-width: 0; }
+.nr1-shell .n1-sdims li > b { flex: 0 0 34px; }
 .nr1-shell .n1-sectorfoot { background: linear-gradient(120deg, #f6effb, #f0f9fa); padding: 16px; border-radius: 15px; margin-top: 15px; border: 1px solid #e4d9ed; }
-.nr1-shell .n1-sectorfoot p { font-size: 12px; line-height: 1.65; margin: 5px 0; color: #6d6175; }
+.nr1-shell .n1-sectorfoot p { font-size: var(--n1-text-support); line-height: 1.65; margin: 5px 0; color: var(--n1-support); }
 
 /* Revisão interna */
 .nr1-shell .n1-internal { border-color: #d9c4e8; background: linear-gradient(135deg, #faf5fd, #fff); }
 .nr1-shell .n1-fieldset { border: 0; padding: 0; margin: 0; }
-.nr1-shell .n1-mini { background: #fff; border: 1px solid #ebe3f0; border-radius: 11px; padding: 11px 12px; margin-bottom: 8px; font-size: 11.5px; line-height: 1.5; color: #62586b; }
+.nr1-shell .n1-mini { background: #fff; border: 1px solid #ebe3f0; border-radius: 11px; padding: 11px 12px; margin-bottom: 8px; font-size: var(--n1-text-support); line-height: 1.5; color: var(--n1-support); }
 .nr1-shell .n1-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .nr1-shell .n1-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: #8642a1; color: #8642a1; }
-.nr1-shell .n1-check b { color: var(--n1-ink); font-size: 12px; }
-.nr1-shell .n1-history { margin-top: 12px; font-size: 11.5px; color: #62586b; }
+.nr1-shell .n1-check b { color: var(--n1-ink); font-size: var(--n1-text-action); }
+.nr1-shell .n1-history { margin-top: 12px; font-size: var(--n1-text-support); color: var(--n1-support); }
 .nr1-shell .n1-history summary { cursor: pointer; font-weight: 750; color: #5b2a73; }
 .nr1-shell .n1-history ol { margin: 8px 0 0 18px; padding: 0; line-height: 1.6; }
 
 /* Plano de ação */
 .nr1-shell .n1-action { border: 1px solid var(--n1-line); border-radius: 14px; background: #fff; padding: 17px; margin-bottom: 12px; box-shadow: var(--n1-shadow); }
 .nr1-shell .n1-action-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
-.nr1-shell .n1-action-head p { font-size: 12px; color: var(--n1-mut); line-height: 1.5; margin: 0; max-width: 620px; }
+.nr1-shell .n1-action-head p { font-size: var(--n1-text-support); color: var(--n1-support); line-height: 1.5; margin: 0; max-width: 620px; }
 .nr1-shell .n1-action-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .nr1-shell .n1-chip-status { background: #e8eafa; color: #3f4396; }
 .nr1-shell .n1-chip-status[data-status='in_progress'] { background: #def4f1; color: #0f6a62; }
 .nr1-shell .n1-chip-status[data-status='implemented'] { background: #e4f7ed; color: #107552; }
 .nr1-shell .n1-chip-status[data-status='replanned'] { background: #f3eaf8; color: #6a3a86; }
 .nr1-shell .n1-action-cols { display: grid; grid-template-columns: 1.1fr 1fr 0.7fr; gap: 12px; margin: 15px 0 12px; }
-.nr1-shell .n1-readonly { padding: 10px 11px; background: #fbf9fd; border: 1px solid #ece5f1; border-radius: 9px; font-size: 12px; min-height: 38px; }
+.nr1-shell .n1-readonly { padding: 10px 11px; background: #fbf9fd; border: 1px solid #ece5f1; border-radius: 9px; font-size: var(--n1-text-action); min-height: 38px; }
 
 /* Plano de ação: medida em accordion (somente leitura) */
 .nr1-shell .n1-acc { border: 1px solid var(--n1-border); border-radius: var(--n1-radius-md); background: var(--n1-surface); margin-bottom: var(--n1-space-2); box-shadow: var(--n1-elevation-0); transition: border-color var(--n1-duration) var(--n1-ease), box-shadow var(--n1-duration) var(--n1-ease); }
@@ -73,7 +75,7 @@
 .nr1-shell .n1-acc[open] > .n1-acc-head { border-radius: var(--n1-radius-md) var(--n1-radius-md) 0 0; }
 .nr1-shell .n1-acc-head::-webkit-details-marker { display: none; }
 .nr1-shell .n1-acc-head:focus-visible { outline: var(--n1-focus-width) solid var(--n1-focus-ring); outline-offset: var(--n1-focus-offset); }
-.nr1-shell .n1-acc-title { display: flex; align-items: center; gap: var(--n1-space-2); font-weight: var(--n1-weight-strong); font-size: 15px; min-width: 0; }
+.nr1-shell .n1-acc-title { display: flex; align-items: center; gap: var(--n1-space-2); font-weight: var(--n1-weight-label); font-size: var(--n1-text-card); min-width: 0; }
 .nr1-shell .n1-acc-side { display: flex; align-items: center; gap: 10px; }
 .nr1-shell .n1-acc-caret { width: 18px; height: 18px; color: var(--n1-mut); transition: transform var(--n1-duration) var(--n1-ease); }
 .nr1-shell .n1-acc[open] .n1-acc-caret { transform: rotate(180deg); }
@@ -86,8 +88,10 @@
 .nr1-shell .n1-solutions-cards .n1-servicecard { box-shadow: none; }
 .nr1-shell .n1-solutions-part { border-top: 1px solid var(--n1-line); margin-top: var(--n1-space-6); padding-top: var(--n1-space-5); }
 .nr1-shell .n1-solutions-part > h3,
-.nr1-shell .n1-solutions-part .n1-sectiontop h3 { font-size: 14px; margin: 0 0 8px; }
+.nr1-shell .n1-solutions-part .n1-sectiontop h3 { font-size: var(--n1-text-block); margin: 0 0 8px; }
 .nr1-shell .n1-solutions-part .n1-offer { box-shadow: none; }
+/* «Serviços que a empresa pode contratar» (Plano de ação): «Gerado em» em linha própria abaixo do subtítulo. */
+.nr1-shell .n1-section-note { display: block; margin-top: var(--n1-space-1); font-size: var(--n1-text-support); color: var(--n1-support); }
 
 /* «Solicitar orçamento Talents» */
 /* No fim do card «Medidas preventivas e acompanhamento», depois da última medida */
@@ -95,7 +99,7 @@
 .nr1-shell .n1-quote-inline .n1-tiny { margin: 0; text-align: center; }
 .nr1-shell .n1-quote-btn { min-height: 56px; justify-content: center; gap: var(--n1-space-3); font-size: 16px; font-weight: 700; }
 .nr1-shell .n1-quote-btn .n1-quote-icon { width: 22px; height: 22px; flex: none; }
-.nr1-shell .n1-quote-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #5a2d75; color: #fff; font-size: 11px; font-weight: 700; }
+.nr1-shell .n1-quote-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #5a2d75; color: #fff; font-size: var(--n1-text-eyebrow); font-weight: var(--n1-weight-strong); }
 
 /* Modal «Orçamentos solicitados» */
 .nr1-shell .n1-dialog { border: 0; padding: 0; border-radius: 16px; width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-shadow: 0 24px 60px #2b153a40; }
@@ -103,7 +107,7 @@
 .nr1-shell .n1-dialog-box { padding: 20px; }
 .nr1-shell .n1-quote-table-wrap { overflow-x: auto; }
 .nr1-shell .n1-quote-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.nr1-shell .n1-quote-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--n1-mut); padding: 8px 10px; border-bottom: 1px solid var(--n1-line); }
+.nr1-shell .n1-quote-table th { text-align: left; font-size: var(--n1-text-eyebrow); text-transform: uppercase; letter-spacing: var(--n1-tracking-eyebrow); color: var(--n1-support); padding: 8px 10px; border-bottom: 1px solid var(--n1-line); }
 .nr1-shell .n1-quote-table td { padding: 10px; border-bottom: 1px solid var(--n1-line); vertical-align: middle; }
 .nr1-shell .n1-quote-table select { min-width: 140px; }
 

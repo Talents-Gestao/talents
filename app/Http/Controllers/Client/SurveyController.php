@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Client;
 
-use App\Http\Controllers\Controller;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
+use App\Http\Controllers\Controller;
 use App\Models\Survey;
-use App\Services\Nr1\Nr1CampaignOverview;
 use App\Models\SurveyAudienceLink;
+use App\Models\SurveyMethodVersion;
 use App\Models\SurveyTemplate;
+use App\Services\Nr1\Nr1CampaignOverview;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Http\RedirectResponse;
@@ -51,10 +52,15 @@ class SurveyController extends Controller
         $templates = SurveyTemplate::query()
             ->whereHas('companies', fn ($q) => $q->where('companies.id', $this->companyId($request)))
             ->where('is_active', true)
-            ->get(['id', 'title', 'description']);
+            ->get(['id', 'title', 'description'])
+            // O modelo atual (instrumento V11, 39 itens) vem no topo e pré-selecionado, quando vinculado à empresa.
+            ->sortBy(fn (SurveyTemplate $template) => Survey::methodCodeForTemplate($template->id) === SurveyMethodVersion::CODE_TALENTS39_V1 ? 0 : 1)
+            ->values();
+        $default = $templates->first(fn (SurveyTemplate $template) => Survey::methodCodeForTemplate($template->id) === SurveyMethodVersion::CODE_TALENTS39_V1);
 
         return Inertia::render('Client/Surveys/Create', [
             'templates' => $templates,
+            'defaultTemplateId' => $default?->id,
         ]);
     }
 

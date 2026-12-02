@@ -43,7 +43,7 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
     private function requests(object $c, ?User $as = null): array
     {
         // Os pedidos aparecem no bloco «Soluções Talents» do Plano de ação; sem nada a mostrar, o bloco nem vem.
-        $page = $this->actingAs($as ?? $c->admin)->get(route('nr1.visao-geral', ['campanha' => $c->survey->id]))->assertOk();
+        $page = $this->actingAs($as ?? $c->admin)->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))->assertOk();
 
         return $page->viewData('page')['props']['section']['solutions']['requests'] ?? [];
     }
@@ -77,7 +77,7 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
         app(Nr1OpportunityService::class)->requestTraining($c->survey, $c->admin, 'presencial', 'lideres');
         app(Nr1OpportunityService::class)->openSolution($c->survey, Nr1Opportunity::ORIGIN_SOLUTION_REQUEST, 'Clima e escuta', 'Pedido.', $c->admin);
 
-        $this->actingAs($c->admin)->get(route('nr1.visao-geral', ['campanha' => $c->survey->id]))->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($c->admin)->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))->assertInertia(fn (Assert $page) => $page
             ->has('section.solutions.requests', 2)
             ->where('section.solutions.requests.0.kind', 'Conversa sobre solução')
             ->where('section.solutions.requests.0.subject', 'Clima e escuta')
@@ -101,7 +101,7 @@ class Nr1V11SolutionRequestStatusTest extends TestCase
         ])->save();
         Nr1OpportunityEvent::query()->create(['opportunity_id' => $opportunity->id, 'user_id' => $commercial->id, 'action' => 'note', 'body' => self::SECRET.'-historico']);
 
-        $response = $this->actingAs($c->admin)->get(route('nr1.visao-geral', ['campanha' => $c->survey->id]))->assertOk();
+        $response = $this->actingAs($c->admin)->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))->assertOk();
         $content = $response->getContent();
         foreach (['-proxima', '-motivo', '-necessidade', '-historico'] as $suffix) {
             $this->assertStringNotContainsString(self::SECRET.$suffix, $content);

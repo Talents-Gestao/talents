@@ -19,19 +19,19 @@ use Illuminate\Http\Request;
 
 /**
  * Soluções Talents para a empresa: recomendações por dimensão em atenção e serviços do catálogo liberados, só depois de
- * «Publicado» (as rotas passam por survey.published). A tela é o bloco «Soluções Talents» do Plano de ação no painel
+ * «Publicado» (as rotas passam por survey.published). A tela é o bloco «Serviços que a empresa pode contratar» do Plano de ação no painel
  * NR-1; a URL antiga só redireciona. Ver a tela não cria nada; «Solicitar conversa» é um POST explícito.
  */
 class SolutionsController extends Controller
 {
     public function __construct(private readonly Nr1SolutionService $solutions) {}
 
-    /** URL antiga das Soluções da empresa: leva ao bloco de Soluções, no fim da Visão geral da campanha. */
+    /** URL antiga das Soluções da empresa: leva ao bloco «Serviços que a empresa pode contratar» do Plano de ação. */
     public function show(Request $request, Survey $survey): RedirectResponse
     {
         $this->authorizeSurvey($request, $survey);
 
-        return redirect()->to(route('nr1.visao-geral', ['campanha' => $survey->id]).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
+        return redirect()->to(route('nr1.plano-de-acao', ['campanha' => $survey->id]).'#'.Nr1Shell::SERVICES_ANCHOR);
     }
 
     /**

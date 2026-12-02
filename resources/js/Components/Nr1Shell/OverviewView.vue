@@ -15,9 +15,8 @@ import { dimensionMeta } from './nr1Theme';
 defineProps({
     overview: { type: Object, required: true },
     planUrl: { type: String, default: null },
-    // Bloco «Soluções Talents», no fim da Visão geral (o servidor só envia quando o perfil pode ver).
+    // «Soluções Talents» (título e os três serviços), no fim da Visão geral: o servidor só envia à Talents.
     solutions: { type: Object, default: null },
-    opportunitiesUrl: { type: String, default: null },
 });
 
 const print = () => window.print();
@@ -161,7 +160,7 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
 
         <!-- Soluções Talents: último bloco da Visão geral (/nr1/solucoes leva aqui, #solucoes-talents) -->
         <div v-if="solutions" class="n1-g12 n1-section-gap">
-            <SolutionsBlock :solutions="solutions" :opportunities-url="opportunitiesUrl" />
+            <SolutionsBlock :solutions="solutions" />
         </div>
     </div>
 </template>

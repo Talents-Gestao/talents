@@ -18,6 +18,7 @@ use App\Services\Nr1AiAnalyzer;
 use App\Services\SurveyResultCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -183,7 +184,8 @@ class Nr1SafetyAdjustmentsTest extends TestCase
     {
         $f = $this->surveyWithSectors(['Grande' => 9, 'Medio' => 6, 'Minusculo' => 2]);
         if ($v11) {
-            $f->survey->forceFill(['method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1)])->save();
+            // O método não muda pelo model depois de criada a campanha: a preparação vai direto na tabela.
+            DB::table('surveys')->where('id', $f->survey->id)->update(['method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1)]);
         }
         Http::fake(['api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'ok']]], 'usage' => [], 'model' => 'gpt-test'])]);
 

@@ -38,6 +38,8 @@ final class Nr1InstrumentMatrix
     private const SEEDED_TITLES = [
         'NR-1 / COPSOQ (modelo Talents)' => self::CODE_COPSOQ_TALENTS,
         'HSE-IT / Management Standards (NR-1)' => self::CODE_HSE_IT,
+        'Talents NR-1 (39 itens)' => self::CODE_TALENTS39,
+        // Nome anterior do mesmo instrumento (renomeado por nr1:import-instrument-v11); continua reconhecido.
         'Talents NR-1 V11 (39 itens)' => self::CODE_TALENTS39,
     ];
 

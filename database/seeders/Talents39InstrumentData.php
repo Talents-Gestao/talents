@@ -12,7 +12,16 @@ namespace Database\Seeders;
  */
 final class Talents39InstrumentData
 {
-    public const TEMPLATE_TITLE = 'Talents NR-1 V11 (39 itens)';
+    /** Nome exibido do template. O instrumento é identificado pelo código (talents39), não pelo nome. */
+    public const TEMPLATE_TITLE = 'Talents NR-1 (39 itens)';
+
+    /** Nome anterior do template: o comando de importação renomeia o registro existente (idempotente). */
+    public const PREVIOUS_TEMPLATE_TITLE = 'Talents NR-1 V11 (39 itens)';
+
+    public const TEMPLATE_DESCRIPTION = 'Instrumento Talents NR-1: 39 afirmações em 7 dimensões, escala de frequência (Nunca a Sempre).';
+
+    /** Descrição anterior: o comando de importação atualiza o registro existente (idempotente). */
+    public const PREVIOUS_TEMPLATE_DESCRIPTION = 'Instrumento Talents NR-1 V11: 39 afirmações em 7 dimensões, escala de frequência (Nunca a Sempre).';
 
     public const VERSION_LABEL = 'v11-1';
 

@@ -140,7 +140,7 @@ describe('reforma visual do NR-1: tokens e título de seção', () => {
     });
 
     it('uses one section header in every NR-1 section screen', () => {
-        for (const file of ['PlanView', 'SolutionsBlock', 'TechnicalOpinionCard', 'ParecerView', 'OverviewView', 'ResultsView', 'SectorsPanel', 'QuestionsExplorer', 'LegacyOverviewView', 'LegacyPlanView', 'LegacyCampaignView', 'CampaignView', 'CampaignStatus', 'MiaCard', 'OpportunitiesView']) {
+        for (const file of ['PlanView', 'SolutionsBlock', 'ServicesBlock', 'TechnicalOpinionCard', 'ParecerView', 'OverviewView', 'ResultsView', 'SectorsPanel', 'QuestionsExplorer', 'LegacyOverviewView', 'LegacyPlanView', 'LegacyCampaignView', 'CampaignView', 'CampaignStatus', 'MiaCard', 'OpportunitiesView']) {
             const source = read(`resources/js/Components/Nr1Shell/${file}.vue`);
             assert.match(source, /<Nr1SectionHeader /, file);
             assert.doesNotMatch(source, /<div class="n1-sectiontop">\s*<h2/, file);
@@ -156,24 +156,44 @@ describe('reforma visual do NR-1: tokens e título de seção', () => {
     });
 });
 
-describe('Soluções Talents no fim da Visão geral', () => {
+describe('Soluções Talents na Visão geral e serviços contratáveis no Plano de ação', () => {
     const tail = (source) => source.slice(source.lastIndexOf('</template>') - 400);
+    const nr1 = (file) => read(`resources/js/Components/Nr1Shell/${file}.vue`);
 
-    it('is the last block of the overview (V11 and previous model) and left the action plan', () => {
+    it('ends the overview with only the title and the three numbered services (V11 and previous model)', () => {
         for (const file of ['OverviewView', 'LegacyOverviewView']) {
-            const source = read(`resources/js/Components/Nr1Shell/${file}.vue`);
-            assert.match(tail(source), /<SolutionsBlock :solutions="solutions" :opportunities-url="opportunitiesUrl" \/>\s*<\/div>\s*<\/div>\s*<\/template>/, file);
+            assert.match(tail(nr1(file)), /<SolutionsBlock :solutions="solutions" \/>\s*<\/div>\s*<\/div>\s*<\/template>/, file);
         }
-        for (const file of ['PlanView', 'LegacyPlanView']) {
-            assert.doesNotMatch(read(`resources/js/Components/Nr1Shell/${file}.vue`), /SolutionsBlock|solutions/, file);
-        }
+        const block = nr1('SolutionsBlock');
+        assert.match(block, /title="Soluções Talents" :icon="SparklesIcon"/);
+        assert.match(block, /n1-servicecard/);
+        assert.doesNotMatch(block, /ServiceSuggestionList|recommendations|rulesUrl|requests/);
     });
 
-    it('goes to the overview views in the shared body (page and client preview)', () => {
-        const body = read('resources/js/Components/Nr1Shell/Nr1SectionBody.vue');
-        assert.match(body, /<OverviewView [^>]*:solutions="section\.solutions"/);
-        assert.match(body, /<LegacyOverviewView [^>]*:solutions="section\.solutions"/);
-        assert.doesNotMatch(body, /<(Legacy)?PlanView [^>]*solutions/);
+    it('brings the rest back to the action plan, right after the measures, under its own section title', () => {
+        for (const file of ['PlanView', 'LegacyPlanView']) {
+            assert.match(nr1(file), /<ServicesBlock [^>]*:solutions="solutions" :opportunities-url="opportunitiesUrl" \/>/, file);
+        }
+        const plan = nr1('PlanView');
+        assert.ok(plan.indexOf('title="Medidas preventivas e acompanhamento"') < plan.indexOf('<ServicesBlock'));
+        const services = nr1('ServicesBlock');
+        assert.match(services, /<Nr1SectionHeader id="services-title" :title="canModerate \? 'Serviços que a empresa pode contratar'/);
+        assert.match(services, /:icon="BriefcaseIcon"/);
+        assert.match(services, /Serviços liberados pela Talents para apoiar o plano de ação/);
+        assert.match(services, /class="n1-section-note">Gerado em/);
+        for (const part of ['<ServiceSuggestionList', 'Recomendações relacionadas aos resultados', 'Seus pedidos à Talents', 'abrir as regras das Soluções']) {
+            assert.ok(services.includes(part), part);
+        }
+        assert.doesNotMatch(services, /Serviços Talents/);
+        // Sem título repetido: dentro do bloco, a lista não traz o próprio título nem «Gerado em».
+        assert.match(nr1('ServiceSuggestionList'), /<div v-if="!embedded" class="n1-sectiontop">/);
+    });
+
+    it('wires both blocks in the shared body (page and client preview)', () => {
+        const body = nr1('Nr1SectionBody');
+        assert.match(body, /<OverviewView [^>]*:solutions="section\.solutions" \/>/);
+        assert.match(body, /<LegacyOverviewView [^>]*:solutions="section\.solutions" \/>/);
+        assert.match(body, /<PlanView v-else-if="view === 'plan'" [^>]*:solutions="section\.solutions"/);
     });
 
     it('centres icon, title and help icon in the shared section header', () => {

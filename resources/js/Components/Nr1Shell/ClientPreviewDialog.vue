@@ -1,6 +1,6 @@
 <script setup>
 import { ComputerDesktopIcon, DevicePhoneMobileIcon, XMarkIcon } from '@heroicons/vue/24/outline';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import EmptyState from './EmptyState.vue';
 import Nr1Button from './Nr1Button.vue';
 import Nr1SectionBody from './Nr1SectionBody.vue';
@@ -56,12 +56,33 @@ const open = async () => {
     isOpen.value = true;
     await nextTick();
     dialog.value?.showModal();
+    lockPage();
     load(active.value);
 };
 const close = () => dialog.value?.close();
 const onClose = () => {
     isOpen.value = false;
+    unlockPage();
 };
+
+// Uma só barra de rolagem: o <dialog> não trava a página por trás; html e body ficam sem rolagem enquanto ele está aberto.
+let pageOverflow = null;
+function lockPage() {
+    if (typeof document === 'undefined' || pageOverflow !== null) return;
+    pageOverflow = [document.documentElement.style.overflow, document.body.style.overflow];
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+}
+function unlockPage() {
+    if (typeof document === 'undefined' || pageOverflow === null) return;
+    [document.documentElement.style.overflow, document.body.style.overflow] = pageOverflow;
+    pageOverflow = null;
+}
+onBeforeUnmount(unlockPage);
+
+// Nas abas, o rótulo curto (a sidebar continua com o nome completo da seção).
+const TAB_LABELS = { resultados: 'Resultados' };
+const tabLabel = (tab) => TAB_LABELS[tab.key] ?? tab.label;
 
 const select = (key) => {
     active.value = key;
@@ -114,7 +135,7 @@ defineExpose({ open });
                     @click="select(tab.key)"
                     @keydown="onTabKey($event, index)"
                 >
-                    {{ tab.label }}
+                    {{ tabLabel(tab) }}
                 </button>
             </div>
 

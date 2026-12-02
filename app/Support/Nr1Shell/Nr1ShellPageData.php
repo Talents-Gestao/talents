@@ -308,22 +308,23 @@ class Nr1ShellPageData
     }
 
     /**
-     * «Solicitar orçamento Talents» (empresa): URL do pedido (com `planos_acao:edit` e campanha publicada) e o pedido em
-     * aberto, se houver. Nunca leva a lista de pedidos nem dados da Talents.
+     * «Solicitar orçamento Talents» (empresa), nos dois modelos: o botão aparece sempre que há medidas no plano já
+     * publicado para a empresa. Com `planos_acao:edit`, leva a URL do pedido; só com «ver», vem desabilitado com o motivo
+     * (a rota continua exigindo `edit`). Leva também o pedido em aberto, se houver; nunca a lista de pedidos da Talents.
      *
-     * @return array{url: ?string, open: ?array{requested_at: ?string, status_label: string}}
+     * @return array{url: ?string, show: bool, disabledReason: ?string, open: ?array{requested_at: ?string, status_label: string}}
      */
     private function quoteForCompany(Survey $survey, User $user, bool $hasMeasures): array
     {
-        $open = app(Nr1OpportunityService::class)->openActionPlanQuote($survey);
-        // Mesma regra do serviço: o orçamento do plano vale para campanhas V11.
-        $canRequest = $hasMeasures
-            && $survey->usesReviewFlow()
-            && SurveyPublicationGate::allows($survey)
-            && $user->canAccess(PermissionModule::PlanosAcao, PermissionAction::Edit);
+        $opportunities = app(Nr1OpportunityService::class);
+        $open = $opportunities->openActionPlanQuote($survey);
+        $show = $hasMeasures && $opportunities->actionPlanVisibleToCompany($survey);
+        $canEdit = $user->canAccess(PermissionModule::PlanosAcao, PermissionAction::Edit);
 
         return [
-            'url' => $canRequest ? route('client.surveys.action-plan.quote', $survey->id) : null,
+            'url' => $show && $canEdit ? route('client.surveys.action-plan.quote', $survey->id) : null,
+            'show' => $show,
+            'disabledReason' => $show && ! $canEdit ? 'Peça a um gestor com permissão de edição do Plano de ação.' : null,
             'open' => $open === null ? null : [
                 'requested_at' => $open->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
                 'status_label' => Nr1Opportunity::QUOTE_STATUS_LABELS[$open->quoteStatus()],
