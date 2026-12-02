@@ -194,7 +194,7 @@
 /* Título de seção (Nr1SectionHeader): o mesmo em todas as seções do fluxo NR-1 */
 .nr1-shell .n1-section-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: var(--n1-space-3);
     flex-wrap: wrap;
@@ -204,9 +204,10 @@
 .nr1-shell .n1-section-head:not(:first-child) {
     margin-top: var(--n1-space-6);
 }
+/* Ícone, título e ícone de informação centralizados na vertical (com subtítulo, o ícone centraliza no bloco de texto) */
 .nr1-shell .n1-section-head-main {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--n1-space-3);
     min-width: 0;
     flex: 1 1 240px;

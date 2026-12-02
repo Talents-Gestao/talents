@@ -139,25 +139,25 @@ class Nr1ShellStageDTest extends TestCase
         $c = $this->campaign(false);
         $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
 
-        // Soluções agora são o bloco do Plano de ação (logo depois das ações, com a âncora #solucoes-talents).
-        $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
+        // Soluções agora são o último bloco da Visão geral (com a âncora #solucoes-talents).
+        $this->actingAs($c->owner)->get(route('nr1.visao-geral', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.solutions.mode', 'staff')->where('section.solutions.locked', true)->where('section.solutions.recommendations', [])
             ->where('section.solutions.anchor', 'solucoes-talents')
             ->where('section.solutions.cards.0.number', '01')->where('section.solutions.cards.0.status', 'Serviço realizado')
             ->where('section.solutions.cards.1.status', 'Sob proposta')->where('section.solutions.cards.2.title', 'Intervenção Organizacional'));
         $this->actingAs($c->owner)->get(route('nr1.solucoes', $q))
-            ->assertRedirect(route('nr1.plano-de-acao', $q).'#solucoes-talents');
+            ->assertRedirect(route('nr1.visao-geral', $q).'#solucoes-talents');
 
         $c->survey->forceFill(['published_at' => now()])->save();
-        $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', $q))->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($c->owner)->get(route('nr1.visao-geral', $q))->assertInertia(fn (Assert $p) => $p
             ->where('section.solutions.locked', false)->where('section.solutions.mode', 'staff')->has('section.solutions.recommendations'));
 
         // Empresa: regras ainda não revisadas pela Talents não chegam (sem nada a mostrar, o bloco nem vem); depois de
         // revisadas, chegam (texto provisório).
-        $before = $this->actingAs($c->admin)->get(route('nr1.plano-de-acao'))->assertOk()->viewData('page')['props']['section'];
+        $before = $this->actingAs($c->admin)->get(route('nr1.visao-geral'))->assertOk()->viewData('page')['props']['section'];
         $this->assertNull($before['solutions']);
         Nr1ServiceMatch::query()->update(['reviewed_at' => now()]);
-        $after = $this->actingAs($c->admin)->get(route('nr1.plano-de-acao'))->viewData('page')['props']['section']['solutions'];
+        $after = $this->actingAs($c->admin)->get(route('nr1.visao-geral'))->viewData('page')['props']['section']['solutions'];
         $this->assertSame('company', $after['mode']);
         $this->assertSame(route('client.surveys.solutions.request', [$c->survey->id, '__MATCH__']), $after['requestUrlBase']);
         $this->assertNotEmpty($after['recommendations']);
@@ -221,17 +221,17 @@ class Nr1ShellStageDTest extends TestCase
             AdminUserPermission::query()->create(['user_workspace_id' => $commercial->workspaces()->firstOrFail()->id, 'module' => $module, 'action' => PermissionAction::View]);
         }
 
-        // Sem a seção: o Comercial fica só com Oportunidades; a URL antiga cai no Plano de ação, que ele não abre.
+        // Sem a seção: o Comercial fica só com Oportunidades; a URL antiga cai na Visão geral, que ele não abre.
         $menu = $this->actingAs($commercial)->get(route('nr1.oportunidades'))->viewData('page')['props']['shell']['menu'];
         $this->assertSame(['oportunidades'], array_column($menu, 'key'));
-        $this->actingAs($commercial)->get(route('nr1.solucoes'))->assertRedirect(route('nr1.plano-de-acao').'#solucoes-talents');
-        $this->actingAs($commercial)->get(route('nr1.plano-de-acao'))->assertForbidden();
+        $this->actingAs($commercial)->get(route('nr1.solucoes'))->assertRedirect(route('nr1.visao-geral').'#solucoes-talents');
+        $this->actingAs($commercial)->get(route('nr1.visao-geral'))->assertForbidden();
 
-        // Talents sem methodology:view: abre o plano, mas sem o bloco de Soluções (mesma regra da antiga seção).
+        // Talents sem methodology:view: abre a Visão geral, mas sem o bloco de Soluções (mesma regra da antiga seção).
         $talents = User::factory()->superAdmin()->create(['is_owner' => false]);
         AdminUserPermission::query()->create(['user_workspace_id' => $talents->workspaces()->firstOrFail()->id, 'module' => AdminPermissionModule::Companies, 'action' => PermissionAction::View]);
-        $this->actingAs($talents)->get(route('nr1.plano-de-acao', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))
-            ->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.solutions', null)->has('section.plan'));
+        $this->actingAs($talents)->get(route('nr1.visao-geral', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))
+            ->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.solutions', null)->has('section.overview'));
     }
 
     public function test_the_commercial_queue_has_counters_filters_transitions_and_urls_and_the_company_never_reaches_it(): void
@@ -307,7 +307,7 @@ class Nr1ShellStageDTest extends TestCase
         $this->assertFileDoesNotExist(resource_path('js/Pages/Admin/Documents/Central.vue'));
         $this->assertFileDoesNotExist(resource_path('js/Pages/Client/Surveys/Documents.vue'));
         $this->actingAs($c->admin)->get(route('client.surveys.solutions', $c->survey->id))
-            ->assertRedirect(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]).'#solucoes-talents');
+            ->assertRedirect(route('nr1.visao-geral', ['campanha' => $c->survey->id]).'#solucoes-talents');
         $this->assertFileDoesNotExist(resource_path('js/Pages/Client/Surveys/Solutions.vue'));
         $this->actingAs($c->owner)->get(route('admin.nr1-opportunities.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->component('Admin/Nr1Opportunities/Index'));
     }

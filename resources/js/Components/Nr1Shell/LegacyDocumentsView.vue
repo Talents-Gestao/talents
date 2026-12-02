@@ -24,7 +24,7 @@ const laudo = computed(() => props.documents.laudo ?? null);
         <div class="n1-intro">
             <div v-if="laudo">
                 <div class="n1-eyebrow">Parecer</div>
-                <h1>Parecer técnico.<Nr1HelpTip label="o parecer" text="Parecer técnico com a Mia e Inventário de Riscos Psicossocial. A publicação do parecer exige o inventário psicossocial no painel da empresa." /></h1>
+                <h1>Parecer técnico.<Nr1HelpTip label="o parecer" text="Parecer técnico com a Mia e Inventário de Riscos Psicossocial. O parecer abre expandido; o plano de ação e os anexos, recolhidos. A publicação do parecer exige o inventário psicossocial no painel da empresa." /></h1>
             </div>
             <div v-else>
                 <div class="n1-eyebrow">Parecer</div>

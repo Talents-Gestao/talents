@@ -9,11 +9,15 @@ import EmptyState from './EmptyState.vue';
 import GroupDonut from './GroupDonut.vue';
 import LevelPill from './LevelPill.vue';
 import Nr1OverviewCards from './Nr1OverviewCards.vue';
+import SolutionsBlock from './SolutionsBlock.vue';
 import { dimensionMeta } from './nr1Theme';
 
 defineProps({
     overview: { type: Object, required: true },
     planUrl: { type: String, default: null },
+    // Bloco «Soluções Talents», no fim da Visão geral (o servidor só envia quando o perfil pode ver).
+    solutions: { type: Object, default: null },
+    opportunitiesUrl: { type: String, default: null },
 });
 
 const print = () => window.print();
@@ -153,6 +157,11 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Soluções Talents: último bloco da Visão geral (/nr1/solucoes leva aqui, #solucoes-talents) -->
+        <div v-if="solutions" class="n1-g12 n1-section-gap">
+            <SolutionsBlock :solutions="solutions" :opportunities-url="opportunitiesUrl" />
         </div>
     </div>
 </template>

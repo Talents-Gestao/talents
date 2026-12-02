@@ -6,18 +6,15 @@ import { computed } from 'vue';
 import EmptyState from './EmptyState.vue';
 import MeasureCard from './MeasureCard.vue';
 import Nr1Button from './Nr1Button.vue';
-import SolutionsBlock from './SolutionsBlock.vue';
 
 /**
  * Plano de ação de uma campanha do modelo anterior. As medidas geradas (e as incluídas à mão) aparecem para a
  * Talents e, depois da publicação do parecer, para a empresa. Itens antigos do parecer ficam na lista quando
- * ainda não há medidas. Logo depois das ações, o bloco «Soluções Talents».
+ * ainda não há medidas. O bloco «Soluções Talents» fica no fim da Visão geral.
  */
 const props = defineProps({
     plan: { type: Object, required: true },
     notice: { type: String, default: 'Pesquisa no modelo anterior' },
-    solutions: { type: Object, default: null },
-    opportunitiesUrl: { type: String, default: null },
 });
 
 const STATUS = { pending: 'Pendente', in_progress: 'Em andamento', done: 'Concluída', completed: 'Concluída', open: 'Aberta' };
@@ -74,11 +71,6 @@ const withResponsible = computed(() => (usingMeasures.value
                     <Nr1Button v-if="plan.editUrl" size="sm" variant="primary" inertia :href="plan.editUrl">Editar no Parecer →</Nr1Button>
                 </div>
             </section>
-        </div>
-
-        <!-- Soluções Talents, logo depois das ações -->
-        <div v-if="solutions" class="n1-g12" style="margin-top: 17px">
-            <SolutionsBlock :solutions="solutions" :opportunities-url="opportunitiesUrl" />
         </div>
     </div>
 </template>
