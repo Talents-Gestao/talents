@@ -94,7 +94,9 @@
 .nr1-shell .n1-mini-head { font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); }
 .nr1-shell .n1-bodycopy { font-size: var(--n1-text-body); line-height: 1.65; color: #62586b; }
 .nr1-shell .n1-divider { height: 1px; background: var(--n1-line); margin: 16px 0; }
-.nr1-shell .n1-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--n1-space-4); margin-bottom: var(--n1-space-6); }
+/* Título da página e ações (ex.: «Orçamentos solicitados»): ações alinhadas à base do título; no celular, quebram para baixo */
+.nr1-shell .n1-intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--n1-space-3) var(--n1-space-4); margin-bottom: var(--n1-space-6); }
+.nr1-shell .n1-intro > :not(:first-child) { margin-bottom: var(--n1-space-2); }
 .nr1-shell .n1-intro h1 { font-size: var(--n1-text-page); font-weight: var(--n1-weight-page); line-height: var(--n1-leading-tight); letter-spacing: -0.04em; margin: var(--n1-space-2) 0; }
 .nr1-shell .n1-intro p { font-size: var(--n1-text-subtitle); line-height: var(--n1-leading-body); color: var(--n1-mut); max-width: 800px; margin: 0; }
 .nr1-shell .n1-label { display: block; font-size: var(--n1-text-support); color: var(--n1-support); font-weight: var(--n1-weight-label); margin-bottom: 6px; }

@@ -25,24 +25,20 @@
     min-width: 0;
 }
 
-/* Cabeçalho da empresa ----------------------------------------------------------------------------------------- */
-.nr1-shell .n1-header-main { flex: 1 1 0; }
+/* Cabeçalho da empresa: o layout em duas linhas fica em nr1-shell-header.css. Aqui só a garantia de que o nome quebra
+   entre palavras (nunca no meio: sem break-word/break-all), em até 2 linhas com reticências. */
 .nr1-shell .n1-header-title,
 .nr1-shell .n1-header-context {
     max-width: 100%;
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
+    word-break: normal;
 }
-/* Sem espaço para nome e ações na mesma linha: as ações descem para uma linha própria, à esquerda, com espaçamento
-   uniforme (nunca sobrepõem nem cortam). */
-@container nr1 (max-width: 1040px) {
-    .nr1-shell .n1-header { flex-wrap: wrap; }
-    .nr1-shell .n1-header-main { flex: 1 1 100%; }
-    .nr1-shell .n1-header-controls { flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; gap: 10px; }
-}
-@container nr1 (max-width: 700px) {
-    .nr1-shell .n1-header-title,
-    .nr1-shell .n1-header-context { max-width: 100%; }
+/* Barra da campanha sem espaço para seletor e estado na mesma linha: o estado e imprimir descem, à esquerda. */
+@container nr1 (max-width: 900px) {
+    .nr1-shell .n1-header-controls { flex-wrap: wrap; }
+    .nr1-shell .n1-header-controls .n1-campsel { flex: 1 1 100%; }
+    .nr1-shell .n1-header-tail { margin-left: 0; }
 }
 
 /* Cards de KPI (Visão geral) ---------------------------------------------------------------------------------- */

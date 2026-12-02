@@ -26,6 +26,8 @@ defineProps({
             {{ title }}
         </p>
         <div v-if="showActions" class="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <!-- Ações da página (Teleport para #app-header-actions): vazio por padrão; só a página que precisa preenche. -->
+            <div id="app-header-actions" class="mr-2 flex items-center gap-2 empty:hidden" />
             <NewsFeedDrawer />
             <NoticeBellDropdown />
         </div>

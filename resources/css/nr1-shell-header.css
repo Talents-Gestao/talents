@@ -1,19 +1,22 @@
-/* Cabeçalho do shell NR-1: sóbrio, com a empresa em destaque. Escopado em .nr1-shell. */
+/*
+ * Cabeçalho do shell NR-1, em duas linhas: 1) identificação (avatar, eyebrow, nome da empresa em destaque e a meta
+ * curta) com o voltar discreto à direita; 2) barra da campanha (seletor flexível, estado e imprimir), separada por um
+ * divisor sutil. No celular, tudo empilha. Escopado em .nr1-shell, com os tokens do tema.
+ */
 .nr1-shell .n1-header {
     position: sticky;
     top: 0;
     z-index: 3;
-    background: #fff;
-    border: 1px solid #e7e0ed;
-    border-radius: 17px;
-    box-shadow: var(--n1-shadow);
-    margin-bottom: 18px;
-    padding: 15px 22px 14px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 18px;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: var(--n1-space-4);
+    background: var(--n1-surface);
+    border: 1px solid var(--n1-border);
+    border-radius: var(--n1-radius-lg);
+    box-shadow: var(--n1-elevation-1);
+    margin-bottom: var(--n1-space-5);
+    padding: var(--n1-space-5) var(--n1-space-6) var(--n1-space-4);
+    overflow: visible;
 }
 .nr1-shell .n1-header::before {
     content: '';
@@ -21,16 +24,29 @@
     left: 0;
     right: 0;
     top: 0;
-    height: 3px;
-    border-radius: 17px 17px 0 0;
+    height: 2px;
+    border-radius: var(--n1-radius-lg) var(--n1-radius-lg) 0 0;
     background: linear-gradient(90deg, #5a2d75, #9455ae 55%, #56aa93);
+    opacity: 0.85;
+}
+.nr1-shell .n1-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--n1-space-4);
+    min-width: 0;
 }
 .nr1-shell .n1-header-main {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: var(--n1-space-4);
     min-width: 0;
-    flex: 1 1 320px;
+    flex: 1 1 auto;
+}
+.nr1-shell .n1-header-back {
+    flex: none;
+    align-self: flex-start;
+    font-weight: var(--n1-weight-label);
 }
 .nr1-shell .n1-avatar {
     display: inline-grid;
@@ -51,6 +67,7 @@
     background: #fff;
 }
 .nr1-shell .n1-header-titles {
+    flex: 1 1 auto;
     min-width: 0;
 }
 .nr1-shell .n1-header-eyebrow {
@@ -60,33 +77,42 @@
     text-transform: uppercase;
     color: #6f6579;
 }
+/* Nome da empresa: até 2 linhas, quebra só entre palavras (nunca no meio), reticências se passar disso */
 .nr1-shell .n1-header-title {
-    margin: 1px 0 0;
-    font-size: 24px;
-    line-height: 1.15;
-    font-weight: 800;
-    letter-spacing: -0.03em;
+    margin: 2px 0 0;
+    font-size: var(--n1-text-page-sm);
+    line-height: var(--n1-leading-tight);
+    font-weight: var(--n1-weight-page);
+    letter-spacing: var(--n1-tracking-title);
     color: #5b2a73;
-    white-space: nowrap;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: manual;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: min(62vw, 640px);
 }
 .nr1-shell .n1-header-context {
-    margin-top: 2px;
+    margin-top: var(--n1-space-1);
     font-size: var(--n1-text-support);
     color: var(--n1-support);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: min(62vw, 640px);
 }
 .nr1-shell .n1-header-controls {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    gap: var(--n1-space-3);
+    padding-top: var(--n1-space-4);
+    border-top: 1px solid var(--n1-line);
+    min-width: 0;
+}
+.nr1-shell .n1-header-tail {
+    display: flex;
+    align-items: center;
+    gap: var(--n1-space-2);
+    flex: none;
+    margin-left: auto;
 }
 
 /* Chip de estado: ícone + texto + cor (AA) */
@@ -109,11 +135,14 @@
 .nr1-shell .n1-status.gray { background: #eeebf2; color: #4b4557; border: 1px solid #ddd6e4; }
 
 /* Seletor de campanha */
+/* Seletor de campanha: rótulo ao lado e o botão ocupando o espaço flexível (nome inteiro sempre que couber) */
 .nr1-shell .n1-campsel {
     position: relative;
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: var(--n1-space-3);
+    flex: 1 1 auto;
+    min-width: 0;
 }
 .nr1-shell .n1-campsel-label {
     font-size: var(--n1-text-eyebrow);
@@ -121,13 +150,14 @@
     letter-spacing: var(--n1-tracking-eyebrow);
     text-transform: uppercase;
     color: #6f6579;
-    padding-left: 2px;
+    flex: none;
 }
 .nr1-shell .n1b.n1-campsel-btn {
     justify-content: flex-start;
-    min-width: 210px;
-    max-width: 290px;
-    padding: 8px 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: var(--n1-space-2) var(--n1-space-3);
 }
 .nr1-shell .n1-campsel-icon {
     width: 16px;
@@ -180,16 +210,16 @@
 .nr1-shell .n1-campsel-list li small { font-weight: 600; color: #6f6579; }
 .nr1-shell .n1-campsel-check { width: 16px; height: 16px; color: #168a80; }
 
-/* Mobile: nome na 1ª linha; controles na 2ª, roláveis */
+/* Celular: tudo empilhado (identificação e voltar, depois o seletor em largura total, depois estado + imprimir) */
 @container nr1 (max-width: 700px) {
-    .nr1-shell .n1-header { padding: 14px 15px 10px; gap: 10px; }
-    .nr1-shell .n1-header-main { flex-basis: 100%; }
-    .nr1-shell .n1-header-title { font-size: 20px; max-width: 58vw; }
-    .nr1-shell .n1-header-context { max-width: 58vw; }
-    /* Sem overflow: a lista do seletor de campanha não pode ser cortada; os controles quebram linha. */
-    .nr1-shell .n1-header-controls { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-start; padding-bottom: 4px; }
-    .nr1-shell .n1-header-controls > * { flex: 0 0 auto; }
-    .nr1-shell .n1b.n1-campsel-btn { min-width: 0; max-width: calc(100vw - 90px); }
+    .nr1-shell .n1-header { padding: var(--n1-space-4); gap: var(--n1-space-3); }
+    .nr1-shell .n1-header-row { flex-direction: column; align-items: stretch; gap: var(--n1-space-2); }
+    .nr1-shell .n1-header-title { font-size: 20px; }
+    /* Empilha: seletor em largura total, depois estado + imprimir numa linha (sem overflow: a lista não é cortada) */
+    .nr1-shell .n1-header-controls { flex-direction: column; align-items: stretch; padding-top: var(--n1-space-3); }
+    .nr1-shell .n1-campsel { flex-direction: column; align-items: stretch; gap: var(--n1-space-1); }
+    .nr1-shell .n1b.n1-campsel-btn { max-width: none; width: 100%; }
+    .nr1-shell .n1-header-tail { margin-left: 0; justify-content: space-between; }
 }
 @media print {
     .nr1-shell .n1-header-controls { display: none !important; }

@@ -403,6 +403,8 @@ const pinButtonTitle = computed(() =>
                     </button>
                     <span class="text-sm font-semibold tracking-tight text-slate-900">Menu</span>
                     <div class="ml-auto flex items-center gap-0.5">
+                        <!-- Ações da página no celular (Teleport para #app-header-actions-mobile): vazio por padrão. -->
+                        <div id="app-header-actions-mobile" class="flex items-center empty:hidden" />
                         <NewsFeedDrawer />
                         <NoticeBellDropdown />
                     </div>
