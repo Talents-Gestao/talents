@@ -92,11 +92,14 @@ class Nr1ShellLegacyTest extends TestCase
         // Oportunidades é a fila comercial global: não depende do modelo da campanha em foco.
         $this->actingAs($c->owner)->get('/nr1/oportunidades?'.http_build_query($q))->assertOk()->assertInertia(fn (Assert $p) => $p->has('section.opportunities.queue')->missing('section.legacy'));
 
-        // Plano de ação e Soluções (fim da Visão geral) também abrem no legado: o plano do parecer e os serviços com aviso honesto.
+        // Plano de ação e Soluções também abrem no legado: o plano do parecer (só leitura) e os serviços com aviso honesto.
         $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.legacy.plan.locked', false)->where('section.legacy.plan.items', [])->where('section.legacy.plan.action', null)->where('section.legacy.plan.editUrl', route('nr1.parecer')));
-        $this->actingAs($c->owner)->get(route('nr1.visao-geral', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.solutions.legacy', true)->where('section.solutions.recommendations', [])->where('section.solutions.canRequest', false));
+        // «Soluções Talents» (título e os três serviços) fica no fim da Visão geral, também no legado (só Talents).
+        $this->actingAs($c->owner)->get(route('nr1.visao-geral', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('section.solutions.anchor', 'solucoes-talents')->has('section.solutions.cards', 3)->missing('section.solutions.recommendations'));
     }
 
     public function test_generated_measures_show_on_the_legacy_plan_for_talents_and_for_the_company_after_publish(): void
@@ -145,7 +148,7 @@ class Nr1ShellLegacyTest extends TestCase
         // (SurveyTemplateLock) recusa renomear seção de campanha que já coletou; por isso a gravação vai direto.
         DB::table('survey_template_sections')->where('id', $c->survey->template->sections()->first()->id)->update(['title' => 'Demandas']);
 
-        $this->actingAs($c->owner)->get(route('nr1.visao-geral', [
+        $this->actingAs($c->owner)->get(route('nr1.plano-de-acao', [
             'empresa' => $c->company->id,
             'campanha' => $c->survey->id,
         ]))->assertOk()->assertInertia(fn (Assert $p) => $p

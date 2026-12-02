@@ -8,6 +8,7 @@ use App\Actions\Notices\PublishNr1Notice;
 use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Exceptions\Nr1CampaignException;
+use App\Models\ActionPlan;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1OpportunityEvent;
 use App\Models\Nr1Training;
@@ -15,6 +16,7 @@ use App\Models\PsychosocialMeasure;
 use App\Models\Survey;
 use App\Models\SurveyAudienceLink;
 use App\Models\User;
+use App\Support\SurveyPublicationGate;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -128,13 +130,30 @@ class Nr1OpportunityService
     }
 
     /**
-     * «Solicitar orçamento Talents» no Plano de ação (V11). Registra empresa, campanha, solicitante, data/hora e a lista de
-     * medidas do plano naquele momento; nunca duplica um pedido em aberto (Nova ou Em análise) da mesma campanha.
+     * O plano de ação já chegou à empresa? V11: publicação da campanha (SurveyPublicationGate). Modelo anterior: além do
+     * gate, a publicação do parecer (o plano do legado só aparece para a empresa depois dela). É a mesma regra da tela.
+     */
+    public function actionPlanVisibleToCompany(Survey $survey): bool
+    {
+        if (! SurveyPublicationGate::allows($survey)) {
+            return false;
+        }
+
+        return $survey->usesReviewFlow() || ActionPlan::query()
+            ->where('survey_id', $survey->id)->where('company_id', $survey->company_id)
+            ->whereNotNull('admin_published_at')
+            ->exists();
+    }
+
+    /**
+     * «Solicitar orçamento Talents» no Plano de ação (V11 e modelo anterior: é só um pedido comercial, não mexe em cálculo
+     * nem em documentos). Registra empresa, campanha, solicitante, data/hora e a lista de medidas do plano naquele
+     * momento; nunca duplica um pedido em aberto (Nova ou Em análise) da mesma campanha.
      */
     public function requestActionPlanQuote(Survey $survey, User $requester): Nr1Opportunity
     {
-        if (! $survey->usesReviewFlow()) {
-            throw new Nr1CampaignException('O orçamento do plano de ação vale para campanhas NR-1 V11.');
+        if (! $this->actionPlanVisibleToCompany($survey)) {
+            throw new Nr1CampaignException('O plano de ação ainda não foi publicado para a empresa.');
         }
 
         if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin() || $requester->isOwner()) {

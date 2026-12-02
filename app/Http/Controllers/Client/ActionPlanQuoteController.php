@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * «Solicitar orçamento Talents» no Plano de ação (V11). Só um POST explícito cria o pedido; ver a tela não cria nada.
+ * «Solicitar orçamento Talents» no Plano de ação (V11 e modelo anterior). Só um POST explícito cria o pedido; ver a tela não cria nada.
  */
 class ActionPlanQuoteController extends Controller
 {

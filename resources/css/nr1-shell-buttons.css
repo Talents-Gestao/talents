@@ -28,8 +28,8 @@
     background: var(--b-bg);
     color: var(--b-fg);
     font: inherit;
-    font-size: 12px;
-    font-weight: 750;
+    font-size: var(--n1-text-action);
+    font-weight: var(--n1-weight-label);
     line-height: 1.2;
     text-align: center;
     text-decoration: none;
@@ -53,7 +53,7 @@
 }
 @keyframes n1b-spin { to { transform: rotate(360deg); } }
 
-.nr1-shell .n1b--sm { padding: 6px 10px; font-size: var(--n1-text-caption); }
+.nr1-shell .n1b--sm { padding: var(--n1-space-2) var(--n1-space-3); font-size: var(--n1-text-action); }
 /* lg: chamada principal da tela (ex.: «Solicitar orçamento Talents») */
 .nr1-shell .n1b--lg { padding: 15px 26px; font-size: 15px; letter-spacing: 0.04em; border-radius: var(--n1-radius-md); }
 .nr1-shell .n1b--block { width: 100%; }
@@ -82,7 +82,7 @@
 .nr1-shell .n1b--icon { width: 34px; height: 34px; padding: 0; }
 
 /* chip: pílula pequena, com estado selecionado */
-.nr1-shell .n1b--chip { --b-bg: #f5ecfa; --b-fg: #5b2a73; --b-bd: #e3d3ee; --b-bg-h: #ebdcf5; --b-fg-h: #4a2160; --b-bd-h: #d3bde4; border-radius: var(--n1-radius-full); padding: var(--n1-space-1) var(--n1-space-3); font-size: var(--n1-text-caption); }
+.nr1-shell .n1b--chip { --b-bg: #f5ecfa; --b-fg: #5b2a73; --b-bd: #e3d3ee; --b-bg-h: #ebdcf5; --b-fg-h: #4a2160; --b-bd-h: #d3bde4; border-radius: var(--n1-radius-full); padding: var(--n1-space-1) var(--n1-space-3); font-size: var(--n1-text-badge); font-weight: var(--n1-weight-label); }
 .nr1-shell .n1b--chip.is-selected { --b-bg: #5b2a73; --b-fg: #fff; --b-bd: #5b2a73; --b-bg-h: #4a2160; --b-fg-h: #fff; --b-bd-h: #4a2160; --b-bg-a: #3a1750; }
 
 @media (prefers-reduced-motion: reduce) {

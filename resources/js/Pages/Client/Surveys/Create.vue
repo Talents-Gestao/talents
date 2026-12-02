@@ -6,10 +6,14 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
-defineProps({ templates: Array });
+const props = defineProps({
+    templates: Array,
+    // Modelo atual (instrumento V11, 39 itens): vem pré-selecionado quando está vinculado à empresa.
+    defaultTemplateId: { type: Number, default: null },
+});
 
 const form = useForm({
-    survey_template_id: null,
+    survey_template_id: props.defaultTemplateId,
     title: '',
     starts_at: '',
     ends_at: '',

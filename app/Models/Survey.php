@@ -44,7 +44,6 @@ class Survey extends Model
 
     protected static function booted(): void
     {
-        // Campanha sem método explícito nasce em production_v1; talents39_v1 só por escolha explícita.
         static::saving(function (Survey $survey): void {
             if ($survey->min_group_size !== null && (int) $survey->min_group_size < Nr1GroupPrivacy::FLOOR) {
                 throw new \InvalidArgumentException('O mínimo de respondentes por grupo não pode ser menor que '.Nr1GroupPrivacy::FLOOR.'.');
@@ -57,8 +56,18 @@ class Survey extends Model
             }
         });
 
+        // O método da campanha é decidido na criação e nunca muda depois (nem na edição): cálculo, faixas, documentos e
+        // fluxo de revisão dependem dele. Campanhas existentes ficam como estão.
+        static::updating(function (Survey $survey): void {
+            if ($survey->isDirty('method_version_id') && $survey->getOriginal('method_version_id') !== null) {
+                throw new \LogicException('O método da campanha não muda depois de criada.');
+            }
+        });
+
+        // Sem método explícito, o método segue o template: instrumento de 39 itens (V11) → talents39_v1; qualquer
+        // outro → production_v1. Quem informa o método (seeders, testes) continua decidindo.
         static::creating(function (Survey $survey): void {
-            $survey->method_version_id ??= SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1);
+            $survey->method_version_id ??= SurveyMethodVersion::idForCode(self::methodCodeForTemplate($survey->survey_template_id));
 
             if ($survey->instrument_version_id === null && $survey->survey_template_id !== null) {
                 $survey->instrument_version_id = app(SurveyInstrumentVersionResolver::class)
@@ -66,6 +75,25 @@ class Survey extends Model
                     ->id;
             }
         });
+    }
+
+    /**
+     * Método de uma campanha nova pelo template: o instrumento de 39 itens (código talents39) usa o modelo atual; os
+     * demais, o anterior. A identificação é pelo código do instrumento já congelado para o template; o nome só vale
+     * para template ainda sem versão (mesma classificação do SurveyInstrumentVersionResolver).
+     */
+    public static function methodCodeForTemplate(?int $templateId): string
+    {
+        if ($templateId === null) {
+            return SurveyMethodVersion::CODE_PRODUCTION_V1;
+        }
+
+        $code = SurveyInstrumentVersion::query()->where('survey_template_id', $templateId)->orderByDesc('id')->value('instrument_code')
+            ?? Nr1InstrumentMatrix::instrumentCodeForTitle((string) SurveyTemplate::query()->whereKey($templateId)->value('title'));
+
+        return $code === Nr1InstrumentMatrix::CODE_TALENTS39
+            ? SurveyMethodVersion::CODE_TALENTS39_V1
+            : SurveyMethodVersion::CODE_PRODUCTION_V1;
     }
 
     protected function casts(): array

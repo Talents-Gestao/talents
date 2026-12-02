@@ -142,7 +142,8 @@ class SurveyResultCalculatorEquivalenceTest extends TestCase
     public function test_the_production_formula_with_weights_and_reversed_items_matches_too(): void
     {
         $c = $this->v11Campaign(false);
-        $c->survey->forceFill(['method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1)])->save();
+        // O método não muda pelo model depois de criada a campanha: a preparação vai direto na tabela (só neste teste).
+        DB::table('surveys')->where('id', $c->survey->id)->update(['method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1)]);
         // O instrumento está travado para edição pelo modelo; o ajuste vai direto na tabela (só neste teste).
         foreach (array_values($c->questionIds) as $i => $questionId) {
             DB::table('survey_template_questions')->where('id', $questionId)->update(['weight' => [1.0, 0.5, 2.0, 1.5][$i % 4], 'reverse_score' => $i % 5 === 0]);

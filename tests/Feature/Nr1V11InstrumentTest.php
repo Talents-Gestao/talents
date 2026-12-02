@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Exceptions\SurveyTemplateLockedException;
+use App\Models\Survey;
 use App\Models\SurveyInstrumentVersion;
 use App\Models\SurveyMethodVersion;
 use App\Models\SurveyResponse;
@@ -76,6 +77,39 @@ class Nr1V11InstrumentTest extends TestCase
         foreach (Nr1V11Dataset::COUNTS as $item => $counts) {
             $this->assertSame(Nr1V11Dataset::RESPONDENTS, array_sum($counts), "Item {$item}");
         }
+    }
+
+    public function test_import_renames_the_template_from_the_previous_name_without_touching_the_instrument(): void
+    {
+        $this->assertSame('Talents NR-1 (39 itens)', Talents39InstrumentData::TEMPLATE_TITLE);
+        $this->artisan('nr1:import-instrument-v11')->assertSuccessful();
+        $template = SurveyTemplate::query()->where('title', Talents39InstrumentData::TEMPLATE_TITLE)->firstOrFail();
+        $this->assertSame('Instrumento Talents NR-1: 39 afirmações em 7 dimensões, escala de frequência (Nunca a Sempre).', $template->description);
+        // Banco que já tinha o template com o nome e a descrição anteriores.
+        $template->forceFill(['title' => Talents39InstrumentData::PREVIOUS_TEMPLATE_TITLE, 'description' => Talents39InstrumentData::PREVIOUS_TEMPLATE_DESCRIPTION])->save();
+        $versions = SurveyInstrumentVersion::query()->where('survey_template_id', $template->id)->pluck('instrument_code', 'id')->all();
+        $this->assertSame(Nr1InstrumentMatrix::CODE_TALENTS39, Nr1InstrumentMatrix::instrumentCodeForTitle(Talents39InstrumentData::PREVIOUS_TEMPLATE_TITLE));
+
+        $this->artisan('nr1:import-instrument-v11')
+            ->expectsOutput("Template #{$template->id} renomeado para «Talents NR-1 (39 itens)».")
+            ->expectsOutput("Descrição do template #{$template->id} atualizada.")
+            ->assertSuccessful();
+        $updatedAt = $template->fresh()->updated_at;
+        $this->travel(1)->minutes();
+        // Segunda execução: nada muda (nem nome, nem descrição, nem a data de atualização).
+        $this->artisan('nr1:import-instrument-v11')
+            ->doesntExpectOutput("Template #{$template->id} renomeado para «Talents NR-1 (39 itens)».")
+            ->doesntExpectOutput("Descrição do template #{$template->id} atualizada.")
+            ->assertSuccessful();
+        $this->assertEquals($updatedAt, $template->fresh()->updated_at);
+
+        // Mesmo registro, só nome e descrição mudaram; instrumento (talents39) e versões intactos; o método segue pelo código.
+        $this->assertSame(Talents39InstrumentData::TEMPLATE_TITLE, $template->fresh()->title);
+        $this->assertSame(Talents39InstrumentData::TEMPLATE_DESCRIPTION, $template->fresh()->description);
+        $this->assertSame(1, SurveyTemplate::query()->where('title', 'like', 'Talents NR-1%(39 itens)')->count());
+        $this->assertSame($versions, SurveyInstrumentVersion::query()->where('survey_template_id', $template->id)->pluck('instrument_code', 'id')->all());
+        $this->assertSame(Nr1InstrumentMatrix::CODE_TALENTS39, Nr1InstrumentMatrix::instrumentCodeForTitle(Talents39InstrumentData::TEMPLATE_TITLE));
+        $this->assertSame(SurveyMethodVersion::CODE_TALENTS39_V1, Survey::methodCodeForTemplate($template->id));
     }
 
     public function test_import_creates_the_versioned_template_and_is_idempotent(): void
@@ -339,7 +373,7 @@ class Nr1V11InstrumentTest extends TestCase
         $this->assertTrue($service->shouldFork($campaign->template));
 
         $data = [
-            'title' => 'Talents NR-1 V11 (39 itens) rev. 2',
+            'title' => 'Talents NR-1 (39 itens) rev. 2',
             'description' => null,
             'sections' => [[
                 'title' => 'Demandas e Sobrecarga',

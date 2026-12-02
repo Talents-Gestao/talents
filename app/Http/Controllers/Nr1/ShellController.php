@@ -15,6 +15,7 @@ use App\Services\Psychosocial\ReviewRoundService;
 use App\Services\PsychosocialDashboardBuilder;
 use App\Services\SurveyPublicEntry;
 use App\Support\Nr1GroupPrivacy;
+use App\Support\Nr1ServiceCards;
 use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\Nr1Shell\Nr1ShellCampaignStatus;
 use App\Support\Nr1Shell\Nr1ShellCompanyPicker;
@@ -249,14 +250,17 @@ class ShellController extends Controller
             ]);
         }
 
-        // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo). A Visão geral leva também o bloco
-        // «Soluções Talents», no fim (as regras das dimensões valem no legado: a seção do questionário entra na regra equivalente).
+        // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo). O Plano de ação leva também o bloco
+        // «Serviços que a empresa pode contratar» (as regras das dimensões valem no legado: a seção do questionário entra
+        // na regra equivalente); a Visão geral, no fim, o título «Soluções Talents» com os três serviços (só Talents).
         if ($survey !== null && Nr1ShellLegacy::isLegacy($survey)) {
             $legacy = ['legacy' => app(Nr1ShellLegacy::class)->section($request, $user, $profile, $section, $survey, $company)];
 
-            return $section === 'visao-geral'
-                ? $legacy + ['solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutionsForLegacy($profile, $survey, $user))]
-                : $legacy;
+            return match ($section) {
+                'plano-de-acao' => $legacy + ['solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutionsForLegacy($profile, $survey, $user))],
+                'visao-geral' => $legacy + ['solutions' => $this->solutionCards($user, $profile)],
+                default => $legacy,
+            };
         }
 
         if ($survey === null || ! in_array($section, ['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'], true)) {
@@ -267,20 +271,22 @@ class ShellController extends Controller
         $hide = $this->sampleHidden($survey, $respondents, $profile);
 
         return match ($section) {
-            // «Soluções Talents» no fim da Visão geral (antes no Plano de ação; /nr1/solucoes leva para cá).
             'visao-geral' => [
                 'overview' => $pages->overview($survey, $hide, $this->insufficientMessage($survey)),
-                'solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutions($request, $profile, $survey)),
+                'solutions' => $this->solutionCards($user, $profile),
             ],
             'campanha' => ['campaign' => $pages->campaign($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS, $hide)],
             'resultados' => ['results' => $pages->results($request, $survey, $hide, $this->insufficientMessage($survey), $company, $profile === Nr1Shell::PROFILE_TALENTS)],
-            'plano-de-acao' => ['plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS)],
+            'plano-de-acao' => [
+                'plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS),
+                'solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutions($request, $profile, $survey)),
+            ],
             'parecer' => ['documents' => $stageD->documents($request, $user, $profile, $survey, $company)],
         };
     }
 
     /**
-     * Bloco «Soluções Talents» no fim da Visão geral (antiga seção). Mesmas permissões de antes (Nr1Shell::canSeeSolutions) e
+     * Bloco «Serviços que a empresa pode contratar» do Plano de ação (catálogo, recomendações e pedidos). Mesmas permissões de antes (Nr1Shell::canSeeSolutions) e
      * as mesmas regras de conteúdo (a empresa só recebe regra ativa e revisada, depois da publicação). Para a empresa,
      * sem nada a mostrar, o bloco não vem (sem estado vazio).
      *
@@ -302,7 +308,22 @@ class ShellController extends Controller
             return null;
         }
 
-        return $solutions + ['anchor' => Nr1Shell::SOLUTIONS_ANCHOR];
+        return $solutions + ['anchor' => Nr1Shell::SERVICES_ANCHOR];
+    }
+
+    /**
+     * «Soluções Talents» no fim da Visão geral: o título e os três serviços numerados. Só a Talents com a permissão das
+     * Soluções (Nr1Shell::canSeeSolutions): a empresa nunca viu esses cartões; o que ela recebe fica no Plano de ação.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function solutionCards(User $user, string $profile): ?array
+    {
+        if ($profile !== Nr1Shell::PROFILE_TALENTS || ! Nr1Shell::canSeeSolutions($user, $profile)) {
+            return null;
+        }
+
+        return ['cards' => Nr1ServiceCards::all(), 'anchor' => Nr1Shell::SOLUTIONS_ANCHOR];
     }
 
     /** Colaborador: entra pelo link da campanha (sem login) e vê só Campanha NR-1 e Minha jornada. */

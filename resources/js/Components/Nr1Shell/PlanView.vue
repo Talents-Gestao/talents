@@ -10,11 +10,14 @@ import MeasureAccordionItem from './MeasureAccordionItem.vue';
 import Nr1Button from './Nr1Button.vue';
 import MeasureDuplicatesPanel from './MeasureDuplicatesPanel.vue';
 import ActionPlanQuotesDialog from './ActionPlanQuotesDialog.vue';
+import SolutionsBlock from './SolutionsBlock.vue';
 import { useNr1Toast } from './useNr1Toast';
 
-/** Plano de ação: ações (accordion) com «Solicitar Orçamento Talents» no fim do card. As Soluções Talents ficam no fim da Visão geral. */
+/** Plano de ação: ações (accordion) com «Solicitar Orçamento Talents» no fim do card e, depois, «Serviços que a empresa pode contratar» (o título «Soluções Talents» e os três serviços ficam no fim da Visão geral). */
 defineProps({
     plan: { type: Object, required: true },
+    solutions: { type: Object, default: null },
+    opportunitiesUrl: { type: String, default: null },
 });
 
 const { push } = useNr1Toast();
@@ -83,21 +86,24 @@ const requestQuote = (url) => {
                 <MeasureAccordionItem v-for="measure in plan.measures" :key="measure.id" :measure="measure" />
 
                 <!-- Único «Solicitar Orçamento Talents» da página: no fim do card, logo depois da última medida. -->
-                <div v-if="plan.quote && (plan.quote.url || plan.quote.open)" class="n1-quote-inline no-print" data-quote-cta>
+                <!-- Empresa (e prévia «Ver como o cliente»): sempre que há medidas no plano publicado, nos dois modelos. Só com
+                     «ver» no Plano de ação, o botão vem desabilitado com o motivo; na prévia, o clique mostra o aviso de ação bloqueada. -->
+                <div v-if="plan.quote && (plan.quote.show || plan.quote.url || plan.quote.open)" class="n1-quote-inline no-print" data-quote-cta>
                     <p v-if="plan.quote.open" id="quote-status" class="n1-tiny" role="status">
                         Orçamento solicitado em {{ plan.quote.open.requested_at }} · {{ plan.quote.open.status_label }}. A Talents entrará em contato.
                     </p>
+                    <p v-else-if="plan.quote.disabledReason" id="quote-status" class="n1-tiny" data-quote-reason>{{ plan.quote.disabledReason }}</p>
                     <p v-else id="quote-status" class="n1-tiny">Envie as medidas deste plano para a Talents e receba um orçamento para executá-las.</p>
                     <Nr1Button
-                        v-if="plan.quote.url"
+                        v-if="plan.quote.url || plan.quote.show"
                         variant="primary"
                         size="lg"
                         block
                         class="n1-quote-btn"
                         aria-describedby="quote-status"
                         :loading="requesting"
-                        :disabled="Boolean(plan.quote.open)"
-                        disabled-reason="Já existe um orçamento solicitado para este plano."
+                        :disabled="Boolean(plan.quote.open) || !plan.quote.url"
+                        :disabled-reason="plan.quote.open ? 'Já existe um orçamento solicitado para este plano.' : plan.quote.disabledReason"
                         @click="requestQuote(plan.quote.url)"
                     >
                         <ShoppingCartIcon class="n1-quote-icon" aria-hidden="true" />
@@ -110,6 +116,9 @@ const requestQuote = (url) => {
                     Para incluir medidas e registrar a revisão da Talents, use o <a :href="plan.fullUrl">cadastro de medidas</a>.
                 </p>
             </div>
+
+            <!-- 2. Serviços que a empresa pode contratar (catálogo, recomendações e pedidos) -->
+            <ServicesBlock v-if="solutions" :solutions="solutions" :opportunities-url="opportunitiesUrl" />
         </div>
     </div>
 </template>

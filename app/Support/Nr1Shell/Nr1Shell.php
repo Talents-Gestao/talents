@@ -31,8 +31,11 @@ final class Nr1Shell
 
     public const PROFILE_COLABORADOR = 'colaborador';
 
-    /** Âncora do bloco «Soluções Talents» no fim da Visão geral (destino de /nr1/solucoes). */
+    /** Âncora de «Soluções Talents» (título e os três serviços) no fim da Visão geral: destino de /nr1/solucoes para a Talents. */
     public const SOLUTIONS_ANCHOR = 'solucoes-talents';
+
+    /** Âncora do bloco «Serviços que a empresa pode contratar» do Plano de ação: destino de /nr1/solucoes para a empresa. */
+    public const SERVICES_ANCHOR = 'servicos-contrataveis';
 
     /** Seções na ordem do menu do protótipo: chave => [rótulo, ícone]. */
     public const SECTIONS = [
@@ -45,7 +48,7 @@ final class Nr1Shell
         'plano-de-acao' => ['Plano de ação', '☷'],
         'campanha' => ['Campanha NR-1', '▶'],
         'minha-jornada' => ['Minha jornada', '♡'],
-        // As «Soluções Talents» viraram um bloco da Visão geral: /nr1/solucoes só redireciona (#solucoes-talents).
+        // As «Soluções Talents» (título e três serviços) ficam no fim da Visão geral e os serviços contratáveis no Plano de ação: /nr1/solucoes só redireciona.
         'oportunidades' => ['Oportunidades', '↗'],
     ];
 
@@ -60,7 +63,7 @@ final class Nr1Shell
     ];
 
     /**
-     * Bloco «Soluções Talents» no fim da Visão geral: as mesmas permissões da antiga seção (Talents com
+     * Soluções («Soluções Talents» na Visão geral e «Serviços que a empresa pode contratar» no Plano de ação): as mesmas permissões da antiga seção (Talents com
      * `methodology:view`; empresa com `pesquisas:view`).
      */
     public static function canSeeSolutions(User $user, ?string $profile = null): bool
