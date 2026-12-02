@@ -47,6 +47,9 @@
     background: #ffffff55;
 }
 .nr1-shell .n1-stat .n1-big { position: relative; z-index: 1; white-space: nowrap; }
+/* Indicador sozinho na linha (Plano de ação: «Ações propostas»): largura total, um pouco mais baixo, número à esquerda. */
+.nr1-shell .n1-stat.n1-stat-wide { min-height: 104px; padding: 18px 20px; text-align: left; }
+.nr1-shell .n1-stat.n1-stat-wide .n1-big { text-align: left; margin-bottom: 0; }
 .nr1-shell .n1-stat.purple { background: linear-gradient(125deg, #eee1f9, #faf6ff); border-color: #e8d2f3; }
 .nr1-shell .n1-stat.teal { background: linear-gradient(125deg, #d9f5ee, #effcfa); border-color: #d5eee9; }
 .nr1-shell .n1-stat.rose { background: linear-gradient(125deg, #fce2eb, #fff4f8); border-color: #f3dbe5; }
