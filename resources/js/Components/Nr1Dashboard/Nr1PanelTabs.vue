@@ -19,7 +19,7 @@ defineProps({
 
 const TABS = [
     { id: 'overview', label: 'Visão geral' },
-    { id: 'results', label: 'Resultados da pesquisa' },
+    { id: 'results', label: 'Resultados' },
 ];
 
 const activeTab = ref('overview');

@@ -23,7 +23,7 @@ defineProps({
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Resultados da pesquisa · consultoria</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Resultados · consultoria</p>
                     <h2 class="text-xl font-semibold leading-tight text-gray-900">{{ dashboard.survey.title }}</h2>
                     <p class="text-sm text-gray-600">
                         {{ company.name }} ·
