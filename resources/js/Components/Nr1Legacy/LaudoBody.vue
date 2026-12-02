@@ -647,15 +647,7 @@ defineExpose({
 
     <div class="space-y-8">
         <div v-show="activeStep === 'opinion'" class="space-y-8 pb-8">
-            <div>
-                <h3 class="text-lg font-semibold text-talents-900">
-                    Parecer técnico<Nr1HelpTip
-                        label="o parecer técnico"
-                        text="Abra cada seção. O parecer começa aberto; o plano de ação e os anexos ficam recolhidos até você expandir."
-                    />
-                </h3>
-            </div>
-
+            <!-- Sem título próprio: o h1 «Parecer técnico.» da seção já nomeia a página (e explica as seções no tooltip). -->
             <div
                 v-if="overall && riskScenarioLabel"
                 class="rounded-lg border border-violet-200 bg-violet-50/80 p-4 text-sm text-violet-950"

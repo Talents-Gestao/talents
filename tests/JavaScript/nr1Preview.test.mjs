@@ -155,3 +155,29 @@ describe('reforma visual do NR-1: tokens e título de seção', () => {
         assert.match(read('resources/css/nr1-shell-results.css'), /\.n1-acc-head:hover \{ background: var\(--n1-state-hover\); \}/);
     });
 });
+
+describe('Soluções Talents no fim da Visão geral', () => {
+    const tail = (source) => source.slice(source.lastIndexOf('</template>') - 400);
+
+    it('is the last block of the overview (V11 and previous model) and left the action plan', () => {
+        for (const file of ['OverviewView', 'LegacyOverviewView']) {
+            const source = read(`resources/js/Components/Nr1Shell/${file}.vue`);
+            assert.match(tail(source), /<SolutionsBlock :solutions="solutions" :opportunities-url="opportunitiesUrl" \/>\s*<\/div>\s*<\/div>\s*<\/template>/, file);
+        }
+        for (const file of ['PlanView', 'LegacyPlanView']) {
+            assert.doesNotMatch(read(`resources/js/Components/Nr1Shell/${file}.vue`), /SolutionsBlock|solutions/, file);
+        }
+    });
+
+    it('goes to the overview views in the shared body (page and client preview)', () => {
+        const body = read('resources/js/Components/Nr1Shell/Nr1SectionBody.vue');
+        assert.match(body, /<OverviewView [^>]*:solutions="section\.solutions"/);
+        assert.match(body, /<LegacyOverviewView [^>]*:solutions="section\.solutions"/);
+        assert.doesNotMatch(body, /<(Legacy)?PlanView [^>]*solutions/);
+    });
+
+    it('centres icon, title and help icon in the shared section header', () => {
+        const css = read('resources/css/nr1-shell.css');
+        assert.match(css, /\.nr1-shell \.n1-section-head-main \{\s*display: flex;\s*align-items: center;/);
+    });
+});

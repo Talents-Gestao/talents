@@ -165,7 +165,7 @@ describe('«Solicitar Orçamento Talents» no Plano de ação (V11)', () => {
     it('is a single full-width primary button inside the measures card, after the last measure', () => {
         const plan = read('resources/js/Components/Nr1Shell/PlanView.vue');
         assert.equal(plan.match(/Solicitar Orçamento Talents\s*<\/Nr1Button>/g)?.length, 1, 'um único botão');
-        const card = plan.slice(plan.indexOf('title="Medidas preventivas e acompanhamento"'), plan.indexOf('<SolutionsBlock'));
+        const card = plan.slice(plan.indexOf('title="Medidas preventivas e acompanhamento"'), plan.lastIndexOf('</template>'));
         assert.ok(card.indexOf('<MeasureAccordionItem') < card.indexOf('Solicitar Orçamento Talents'), 'depois da última medida, dentro do card');
         assert.match(card, /variant="primary"[\s\S]*?size="lg"[\s\S]*?block/);
         assert.match(card, /<ShoppingCartIcon class="n1-quote-icon" aria-hidden="true" \/>/);

@@ -73,6 +73,16 @@ describe('itens removidos do painel NR-1', () => {
         assert.deepEqual(offenders(/Cabeçalho do laudo/), []);
     });
 
+    it('Parecer (modelo anterior): um só título «Parecer técnico» acima do cenário geral, e a dica das seções no h1', () => {
+        const laudo = read('resources/js/Components/Nr1Legacy/LaudoBody.vue');
+        assert.doesNotMatch(laudo, /label="o parecer técnico"/);
+        assert.doesNotMatch(laudo, /<h3[^>]*>\s*Parecer técnico/);
+        assert.match(laudo, /<div v-show="activeStep === 'opinion'" class="space-y-8 pb-8">\s*<!--[^]*?-->\s*<div\s+v-if="overall && riskScenarioLabel"/);
+        const legacyDocs = read(`${shellDir}/LegacyDocumentsView.vue`);
+        assert.equal((legacyDocs.match(/<h1>/g) ?? []).length, 2); // Talents ou empresa, nunca os dois (v-if/v-else)
+        assert.match(legacyDocs, /<h1>Parecer técnico\.<Nr1HelpTip [^>]*O parecer abre expandido; o plano de ação e os anexos, recolhidos\./);
+    });
+
     it('sem «Relatório executivo» e sem o nome antigo do inventário', () => {
         assert.deepEqual(offenders(/Relatório executivo|Resumo executivo|title: 'Relatório executivo'/), []);
         assert.deepEqual(offenders(/[Rr]elatório técnico \+ plano|[Rr]elatório técnico e plano/), []);

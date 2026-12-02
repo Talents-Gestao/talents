@@ -249,12 +249,12 @@ class ShellController extends Controller
             ]);
         }
 
-        // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo). O Plano de ação leva também o bloco
-        // «Soluções Talents» (as regras das dimensões valem no legado: a seção do questionário entra na regra equivalente).
+        // Campanha do modelo anterior: o legado integrado (mesmas regras do Laudo). A Visão geral leva também o bloco
+        // «Soluções Talents», no fim (as regras das dimensões valem no legado: a seção do questionário entra na regra equivalente).
         if ($survey !== null && Nr1ShellLegacy::isLegacy($survey)) {
             $legacy = ['legacy' => app(Nr1ShellLegacy::class)->section($request, $user, $profile, $section, $survey, $company)];
 
-            return $section === 'plano-de-acao'
+            return $section === 'visao-geral'
                 ? $legacy + ['solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutionsForLegacy($profile, $survey, $user))]
                 : $legacy;
         }
@@ -267,19 +267,20 @@ class ShellController extends Controller
         $hide = $this->sampleHidden($survey, $respondents, $profile);
 
         return match ($section) {
-            'visao-geral' => ['overview' => $pages->overview($survey, $hide, $this->insufficientMessage($survey))],
-            'campanha' => ['campaign' => $pages->campaign($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS, $hide)],
-            'resultados' => ['results' => $pages->results($request, $survey, $hide, $this->insufficientMessage($survey), $company, $profile === Nr1Shell::PROFILE_TALENTS)],
-            'plano-de-acao' => [
-                'plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS),
+            // «Soluções Talents» no fim da Visão geral (antes no Plano de ação; /nr1/solucoes leva para cá).
+            'visao-geral' => [
+                'overview' => $pages->overview($survey, $hide, $this->insufficientMessage($survey)),
                 'solutions' => $this->solutionsBlock($user, $profile, fn () => $stageD->solutions($request, $profile, $survey)),
             ],
+            'campanha' => ['campaign' => $pages->campaign($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS, $hide)],
+            'resultados' => ['results' => $pages->results($request, $survey, $hide, $this->insufficientMessage($survey), $company, $profile === Nr1Shell::PROFILE_TALENTS)],
+            'plano-de-acao' => ['plan' => $pages->plan($survey, $user, $profile === Nr1Shell::PROFILE_TALENTS)],
             'parecer' => ['documents' => $stageD->documents($request, $user, $profile, $survey, $company)],
         };
     }
 
     /**
-     * Bloco «Soluções Talents» do Plano de ação (antiga seção). Mesmas permissões de antes (Nr1Shell::canSeeSolutions) e
+     * Bloco «Soluções Talents» no fim da Visão geral (antiga seção). Mesmas permissões de antes (Nr1Shell::canSeeSolutions) e
      * as mesmas regras de conteúdo (a empresa só recebe regra ativa e revisada, depois da publicação). Para a empresa,
      * sem nada a mostrar, o bloco não vem (sem estado vazio).
      *

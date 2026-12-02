@@ -43,18 +43,18 @@ const view = computed(() => sectionView(props.section));
 <template>
     <div ref="root" :data-nr1-preview="preview ? 'true' : undefined">
         <template v-if="section.legacy">
-            <LegacyOverviewView v-if="section.key === 'visao-geral'" :overview="section.legacy.overview" :notice="section.legacy.notice" :results-url="menuUrl('resultados')" :documents-url="menuUrl('parecer')" />
+            <LegacyOverviewView v-if="section.key === 'visao-geral'" :overview="section.legacy.overview" :notice="section.legacy.notice" :results-url="menuUrl('resultados')" :documents-url="menuUrl('parecer')" :solutions="section.solutions" :opportunities-url="menuUrl('oportunidades')" />
             <LegacyCampaignView v-else-if="section.key === 'campanha'" :campaign="section.legacy.campaign" :notice="section.legacy.notice" />
             <LegacyResultsView v-else-if="section.key === 'resultados'" :results="section.legacy.results" :notice="section.legacy.notice" :min-per-sector="section.legacy.minPerSector" :for-talents="section.legacy.forTalents" />
-            <PlanView v-else-if="section.key === 'plano-de-acao' && section.legacy.plan.action" :plan="section.legacy.plan.action" :solutions="section.solutions" :opportunities-url="menuUrl('oportunidades')" />
-            <LegacyPlanView v-else-if="section.key === 'plano-de-acao'" :plan="section.legacy.plan" :notice="section.legacy.notice" :solutions="section.solutions" :opportunities-url="menuUrl('oportunidades')" />
+            <PlanView v-else-if="section.key === 'plano-de-acao' && section.legacy.plan.action" :plan="section.legacy.plan.action" />
+            <LegacyPlanView v-else-if="section.key === 'plano-de-acao'" :plan="section.legacy.plan" :notice="section.legacy.notice" />
             <LegacyDocumentsView v-else-if="section.key === 'parecer'" :documents="section.legacy.documents" :inventory="section.legacy.inventory" :notice="section.legacy.notice" />
         </template>
 
-        <OverviewView v-else-if="view === 'overview'" :overview="section.overview" :plan-url="planUrl" />
+        <OverviewView v-else-if="view === 'overview'" :overview="section.overview" :plan-url="planUrl" :solutions="section.solutions" :opportunities-url="menuUrl('oportunidades')" />
         <CampaignView v-else-if="view === 'campaign'" :campaign="section.campaign" :company-name="context.company?.name ?? ''" />
         <ResultsView v-else-if="view === 'results'" :results="section.results" />
-        <PlanView v-else-if="view === 'plan'" :plan="section.plan" :solutions="section.solutions" :opportunities-url="menuUrl('oportunidades')" />
+        <PlanView v-else-if="view === 'plan'" :plan="section.plan" />
         <ParecerView v-else-if="view === 'documents'" :documents="section.documents" />
         <OpportunitiesView v-else-if="view === 'opportunities'" :opportunities="section.opportunities" />
         <JourneyView v-else-if="view === 'journey'" :journey="section.journey" :mode="section.key" />

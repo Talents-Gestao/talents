@@ -202,7 +202,7 @@ A matriz é editada em **Configuração → Equipe**, por usuário, com o compon
 | `sugestoes` | Voz do Time · Canal de sugestões e dúvidas | Sugestões por empresa selecionada |
 | `strategic_calendar` | Calendário estratégico | Calendário e envio de avisos às empresas |
 | `tarefas` | Tarefas | Quadros, processos-modelo, cartões |
-| `methodology` | Direcionamento Estratégico | Templates de satisfação, regras de Soluções NR-1 e bloco «Soluções Talents» do Plano de ação do painel NR-1 |
+| `methodology` | Direcionamento Estratégico | Templates de satisfação, regras de Soluções NR-1 e bloco «Soluções Talents» da Visão geral do painel NR-1 |
 | `financeiro_resumo` | Financeiro · Resumo | Resumo financeiro |
 | `financeiro_vendas` | Financeiro · Vendas | Vendas e parcelas |
 | `financeiro_comissoes` | Financeiro · Comissões | Comissões, pagamentos e devoluções |
@@ -277,9 +277,9 @@ O painel NR-1 (`/nr1`) tem perfis próprios, derivados do papel e das permissõe
 
 | Perfil | Quem | Seções que pode ver | Abre em |
 |--------|------|---------------------|---------|
-| Talents | `super_admin` com `companies:view` | Visão geral, Resultados, Parecer, Plano de ação (com o bloco «Soluções Talents», se tiver `methodology:view`), Oportunidades (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
+| Talents | `super_admin` com `companies:view` | Visão geral (com o bloco «Soluções Talents» no fim, se tiver `methodology:view`), Resultados, Parecer, Plano de ação, Oportunidades (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
 | Comercial | `super_admin` sem `companies:view`, com `nr1_oportunidades:view` | Oportunidades (a seção Soluções saiu do painel; as regras ficam em `/admin/solucoes-nr1`) | Oportunidades |
-| Empresa | `company_admin` ou `company_user` | Visão geral, Resultados, Parecer (com `relatorios`), Plano de ação (com o bloco «Soluções Talents», se tiver `pesquisas`) (Campanha NR-1 fora do menu) | Visão geral |
+| Empresa | `company_admin` ou `company_user` | Visão geral (com o bloco «Soluções Talents» no fim, se tiver também `pesquisas`), Resultados, Parecer (com `relatorios`), Plano de ação (Campanha NR-1 fora do menu) | Visão geral |
 | PASSEG | `external_reviewer` | Parecer (só com a revisão externa ligada; redireciona para `/revisao`) | Parecer |
 | Colaborador | sem login, pelo link | Campanha NR-1 e Minha jornada | Minha jornada |
 
@@ -469,7 +469,7 @@ O painel NR-1 não tem layout próprio: abre dentro do layout padrão do perfil 
 | 2 | Resultados da pesquisa | `/nr1/resultados` | ▥ |
 | 3 | Parecer | `/nr1/parecer` (V11 e modelo anterior; `/nr1/documentos` redireciona para cá) | ✎ |
 | 4 | Plano de ação | `/nr1/plano-de-acao` | ☷ |
-| — | Soluções Talents | bloco do Plano de ação (`/nr1/plano-de-acao#solucoes-talents`); `/nr1/solucoes` redireciona para lá | — |
+| — | Soluções Talents | último bloco da Visão geral (`/nr1/visao-geral#solucoes-talents`); `/nr1/solucoes` redireciona para lá | — |
 | 5 | Minha jornada | `/nr1/jornada/{token}/minha-jornada` (só o colaborador, depois de Campanha NR-1) | ♡ |
 | 6 | Oportunidades | `/nr1/oportunidades` | ↗ |
 | — | Campanha NR-1 | `/nr1/campanha` (fora do menu gerencial; colaborador mantém no link da jornada) | ▶ |
@@ -584,7 +584,7 @@ sequenceDiagram
     E->>E: vê Visão geral, Resultados, Plano e Documentos
     E->>E: confirma medidas, executa, registra evidências e eficácia
     E->>T: registra ciência e integração ao PGR
-    E->>T: solicita conversa nas Soluções Talents (Plano de ação)
+    E->>T: solicita conversa nas Soluções Talents (Visão geral)
 ```
 
 #### 4.7.4 Denúncia
@@ -1467,7 +1467,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 | 08 | PASSEG | Aprova ou solicita alteração (texto obrigatório) | `/revisao` (desligado por padrão) |
 | 09 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Parecer |
 | 10 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
-| 11 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Plano de ação (Soluções Talents), Oportunidades |
+| 11 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Visão geral (Soluções Talents), Oportunidades |
 
 ### 8.4 Métodos, instrumentos e faixas
 
@@ -1675,7 +1675,7 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 | Resultados | Abas Dimensões / Setores / 39 perguntas + Revisão interna (Talents) | Laudo 01 Diagnóstico (radar, setores, mapa de calor, perguntas, insights). No Detalhamento por pergunta, a média exibida é índice de risco (1–5): enunciado favorável inverte (`6 − resposta`, via `reverse_score`), igual ao `Nr1Scoring`. As barras e o selo de cada pergunta seguem a polaridade (fonte única `reverse_score`): verde = enunciado favorável, âmbar = desfavorável; com o instrumento em `polarity_audit_status = pending_audit` (`polarityPending` no payload), tudo cinza: a Talents vê o selo «Polaridade pendente de auditoria» e a legenda; a empresa vê só o cinza neutro, sem selo nem legenda sobre auditoria. Legenda curta no topo. A barra «Ir para» é estática: faz parte do fluxo e rola com o conteúdo (não fica fixa no topo); no celular fica em uma linha com rolagem horizontal; os atalhos rolam suave até a seção, que para com um pequeno respiro (`scroll-margin-top`). No painel da empresa não aparecem a Mia nem o convite de parecer com especialista |
 | Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (sem a rodada PASSEG; Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
 | Plano de ação | Medidas V11 | Plano do legado (itens do parecer) |
-| Plano de ação → Soluções Talents | Bloco depois das ações: regras dimensão → serviço e serviços do catálogo (8.9.8) | Mesmo bloco, também no legado |
+| Visão geral → Soluções Talents | Último bloco da página: regras dimensão → serviço e serviços do catálogo (8.9.8) | Mesmo bloco, também no legado |
 | Oportunidades | Fila comercial | Fila comercial |
 
 A seção **Documentos** saiu do painel: o conteúdo que ainda é usado foi para o **Parecer** (antes «Parecer e publicação»; a rota `/nr1/parecer` não mudou), que agora existe nos dois modelos, logo depois do Plano de ação. Não há mais seção só do modelo anterior (`ShellController::ONLY_LEGACY` e o equivalente no JS saíram): trocar de campanha no cabeçalho mantém o Parecer. Ícone de publicação na sub-navegação (Publicado / Em revisão / Em edição): sempre no Parecer.
@@ -1697,6 +1697,7 @@ URLs antigas (`/admin/companies/{c}/surveys/{s}/action-plan`, `/client/surveys/{
 | Participação por grupo | rosca (`GroupDonut`) ordenada por tamanho, com Outros Setores agregado |
 | Ações | «Acompanhar ações →» (Plano), «Imprimir panorama ↓» (registrado no log de acesso) |
 | «(exemplo)» | nunca aparece: não existe elegível estimado |
+| Soluções Talents | último bloco da página (8.9.8, `SolutionsBlock`, âncora `#solucoes-talents`), nos dois modelos; antes ficava no Plano de ação |
 
 #### 8.9.2 Campanha NR-1
 
@@ -1733,7 +1734,7 @@ Abas com `role=tablist`, setas, Home e End. Também: cartão da **Mia** (`MiaCar
 
 **Tela do painel (`PlanView`).** Só leitura, para todos os perfis. Contador «Ações propostas»; cada medida é um item de accordion (`MeasureAccordionItem`): o cabeçalho mostra o fator/dimensão e a faixa (rótulo do método por `Nr1BandLabels`); aberto, mostra só o texto da ação a ser realizada. A tela não tem mais campos de preenchimento (indicador, ação, responsável, prazo, origem do prazo, andamento), «Salvar sugestão», chips «Sugestão Talents»/«Proposta»/status, o bloco «Execução, evidências e histórico» nem os contadores «Responsáveis confirmados» e «Aguardando confirmação». A mudança é só de interface: colunas, models e rotas de sugestão, confirmação e execução continuam (a Talents edita as sugestões no cadastro de medidas, 8.10.3, e no parecer). A impressão é só pelo «Imprimir ↓» do cabeçalho (`window.print()`; o «Ver impressão do plano» saiu por fazer o mesmo) e abre todas as medidas antes de imprimir (evento `beforeprint`, vale também para Ctrl+P). No modelo anterior, «Ver impressão do plano ↓» continua: abre o PDF do plano gerado no servidor (`admin.companies.surveys.action-plan.pdf` / `client.surveys.reports.action-plan`).
 
-**Ordem da página (V11 e modelo anterior):** 1. Ações (accordion das medidas; no modelo anterior, a lista do plano legado), com o botão **«Solicitar Orçamento Talents»** dentro do card «Medidas preventivas e acompanhamento», logo depois da última medida (único botão desse tipo na página; só V11: o servidor só aceita orçamento de campanha V11, e no modelo anterior o botão não aparece); 2. bloco **«Soluções Talents»** (8.9.8, `SolutionsBlock`, âncora `#solucoes-talents`, antes uma seção própria do painel), logo depois do card das ações. O rodapé «Para incluir medidas e registrar a revisão da Talents, use o cadastro de medidas.» aparece só para a Talents.
+**Ordem da página (V11 e modelo anterior):** 1. Ações (accordion das medidas; no modelo anterior, a lista do plano legado), com o botão **«Solicitar Orçamento Talents»** dentro do card «Medidas preventivas e acompanhamento», logo depois da última medida (único botão desse tipo na página; só V11: o servidor só aceita orçamento de campanha V11, e no modelo anterior o botão não aparece). O bloco **«Soluções Talents»** saiu do Plano de ação: agora é o último bloco da Visão geral (8.9.1, 8.9.8). O rodapé «Para incluir medidas e registrar a revisão da Talents, use o cadastro de medidas.» aparece só para a Talents.
 
 **«Solicitar Orçamento Talents» (empresa).** Botão roxo da marca (primary), largura total do card, mais alto que os botões comuns, com ícone de carrinho à esquerda, foco visível e contraste AA, para usuário da empresa com `planos_acao:edit`, campanha publicada e plano com medidas. Grava um pedido na fila de oportunidades NR-1 (8.9.9) com origem `action_plan_quote` («Orçamento do plano de ação»): empresa, campanha, solicitante, data/hora e a lista das medidas do plano naquele momento (fator e ação, em `need`). Mostra o toast «Orçamento solicitado. A Talents entrará em contato.» e dispara o aviso «Nova solicitação de proposta» para a Talents (8.13) e «Nova oportunidade NR-1» para o Comercial. Sem duplicidade: com pedido em aberto (Nova ou Em análise) para a mesma campanha, o botão fica desativado com a data e a situação do pedido, e o servidor responde «Já existe uma solicitação de orçamento em aberto para esta campanha. A Talents entrará em contato.» (chave `open_key` com índice único). Pedido «Respondida» (ou encerrado na fila) libera novo pedido. Rota `POST /client/surveys/{s}/plano-de-acao/orcamento` (`can.module:planos_acao,edit` + `survey.published`; campanha de outra empresa: 404).
 
@@ -1855,9 +1856,9 @@ Antes «Parecer e publicação». A empresa abre com `relatorios`; o parecer e o
 
 Rotas de ação do legado (admin): `PUT …/action-plan` (parecer e anexos), `POST …/action-plan/generate-suggested` (plano sugerido), `GET|POST …/action-plan/document-pdf` e `…/pdf`, `POST …/technical-opinion`, `GET …/technical-opinion-file`, `GET …/nr1-reports/{type}` (relatório executivo e encaminhamento técnico). Itens do plano legado: `PATCH /client/action-plan-items/{item}` (responsável, prazo, status `pending|in_progress|done`).
 
-#### 8.9.8 Soluções Talents (bloco do Plano de ação)
+#### 8.9.8 Soluções Talents (bloco da Visão geral)
 
-Não é mais uma seção do painel: é um bloco do Plano de ação (8.9.5), logo depois das ações, em cartão único no padrão do plano (subseções separadas por linha, `Nr1Button`). O item saiu da sidebar (empresa e admin, nos dois modelos); `/nr1/solucoes` redireciona para `/nr1/plano-de-acao#solucoes-talents` (mantém `empresa`/`campanha`) e `/client/surveys/{s}/solucoes` também (mesmas checagens de empresa, campanha V11 e publicação de antes). A página `Client/Surveys/Solutions` foi apagada. Os dados vêm de `Nr1ShellStageD::solutions`/`solutionsForLegacy` e `Client\SolutionsController::panelProps`.
+Não é mais uma seção do painel: é o último bloco da Visão geral (8.9.1), nos dois modelos, em cartão único (título com ícone e ajuda, os três cartões 01 Pesquisa Psicossocial, 02 Avaliação Complementar e 03 Intervenção Organizacional para a Talents, subseções separadas por linha, `Nr1Button`). Antes ficava no Plano de ação, depois das ações; as regras de exibição não mudaram (Talents com `methodology:view`; empresa com `pesquisas:view`, só regra ativa e revisada, depois da publicação; sem nada a mostrar, o bloco não vem). Como a Visão geral da empresa exige `relatorios:view`, um usuário da empresa sem esse módulo não vê mais o bloco (no Plano de ação, que exige `planos_acao`, via). A prévia «Ver como o cliente» mostra o bloco na Visão geral. O item saiu da sidebar (empresa e admin, nos dois modelos); `/nr1/solucoes` redireciona para `/nr1/visao-geral#solucoes-talents` (mantém `empresa`/`campanha`) e `/client/surveys/{s}/solucoes` também (mesmas checagens de empresa, campanha V11 e publicação de antes). A página `Client/Surveys/Solutions` foi apagada. Os dados vêm de `Nr1ShellStageD::solutions`/`solutionsForLegacy` e `Client\SolutionsController::panelProps`.
 
 | Elemento | Regra |
 |----------|-------|
@@ -1991,7 +1992,7 @@ Os tipos aceitos nas rotas `{type}` são `executive_brief`, `pgr_subsidy` e `tec
 
 ### 8.12 Regras de Soluções (admin `/admin/solucoes-nr1`)
 
-Cada regra (`nr1_service_matches`): fator (dimensão), serviço, serviços elegíveis, texto consultivo, confiança (Alta/Média/Baixa), ativa, responsável comercial e marca de revisão (`POST …/{match}/revisar`). Com `NR1_SOLUTIONS_REQUIRE_REVIEW=true` (padrão), a empresa só vê regra revisada. A página de regras não mudou; o que a empresa vê dessas regras agora aparece no bloco «Soluções Talents» do Plano de ação (8.9.8).
+Cada regra (`nr1_service_matches`): fator (dimensão), serviço, serviços elegíveis, texto consultivo, confiança (Alta/Média/Baixa), ativa, responsável comercial e marca de revisão (`POST …/{match}/revisar`). Com `NR1_SOLUTIONS_REQUIRE_REVIEW=true` (padrão), a empresa só vê regra revisada. A página de regras não mudou; o que a empresa vê dessas regras agora aparece no bloco «Soluções Talents» da Visão geral (8.9.8).
 
 ### 8.13 Avisos do NR-1 (`PublishNr1Notice`, `NoticeVisibility`)
 
@@ -2343,7 +2344,7 @@ O item de menu abre o painel NR-1 (capítulo 8). As telas antigas de lista e cam
 | Campanha | `/client/surveys/{s}` | links anônimos por público, orientação, participação e treinamentos |
 | Editar | `/client/surveys/{s}/edit` | título, período, status, grupo mínimo |
 | Documentos | `/client/surveys/{s}/documentos` | documentos oficiais, publicados, ciência, integração ao PGR |
-| Soluções | `/client/surveys/{s}/solucoes` | redireciona para o bloco «Soluções Talents» do Plano de ação (`/nr1/plano-de-acao#solucoes-talents`) |
+| Soluções | `/client/surveys/{s}/solucoes` | redireciona para o bloco «Soluções Talents» da Visão geral (`/nr1/visao-geral#solucoes-talents`) |
 | Links por público | `POST/PATCH …/audiencias` | criar e alterar (habilitado, abertura, fechamento) |
 | Exportações | `…/export/csv`, `…/export/json`, `…/painel-psicossocial/export/*`, `…/painel-psicossocial/imprimir` | agregadas, com `relatorios` |
 | Relatórios PDF | `…/reports/executive`, `technical`, `referral`, `action-plan` | com `relatorios` |
@@ -3848,7 +3849,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/client/surveys/{survey}/reports/technical` | `client.surveys.reports.technical` | auth · can.module:relatorios · survey.published | — |
 | GET | `/client/surveys/{survey}/results` | — | auth | — |
 | GET | `/client/surveys/{survey}/resumo-executivo/download` | `client.surveys.executive-brief.download` | auth · can.module:relatorios · survey.published | — |
-| GET | `/client/surveys/{survey}/solucoes` | `client.surveys.solutions` | auth · can.module:pesquisas · survey.published | — (redireciona para `/nr1/plano-de-acao#solucoes-talents`) |
+| GET | `/client/surveys/{survey}/solucoes` | `client.surveys.solutions` | auth · can.module:pesquisas · survey.published | — (redireciona para `/nr1/visao-geral#solucoes-talents`) |
 | POST | `/client/surveys/{survey}/solucoes/{match}/conversa` | `client.surveys.solutions.request` | auth · can.module:pesquisas,edit · survey.published | — |
 | POST | `/client/surveys/{survey}/treinamentos/{modality}/{audience}/proposta` | `client.surveys.trainings.request` | auth · can.module:pesquisas,edit | — |
 
@@ -3899,7 +3900,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/nr1/plano-de-acao` | `nr1.plano-de-acao` | auth | `Nr1/Section` |
 | GET | `/nr1/previa-cliente/{section}` | `nr1.preview` | auth (perfil Talents, `companies:view`; `empresa` e `campanha` obrigatórios; seções `visao-geral`, `resultados`, `parecer`, `plano-de-acao`) | — (JSON da prévia «Ver como o cliente», somente leitura) |
 | GET | `/nr1/resultados` | `nr1.resultados` | auth | `Nr1/Section` |
-| GET | `/nr1/solucoes` | `nr1.solucoes` | auth | — (redireciona para `/nr1/plano-de-acao#solucoes-talents`, mantendo `empresa`/`campanha`) |
+| GET | `/nr1/solucoes` | `nr1.solucoes` | auth | — (redireciona para `/nr1/visao-geral#solucoes-talents`, mantendo `empresa`/`campanha`) |
 | GET | `/nr1/visao-geral` | `nr1.visao-geral` | auth | `Nr1/Section` |
 
 #### `/revisao`

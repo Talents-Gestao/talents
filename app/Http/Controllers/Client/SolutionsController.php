@@ -26,12 +26,12 @@ class SolutionsController extends Controller
 {
     public function __construct(private readonly Nr1SolutionService $solutions) {}
 
-    /** URL antiga das Soluções da empresa: leva ao bloco de Soluções do Plano de ação da campanha. */
+    /** URL antiga das Soluções da empresa: leva ao bloco de Soluções, no fim da Visão geral da campanha. */
     public function show(Request $request, Survey $survey): RedirectResponse
     {
         $this->authorizeSurvey($request, $survey);
 
-        return redirect()->to(route('nr1.plano-de-acao', ['campanha' => $survey->id]).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
+        return redirect()->to(route('nr1.visao-geral', ['campanha' => $survey->id]).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
     }
 
     /**

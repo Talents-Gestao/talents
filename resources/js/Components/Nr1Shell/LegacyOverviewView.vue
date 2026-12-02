@@ -8,6 +8,7 @@ import LevelPill from './LevelPill.vue';
 import Nr1Button from './Nr1Button.vue';
 import Nr1HelpTip from './Nr1HelpTip.vue';
 import Nr1OverviewCards from './Nr1OverviewCards.vue';
+import SolutionsBlock from './SolutionsBlock.vue';
 
 /**
  * Visão geral de uma campanha do modelo anterior: dados da campanha, os quatro cartões, pontos fortes
@@ -18,6 +19,9 @@ defineProps({
     notice: { type: String, default: 'Pesquisa no modelo anterior' },
     resultsUrl: { type: String, default: null },
     documentsUrl: { type: String, default: null },
+    // Bloco «Soluções Talents», no fim da Visão geral (o servidor só envia quando o perfil pode ver).
+    solutions: { type: Object, default: null },
+    opportunitiesUrl: { type: String, default: null },
 });
 
 const fillClass = (risk) => (risk === 'green' ? 'ok' : risk === 'yellow' ? 'warn' : 'high');
@@ -130,6 +134,11 @@ const STRENGTH_TONES = ['ok', 'purple', 'blue'];
         <div class="n1-tools no-print" style="margin-top: 16px">
             <Nr1Button v-if="resultsUrl" variant="primary" inertia :href="resultsUrl">Ver o diagnóstico completo →</Nr1Button>
             <Nr1Button v-if="documentsUrl" inertia :href="documentsUrl">Parecer →</Nr1Button>
+        </div>
+
+        <!-- Soluções Talents: último bloco da Visão geral (/nr1/solucoes leva aqui, #solucoes-talents) -->
+        <div v-if="solutions" class="n1-g12 n1-section-gap">
+            <SolutionsBlock :solutions="solutions" :opportunities-url="opportunitiesUrl" />
         </div>
     </div>
 </template>

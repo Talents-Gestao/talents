@@ -34,10 +34,10 @@ class LegacyUrlRedirectController extends Controller
         return redirect()->route('nr1.parecer', $request->query());
     }
 
-    /** `/nr1/solucoes` (seção removida): vai ao bloco de Soluções do Plano de ação, com a mesma empresa/campanha. */
+    /** `/nr1/solucoes` (seção removida): vai ao bloco de Soluções, no fim da Visão geral, com a mesma empresa/campanha. */
     public function shellSolutions(Request $request): RedirectResponse
     {
-        return redirect()->to(route('nr1.plano-de-acao', $request->query()).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
+        return redirect()->to(route('nr1.visao-geral', $request->query()).'#'.Nr1Shell::SOLUTIONS_ANCHOR);
     }
 
     public function clientResults(Request $request, Survey $survey): RedirectResponse

@@ -20,7 +20,7 @@ Route::middleware(['web'])->prefix('nr1')->name('nr1.')->group(function () {
         Route::get('empresas', [ShellController::class, 'companies'])->name('empresas');
         // A seção «Documentos» foi incorporada ao «Parecer»: a URL antiga só redireciona (mantém empresa/campanha).
         Route::get('documentos', [LegacyUrlRedirectController::class, 'shellDocuments'])->name('documentos');
-        // As «Soluções Talents» viraram um bloco do Plano de ação: a URL antiga leva ao bloco (#solucoes-talents).
+        // As «Soluções Talents» viraram um bloco da Visão geral: a URL antiga leva ao bloco (#solucoes-talents).
         Route::get('solucoes', [LegacyUrlRedirectController::class, 'shellSolutions'])->name('solucoes');
         // «Ver como o cliente» (só Talents): a seção montada como para o gestor da empresa. Somente leitura (GET, JSON).
         Route::get('previa-cliente/{section}', [ShellController::class, 'preview'])

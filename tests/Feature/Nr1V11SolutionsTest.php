@@ -64,7 +64,7 @@ class Nr1V11SolutionsTest extends TestCase
     private function solutionsBlock(object $c, ?User $as = null): ?array
     {
         return $this->actingAs($as ?? $c->admin)
-            ->get(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]))
+            ->get(route('nr1.visao-geral', ['campanha' => $c->survey->id]))
             ->assertOk()
             ->viewData('page')['props']['section']['solutions'] ?? null;
     }
@@ -104,7 +104,7 @@ class Nr1V11SolutionsTest extends TestCase
         $c->survey->forceFill(['published_at' => now()])->save();
         // A URL antiga leva ao bloco de Soluções do Plano de ação.
         $this->actingAs($c->admin)->get($this->solutionsUrl($c))
-            ->assertRedirect(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]).'#solucoes-talents');
+            ->assertRedirect(route('nr1.visao-geral', ['campanha' => $c->survey->id]).'#solucoes-talents');
         $block = $this->solutionsBlock($c);
         $this->assertSame('company', $block['mode']);
         $this->assertSame('solucoes-talents', $block['anchor']);
@@ -193,9 +193,10 @@ class Nr1V11SolutionsTest extends TestCase
         $this->approveAll();
         $match = $this->match('Demandas e Sobrecarga');
 
-        // Usuário da empresa só com ver em Pesquisas e no Plano de ação: vê o bloco, não pede.
+        // Usuário da empresa só com ver (Relatórios abre a Visão geral, onde fica o bloco; Pesquisas mostra o bloco):
+        // vê o bloco, não pede.
         $user = User::factory()->companyUser($c->company->id)->create();
-        foreach ([PermissionModule::Pesquisas, PermissionModule::PlanosAcao] as $module) {
+        foreach ([PermissionModule::Pesquisas, PermissionModule::Relatorios] as $module) {
             UserPermission::query()->create(['user_workspace_id' => $user->workspaces()->firstOrFail()->id, 'module' => $module->value, 'action' => PermissionAction::View->value]);
         }
         $this->assertFalse($this->solutionsBlock($c, $user)['canRequest']);

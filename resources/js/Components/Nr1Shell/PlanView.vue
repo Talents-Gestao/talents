@@ -10,14 +10,11 @@ import MeasureAccordionItem from './MeasureAccordionItem.vue';
 import Nr1Button from './Nr1Button.vue';
 import MeasureDuplicatesPanel from './MeasureDuplicatesPanel.vue';
 import ActionPlanQuotesDialog from './ActionPlanQuotesDialog.vue';
-import SolutionsBlock from './SolutionsBlock.vue';
 import { useNr1Toast } from './useNr1Toast';
 
-/** Plano de ação: ações (accordion) com «Solicitar Orçamento Talents» no fim do card e, depois, as Soluções Talents. */
+/** Plano de ação: ações (accordion) com «Solicitar Orçamento Talents» no fim do card. As Soluções Talents ficam no fim da Visão geral. */
 defineProps({
     plan: { type: Object, required: true },
-    solutions: { type: Object, default: null },
-    opportunitiesUrl: { type: String, default: null },
 });
 
 const { push } = useNr1Toast();
@@ -113,9 +110,6 @@ const requestQuote = (url) => {
                     Para incluir medidas e registrar a revisão da Talents, use o <a :href="plan.fullUrl">cadastro de medidas</a>.
                 </p>
             </div>
-
-            <!-- 2. Soluções Talents -->
-            <SolutionsBlock v-if="solutions" :solutions="solutions" :opportunities-url="opportunitiesUrl" />
         </div>
     </div>
 </template>

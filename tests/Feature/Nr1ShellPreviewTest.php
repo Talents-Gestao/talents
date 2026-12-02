@@ -75,7 +75,11 @@ class Nr1ShellPreviewTest extends TestCase
             // Visão da empresa: sem a fila de orçamentos nem o cadastro de medidas da Talents.
             ->assertJsonPath('section.plan.quotes', null)
             ->assertJsonPath('section.plan.fullUrl', null)
+            // As Soluções Talents saíram do Plano de ação: ficam no fim da Visão geral (também na prévia).
+            ->assertJsonMissingPath('section.solutions')
             ->json();
+        $overview = $this->actingAs($talents)->getJson($this->previewUrl($c, 'visao-geral'))->assertOk()->json('section');
+        $this->assertArrayHasKey('solutions', $overview);
 
         $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao'], array_column($talentsPlan['menu'], 'key'));
 
