@@ -110,6 +110,22 @@
 .nr1-shell .n1-quote-table th { text-align: left; font-size: var(--n1-text-eyebrow); text-transform: uppercase; letter-spacing: var(--n1-tracking-eyebrow); color: var(--n1-support); padding: 8px 10px; border-bottom: 1px solid var(--n1-line); }
 .nr1-shell .n1-quote-table td { padding: 10px; border-bottom: 1px solid var(--n1-line); vertical-align: middle; }
 .nr1-shell .n1-quote-table select { min-width: 140px; }
+.nr1-shell .n1-quote-open { margin: 0; padding: 0; text-align: left; font-size: 13px; }
+/* Detalhes do pedido (Leads): campos em lista de definição, rodapé com Cancelar e Abrir lead */
+.nr1-shell .n1-quote-back { margin-bottom: var(--n1-space-3); }
+.nr1-shell .n1-quote-details { margin: 0; display: grid; gap: var(--n1-space-3); }
+.nr1-shell .n1-quote-details > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--n1-space-3); padding-bottom: var(--n1-space-3); border-bottom: 1px solid var(--n1-line); }
+.nr1-shell .n1-quote-details dt { font-size: var(--n1-text-eyebrow); font-weight: var(--n1-weight-strong); letter-spacing: var(--n1-tracking-eyebrow); text-transform: uppercase; color: var(--n1-support); padding-top: 2px; }
+.nr1-shell .n1-quote-details dd { margin: 0; font-size: var(--n1-text-body); line-height: 1.6; color: var(--n1-ink); overflow-wrap: anywhere; }
+.nr1-shell .n1-quote-details select { min-width: 180px; }
+.nr1-shell .n1-quote-link { color: #5b2a73; font-weight: var(--n1-weight-label); text-decoration: underline; text-underline-offset: 3px; }
+.nr1-shell .n1-quote-measures { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nr1-shell .n1-quote-measures li { display: flex; align-items: center; justify-content: space-between; gap: var(--n1-space-2); }
+.nr1-shell .n1-quote-footer { display: flex; justify-content: flex-end; gap: var(--n1-space-2); margin-top: var(--n1-space-5); }
+@media (max-width: 560px) {
+    .nr1-shell .n1-quote-details > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .nr1-shell .n1-quote-footer > * { flex: 1 1 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .nr1-shell .n1-acc-caret, .nr1-shell .n1-acc, .nr1-shell .n1-acc-head { transition: none; }

@@ -1,6 +1,14 @@
 <script setup>
 import FullScreenOverlay from '@/Components/FullScreenOverlay.vue';
 import LandingInterestSourceField from '@/Components/Landing/LandingInterestSourceField.vue';
+import ActionPlanQuotesDialog from '@/Components/Nr1Shell/ActionPlanQuotesDialog.vue';
+import ToastHost from '@/Components/Nr1Shell/ToastHost.vue';
+// Tema do modal «Orçamentos solicitados» (o mesmo do Plano de ação do NR-1), escopado em .nr1-shell.
+import '../../../../css/nr1-shell.css';
+import '../../../../css/nr1-shell-pages.css';
+import '../../../../css/nr1-shell-buttons.css';
+import '../../../../css/nr1-shell-results.css';
+import '../../../../css/nr1-shell-motion.css';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { TrashIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
@@ -28,6 +36,8 @@ const props = defineProps({
             created_to: '',
         }),
     },
+    /** Pedidos de orçamento do NR-1 de todas as empresas; só chega para admin Talents com acesso a Empresas. */
+    actionPlanQuotes: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -262,6 +272,19 @@ function openCreateModal() {
     showCreateModal.value = true;
 }
 
+/**
+ * «Abrir lead» a partir de um pedido de orçamento: abre o formulário de NOVO lead já preenchido (empresa, nome, e-mail,
+ * telefone e mensagem). A origem fica para o admin escolher; nada é criado até ele salvar.
+ */
+function openLeadFromQuote(prefill) {
+    openCreateModal();
+    form.name = prefill.name ?? '';
+    form.email = prefill.email ?? '';
+    form.phone = prefill.phone ?? '';
+    form.company = prefill.company ?? '';
+    form.message = prefill.message ?? '';
+}
+
 function closeCreateModal() {
     showCreateModal.value = false;
 }
@@ -393,7 +416,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
                         Interessados captados pelo site ou cadastrados manualmente pelo time comercial.
                     </p>
                 </div>
-                <button type="button" class="btn-primary shrink-0" @click="openCreateModal">Novo Lead</button>
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    <!-- Mesmo modal do Plano de ação do NR-1, com os pedidos de todas as empresas (só admin Talents). -->
+                    <div v-if="actionPlanQuotes" class="nr1-shell">
+                        <ActionPlanQuotesDialog
+                            :quotes="actionPlanQuotes"
+                            empty-text="Nenhuma empresa solicitou orçamento do plano de ação."
+                            footnote="Pedidos de todas as empresas, do mais recente para o mais antigo. Também aparecem na fila de Oportunidades NR-1."
+                            @open-lead="openLeadFromQuote"
+                        />
+                        <ToastHost />
+                    </div>
+                    <button type="button" class="btn-primary shrink-0" @click="openCreateModal">Novo Lead</button>
+                </div>
             </div>
         </template>
 

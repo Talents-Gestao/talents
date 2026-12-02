@@ -5,7 +5,7 @@ import ParticipationCard from '@/Components/Nr1Campaign/ParticipationCard.vue';
 import TrainingCards from '@/Components/Nr1Campaign/TrainingCards.vue';
 import TrainingContractForm from '@/Components/Nr1Campaign/TrainingContractForm.vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
     company: { type: Object, required: true },
@@ -75,7 +75,6 @@ const saveEligible = () => eligibleForm.post(props.urls.eligible, { preserveScro
                                 <p v-if="eligibleForm.errors.eligible_source" class="text-xs text-red-600">{{ eligibleForm.errors.eligible_source }}</p>
                             </div>
                             <button type="submit" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="eligibleForm.processing">Atualizar</button>
-                            <Link :href="urls.registration" class="ml-3 text-xs text-talents-700 underline">Cadastro técnico completo</Link>
                         </form>
                     </section>
                 </div>

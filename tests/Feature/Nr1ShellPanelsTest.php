@@ -311,6 +311,9 @@ class Nr1ShellPanelsTest extends TestCase
             ->where('section.legacy.campaign.participation.completed', 6)
             ->has('section.legacy.campaign.facts.steps', 4)
             ->where('section.legacy.campaign.facts.publication.published', false)
-            ->where('section.legacy.campaign.registrationUrl', route('admin.companies.surveys.registration.edit', [$c->company->id, $c->survey->id])));
+            // O cadastro técnico saiu do fluxo: sem link para ele e, sem fonte de elegíveis no modelo anterior, só as respostas.
+            ->missing('section.legacy.campaign.registrationUrl')
+            ->where('section.legacy.campaign.participation.eligible', null)
+            ->where('section.legacy.campaign.participation.percent_label', null));
     }
 }

@@ -25,6 +25,7 @@ use App\Services\Psychosocial\InternalReviewService;
 use App\Services\PsychosocialDashboardBuilder;
 use App\Services\PsychosocialDashboardExtras;
 use App\Services\PsychosocialMeasureDeduplicator;
+use App\Support\Nr1ActionPlanQuotes;
 use App\Support\Nr1BandLabels;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\Nr1InstrumentMatrix;
@@ -203,7 +204,6 @@ class Nr1ShellPageData
             'bands' => Nr1BandLabels::bands($methodCode),
             'legend' => $dashboard['method']['legend'] ?? null,
             'disclaimer' => $dashboard['band_disclaimer'] ?? null,
-            'unitName' => $dashboard['header']['unit_name'] ?? null,
             'campaigns' => $this->extras->campaigns($survey, ! $forTalents, fn (Survey $item) => Nr1Shell::campaignUrl('resultados', $item)),
             'warnings' => array_values(array_filter([$dashboard['polarity_warning'] ?? null, $dashboard['eligible']['alert'] ?? null])),
             // Mesmas regras das telas antigas; a empresa não pede análise de uma amostra abaixo do grupo mínimo.
@@ -333,45 +333,14 @@ class Nr1ShellPageData
     }
 
     /**
-     * «Orçamentos solicitados» (só Talents): pedidos de orçamento da campanha, do mais recente ao mais antigo.
+     * «Orçamentos solicitados» (só Talents): pedidos de orçamento da campanha, do mais recente ao mais antigo. A mesma
+     * fonte alimenta o modal em Leads (todas as empresas).
      *
      * @return array{rows: list<array<string, mixed>>, open_count: int, statuses: array<string, string>, canEdit: bool}
      */
     private function quotesForTalents(Survey $survey, User $user): array
     {
-        $canEdit = $user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::Edit);
-        $survey->loadMissing('company:id,name');
-
-        $rows = Nr1Opportunity::query()
-            ->where('survey_id', $survey->id)
-            ->where('company_id', $survey->company_id)
-            ->where('origin', Nr1Opportunity::ORIGIN_ACTION_PLAN_QUOTE)
-            ->with('requester:id,name')
-            ->orderByDesc('created_at')->orderByDesc('id')
-            ->get()
-            ->map(fn (Nr1Opportunity $quote): array => [
-                'id' => $quote->id,
-                'company' => $survey->company?->name,
-                'survey' => $survey->title,
-                'requester' => $quote->requester?->name ?? '—',
-                'requested_at' => $quote->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
-                'status' => $quote->quoteStatus(),
-                'status_label' => Nr1Opportunity::QUOTE_STATUS_LABELS[$quote->quoteStatus()],
-                // Ganho/Perdido é decidido na fila comercial; aqui fica só de leitura.
-                'closed_label' => $quote->isOpen() ? null : Nr1Opportunity::STATUS_LABELS[$quote->status],
-                'need' => $quote->need,
-                'url' => $canEdit && $quote->isOpen()
-                    ? route('admin.companies.surveys.action-plan-quotes.status', [$survey->company_id, $survey->id, $quote->id])
-                    : null,
-            ])
-            ->values()->all();
-
-        return [
-            'rows' => $rows,
-            'open_count' => collect($rows)->whereIn('status', [Nr1Opportunity::QUOTE_STATUS_NEW, Nr1Opportunity::QUOTE_STATUS_IN_REVIEW])->count(),
-            'statuses' => Nr1Opportunity::QUOTE_STATUS_LABELS,
-            'canEdit' => $canEdit,
-        ];
+        return app(Nr1ActionPlanQuotes::class)->forSurvey($survey, $user);
     }
 
     /**

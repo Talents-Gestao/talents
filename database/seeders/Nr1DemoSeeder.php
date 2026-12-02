@@ -10,30 +10,30 @@ use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\Department;
 use App\Models\Module;
+use App\Models\Nr1Opportunity;
 use App\Models\Nr1Training;
 use App\Models\Plan;
-use App\Models\Subscription;
 use App\Models\PsychosocialMeasure;
+use App\Models\PsychosocialReviewRound;
+use App\Models\Subscription;
 use App\Models\Survey;
-use App\Models\SurveyAudienceLink;
 use App\Models\SurveyAnswer;
+use App\Models\SurveyAudienceLink;
 use App\Models\SurveyCampaignRegistration;
 use App\Models\SurveyMethodVersion;
 use App\Models\SurveyResponse;
 use App\Models\SurveyTemplate;
 use App\Models\User;
+use App\Services\Nr1\Nr1OpportunityService;
+use App\Services\Nr1\Nr1SolutionService;
 use App\Services\Nr1\Nr1TrainingService;
+use App\Services\Psychosocial\ReviewRoundService;
 use App\Services\PsychosocialMeasureService;
 use App\Services\SurveyResultCalculator;
 use App\Support\Nr1InstrumentMatrix;
-use App\Models\Nr1Opportunity;
-use App\Models\PsychosocialReviewRound;
-use App\Services\Nr1\Nr1OpportunityService;
-use App\Services\Nr1\Nr1SolutionService;
-use App\Services\Psychosocial\ReviewRoundService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -62,6 +62,10 @@ class Nr1DemoSeeder extends Seeder
         $company = Company::query()->firstOrCreate(['name' => self::COMPANY], [
             'cnpj' => '11.222.333/0001-81', 'is_active' => true, 'complaints_public_token' => (string) Str::uuid(),
         ]);
+        // Razão social e CNPJ dos documentos vêm do cadastro da empresa (checklist de publicação).
+        if (blank($company->legal_name)) {
+            $company->forceFill(['legal_name' => self::COMPANY.' Ltda'])->save();
+        }
 
         if (! Subscription::query()->where('company_id', $company->id)->exists()) {
             $ids = [];
@@ -100,9 +104,10 @@ class Nr1DemoSeeder extends Seeder
             'requires_publication' => true, 'published_at' => $published ? now() : null,
         ]);
 
+        // Elegíveis cadastrados na campanha (card «Elegíveis cadastrados» do modelo atual).
         SurveyCampaignRegistration::query()->create([
-            'survey_id' => $survey->id, 'company_id' => $company->id, 'legal_name_snapshot' => $company->name,
-            'cnpj_snapshot' => $company->cnpj, 'eligible_count' => 48, 'eligible_source' => 'Informado pelo RH (demonstração)',
+            'survey_id' => $survey->id, 'company_id' => $company->id,
+            'eligible_count' => 48, 'eligible_source' => 'Informado pelo RH (demonstração)',
         ]);
 
         // Setores: Produção 19, Manual 6 e 15 respostas em cinco setores pequenos (< grupo mínimo), que viram «Outros Setores».
@@ -228,12 +233,6 @@ class Nr1DemoSeeder extends Seeder
     private function ensureReviewAndQueue(Company $company, SurveyTemplate $template, Survey $survey, User $owner): void
     {
         $rounds = app(ReviewRoundService::class);
-
-        // Cadastro técnico mínimo para o checklist de publicação (dados fictícios de demonstração).
-        SurveyCampaignRegistration::query()->where('survey_id', $survey->id)->update([
-            'unit_name' => 'Matriz', 'technical_responsible_name' => 'Responsável Técnica (demo)',
-            'technical_responsible_role' => 'Psicóloga', 'technical_responsible_registration' => 'CRP 06/000000 (demo)',
-        ]);
 
         if (PsychosocialReviewRound::query()->where('survey_id', $survey->id)->where('status', PsychosocialReviewRound::STATUS_PUBLISHED)->doesntExist()) {
             $previous = $survey->published_at;

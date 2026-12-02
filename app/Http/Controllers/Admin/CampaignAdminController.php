@@ -78,7 +78,6 @@ class CampaignAdminController extends Controller
                 'contract' => route('admin.companies.surveys.campaign.contract', [$company->id, $survey->id]),
                 'uncontract' => route('admin.companies.surveys.campaign.uncontract', [$company->id, $survey->id]),
                 'eligible' => route('admin.companies.surveys.campaign.eligible', [$company->id, $survey->id]),
-                'registration' => route('admin.companies.surveys.registration.edit', [$company->id, $survey->id]),
                 'videos' => route('admin.companies.surveys.campaign.videos', [$company->id, $survey->id]),
             ],
         ]);

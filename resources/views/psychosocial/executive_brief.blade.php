@@ -138,6 +138,9 @@
         </table>
     @endif
 
+    {{-- Documentos novos: sem a seção «Cadastro técnico» (razão social e CNPJ vêm do cadastro da empresa). Só versões
+         já emitidas, cujo snapshot ainda guarda os campos do cadastro, imprimem a seção como antes (snapshot e hash iguais). --}}
+    @if(array_key_exists('technical_responsible_name', $registration))
     <h2>Cadastro técnico</h2>
     <table>
         <tbody>
@@ -155,6 +158,15 @@
             <tr><th>Organização que aprova</th><td>{{ $orGap($registration['approving_organization_name']) }}</td></tr>
         </tbody>
     </table>
+    @elseif(filled($registration['legal_name_snapshot'] ?? null) || filled($registration['cnpj_snapshot'] ?? null))
+    <h2>Empresa</h2>
+    <table>
+        <tbody>
+            @if(filled($registration['legal_name_snapshot'] ?? null))<tr><th>Razão social</th><td>{{ $registration['legal_name_snapshot'] }}</td></tr>@endif
+            @if(filled($registration['cnpj_snapshot'] ?? null))<tr><th>CNPJ</th><td>{{ $registration['cnpj_snapshot'] }}</td></tr>@endif
+        </tbody>
+    </table>
+    @endif
 
     <div class="footer">{{ $snapshot['reference'] }}</div>
 </body>

@@ -88,7 +88,7 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
                         <div class="n1-row"><b>{{ round.status === 'published' ? 'Documento publicado' : round.status_label }}</b><span class="n1-tag">Versão {{ round.number }}</span></div>
                         <p class="n1-tiny">{{ help }}</p>
 
-                        <PublicationChecklist v-if="round.status !== 'published'" :pending="round.pending" :registration-url="documents.urls.registration" />
+                        <PublicationChecklist v-if="round.status !== 'published'" :pending="round.pending" :company-url="documents.urls.company" />
 
                         <div class="n1-docactions no-print">
                             <Nr1Button size="sm" :disabled="!documents.canStart" @click="post(documents.urls.start, 'Nova revisão iniciada.')">Iniciar nova revisão</Nr1Button>

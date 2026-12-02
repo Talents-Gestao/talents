@@ -195,8 +195,17 @@ class PgrSubsidyValidationPhaseNineTest extends TestCase
         $this->assertArrayHasKey('pgr', $version->snapshot);
         $this->assertNotEmpty($version->snapshot['pgr']['priorities'] ?? []);
         $this->assertStringContainsString('Prioridades para o inventário', $html);
-        $this->assertStringContainsString('Pendências do cadastro técnico', $html);
-        $this->assertStringContainsString('Origem dos elegíveis', $html);
+        // Documentos novos: sem «Pendências do cadastro técnico» nem campos vazios do antigo cadastro.
+        $this->assertStringNotContainsString('Pendências do cadastro técnico', $html);
+        $this->assertStringNotContainsString('Origem dos elegíveis', $html);
+        $this->assertStringNotContainsString('Responsável técnico', $html);
+        $this->assertArrayNotHasKey('technical_responsible_name', $version->snapshot['registration']);
+        // Versão já emitida (snapshot com os campos do cadastro técnico) continua imprimindo como antes.
+        $old = $version->snapshot;
+        $old['registration'] = array_fill_keys(['unit_name', 'process_name', 'legal_name_snapshot', 'cnpj_snapshot', 'eligible_source', 'exposure_groups', 'aep_summary', 'observation_summary', 'existing_controls', 'technical_responsible_name', 'technical_responsible_role', 'technical_responsible_registration', 'approving_organization_name'], null);
+        $oldHtml = app(PsychosocialDocumentService::class)->renderHtml(PsychosocialDocument::TYPE_PGR_SUBSIDY, $old);
+        $this->assertStringContainsString('Pendências do cadastro técnico', $oldHtml);
+        $this->assertStringContainsString('Origem dos elegíveis', $oldHtml);
         $this->assertStringContainsString('Avaliar inclusão deste fator no inventário', $html);
         $this->assertStringContainsString('A aprovar', $html);
         $this->assertStringContainsString('Faixa do questionário. Não é classificação de risco ocupacional do PGR.', $html);

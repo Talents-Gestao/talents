@@ -9,9 +9,9 @@ const base = {
 };
 
 describe('cartões da Visão geral', () => {
-    it('elegíveis vêm do cadastro; sem cadastro, diz que não foram informados', () => {
+    it('elegíveis vêm da campanha; sem eles, só as respostas (sem texto de elegíveis)', () => {
         assert.equal(overviewCardsText(base).eligible, '48 elegíveis');
-        assert.equal(overviewCardsText({ ...base, participation: { ...base.participation, eligible: null } }).eligible, 'elegíveis não informados');
+        assert.equal(overviewCardsText({ ...base, participation: { ...base.participation, eligible: null } }).eligible, null);
     });
 
     it('«Todas aparecem nas prioridades» só quando a lista mostra todas as dimensões em atenção', () => {

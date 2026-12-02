@@ -19,21 +19,15 @@ const TABS = [
 
 const tab = ref('dimensions');
 const period = ref('');
-const unit = ref('');
 const sectionId = ref('');
 
 const current = computed(() => props.campaigns.find((campaign) => campaign.current) ?? null);
 
 const periods = computed(() => [...new Set(props.campaigns.map((campaign) => campaign.starts_at).filter(Boolean))]);
-const units = computed(() => [...new Set(props.campaigns.map((campaign) => campaign.unit_name).filter(Boolean))]);
 
-// Período e estabelecimento estreitam a lista de campanhas; a campanha aberta sempre continua na lista.
+// O período estreita a lista de campanhas; a campanha aberta sempre continua na lista.
 const campaignOptions = computed(() =>
-    props.campaigns.filter(
-        (campaign) =>
-            campaign.current ||
-            ((period.value === '' || campaign.starts_at === period.value) && (unit.value === '' || campaign.unit_name === unit.value)),
-    ),
+    props.campaigns.filter((campaign) => campaign.current || period.value === '' || campaign.starts_at === period.value),
 );
 
 const monthLabel = (value) => {
@@ -91,13 +85,6 @@ const onKeydown = (event) => {
                 <select id="filter-period" v-model="period" class="mt-1 rounded-md border-gray-300 text-sm">
                     <option value="">Todos os períodos</option>
                     <option v-for="value in periods" :key="value" :value="value">{{ monthLabel(value) }}</option>
-                </select>
-            </div>
-            <div>
-                <label for="filter-unit" class="block text-xs font-semibold text-gray-600">Estabelecimento</label>
-                <select id="filter-unit" v-model="unit" class="mt-1 rounded-md border-gray-300 text-sm">
-                    <option value="">Todos os estabelecimentos</option>
-                    <option v-for="value in units" :key="value" :value="value">{{ value }}</option>
                 </select>
             </div>
             <div>

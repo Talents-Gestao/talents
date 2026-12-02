@@ -8,6 +8,7 @@ use App\Enums\LandingInterestSource;
 use App\Http\Controllers\Controller;
 use App\Models\LandingInterestSubmission;
 use App\Models\User;
+use App\Support\Nr1ActionPlanQuotes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,11 @@ class LandingInterestSubmissionController extends Controller
             'sourceOptions' => LandingInterestSource::options(),
             'correspondentUsers' => $this->correspondentUsers($request->user()),
             'filters' => $filters,
+            // «Orçamentos solicitados» do NR-1, de todas as empresas (mesmo modal do Plano de ação). Só admin Talents
+            // com acesso a Empresas: o pedido traz contato de quem pediu; sem a permissão, a prop nem chega.
+            'actionPlanQuotes' => Nr1ActionPlanQuotes::canView($request->user())
+                ? app(Nr1ActionPlanQuotes::class)->forAll($request->user())
+                : null,
         ]);
     }
 

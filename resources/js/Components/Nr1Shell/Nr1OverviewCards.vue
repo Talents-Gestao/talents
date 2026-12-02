@@ -43,7 +43,7 @@ const participationPercent = computed(() => parseFloat(String(props.cards.partic
                         <div v-if="cards.participation.percent_label" class="n1-big"><CountUp :value="cards.participation.percent_label" /></div>
                         <div v-else class="n1-big"><CountUp :value="String(cards.participation.respondents)" /> <small>respostas</small></div>
                         <p class="n1-tiny">
-                            <b>{{ cards.participation.respondents }}</b> respostas · {{ text.eligible }}
+                            <b>{{ cards.participation.respondents }}</b> respostas<template v-if="text.eligible"> · {{ text.eligible }}</template>
                             <i v-if="cards.participation.estimated">(exemplo)</i>
                         </p>
                     </div>

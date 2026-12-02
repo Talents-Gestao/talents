@@ -62,8 +62,11 @@
             'technical_responsible_registration' => 'Registro',
             'approving_organization_name' => 'Organização que aprova',
         ];
+        // «Pendências do cadastro técnico» só nas versões já emitidas (snapshot com os campos do cadastro): os documentos
+        // novos não têm mais esses campos nem o aviso. Snapshot e hash das versões antigas não mudam.
+        $legacyRegistration = array_key_exists('technical_responsible_name', $registration);
         $pending = [];
-        foreach ($pendingLabels as $field => $label) {
+        foreach ($legacyRegistration ? $pendingLabels : [] as $field => $label) {
             $value = $registration[$field] ?? null;
             if ($field === 'exposure_groups') {
                 if (empty($value)) {
@@ -75,7 +78,7 @@
                 $pending[] = $label;
             }
         }
-        if (! filled($eligible['count'] ?? null)) {
+        if ($legacyRegistration && ! filled($eligible['count'] ?? null)) {
             $pending[] = 'Total de elegíveis';
         }
         $priorities = $pgr['priorities'] ?? [];

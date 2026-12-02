@@ -11,6 +11,7 @@ use App\Models\PsychosocialDocumentVersion;
 use App\Models\PsychosocialMeasure;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyCampaignRegistration;
+use App\Models\SurveyMethodVersion;
 use App\Models\SurveyResponse;
 use App\Models\SurveyResult;
 use App\Models\User;
@@ -261,16 +262,46 @@ class ExecutiveBriefPhaseEightTest extends TestCase
     public function test_eligible_below_respondents_records_alert_without_rate(): void
     {
         $campaign = $this->seedCascadeCampaign();
+        // Elegíveis cadastrados só existem no modelo atual (no anterior, a fonte era o cadastro técnico, que saiu).
+        DB::table('surveys')->where('id', $campaign->fx->survey->id)->update([
+            'method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1),
+        ]);
+        $campaign->fx->survey->refresh();
         SurveyCampaignRegistration::query()->create([
             'survey_id' => $campaign->fx->survey->id,
             'company_id' => $campaign->fx->company->id,
             'eligible_count' => 20,
         ]);
 
-        $eligible = $this->release($campaign)->snapshot['eligible'];
+        // No modelo atual os documentos saem pela rodada de revisão: o snapshot é conferido direto no builder.
+        $eligible = app(ExecutiveBriefSnapshotBuilder::class)->build($campaign->fx->survey->fresh())['eligible'];
 
         $this->assertNotNull($eligible['alert']);
+        $this->assertStringNotContainsString('cadastro técnico', $eligible['alert']);
         $this->assertNull($eligible['participation_label']);
+    }
+
+    public function test_previous_model_snapshot_has_no_eligible_and_no_technical_registration_fields(): void
+    {
+        $campaign = $this->seedCascadeCampaign();
+        $campaign->fx->company->update(['legal_name' => 'Empresa Cascata Ltda']);
+        SurveyCampaignRegistration::query()->create([
+            'survey_id' => $campaign->fx->survey->id,
+            'company_id' => $campaign->fx->company->id,
+            'eligible_count' => 40,
+            'technical_responsible_name' => 'Carla Souza',
+            'legal_name_snapshot' => 'Razão do cadastro técnico',
+        ]);
+
+        $version = $this->release($campaign);
+
+        $this->assertNull($version->snapshot['eligible']['count']);
+        $this->assertSame(['legal_name_snapshot', 'cnpj_snapshot', 'eligible_source'], array_keys($version->snapshot['registration']));
+        $this->assertSame('Empresa Cascata Ltda', $version->snapshot['registration']['legal_name_snapshot']);
+        $html = $this->html($version);
+        $this->assertStringNotContainsString('Cadastro técnico', $html);
+        $this->assertStringNotContainsString('Carla Souza', $html);
+        $this->assertStringContainsString('Empresa Cascata Ltda', $html);
     }
 
     public function test_to_approve_measure_appears_as_a_aprovar(): void

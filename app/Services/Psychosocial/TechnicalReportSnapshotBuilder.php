@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 
 /**
  * Snapshot do Inventário de Riscos Psicossocial (documento final centralizado, Caderno §12). Mesma base do resumo
- * executivo (painel com a cascata aplicada, cadastro técnico, medidas), mais o plano completo com sugerido ×
+ * executivo (painel com a cascata aplicada, identificação da empresa, medidas), mais o plano completo com sugerido ×
  * confirmado, status e aferição (T18). Dados da empresa entram no PDF; sem Anexo A (instrumento), Anexo B nem
  * controle documental. Tudo congelado: o PDF é a impressão deste snapshot, nunca dado ao vivo.
  */

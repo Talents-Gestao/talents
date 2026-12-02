@@ -172,3 +172,33 @@
     .app-shell:has(.nr1-shell) .app-shell-main-scroll { overflow: visible !important; padding: 0 !important; }
     .nr1-frame { display: block !important; }
 }
+
+/*
+ * Parecer (modelo anterior, Talents): Inventário de Riscos Psicossocial e publicação num card só (cabeçalho com
+ * «Imprimir», linha de status com «Abrir inventário», aviso e histórico), com o botão de publicar largo logo abaixo.
+ */
+.nr1-shell .n1-inv { margin-top: 0; }
+.nr1-shell .n1-inv-head { display: flex; align-items: center; gap: var(--n1-space-3) var(--n1-space-4); flex-wrap: wrap; }
+.nr1-shell .n1-inv-head .n1-docinfo { flex: 1 1 240px; }
+.nr1-shell .n1-inv-title { margin: 0; font-size: var(--n1-text-block); font-weight: var(--n1-weight-strong); color: var(--n1-ink); }
+.nr1-shell .n1-inv-status {
+    margin: var(--n1-space-4) 0 0;
+    padding-top: var(--n1-space-4);
+    border-top: 1px solid var(--n1-line);
+    font-size: var(--n1-text-support);
+    line-height: 1.6;
+    color: var(--n1-support);
+}
+.nr1-shell .n1-inv-status .is-ok { font-weight: var(--n1-weight-label); color: #135c47; }
+.nr1-shell .n1-inv-status .is-draft { font-weight: var(--n1-weight-label); color: #4b4557; }
+.nr1-shell .n1-inv-open { margin: 0 0 0 var(--n1-space-3); padding: 0; min-height: 0; }
+.nr1-shell .n1-inv-warn { margin: var(--n1-space-3) 0 0; }
+.nr1-shell .n1-inv-subtitle { margin: 0; font-size: var(--n1-text-card); font-weight: var(--n1-weight-strong); color: var(--n1-ink); }
+.nr1-shell .n1-publish { margin-top: var(--n1-space-4); display: flex; flex-direction: column; gap: var(--n1-space-3); }
+.nr1-shell .n1-publish-secondary { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--n1-space-2); }
+.nr1-shell .n1b.n1-publish-cta { min-height: 54px; font-size: 15px; letter-spacing: 0.01em; }
+/* Celular: «Abrir inventário» desce para a linha de baixo, com área de toque confortável. */
+@container nr1 (max-width: 520px) {
+    .nr1-shell .n1-inv-open { display: block; margin: var(--n1-space-2) 0 0; min-height: 44px; }
+    .nr1-shell .n1-publish-secondary > * { flex: 1 1 100%; }
+}

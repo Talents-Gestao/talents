@@ -85,9 +85,12 @@ class Nr1ShellHeaderTest extends TestCase
         $chip = (string) file_get_contents(resource_path('js/Components/Nr1Shell/StatusChip.vue'));
         $css = (string) file_get_contents(resource_path('css/nr1-shell-header.css'));
 
-        // Botões só pelas variantes do Nr1Button; sem <button> solto no cabeçalho.
-        $this->assertStringContainsString('variant="ghost-on-light"', $header);
-        $this->assertStringNotContainsString('<button', $header);
+        // Botões do card só pelas variantes do Nr1Button («Voltar» discreto como link). Os únicos <button> soltos são os
+        // de «Ver como o cliente», teleportados para o header principal (fora de .nr1-shell, onde o Nr1Button não tem tema).
+        $this->assertStringContainsString('variant="link"', $header);
+        $this->assertSame(2, substr_count($header, '<button'));
+        $this->assertSame(2, substr_count($header, 'class="nr1-preview-trigger '));
+        $this->assertSame(2, substr_count($header, '<Teleport defer to="#app-header-actions'));
         $this->assertStringContainsString('<Nr1Button', $select);
         // Colaborador não vê a empresa; título truncado com tooltip.
         $this->assertStringContainsString('context.collaborator', $header);
@@ -99,10 +102,12 @@ class Nr1ShellHeaderTest extends TestCase
         // Chip com ícone e texto (nunca só cor).
         $this->assertStringContainsString('CheckCircleIcon', $chip);
         $this->assertStringContainsString('role="status"', $chip);
-        // Visual: faixa de 3px, nome de 22 a 26px em 800, reticências e prefers-reduced-motion.
-        $this->assertStringContainsString('height: 3px', $css);
-        $this->assertStringContainsString('font-size: 24px', $css);
-        $this->assertStringContainsString('font-weight: 800', $css);
+        // Visual (card em duas linhas): faixa fina de 2px, nome pelo token de página (24px), até 2 linhas sem quebrar no
+        // meio da palavra, seletor com reticências e prefers-reduced-motion.
+        $this->assertStringContainsString('height: 2px', $css);
+        $this->assertStringContainsString('font-size: var(--n1-text-page-sm)', $css);
+        $this->assertStringContainsString('-webkit-line-clamp: 2', $css);
+        $this->assertStringContainsString('overflow-wrap: normal', $css);
         $this->assertStringContainsString('text-overflow: ellipsis', $css);
         $this->assertStringContainsString('prefers-reduced-motion', $css);
     }

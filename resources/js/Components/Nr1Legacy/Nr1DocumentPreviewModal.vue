@@ -15,8 +15,6 @@ const props = defineProps({
     /** Pré-visualização ao vivo (inline) — o modal sempre usa esta URL para exibir o PDF. */
     previewUrl: { type: String, default: null },
     releaseUrl: { type: String, default: null },
-    /** Link opcional para completar o cadastro técnico (campos do PDF). */
-    registrationUrl: { type: String, default: null },
     /** Chave em sessionStorage para reabrir o modal após o redirect da liberação. */
     persistKey: { type: String, default: null },
     /** Publicação direta no painel NR-1 da empresa (fluxo: liberar → publicar, sem validação). */
@@ -262,13 +260,6 @@ const release = () => {
                 class="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-6 py-4"
             >
                 <SecondaryButton type="button" @click="close">Fechar</SecondaryButton>
-                <a
-                    v-if="registrationUrl"
-                    :href="registrationUrl"
-                    class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                    Cadastro técnico
-                </a>
                 <a
                     v-if="pdfReady && downloadUrl"
                     :href="downloadUrl"

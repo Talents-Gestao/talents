@@ -80,7 +80,7 @@ describe('itens removidos do painel NR-1', () => {
         assert.match(laudo, /<div v-show="activeStep === 'opinion'" class="space-y-8 pb-8">\s*<!--[^]*?-->\s*<div\s+v-if="overall && riskScenarioLabel"/);
         const legacyDocs = read(`${shellDir}/LegacyDocumentsView.vue`);
         assert.equal((legacyDocs.match(/<h1>/g) ?? []).length, 2); // Talents ou empresa, nunca os dois (v-if/v-else)
-        assert.match(legacyDocs, /<h1>Parecer técnico\.<Nr1HelpTip [^>]*O parecer abre expandido; o plano de ação e os anexos, recolhidos\./);
+        assert.match(legacyDocs, /<h1>Parecer técnico\.<Nr1HelpTip [^>]*O parecer abre expandido e o plano de ação, recolhido; o inventário e a publicação ficam no fim da página\./);
     });
 
     it('sem «Relatório executivo» e sem o nome antigo do inventário', () => {
@@ -93,9 +93,30 @@ describe('itens removidos do painel NR-1', () => {
         assert.doesNotMatch(legacyDocs, /registration\.edit|>\s*Cadastro técnico\s*</);
         const laudo = read('resources/js/Components/Nr1Legacy/LaudoBody.vue');
         assert.doesNotMatch(laudo, /<SecondaryButton type="button" @click="openTechnicalReportModal">/);
-        // O inventário continua acessível pela publicação (link) e pelos anexos; o cadastro, pela prévia do inventário.
+        // O inventário abre pelo link «Abrir inventário» do card unificado (inventário + publicação); o cadastro
+        // técnico saiu do fluxo (sem botão nem link, também na prévia do documento).
         assert.match(laudo, /@click="openTechnicalReportModal"[\s\S]*?Abrir inventário/);
-        assert.match(laudo, /:registration-url="registrationUrl"/);
+        assert.doesNotMatch(laudo, /registration-url|registrationUrl|registration\.edit/);
+        const modal = read('resources/js/Components/Nr1Legacy/Nr1DocumentPreviewModal.vue');
+        assert.doesNotMatch(modal, /registrationUrl|Cadastro técnico/);
+    });
+
+    it('Parecer (modelo anterior, Talents): inventário e publicação num card só, botão largo abaixo e Zona de perigo depois', () => {
+        const laudo = read('resources/js/Components/Nr1Legacy/LaudoBody.vue');
+        // Um só card com cabeçalho («Imprimir»), linha de status, aviso e histórico; sem o card «Publicação» nem «Anexos».
+        assert.equal((laudo.match(/data-inventory-block/g) ?? []).length, 1);
+        assert.doesNotMatch(laudo, />\s*Publicação\s*</);
+        assert.doesNotMatch(laudo, /title="Anexos"/);
+        assert.match(laudo, /class="n1-card n1-inv"[\s\S]*?Imprimir ↓[\s\S]*?publicationStatusParts[\s\S]*?Abrir inventário[\s\S]*?Histórico/);
+        // Status: a data já vem formatada do servidor; nada de formatDateTime sobre ela («última em —»).
+        assert.doesNotMatch(laudo, /formatDateTime\(plan\.admin_published_at\)/);
+        assert.match(laudo, /`última em \$\{props\.plan\.admin_published_at\}`/);
+        // Ordem: card → «Salvar e publicar para a empresa» (largo, primary) → Zona de perigo.
+        assert.match(laudo, /data-inventory-block[\s\S]*?variant="primary"\s+size="lg"\s+block[\s\S]*?Salvar e publicar para a empresa[\s\S]*?Zona de perigo/);
+        // Na Talents o bloco do inventário não se repete abaixo; a empresa continua com o dela (sem publicar nem histórico).
+        const legacyDocs = read(`${shellDir}/LegacyDocumentsView.vue`);
+        assert.match(legacyDocs, /<LaudoBody v-bind="laudo" :inventory="inventory" shell-mode \/>/);
+        assert.match(legacyDocs, /<div v-if="inventory && !laudo"[^>]*>\s*<InventoryBlock /);
     });
 
     it('«Ir para» em uma linha com rolagem no celular (barra estática: ver nr1JumpNav.test.mjs)', () => {

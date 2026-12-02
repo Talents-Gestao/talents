@@ -59,7 +59,8 @@ final class Nr1ShellStageD
                     'reviewRequirement' => route('admin.companies.surveys.documents.review-requirement', $base),
                     'regenerate' => $round ? route('admin.companies.surveys.documents.regenerate', [...$base, $round['id']]) : null,
                     'publish' => $round ? route('admin.companies.surveys.documents.publish', [...$base, $round['id']]) : null,
-                    'registration' => route('admin.companies.surveys.registration.edit', $base),
+                    // Razão social e CNPJ dos documentos vêm do cadastro da empresa: é para lá que o checklist aponta.
+                    'company' => route('admin.companies.edit', $company->id),
                 ],
                 'opinion' => $this->opinionForTalents($survey, $company),
             ];
