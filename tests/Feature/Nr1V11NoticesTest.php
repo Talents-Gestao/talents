@@ -27,6 +27,7 @@ use App\Support\Notices\NoticeDestinationUrl;
 use App\Support\Notices\UnreadNoticeCounter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\CreatesSurveyFixtures;
@@ -182,17 +183,13 @@ class Nr1V11NoticesTest extends TestCase
 
     private function registration(object $c): void
     {
+        // Razão social e CNPJ vêm do cadastro da empresa; elegíveis, da campanha (o cadastro técnico saiu do fluxo).
+        DB::table('companies')->where('id', $c->survey->company_id)->update(['legal_name' => 'Empresa V11 Ltda', 'cnpj' => '11.222.333/0001-81']);
+        $c->survey->unsetRelation('company');
         SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $c->survey->id], [
             'company_id' => $c->survey->company_id,
-            'legal_name_snapshot' => 'Empresa V11 Ltda',
-            'cnpj_snapshot' => '11.222.333/0001-81',
-            'unit_name' => 'Unidade Centro',
             'eligible_count' => 48,
             'eligible_source' => 'Cadastro de RH',
-            'technical_responsible_name' => 'Carla Souza',
-            'technical_responsible_role' => 'Psicóloga do trabalho',
-            'technical_responsible_registration' => 'CRP 06/123456',
-            'approving_organization_name' => 'Organização aprovadora',
         ]);
         app(PsychosocialMeasureService::class)->createManual($c->survey, [
             'factor_label' => 'Demandas e Sobrecarga',

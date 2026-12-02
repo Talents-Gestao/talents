@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Models\PsychosocialMeasure;
 use App\Models\Survey;
-use App\Models\SurveyCampaignRegistration;
 use App\Models\SurveyMethodVersion;
 use App\Support\SurveyPublicationGate;
 
@@ -55,11 +54,11 @@ class PsychosocialDashboardExtras
     }
 
     /**
-     * Campanhas V11 da empresa para trocar de campanha nos filtros (período e estabelecimento só estreitam a lista).
+     * Campanhas V11 da empresa para trocar de campanha nos filtros (o período só estreita a lista).
      * A empresa só vê as publicadas; a Talents vê todas.
      *
      * @param  callable(Survey): string  $url
-     * @return list<array{id: int, title: string, url: string, period_label: ?string, unit_name: ?string, starts_at: ?string, current: bool}>
+     * @return list<array{id: int, title: string, url: string, period_label: ?string, starts_at: ?string, current: bool}>
      */
     public function campaigns(Survey $survey, bool $onlyPublished, callable $url): array
     {
@@ -71,10 +70,6 @@ class PsychosocialDashboardExtras
             SurveyPublicationGate::scopeVisible($query);
         }
 
-        $units = SurveyCampaignRegistration::query()
-            ->whereIn('survey_id', (clone $query)->select('surveys.id'))
-            ->pluck('unit_name', 'survey_id');
-
         return $query->orderByDesc('starts_at')->orderByDesc('id')->get()
             ->map(fn (Survey $item): array => [
                 'id' => $item->id,
@@ -85,7 +80,6 @@ class PsychosocialDashboardExtras
                     (bool) $item->starts_at => 'A partir de '.$item->starts_at->format('d/m/Y'),
                     default => null,
                 },
-                'unit_name' => $units[$item->id] ?? null,
                 'starts_at' => $item->starts_at?->format('Y-m'),
                 'current' => $item->id === $survey->id,
             ])

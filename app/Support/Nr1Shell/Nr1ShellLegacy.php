@@ -255,7 +255,6 @@ final class Nr1ShellLegacy
             ],
             'insufficientMessage' => $hide ? self::insufficient($minGroup) : null,
             'publicQr' => $publicUrl !== null ? Nr1ShellCampaignFacts::qr($publicUrl) : null,
-            'registrationUrl' => $forTalents ? route('admin.companies.surveys.registration.edit', [$survey->company_id, $survey->id]) : null,
             'period' => ($survey->starts_at?->format('d/m/Y') ?? '—').' — '.($survey->ends_at?->format('d/m/Y') ?? '—'),
             'open' => $reason === null,
             'label' => match ($reason) {
@@ -408,10 +407,13 @@ final class Nr1ShellLegacy
         ];
     }
 
-    /** Elegíveis do cadastro técnico (nunca estimados); ignorados se forem menores que as respostas. */
+    /**
+     * Elegíveis da campanha (nunca estimados); ignorados se forem menores que as respostas. O modelo anterior não tem
+     * fonte de elegíveis fora do antigo cadastro técnico: a Adesão mostra só «N respostas», sem percentual.
+     */
     private static function eligible(Survey $survey, int $respondents): ?int
     {
-        $eligible = SurveyCampaignRegistration::query()->where('survey_id', $survey->id)->value('eligible_count');
+        $eligible = SurveyCampaignRegistration::eligibleFor($survey)['count'];
 
         return $eligible !== null && (int) $eligible > 0 && (int) $eligible >= $respondents ? (int) $eligible : null;
     }

@@ -39,14 +39,12 @@ const onKey = (event, index) => {
 };
 const print = () => window.print();
 
-// Filtros: período e estabelecimento estreitam a lista de campanhas; dimensão recorta dados já agregados pelo servidor.
+// Filtros: o período estreita a lista de campanhas; dimensão recorta dados já agregados pelo servidor.
 const period = ref('');
-const unit = ref('');
 const sectionId = ref('');
 const campaigns = computed(() => props.results.campaigns ?? []);
 const periods = computed(() => [...new Set(campaigns.value.map((item) => item.starts_at).filter(Boolean))]);
-const units = computed(() => [...new Set(campaigns.value.map((item) => item.unit_name).filter(Boolean))]);
-const campaignOptions = computed(() => campaigns.value.filter((item) => item.current || ((!period.value || item.starts_at === period.value) && (!unit.value || item.unit_name === unit.value))));
+const campaignOptions = computed(() => campaigns.value.filter((item) => item.current || !period.value || item.starts_at === period.value));
 const monthLabel = (value) => value.split('-').reverse().join('/');
 const goToCampaign = (event) => {
     const target = campaigns.value.find((item) => String(item.id) === event.target.value);
@@ -103,18 +101,12 @@ const recalculate = () => router.post(props.results.recalculateUrl, {}, {
                     <option value="">Todos os períodos</option>
                     <option v-for="value in periods" :key="value" :value="value">{{ monthLabel(value) }}</option>
                 </select>
-                <label class="n1-label" for="f-unit">Estabelecimento</label>
-                <select id="f-unit" v-model="unit" class="n1-select">
-                    <option value="">Todos os estabelecimentos</option>
-                    <option v-for="value in units" :key="value" :value="value">{{ value }}</option>
-                </select>
                 <label class="n1-label" for="f-dimension">Dimensão</label>
                 <select id="f-dimension" v-model="sectionId" class="n1-select">
                     <option value="">Todas as dimensões</option>
                     <option v-for="item in results.dimensions" :key="item.id" :value="String(item.id)">{{ item.title }}</option>
                 </select>
             </div>
-            <p v-if="results.unitName" class="n1-tiny" style="margin-bottom: 10px">Estabelecimento: {{ results.unitName }}</p>
 
             <div class="n1-tabbar no-print" role="tablist" aria-label="Resultados">
                 <button

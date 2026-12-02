@@ -314,8 +314,9 @@ const copy = async (url) => {
             <div class="n1-card c5">
                 <Nr1SectionHeader title="Participação na pesquisa" :icon="UserGroupIcon" />
                 <template v-if="campaign.participation">
-                    <div class="n1-big">{{ campaign.participation.percent_label ?? '—' }}</div>
-                    <div class="n1-progress"><span :style="{ width: campaign.participation.percent + '%' }"></span></div>
+                    <!-- Sem elegíveis cadastrados: só «N respostas», sem percentual nem barra (nada estimado). -->
+                    <div class="n1-big">{{ campaign.participation.percent_label ?? campaign.participation.completed }} <small v-if="!campaign.participation.percent_label">respostas</small></div>
+                    <div v-if="campaign.participation.percent_label" class="n1-progress"><span :style="{ width: Math.min(100, campaign.participation.percent) + '%' }"></span></div>
                     <p class="n1-tiny" style="margin-top: 8px">
                         {{ campaign.participation.completed }} respostas
                         <template v-if="campaign.participation.eligible">de <b>{{ campaign.participation.eligible }}</b> colaboradores elegíveis</template>

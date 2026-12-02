@@ -6,9 +6,10 @@ import InventoryBlock from './InventoryBlock.vue';
 import Nr1HelpTip from './Nr1HelpTip.vue';
 
 /**
- * Parecer (modelo anterior): o texto, o plano e a publicação ficam na mesma tela e, por último, o Inventário de Riscos
- * Psicossocial (antes na seção Documentos). O cadastro técnico abre pelo fluxo de publicação (prévia do inventário).
- * A empresa só recebe o arquivo depois da publicação do parecer; sem «Planos de ação», vê só o inventário.
+ * Parecer (modelo anterior): o texto e o plano e, por último, o Inventário de Riscos Psicossocial (antes na seção
+ * Documentos). Talents: o inventário e a publicação são um card só dentro do LaudoBody (com «Imprimir» e o histórico),
+ * seguido do botão de publicar e da Zona de perigo. Empresa (e prévia «Ver como o cliente»): só o bloco do inventário,
+ * sem publicar nem histórico; o arquivo chega depois da publicação do parecer; sem «Planos de ação», vê só o inventário.
  */
 const props = defineProps({
     documents: { type: Object, required: true },
@@ -24,7 +25,7 @@ const laudo = computed(() => props.documents.laudo ?? null);
         <div class="n1-intro">
             <div v-if="laudo">
                 <div class="n1-eyebrow">Parecer</div>
-                <h1>Parecer técnico.<Nr1HelpTip label="o parecer" text="Parecer técnico com a Mia e Inventário de Riscos Psicossocial. O parecer abre expandido; o plano de ação e os anexos, recolhidos. A publicação do parecer exige o inventário psicossocial no painel da empresa." /></h1>
+                <h1>Parecer técnico.<Nr1HelpTip label="o parecer" text="Parecer técnico com a Mia e Inventário de Riscos Psicossocial. O parecer abre expandido e o plano de ação, recolhido; o inventário e a publicação ficam no fim da página. A publicação do parecer exige o inventário psicossocial no painel da empresa." /></h1>
             </div>
             <div v-else>
                 <div class="n1-eyebrow">Parecer</div>
@@ -34,7 +35,7 @@ const laudo = computed(() => props.documents.laudo ?? null);
 
         <template v-if="laudo">
             <div class="nr1-theme">
-                <LaudoBody v-bind="laudo" shell-mode />
+                <LaudoBody v-bind="laudo" :inventory="inventory" shell-mode />
             </div>
         </template>
 
@@ -44,27 +45,9 @@ const laudo = computed(() => props.documents.laudo ?? null);
             </div>
         </template>
 
-        <!-- Último bloco: o Inventário de Riscos Psicossocial -->
-        <div v-if="inventory" class="n1-g12" style="margin-top: 17px">
-            <InventoryBlock
-                :title="inventory.title"
-                :text="inventory.text"
-                :url="inventory.url"
-                :button-label="laudo ? 'Imprimir ↓' : 'Baixar'"
-                :pending="inventory.pending"
-            >
-                <template v-if="inventory.history">
-                    <div class="n1-divider"></div>
-                    <h3>Histórico</h3>
-                    <p v-if="!inventory.history.length" class="n1-tiny">Publicações do parecer e versões liberadas dos documentos aparecem aqui.</p>
-                    <ul v-else class="n1-history">
-                        <li v-for="(row, index) in inventory.history" :key="index">
-                            <time>{{ row.at }}</time>
-                            <span>{{ row.label }}</span>
-                        </li>
-                    </ul>
-                </template>
-            </InventoryBlock>
+        <!-- Empresa: último bloco, o Inventário de Riscos Psicossocial (na Talents ele já está unificado com a publicação) -->
+        <div v-if="inventory && !laudo" class="n1-g12" style="margin-top: 17px">
+            <InventoryBlock :title="inventory.title" :text="inventory.text" :url="inventory.url" button-label="Baixar" :pending="inventory.pending" />
         </div>
     </div>
 </template>

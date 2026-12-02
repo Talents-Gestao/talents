@@ -125,7 +125,6 @@ class Nr1V11DashboardOverviewTest extends TestCase
         SurveyCampaignRegistration::query()->create([
             'survey_id' => $campaign->survey->id,
             'company_id' => $campaign->company->id,
-            'unit_name' => 'Unidade Centro',
             'eligible_count' => 48,
         ]);
 
@@ -140,18 +139,14 @@ class Nr1V11DashboardOverviewTest extends TestCase
         $this->assertNull($inconsistent['percent_label']);
     }
 
-    public function test_header_shows_real_company_unit_period_and_status(): void
+    public function test_header_shows_real_company_period_and_status(): void
     {
         $campaign = $this->v11Campaign(withResponses: false);
-        SurveyCampaignRegistration::query()->create([
-            'survey_id' => $campaign->survey->id,
-            'company_id' => $campaign->company->id,
-            'unit_name' => 'Unidade Centro',
-        ]);
 
         $header = $this->build($campaign->survey)['header'];
         $this->assertSame('Empresa V11', $header['company_name']);
-        $this->assertSame('Unidade Centro', $header['unit_name']);
+        // A unidade só existia no cadastro técnico, que saiu do fluxo.
+        $this->assertArrayNotHasKey('unit_name', $header);
         $this->assertSame('Campanha V11', $header['campaign_title']);
         $this->assertSame(
             $campaign->survey->starts_at->format('d/m/Y').' a '.$campaign->survey->ends_at->format('d/m/Y'),

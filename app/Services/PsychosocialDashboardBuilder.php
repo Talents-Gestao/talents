@@ -201,7 +201,8 @@ class PsychosocialDashboardBuilder
      */
     private function eligibleBase(Survey $survey, int $respondents): array
     {
-        $eligible = SurveyCampaignRegistration::query()->where('survey_id', $survey->id)->value('eligible_count');
+        // Elegíveis da campanha (modelo atual, «Elegíveis cadastrados»); sem fonte, ficam ausentes, nunca estimados.
+        $eligible = SurveyCampaignRegistration::eligibleFor($survey)['count'];
 
         if ($eligible === null) {
             return [
@@ -225,7 +226,7 @@ class PsychosocialDashboardBuilder
                 'hint' => null,
                 'respondents_hint' => null,
                 'participation_label' => null,
-                'alert' => 'O total de elegíveis informado é menor que o número de respondentes. Revise o cadastro técnico da campanha.',
+                'alert' => 'O total de elegíveis informado é menor que o número de respondentes. Revise os elegíveis cadastrados na campanha.',
             ];
         }
 
@@ -419,12 +420,11 @@ class PsychosocialDashboardBuilder
     /**
      * Status real da coleta, derivado do estado e da janela da campanha (sem rótulo de publicação).
      *
-     * @return array{company_name: ?string, unit_name: ?string, campaign_title: string, period_label: ?string, status: array{code: string, label: string}}
+     * @return array{company_name: ?string, campaign_title: string, period_label: ?string, status: array{code: string, label: string}}
      */
     private function header(Survey $survey): array
     {
         $survey->loadMissing('company');
-        $registration = SurveyCampaignRegistration::query()->where('survey_id', $survey->id)->first();
 
         $status = match ($survey->publicParticipationClosureReason()) {
             null => ['code' => 'collecting', 'label' => 'Em coleta'],
@@ -442,7 +442,6 @@ class PsychosocialDashboardBuilder
 
         return [
             'company_name' => $survey->company?->name,
-            'unit_name' => $registration?->unit_name,
             'campaign_title' => (string) $survey->title,
             'period_label' => $period,
             'status' => $status,

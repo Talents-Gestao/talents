@@ -50,10 +50,10 @@ class Nr1ShellStageDTest extends TestCase
     {
         $c = $this->v11Campaign(true);
         $c->survey->forceFill(['requires_publication' => true, 'published_at' => $published ? now() : null, 'requires_passeg_review' => false])->save();
+        // Razão social e CNPJ vêm do cadastro da empresa; elegíveis, da campanha (o cadastro técnico saiu do fluxo).
+        $c->company->forceFill(['legal_name' => 'Empresa V11 Ltda', 'cnpj' => '11.222.333/0001-81'])->save();
         SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $c->survey->id], [
-            'company_id' => $c->company->id, 'legal_name_snapshot' => 'Empresa V11 Ltda', 'cnpj_snapshot' => '11.222.333/0001-81', 'unit_name' => 'Unidade Centro',
-            'eligible_count' => 48, 'eligible_source' => 'Cadastro de RH', 'technical_responsible_name' => 'Carla Souza',
-            'technical_responsible_role' => 'Psicóloga', 'technical_responsible_registration' => 'CRP 06/123456', 'approving_organization_name' => 'Org',
+            'company_id' => $c->company->id, 'eligible_count' => 48, 'eligible_source' => 'Cadastro de RH',
         ]);
 
         $owner = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => true]);

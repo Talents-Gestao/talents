@@ -8,6 +8,7 @@ use App\Models\Department;
 use App\Models\PsychosocialAccessLog;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyCampaignRegistration;
+use App\Models\SurveyMethodVersion;
 use App\Models\SurveyResponse;
 use App\Models\SurveyResult;
 use App\Models\User;
@@ -156,9 +157,35 @@ class PsychosocialDashboardPhaseFiveTest extends TestCase
         $this->assertNull($eligible['participation_label']);
     }
 
+    /** Elegíveis cadastrados só existem no modelo atual (no anterior, a fonte era o cadastro técnico, que saiu do fluxo). */
+    private function useCurrentModel(object $campaign): void
+    {
+        DB::table('surveys')->where('id', $campaign->fx->survey->id)->update([
+            'method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1),
+        ]);
+        $campaign->fx->survey->refresh();
+    }
+
+    public function test_previous_model_ignores_eligible_rows_and_shows_only_respondents(): void
+    {
+        $campaign = $this->seedCascadeCampaign();
+        SurveyCampaignRegistration::query()->create([
+            'survey_id' => $campaign->fx->survey->id,
+            'company_id' => $campaign->fx->company->id,
+            'eligible_count' => 40,
+        ]);
+
+        $eligible = $this->dashboardProps($campaign)['eligible'];
+
+        $this->assertSame(PsychosocialDashboardBuilder::ELIGIBLE_MISSING, $eligible['status']);
+        $this->assertNull($eligible['count']);
+        $this->assertNull($eligible['participation_label']);
+    }
+
     public function test_eligible_below_respondents_alerts_without_rate(): void
     {
         $campaign = $this->seedCascadeCampaign();
+        $this->useCurrentModel($campaign);
         SurveyCampaignRegistration::query()->create([
             'survey_id' => $campaign->fx->survey->id,
             'company_id' => $campaign->fx->company->id,
@@ -175,6 +202,7 @@ class PsychosocialDashboardPhaseFiveTest extends TestCase
     public function test_eligible_at_least_respondents_shows_participation(): void
     {
         $campaign = $this->seedCascadeCampaign();
+        $this->useCurrentModel($campaign);
         SurveyCampaignRegistration::query()->create([
             'survey_id' => $campaign->fx->survey->id,
             'company_id' => $campaign->fx->company->id,

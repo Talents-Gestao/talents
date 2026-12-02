@@ -31,6 +31,7 @@ use App\Support\CanonicalJson;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
@@ -59,20 +60,32 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->rounds = app(ReviewRoundService::class);
     }
 
+    /**
+     * Dados que os documentos exigem: razão social e CNPJ no cadastro da EMPRESA (o cadastro técnico saiu do fluxo) e o
+     * total de elegíveis da campanha («Elegíveis cadastrados», modelo atual). As chaves *_snapshot dos overrides vão
+     * para a empresa.
+     */
     private function registration(Survey $survey, array $overrides = []): SurveyCampaignRegistration
     {
-        return SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $survey->id], array_merge([
-            'company_id' => $survey->company_id,
+        $data = array_merge([
             'legal_name_snapshot' => 'Empresa V11 Ltda',
             'cnpj_snapshot' => '11.222.333/0001-81',
-            'unit_name' => 'Unidade Centro',
             'eligible_count' => 48,
             'eligible_source' => 'Cadastro de RH de outubro de 2026',
-            'technical_responsible_name' => 'Carla Souza',
-            'technical_responsible_role' => 'Psicóloga do trabalho',
-            'technical_responsible_registration' => 'CRP 06/123456',
-            'approving_organization_name' => 'Organização aprovadora',
-        ], $overrides));
+        ], $overrides);
+        $this->companyIdentity($survey, $data['legal_name_snapshot'], $data['cnpj_snapshot']);
+
+        return SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $survey->id], [
+            'company_id' => $survey->company_id,
+            'eligible_count' => $data['eligible_count'],
+            'eligible_source' => $data['eligible_source'],
+        ]);
+    }
+
+    private function companyIdentity(Survey $survey, ?string $legalName, ?string $cnpj): void
+    {
+        DB::table('companies')->where('id', $survey->company_id)->update(['legal_name' => $legalName, 'cnpj' => $cnpj]);
+        $survey->unsetRelation('company');
     }
 
     /**
@@ -94,6 +107,8 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
         if ($withRegistration) {
             $this->registration($survey);
+        } else {
+            $this->companyIdentity($survey, null, null);
         }
 
         $measure = $withMeasure
@@ -319,8 +334,12 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $round = $this->rounds->regenerate($round, $flow->talents);
 
         $labels = array_column($this->rounds->pending($round), 'label');
-        foreach (['CNPJ', 'Razão social', 'Estabelecimento', 'Total de elegíveis', 'Responsável técnico (nome)', 'Responsável técnico (função)', 'Responsável técnico (registro profissional)'] as $expected) {
+        foreach (['CNPJ', 'Razão social', 'Total de elegíveis'] as $expected) {
             $this->assertContains($expected, $labels, "Pendência «{$expected}» não indicada.");
+        }
+        // O cadastro técnico saiu do fluxo: nenhum item dele bloqueia mais a publicação.
+        foreach (['Estabelecimento', 'Fonte do número de elegíveis', 'Responsável técnico (nome)', 'Responsável técnico (função)', 'Responsável técnico (registro profissional)'] as $gone) {
+            $this->assertNotContains($gone, $labels, "Pendência «{$gone}» do cadastro técnico não deveria aparecer.");
         }
 
         try {
@@ -328,24 +347,21 @@ class Nr1V11DocumentsFlowTest extends TestCase
             $this->fail('Enviar com pendências deveria ser recusado.');
         } catch (PsychosocialDocumentException $exception) {
             $this->assertStringContainsString('CNPJ', $exception->getMessage());
-            $this->assertStringContainsString('Cadastro técnico da campanha', $exception->getMessage());
+            $this->assertStringContainsString('Cadastro da empresa', $exception->getMessage());
+            $this->assertStringNotContainsString('Cadastro técnico', $exception->getMessage());
         }
         $this->assertSame(0, DocumentShare::query()->count(), 'Nada é compartilhado com pendência.');
 
         // Fictício e inválido também bloqueiam: marcador de lugar, CNPJ com dígito errado, elegíveis menor que respostas.
         $this->registration($flow->survey, [
+            'legal_name_snapshot' => 'A confirmar',
             'cnpj_snapshot' => '11.111.111/0001-11',
-            'technical_responsible_name' => 'A confirmar',
-            'unit_name' => 'Não informado',
             'eligible_count' => 30,
-            'eligible_source' => 'Valor fictício da demonstração',
         ]);
         $round = $this->rounds->regenerate($round, $flow->talents);
         $problems = collect($this->rounds->pending($round))->pluck('problem', 'label');
         $this->assertSame('inválido', $problems['CNPJ']);
-        $this->assertSame('fictício ou marcador de lugar', $problems['Responsável técnico (nome)']);
-        $this->assertSame('fictício ou marcador de lugar', $problems['Estabelecimento']);
-        $this->assertSame('fictício ou marcador de lugar', $problems['Fonte do número de elegíveis']);
+        $this->assertSame('fictício ou marcador de lugar', $problems['Razão social']);
         $this->assertSame('menor que o número de respostas', $problems['Total de elegíveis']);
 
         // A checagem olha o SNAPSHOT congelado: corrigir o cadastro não basta, é preciso gerar nova versão.
@@ -828,11 +844,11 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->assertNull($flow->survey->fresh()->published_at);
 
         // Fictício também bloqueia, e só uma nova versão congelada libera.
-        $this->registration($flow->survey, ['cnpj_snapshot' => '11.111.111/0001-11', 'technical_responsible_name' => 'A confirmar']);
+        $this->registration($flow->survey, ['cnpj_snapshot' => '11.111.111/0001-11', 'legal_name_snapshot' => 'A confirmar']);
         $round = $this->rounds->regenerate($round->fresh(), $flow->talents);
         $problems = collect($this->rounds->pending($round))->pluck('problem', 'label');
         $this->assertSame('inválido', $problems['CNPJ']);
-        $this->assertSame('fictício ou marcador de lugar', $problems['Responsável técnico (nome)']);
+        $this->assertSame('fictício ou marcador de lugar', $problems['Razão social']);
 
         $this->registration($flow->survey);
         $this->assertNotEmpty($this->rounds->pending($round->fresh()));

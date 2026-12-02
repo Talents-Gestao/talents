@@ -9,8 +9,8 @@ import Nr1Button from './Nr1Button.vue';
 import { useNr1Toast } from './useNr1Toast';
 
 /**
- * Campanha NR-1 no modelo anterior, no mesmo desenho da V11: questionário, link com QR, participação (com os elegíveis do
- * cadastro técnico, quando houver) e etapas. Sem orientação nem treinamentos por público (não existem neste modelo).
+ * Campanha NR-1 no modelo anterior, no mesmo desenho da V11: questionário, link com QR, participação (só as respostas:
+ * o modelo anterior não tem fonte de elegíveis) e etapas. Sem orientação nem treinamentos por público (não existem aqui).
  */
 defineProps({
     campaign: { type: Object, required: true },
@@ -72,13 +72,9 @@ const copy = async (url) => {
                     <p class="n1-tiny" style="margin-top: 8px">
                         {{ campaign.participation.completed }} respostas
                         <template v-if="campaign.participation.eligible">de <b>{{ campaign.participation.eligible }}</b> colaboradores elegíveis</template>
-                        <template v-else> · elegíveis não informados no cadastro técnico</template>
                     </p>
                 </template>
                 <p v-else class="n1-tiny">{{ campaign.insufficientMessage }}</p>
-                <p v-if="campaign.registrationUrl" class="n1-tiny no-print" style="margin: 10px 0">
-                    <a :href="campaign.registrationUrl">Editar elegíveis no cadastro técnico</a>
-                </p>
                 <span class="n1-pill" :class="campaign.open ? 'ok' : 'gray'">{{ campaign.open ? 'Coleta em andamento' : 'Coleta finalizada' }}</span>
             </div>
 

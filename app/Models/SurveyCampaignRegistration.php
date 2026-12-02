@@ -37,6 +37,27 @@ class SurveyCampaignRegistration extends Model
         ];
     }
 
+    /**
+     * Total de elegíveis da campanha e a fonte informada, nunca estimados. Só o modelo atual tem essa fonte fora do
+     * antigo cadastro técnico: o card «Elegíveis cadastrados» da campanha (`campanha-nr1/elegiveis`), que grava nesta
+     * tabela. No modelo anterior não há outra fonte, então a Adesão mostra só as respostas (sem percentual).
+     *
+     * @return array{count: ?int, source: ?string}
+     */
+    public static function eligibleFor(Survey $survey): array
+    {
+        if (! $survey->usesReviewFlow()) {
+            return ['count' => null, 'source' => null];
+        }
+
+        $row = self::query()->where('survey_id', $survey->id)->first(['eligible_count', 'eligible_source']);
+
+        return [
+            'count' => $row?->eligible_count !== null ? (int) $row->eligible_count : null,
+            'source' => filled($row?->eligible_source) ? (string) $row->eligible_source : null,
+        ];
+    }
+
     public function survey(): BelongsTo
     {
         return $this->belongsTo(Survey::class);

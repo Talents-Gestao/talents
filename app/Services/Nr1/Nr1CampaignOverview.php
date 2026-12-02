@@ -45,13 +45,13 @@ class Nr1CampaignOverview
     private function participation(Survey $survey): array
     {
         $completed = $survey->completedResponses()->count();
-        $registration = SurveyCampaignRegistration::query()->where('survey_id', $survey->id)->first();
-        $eligible = $registration?->eligible_count !== null ? (int) $registration->eligible_count : null;
+        // Elegíveis cadastrados na campanha (modelo atual); sem eles, só as respostas, sem percentual.
+        ['count' => $eligible, 'source' => $source] = SurveyCampaignRegistration::eligibleFor($survey);
 
         return [
             'completed' => $completed,
             'eligible' => $eligible,
-            'eligible_source' => $registration?->eligible_source,
+            'eligible_source' => $source,
             'percent_label' => $eligible !== null && $eligible > 0
                 ? number_format($completed / $eligible * 100, 1, ',', '').'%'
                 : null,

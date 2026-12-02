@@ -1,5 +1,6 @@
 <script setup>
 import CompanyShowAccordion from '@/Components/Admin/Companies/CompanyShowAccordion.vue';
+import Nr1Button from '@/Components/Nr1Shell/Nr1Button.vue';
 import Nr1HelpTip from '@/Components/Nr1Shell/Nr1HelpTip.vue';
 import InfoTooltip from '@/Components/InfoTooltip.vue';
 import ParecerMeasures from '@/Components/Nr1Legacy/ParecerMeasures.vue';
@@ -14,7 +15,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { Link, router, useForm } from '@inertiajs/vue3';
 import { marked } from 'marked';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { formatDateNumeric, formatDateTime } from '@/utils/dateOnly';
+import { formatDateNumeric } from '@/utils/dateOnly';
 
 marked.setOptions({ breaks: true, gfm: true });
 
@@ -68,6 +69,8 @@ const props = defineProps({
     pgrSubsidy: { type: Object, default: null },
     /** Shell NR-1: sem cabeçalho do laudo e sem a etapa 01 (Diagnóstico). A página antiga não passa esta prop. */
     shellMode: { type: Boolean, default: false },
+    /** Bloco do Inventário vindo do shell (descrição, «Imprimir» e histórico real), unificado com a publicação. */
+    inventory: { type: Object, default: null },
 });
 
 const { canAdmin } = useAdminPermissions();
@@ -80,7 +83,6 @@ const publishPreviewError = ref(null);
 const showDangerZone = ref(false);
 const opinionEditable = ref(null);
 const opinionSection = ref(null);
-const annexSection = ref(null);
 const appliedAiContent = ref(null);
 
 const activeStep = ref(props.shellMode ? 'opinion' : 'results');
@@ -96,6 +98,16 @@ const isPublished = computed(() => Boolean(props.plan?.admin_published_at));
 const publicationStatusLabel = computed(() =>
     isPublished.value ? 'Publicado para a empresa' : 'Rascunho — ainda não enviado',
 );
+
+// Linha única de status: publicação · versão do inventário · última publicação. A data já vem formatada do servidor
+// (d/m/Y H:i); formatá-la de novo no navegador dava data inválida e o «última em —».
+const publicationStatusParts = computed(() => {
+    const parts = [publicationStatusLabel.value];
+    const version = props.technicalReport?.version_number;
+    parts.push(technicalReportPublished.value ? (version ? `versão ${version}` : 'inventário publicado') : 'inventário ainda não publicado');
+    if (props.plan?.admin_published_at) parts.push(`última em ${props.plan.admin_published_at}`);
+    return parts;
+});
 
 const technicalReportPublished = computed(() => props.technicalReport?.ready === true);
 
@@ -140,17 +152,6 @@ const technicalReportPreviewUrl = computed(
             'technical_report',
         ]),
 );
-
-const publishedAnnexes = computed(() => [
-    {
-        key: 'technical_report',
-        title: 'Inventário de Riscos Psicossocial',
-        ready: props.technicalReport?.ready === true,
-        version: props.technicalReport?.version_number ?? null,
-        downloadUrl: technicalReportDownloadUrl.value,
-        open: openTechnicalReportModal,
-    },
-]);
 
 const restoreDocModalAfterRedirect = () => {
     if (typeof sessionStorage === 'undefined') {
@@ -208,14 +209,6 @@ watch(
     },
 );
 
-watch(
-    () => [form.errors.technical_opinion_file, form.errors.executive_report_file, form.errors.technical_referral_file],
-    (messages) => {
-        if (messages.some(Boolean)) {
-            annexSection.value?.open();
-        }
-    },
-);
 
 const existingOpinionFileName = ref(props.plan?.technical_opinion_file_name ?? null);
 const existingOpinionFileUrl = ref(props.plan?.technical_opinion_file_url ?? null);
@@ -307,10 +300,6 @@ const confirmPublish = () => {
     closePublishConfirmModal();
     submit();
 };
-
-const registrationUrl = computed(() =>
-    route('admin.companies.surveys.registration.edit', [props.company.id, props.survey.id]),
-);
 
 const openTechnicalReportModal = () => {
     showTechnicalReportModal.value = true;
@@ -572,7 +561,7 @@ defineExpose({
             <div>
                 <dt class="text-xs font-medium uppercase tracking-wide text-slate-500">Última publicação</dt>
                 <dd class="mt-1 text-slate-800">
-                    {{ plan?.admin_published_at ? formatDateTime(plan.admin_published_at) : 'Ainda não publicada' }}
+                    {{ plan?.admin_published_at || 'Ainda não publicada' }}
                 </dd>
             </div>
         </dl>
@@ -722,93 +711,73 @@ defineExpose({
                 />
                 </CompanyShowAccordion>
 
-                <CompanyShowAccordion
-                    ref="annexSection"
-                    title="Anexos"
-                    description="Arquivos gerados e publicados no painel NR-1 da empresa."
-                >
-                <ul class="space-y-3">
-                    <li
-                        v-for="annex in publishedAnnexes"
-                        :key="annex.key"
-                        class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white p-3"
-                    >
-                        <div class="min-w-0">
-                            <h5 class="flex items-center text-sm font-medium text-gray-900">
-                                <svg
-                                    v-if="annex.ready"
-                                    class="mr-2 h-4 w-4 shrink-0 text-emerald-600"
-                                    viewBox="0 0 20 20"
-                                    fill="currentColor"
-                                    aria-hidden="true"
-                                >
-                                    <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.3a1 1 0 0 1-1.42.002l-3.25-3.25a1 1 0 1 1 1.414-1.414l2.54 2.54 6.542-6.586a1 1 0 0 1 1.418-.006Z" clip-rule="evenodd" />
-                                </svg>
-                                {{ annex.title }}
-                            </h5>
-                            <p class="mt-1 text-xs text-gray-600">
-                                {{ annex.ready ? 'Publicado no painel NR-1 da empresa' : 'Ainda não publicado no painel NR-1 da empresa' }}
-                                <template v-if="annex.version"> · versão {{ annex.version }}</template>
-                            </p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <a
-                                v-if="annex.ready && annex.downloadUrl"
-                                :href="annex.downloadUrl"
-                                class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                                Baixar PDF
-                            </a>
-                            <SecondaryButton type="button" @click="annex.open">
-                                {{ annex.ready ? 'Abrir' : 'Publicar' }}
-                            </SecondaryButton>
-                        </div>
-                    </li>
-                </ul>
-                </CompanyShowAccordion>
             </div>
         </div>
     </div>
 
-    <section v-show="activeStep === 'opinion'" class="mt-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="publish-title">
-        <h3 id="publish-title" class="text-lg font-semibold text-talents-900">Publicação</h3>
-        <p class="mt-1 text-sm text-gray-600">
-            {{ publicationStatusLabel }}
-            <span v-if="plan?.admin_published_at"> · última em {{ formatDateTime(plan.admin_published_at) }}</span>
+    <!--
+        Inventário de Riscos Psicossocial + publicação num card só: cabeçalho (descrição e «Imprimir»), uma linha de
+        status (publicação · versão · última em) com «Abrir inventário», o aviso de bloqueio e o histórico. O botão de
+        publicar fica logo abaixo, largo; a Zona de perigo continua separada, depois dele.
+    -->
+    <section v-show="activeStep === 'opinion'" class="n1-card n1-inv" aria-labelledby="inventory-title" data-inventory-block>
+        <div class="n1-inv-head">
+            <span class="n1-docico" aria-hidden="true">▤</span>
+            <div class="n1-docinfo">
+                <h2 id="inventory-title" class="n1-inv-title">Inventário de Riscos Psicossocial</h2>
+                <p v-if="inventory?.text">{{ inventory.text }}</p>
+            </div>
+            <Nr1Button v-if="inventory?.url" size="sm" :href="inventory.url" external class="no-print">Imprimir ↓</Nr1Button>
+        </div>
+
+        <p class="n1-inv-status" role="status">
+            <span :class="isPublished ? 'is-ok' : 'is-draft'">{{ publicationStatusParts[0] }}</span>
+            <template v-for="part in publicationStatusParts.slice(1)" :key="part"> · {{ part }}</template>
+            <button type="button" class="n1-linkbtn n1-inv-open" @click="openTechnicalReportModal">Abrir inventário</button>
         </p>
-        <p class="mt-3 text-sm text-slate-700">
-            Inventário de Riscos Psicossocial:
-            <strong>{{ technicalReportPublished ? 'publicado no painel da empresa' : 'ainda não publicado' }}</strong>.
-            <button type="button" class="font-medium text-talents-800 underline" @click="openTechnicalReportModal">
-                Abrir inventário
-            </button>
-        </p>
-        <p
-            v-if="!publication.uses_review_flow && !canPublishParecer"
-            class="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
-        >
+
+        <p v-if="!publication.uses_review_flow && !canPublishParecer" class="n1-notice warn n1-inv-warn">
             Publique o Inventário de Riscos Psicossocial antes de publicar o parecer.
         </p>
-        <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
-            <SecondaryButton v-if="!shellMode" type="button" @click="selectStep('results')">
-                Voltar
-            </SecondaryButton>
-            <SecondaryButton
+
+        <template v-if="inventory?.history">
+            <div class="n1-divider"></div>
+            <h3 class="n1-inv-subtitle">Histórico</h3>
+            <p v-if="!inventory.history.length" class="n1-tiny">Publicações do parecer e versões liberadas dos documentos aparecem aqui.</p>
+            <ul v-else class="n1-history">
+                <li v-for="(row, index) in inventory.history" :key="index">
+                    <time>{{ row.at }}</time>
+                    <span>{{ row.label }}</span>
+                </li>
+            </ul>
+        </template>
+    </section>
+
+    <div v-show="activeStep === 'opinion'" class="n1-publish">
+        <div
+            v-if="!shellMode || (publication.requires_publication && !publication.uses_review_flow && !publication.published_at)"
+            class="n1-publish-secondary"
+        >
+            <Nr1Button v-if="!shellMode" @click="selectStep('results')">Voltar</Nr1Button>
+            <Nr1Button
                 v-if="publication.requires_publication && !publication.uses_review_flow && !publication.published_at"
-                type="button"
                 @click="router.post(route('admin.companies.surveys.publication.store', [company.id, survey.id]), {}, { preserveScroll: true })"
             >
                 Publicar resultados para a empresa
-            </SecondaryButton>
-            <PrimaryButton
-                type="button"
-                :disabled="form.processing || previewingPlanPdf || !canPublishParecer"
-                @click="openPublishConfirmModal"
-            >
-                Salvar e publicar para a empresa
-            </PrimaryButton>
+            </Nr1Button>
         </div>
-    </section>
+        <Nr1Button
+            variant="primary"
+            size="lg"
+            block
+            class="n1-publish-cta"
+            :disabled="form.processing || previewingPlanPdf || !canPublishParecer"
+            :disabled-reason="!canPublishParecer ? 'Publique o Inventário de Riscos Psicossocial antes de publicar o parecer.' : null"
+            @click="openPublishConfirmModal"
+        >
+            Salvar e publicar para a empresa
+        </Nr1Button>
+    </div>
 
     <div
         v-if="canAdmin('companies', 'delete')"
@@ -888,7 +857,6 @@ defineExpose({
         :download-url="technicalReportDownloadUrl"
         :preview-url="technicalReportPreviewUrl"
         :release-url="technicalReportReleaseUrl"
-        :registration-url="registrationUrl"
         persist-key="technical_report"
         publish-mode
         @close="showTechnicalReportModal = false"

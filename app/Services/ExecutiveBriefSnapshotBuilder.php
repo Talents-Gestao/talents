@@ -11,7 +11,8 @@ use App\Services\Psychosocial\DocumentSnapshotBuilder;
 
 /**
  * Snapshot congelado do resumo executivo. Tudo vem do painel gerencial (números gravados e cascata
- * já aplicada), do cadastro técnico e das medidas gravadas. Lacuna continua nula; nada é inferido.
+ * já aplicada), do cadastro da empresa (razão social e CNPJ) e das medidas gravadas. Lacuna continua nula; nada é
+ * inferido.
  */
 class ExecutiveBriefSnapshotBuilder implements DocumentSnapshotBuilder
 {
@@ -23,34 +24,14 @@ class ExecutiveBriefSnapshotBuilder implements DocumentSnapshotBuilder
 
     public const REFERENCE = 'FAQ MTE 30/04/2026, questões 2, 5, 10, 11, 12, 14 e 16; NR-1 vigente; Manual de Interpretação do GRO/PGR do MTE (2026).';
 
-    private const REGISTRATION_FIELDS = [
-        'unit_name',
-        'process_name',
-        'legal_name_snapshot',
-        'cnpj_snapshot',
-        'eligible_source',
-        'exposure_groups',
-        'aep_summary',
-        'observation_summary',
-        'existing_controls',
-        'technical_responsible_name',
-        'technical_responsible_role',
-        'technical_responsible_registration',
-        'approving_organization_name',
-    ];
-
-    public function __construct(private readonly PsychosocialDashboardBuilder $dashboardBuilder)
-    {
-    }
+    public function __construct(private readonly PsychosocialDashboardBuilder $dashboardBuilder) {}
 
     public function schema(): string
     {
         return self::SCHEMA;
     }
 
-    public function assertReleasable(Survey $survey): void
-    {
-    }
+    public function assertReleasable(Survey $survey): void {}
 
     /**
      * @return array<string, mixed>
@@ -61,7 +42,7 @@ class ExecutiveBriefSnapshotBuilder implements DocumentSnapshotBuilder
     }
 
     /**
-     * Base comum dos documentos novos: painel (cascata aplicada), cadastro técnico e medidas.
+     * Base comum dos documentos novos: painel (cascata aplicada), identificação da empresa e medidas.
      *
      * @return array<string, mixed>
      */
@@ -69,7 +50,6 @@ class ExecutiveBriefSnapshotBuilder implements DocumentSnapshotBuilder
     {
         $survey->loadMissing('company');
         $dashboard = $this->dashboardBuilder->build($survey);
-        $registration = SurveyCampaignRegistration::query()->where('survey_id', $survey->id)->first();
 
         return [
             'schema' => $schema,
@@ -92,7 +72,7 @@ class ExecutiveBriefSnapshotBuilder implements DocumentSnapshotBuilder
             'dimensions' => $dashboard['dimensions'],
             'sectors' => $dashboard['sectors'],
             'findings' => $this->findings($dashboard),
-            'registration' => $this->registrationPayload($survey, $registration),
+            'registration' => $this->registrationPayload($survey),
             'measures' => $this->measures($survey),
             'measures_empty_text' => self::NO_MEASURES,
             'reference' => self::REFERENCE,
@@ -100,29 +80,23 @@ class ExecutiveBriefSnapshotBuilder implements DocumentSnapshotBuilder
     }
 
     /**
-     * Cadastro técnico da campanha, com fallback da empresa para razão social e CNPJ quando o cadastro ainda não os
-     * tem. Razão social só da razão social cadastrada da empresa (nunca do nome/nome fantasia): sem ela, fica vazia e o
-     * checklist de publicação (T19) aponta a pendência.
+     * Identificação do documento. O cadastro técnico saiu do fluxo: razão social e CNPJ vêm sempre do cadastro da
+     * EMPRESA (razão social só da razão social cadastrada, nunca do nome fantasia; sem ela, fica vazia e o checklist T19
+     * aponta a pendência), e a origem dos elegíveis vem da campanha (modelo atual). Unidade, processo, responsável
+     * técnico e os demais campos que só existiam no cadastro não entram nos documentos novos. Snapshots já emitidos
+     * guardam os campos antigos e continuam imprimindo como antes (snapshot e hash não mudam).
      *
-     * @return array<string, mixed>
+     * @return array{legal_name_snapshot: ?string, cnpj_snapshot: ?string, eligible_source: ?string}
      */
-    private function registrationPayload(Survey $survey, ?SurveyCampaignRegistration $registration): array
+    private function registrationPayload(Survey $survey): array
     {
         $company = $survey->company;
-        $payload = [];
-        foreach (self::REGISTRATION_FIELDS as $field) {
-            $payload[$field] = $registration?->getAttribute($field);
-        }
 
-        if (! filled($payload['legal_name_snapshot'] ?? null) && filled($company?->legal_name)) {
-            $payload['legal_name_snapshot'] = (string) $company->legal_name;
-        }
-
-        if (! filled($payload['cnpj_snapshot'] ?? null) && filled($company?->cnpj)) {
-            $payload['cnpj_snapshot'] = (string) $company->cnpj;
-        }
-
-        return $payload;
+        return [
+            'legal_name_snapshot' => filled($company?->legal_name) ? (string) $company->legal_name : null,
+            'cnpj_snapshot' => filled($company?->cnpj) ? (string) $company->cnpj : null,
+            'eligible_source' => SurveyCampaignRegistration::eligibleFor($survey)['source'],
+        ];
     }
 
     /**

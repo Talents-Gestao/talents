@@ -9,25 +9,25 @@ use App\Models\PsychosocialDocumentVersion;
 
 /**
  * T19: documento oficial não sai com campo vazio ou fictício. A checagem olha o SNAPSHOT CONGELADO da versão
- * (o que o PDF imprime), não o cadastro ao vivo: corrigir o cadastro depois exige gerar uma nova versão.
+ * (o que o PDF imprime), não o cadastro ao vivo: corrigir o cadastro da empresa depois exige gerar uma nova versão.
+ * Sem itens do antigo cadastro técnico (unidade, responsável técnico…): esses campos não entram mais nos documentos.
  */
 class DocumentPublicationChecklist
 {
-    public const WHERE_REGISTRATION = 'Cadastro técnico da campanha';
+    /** Razão social e CNPJ vêm do cadastro da empresa (o cadastro técnico da campanha saiu do fluxo). */
+    public const WHERE_COMPANY = 'Cadastro da empresa';
+
+    /** O total de elegíveis do modelo atual é informado na campanha («Elegíveis cadastrados»). */
+    public const WHERE_ELIGIBLE = 'Campanha NR-1 (elegíveis cadastrados)';
 
     /** Valores que parecem preenchidos, mas são marcadores de lugar. */
     private const PLACEHOLDER_EXACT = '/^(n[aã]o informad[oa]|a confirmar|a definir|a informar|a identificar|pendente|preencher|exemplo|teste|tbd|n\/?a|x+|\.+|-+|\?+|0+)$/iu';
 
     private const PLACEHOLDER_CONTAINS = ['fictício', 'ficticio', 'fictícia', 'ficticia', 'lorem', 'demonstrativ', 'exemplo', 'a confirmar', 'não informado', 'nao informado'];
 
-    /** @var array<string, string> campo do cadastro → rótulo */
-    private const REQUIRED_REGISTRATION = [
+    /** @var array<string, string> campo da identificação → rótulo (só os que vêm do cadastro da empresa) */
+    private const REQUIRED_COMPANY = [
         'legal_name_snapshot' => 'Razão social',
-        'unit_name' => 'Estabelecimento',
-        'eligible_source' => 'Fonte do número de elegíveis',
-        'technical_responsible_name' => 'Responsável técnico (nome)',
-        'technical_responsible_role' => 'Responsável técnico (função)',
-        'technical_responsible_registration' => 'Responsável técnico (registro profissional)',
     ];
 
     /**
@@ -39,7 +39,7 @@ class DocumentPublicationChecklist
         $registration = (array) ($snapshot['registration'] ?? []);
         $pending = [];
 
-        foreach (self::REQUIRED_REGISTRATION as $field => $label) {
+        foreach (self::REQUIRED_COMPANY as $field => $label) {
             $problem = $this->problemWith($registration[$field] ?? null);
             if ($problem !== null) {
                 $pending[] = $this->item($field, $label, $problem);
@@ -62,6 +62,7 @@ class DocumentPublicationChecklist
                 'eligible_count',
                 'Total de elegíveis',
                 $status === 'inconsistent' ? 'menor que o número de respostas' : 'não informado',
+                self::WHERE_ELIGIBLE,
             );
         }
 
@@ -177,8 +178,8 @@ class DocumentPublicationChecklist
     /**
      * @return array{field: string, label: string, problem: string, where: string}
      */
-    private function item(string $field, string $label, string $problem): array
+    private function item(string $field, string $label, string $problem, string $where = self::WHERE_COMPANY): array
     {
-        return ['field' => $field, 'label' => $label, 'problem' => $problem, 'where' => self::WHERE_REGISTRATION];
+        return ['field' => $field, 'label' => $label, 'problem' => $problem, 'where' => $where];
     }
 }

@@ -19,7 +19,6 @@ const statusClasses = {
                 <h1 id="nr1-header-title" class="mt-1 text-2xl font-bold text-talents-900">
                     {{ header.company_name ?? 'Empresa' }}
                 </h1>
-                <p v-if="header.unit_name" class="text-sm text-gray-600">Estabelecimento: {{ header.unit_name }}</p>
                 <p class="mt-1 text-sm text-gray-700">
                     {{ header.campaign_title }}
                     <span v-if="header.period_label" class="text-gray-500"> · {{ header.period_label }}</span>
