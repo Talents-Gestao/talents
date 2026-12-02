@@ -116,7 +116,7 @@ const recalculate = () => router.post(props.results.recalculateUrl, {}, {
             </div>
             <p v-if="results.unitName" class="n1-tiny" style="margin-bottom: 10px">Estabelecimento: {{ results.unitName }}</p>
 
-            <div class="n1-tabbar no-print" role="tablist" aria-label="Resultados da pesquisa">
+            <div class="n1-tabbar no-print" role="tablist" aria-label="Resultados">
                 <button
                     v-for="(item, index) in TABS"
                     :id="'tab-' + item.key"

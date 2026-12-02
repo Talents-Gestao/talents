@@ -41,7 +41,7 @@ final class Nr1Shell
     public const SECTIONS = [
         // Ordem da sidebar: Visão geral, Resultados, Parecer, Plano de ação e, depois, as demais na ordem de antes.
         'visao-geral' => ['Visão geral', '◫'],
-        'resultados' => ['Resultados da pesquisa', '▥'],
+        'resultados' => ['Resultados', '▥'],
         // Parecer técnico, publicação e, por último, o Inventário de Riscos Psicossocial (V11 e modelo anterior).
         // A antiga seção «Documentos» foi incorporada aqui: /nr1/documentos só redireciona.
         'parecer' => ['Parecer', '✎'],

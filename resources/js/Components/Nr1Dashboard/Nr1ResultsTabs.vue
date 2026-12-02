@@ -109,7 +109,7 @@ const onKeydown = (event) => {
             </div>
         </div>
 
-        <div role="tablist" aria-label="Resultados da pesquisa" class="flex flex-wrap gap-2 border-b border-gray-200" @keydown="onKeydown">
+        <div role="tablist" aria-label="Resultados" class="flex flex-wrap gap-2 border-b border-gray-200" @keydown="onKeydown">
             <button
                 v-for="item in TABS"
                 :id="`results-tab-${item.id}`"

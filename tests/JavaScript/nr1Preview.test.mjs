@@ -22,7 +22,7 @@ const LINKS = {
 };
 const MENU = [
     { key: 'visao-geral', label: 'Visão geral' },
-    { key: 'resultados', label: 'Resultados da pesquisa' },
+    { key: 'resultados', label: 'Resultados' },
     { key: 'parecer', label: 'Parecer' },
     { key: 'plano-de-acao', label: 'Plano de ação' },
     { key: 'oportunidades', label: 'Oportunidades' },
@@ -31,7 +31,7 @@ const MENU = [
 describe('prévia «Ver como o cliente»: regras', () => {
     it('opens tabs in the sidebar order, starting on the current section', () => {
         const { tabs, initial } = previewTabs(LINKS, MENU, 'parecer');
-        assert.deepEqual(tabs.map((tab) => tab.label), ['Visão geral', 'Resultados da pesquisa', 'Parecer', 'Plano de ação']);
+        assert.deepEqual(tabs.map((tab) => tab.label), ['Visão geral', 'Resultados', 'Parecer', 'Plano de ação']);
         assert.equal(initial, 'parecer');
         assert.equal(previewTabs(LINKS, MENU, 'oportunidades').initial, 'visao-geral');
         assert.deepEqual(previewTabs(null, MENU, 'parecer'), { tabs: [], initial: null });
