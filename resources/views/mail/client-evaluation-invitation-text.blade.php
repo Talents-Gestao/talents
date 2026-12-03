@@ -1,6 +1,6 @@
 Olá, {{ $evaluation->respondent_name }},
 
-A Talents gostaria de ouvir a sua avaliação sobre o nosso trabalho@if ($evaluation->company) com {{ $evaluation->company->name }}@endif no ciclo {{ $evaluation->cycleLabel() }}. Leva cerca de 2 minutos.
+A Talents gostaria de ouvir a sua avaliação sobre o nosso trabalho{{ $evaluation->company ? ' com '.$evaluation->company->name : '' }} no ciclo {{ $evaluation->cycleLabel() }}. Leva cerca de 2 minutos.
 
 {{ $evaluation->publicUrl() }}
 

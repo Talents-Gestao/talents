@@ -223,6 +223,15 @@ const honorarioFinalCents = computed(() => {
     return totalFinalCents.value;
 });
 
+// Parcelas da venda vinculada (a proposta não guarda parcelamento); só enquanto o total da tela bate com o da venda.
+const savedInstallments = computed(() => {
+    const display = props.proposal?.price_display;
+    if (form.is_recurring || display?.mode !== 'installments') {
+        return null;
+    }
+    return Number(display.total_cents) === honorarioFinalCents.value ? display : null;
+});
+
 const selectedSeller = computed(() => sellerById(form.seller_id));
 
 const sellerFixedPercent = computed(() => commissionPercentForSeller(form.seller_id));
@@ -1817,22 +1826,38 @@ watch(suggestUpdatedContract, (on) => {
                         <li v-if="!services.length" class="text-sm text-slate-400">Nenhum produto selecionado.</li>
                     </ul>
 
+                    <!-- Mesma regra do PDF: parcela/mensalidade em destaque (text-3xl = 30px); total só como linha de apoio depois dela (text-xs = 12px, 40%), peso normal, cinza. -->
                     <div class="mt-4 border-t border-slate-200 pt-4">
                         <template v-if="form.is_recurring">
-                            <div class="flex items-center justify-between text-sm text-slate-600">
-                                <span>Valor mensal</span>
-                                <span class="tabular-nums">{{ formatBRL(recurringMonthlyCents) }}</span>
-                            </div>
-                            <div class="mt-1 flex items-center justify-between text-sm text-slate-600">
-                                <span>Duração</span>
-                                <span class="tabular-nums">
-                                    {{ recurringMonthsCount || '—' }}
-                                    {{ recurringMonthsCount === 1 ? 'mês' : 'meses' }}
-                                </span>
-                            </div>
+                            <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Valor mensal</p>
+                            <p class="mt-1 text-3xl font-bold tabular-nums text-talents-700">
+                                {{ formatBRL(recurringMonthlyCents) }}<span class="ml-1 text-sm font-semibold">/mês</span>
+                            </p>
+                            <p class="text-sm text-slate-700">
+                                durante {{ recurringMonthsCount || '—' }}
+                                {{ recurringMonthsCount === 1 ? 'mês' : 'meses' }}
+                            </p>
+                            <p class="mt-2 text-xs font-normal tabular-nums text-slate-500">
+                                Investimento total no período: {{ formatBRL(honorarioFinalCents) }}
+                            </p>
                         </template>
-                        <div class="mt-2 flex items-center justify-between text-base font-semibold text-talents-700">
-                            <span>{{ form.is_recurring ? 'Total do período' : 'Honorário Final' }}</span>
+                        <template v-else-if="savedInstallments">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Parcelamento da venda</p>
+                            <p class="mt-1 text-3xl font-bold tabular-nums text-talents-700">
+                                {{ savedInstallments.installments_count }}x de {{ formatBRL(savedInstallments.installment_cents) }}
+                            </p>
+                            <p
+                                v-if="savedInstallments.first_installment_cents !== savedInstallments.installment_cents"
+                                class="text-sm tabular-nums text-slate-700"
+                            >
+                                1ª parcela de {{ formatBRL(savedInstallments.first_installment_cents) }}
+                            </p>
+                            <p class="mt-2 text-xs font-normal tabular-nums text-slate-500">
+                                Investimento total: {{ formatBRL(honorarioFinalCents) }}
+                            </p>
+                        </template>
+                        <div v-else class="flex items-center justify-between text-base font-semibold text-talents-700">
+                            <span>Honorário Final</span>
                             <span class="tabular-nums">{{ formatBRL(honorarioFinalCents) }}</span>
                         </div>
                         <div class="mt-2 flex items-center justify-between text-sm text-slate-600">

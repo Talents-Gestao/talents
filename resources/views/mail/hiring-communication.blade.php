@@ -1,15 +1,7 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
-    <title>{{ $subjectLine }}</title>
-</head>
-<body style="font-family: Figtree, Arial, sans-serif; color: #1e293b; line-height: 1.5;">
+<x-email.layout :title="$subjectLine">
+    <x-email.title>{{ $subjectLine }}</x-email.title>
     @foreach (preg_split('/\n{2,}/', trim($bodyText)) as $paragraph)
-        <p style="margin: 0 0 12px;">{!! nl2br(e($paragraph)) !!}</p>
+        <x-email.text>{!! nl2br(e($paragraph)) !!}</x-email.text>
     @endforeach
-    <p style="font-size:12px;color:#64748b;margin-top:24px;">
-        Mensagem enviada pela Talents Gestão de Pessoas sobre o processo de contratação da sua empresa.
-    </p>
-</body>
-</html>
+    <x-email.text muted>Mensagem enviada pela Talents Gestão de Pessoas sobre o processo de contratação da sua empresa.</x-email.text>
+</x-email.layout>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Dev\MailPreviewController;
 use App\Http\Controllers\LandingInterestController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SitemapController;
@@ -56,5 +57,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// Pré-visualização dos e-mails com dados fictícios: só em ambiente local (fora dele a rota nem existe).
+if (app()->environment('local')) {
+    Route::get('/dev/mail-preview', [MailPreviewController::class, 'index'])->name('dev.mail-preview.index');
+    Route::get('/dev/mail-preview/{mail}', [MailPreviewController::class, 'show'])->name('dev.mail-preview.show');
+}
 
 require __DIR__.'/auth.php';
