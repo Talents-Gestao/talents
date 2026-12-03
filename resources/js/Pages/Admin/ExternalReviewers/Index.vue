@@ -5,7 +5,6 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 defineProps({
     reviewers: { type: Array, default: () => [] },
     organizations: { type: Array, default: () => [] },
-    externalReviewEnabled: { type: Boolean, default: false },
     canResetMfa: { type: Boolean, default: false },
 });
 
@@ -41,11 +40,6 @@ const toggle = (user, active) => router.post(route('admin.external-reviewers.tog
         <div class="space-y-6">
             <div v-if="$page.props.flash?.success" class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{{ $page.props.flash.success }}</div>
             <div v-if="$page.props.flash?.error" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{{ $page.props.flash.error }}</div>
-
-            <p class="rounded-lg border px-4 py-3 text-sm" :class="externalReviewEnabled ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'">
-                <template v-if="externalReviewEnabled">A revisão externa está ligada: revisores com senha definida acessam os documentos compartilhados com eles.</template>
-                <template v-else>A revisão externa está desligada (aguarda o MFA). Os cadastros abaixo <strong>não têm acesso</strong> aos documentos até ela ser ligada.</template>
-            </p>
 
             <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm" aria-labelledby="new-reviewer">
                 <h3 id="new-reviewer" class="text-base font-semibold text-talents-900">Cadastrar revisor e enviar convite</h3>

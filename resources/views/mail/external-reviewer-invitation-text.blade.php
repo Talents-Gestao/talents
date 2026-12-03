@@ -7,6 +7,6 @@ Seu usuário é o e-mail: {{ $user->email }}
 Para definir sua senha, acesse:
 {{ $setPasswordUrl }}
 
-O acesso aos documentos só é liberado quando a revisão externa estiver ativa na plataforma (exige verificação em duas etapas). Você verá apenas os documentos que a Talents compartilhar com você.
+No primeiro acesso, você vai configurar a verificação em duas etapas com um aplicativo autenticador. Você verá apenas os documentos que a Talents compartilhar com você.
 
 Se você não reconhece este cadastro, ignore este e-mail.

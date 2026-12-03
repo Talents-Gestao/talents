@@ -56,7 +56,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
     {
         parent::setUp();
         Storage::fake(PsychosocialDocumentService::DISK);
-        config(['nr1.external_review.enabled' => true, 'nr1.external_review.mfa_required' => false]);
+        config(['nr1.external_review.mfa_required' => false]);
         $this->rounds = app(ReviewRoundService::class);
     }
 
@@ -695,27 +695,6 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->assertTrue($round->isPublished());
     }
 
-    public function test_external_review_off_blocks_sending_and_the_reviewer_area(): void
-    {
-        $flow = $this->flow();
-        $round = $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
-
-        config(['nr1.external_review.enabled' => false]);
-
-        try {
-            $this->rounds->send($round, $flow->talents, $flow->reviewer);
-            $this->fail('Com a revisão externa desligada não se envia à PASSEG.');
-        } catch (PsychosocialDocumentException $exception) {
-            $this->assertStringContainsString('desligada', $exception->getMessage());
-        }
-        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
-
-        $this->actingAs($flow->reviewer)->get(route('external-review.index'))->assertNotFound();
-        $this->actingAs($flow->talents)
-            ->post(route('admin.companies.surveys.documents.send', [$flow->company->id, $flow->survey->id, $round->id]), ['reviewer_id' => $flow->reviewer->id])
-            ->assertSessionHas('error');
-    }
-
     public function test_admin_sends_and_publishes_through_the_routes_end_to_end(): void
     {
         $flow = $this->flow();
@@ -767,8 +746,6 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
     public function test_direct_publication_records_date_responsible_protocol_and_opens_the_gate_without_external_review(): void
     {
-        // Revisão externa desligada (sem MFA): a publicação direta não depende dela.
-        config(['nr1.external_review.enabled' => false]);
         $flow = $this->flow(requirePasseg: false);
         $this->assertFalse(SurveyPublicationGate::allows($flow->survey));
 

@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 
 /**
  * Cadastro do revisor externo (PASSEG) pela Talents: nome, e-mail e organização aprovadora, com convite para definir a
- * senha. O cadastro NÃO libera acesso: a revisão externa continua desligada até o MFA existir (config nr1.external_review).
+ * senha. O revisor entra com senha e MFA e vê só as versões compartilhadas com ele.
  */
 class ExternalReviewerService
 {

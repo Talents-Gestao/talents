@@ -10,13 +10,12 @@ use App\Enums\PermissionModule;
 use App\Enums\UserRole;
 use App\Models\Survey;
 use App\Models\User;
-use App\Services\Psychosocial\DocumentShareService;
 
 /**
  * Shell NR-1 (/nr1): perfis, matriz de seções por perfil (contrato do HTML aprovado) e a decisão de acesso.
  *
  * A matriz diz o que o perfil PODE ver; a decisão final (allows) também confere a permissão real do usuário
- * (matriz de admin, módulos da empresa, revisão externa ligada). O menu e as rotas usam a mesma decisão, então
+ * (matriz de admin, módulos da empresa). O menu e as rotas usam a mesma decisão, então
  * esconder o item nunca é a única barreira: a rota responde 403/404 igual.
  */
 final class Nr1Shell
@@ -126,7 +125,7 @@ final class Nr1Shell
                 'parecer', 'visao-geral', 'resultados' => PermissionModule::Relatorios,
                 default => PermissionModule::Pesquisas,
             }, PermissionAction::View),
-            self::PROFILE_PASSEG => DocumentShareService::enabled(),
+            self::PROFILE_PASSEG => true,
             default => false,
         };
     }

@@ -19,7 +19,6 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Admin Talents: compartilha a versão atual de um documento com um revisor externo e revoga o acesso.
- * Com a revisão externa desligada (padrão) a área não existe: 404.
  */
 class DocumentShareAdminController extends Controller
 {
@@ -30,7 +29,6 @@ class DocumentShareAdminController extends Controller
 
     public function store(Request $request, Company $company, Survey $survey, string $type): RedirectResponse
     {
-        abort_unless(DocumentShareService::enabled(), SymfonyResponse::HTTP_NOT_FOUND);
         abort_unless((int) $survey->company_id === (int) $company->id, SymfonyResponse::HTTP_NOT_FOUND);
 
         // Campanha V11: o envio ao revisor é feito pela rodada de revisão (Documentos), com os dois documentos juntos.
@@ -62,7 +60,6 @@ class DocumentShareAdminController extends Controller
 
     public function revoke(Company $company, DocumentShare $share): RedirectResponse
     {
-        abort_unless(DocumentShareService::enabled(), SymfonyResponse::HTTP_NOT_FOUND);
         abort_unless((int) $share->company_id === (int) $company->id, SymfonyResponse::HTTP_NOT_FOUND);
 
         $this->shares->revoke($share);

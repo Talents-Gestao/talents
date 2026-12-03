@@ -518,7 +518,7 @@ class MfaTest extends TestCase
 
     public function test_external_reviewer_needs_mfa_in_the_review_area_and_logs_in_through_it(): void
     {
-        config(['nr1.external_review.enabled' => true, 'nr1.external_review.mfa_required' => true]);
+        config(['nr1.external_review.mfa_required' => true]);
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         $reviewer = User::factory()->externalReviewer($organization->id)->create(['password' => bcrypt('Senha-Forte-123')]);
 
@@ -538,17 +538,17 @@ class MfaTest extends TestCase
         $this->get(route('external-review.index'))->assertOk();
     }
 
-    public function test_external_review_stays_off_by_default_and_without_mfa_flag_it_does_not_ask(): void
+    public function test_reviewer_mfa_is_required_by_default_and_without_the_flag_it_does_not_ask(): void
     {
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         $reviewer = User::factory()->externalReviewer($organization->id)->create();
 
-        // Desligada por padrão: a área não existe.
-        $this->assertFalse(config('nr1.external_review.enabled'));
-        $this->actingAs($reviewer)->get(route('external-review.index'))->assertNotFound();
+        // Padrão: MFA exigido; sem inscrição, vai para a inscrição.
+        $this->assertTrue(config('nr1.external_review.mfa_required'));
+        $this->actingAs($reviewer)->get(route('external-review.index'))->assertRedirect(route('mfa.enroll'));
 
-        // Ligada, com a exigência de MFA desligada por configuração: não pede.
-        config(['nr1.external_review.enabled' => true, 'nr1.external_review.mfa_required' => false]);
+        // Com a exigência de MFA desligada por configuração: não pede.
+        config(['nr1.external_review.mfa_required' => false]);
         $this->actingAs($reviewer)->get(route('external-review.index'))->assertOk();
     }
 

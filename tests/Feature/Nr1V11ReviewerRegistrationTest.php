@@ -16,8 +16,8 @@ use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
 
 /**
- * Cadastro do revisor externo (PASSEG) pela Talents: nome, e-mail, organização aprovadora e convite. Continua desligado
- * por padrão e sem acesso enquanto a revisão externa estiver desligada (MFA, D14).
+ * Cadastro do revisor externo (PASSEG) pela Talents: nome, e-mail, organização aprovadora e convite. O revisor só
+ * entra na área com MFA (D14).
  */
 class Nr1V11ReviewerRegistrationTest extends TestCase
 {
@@ -77,15 +77,14 @@ class Nr1V11ReviewerRegistrationTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_the_registration_gives_no_access_while_external_review_is_off(): void
+    public function test_the_registered_reviewer_enters_the_area_only_through_mfa(): void
     {
         Mail::fake();
-        $this->assertFalse(config('nr1.external_review.enabled'), 'Desligado por padrão.');
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         $this->actingAs($this->talents())->post(route('admin.external-reviewers.store'), ['name' => 'Rev', 'email' => 'rev@passeg.example', 'organization_id' => $organization->id]);
         $reviewer = User::query()->where('email', 'rev@passeg.example')->sole();
 
-        $this->actingAs($reviewer)->get(route('external-review.index'))->assertStatus(404);
+        $this->actingAs($reviewer)->get(route('external-review.index'))->assertRedirect(route('mfa.enroll'));
         $this->actingAs($reviewer)->get(route('admin.external-reviewers.index'))->assertForbidden();
     }
 
@@ -113,14 +112,14 @@ class Nr1V11ReviewerRegistrationTest extends TestCase
         $this->assertTrue($other->fresh()->is_active);
     }
 
-    public function test_the_page_lists_reviewers_and_warns_that_review_is_off(): void
+    public function test_the_page_lists_reviewers(): void
     {
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         User::factory()->externalReviewer($organization->id)->create(['name' => 'Rev Um']);
 
         $this->actingAs($this->talents())->get(route('admin.external-reviewers.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/ExternalReviewers/Index')
-            ->where('externalReviewEnabled', false)
+            ->missing('externalReviewEnabled')
             ->has('reviewers', 1)
             ->where('reviewers.0.name', 'Rev Um')
             ->where('reviewers.0.organization', 'Org')

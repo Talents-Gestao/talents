@@ -8,7 +8,6 @@ use App\Enums\UserRole;
 use App\Models\DocumentShare;
 use App\Models\PsychosocialDocumentVersion;
 use App\Models\User;
-use App\Services\Psychosocial\DocumentShareService;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -35,7 +34,7 @@ class PsychosocialDocumentVersionPolicy
 
     public function activeShare(User $user, PsychosocialDocumentVersion $version): ?DocumentShare
     {
-        if (! DocumentShareService::enabled() || $user->contextRole() !== UserRole::ExternalReviewer) {
+        if ($user->contextRole() !== UserRole::ExternalReviewer) {
             return null;
         }
 

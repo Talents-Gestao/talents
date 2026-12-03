@@ -72,16 +72,12 @@ return [
     | Revisão externa de documentos (organização aprovadora)
     |--------------------------------------------------------------------------
     |
-    | DESLIGADO por padrão. Só ligar em produção depois do teste manual do MFA com um aplicativo
-    | autenticador real e do OK do responsável (ver PRD.md, cap. 11).
-    | Desligado: compartilhar é recusado, o revisor recebe 404 e nenhum compartilhamento vale.
+    | Ativa: o revisor externo lê, comenta e aprova só as versões compartilhadas com ele (ver PRD.md, cap. 11).
     |
-    | mfa_required: com a revisão ligada e este flag true, o middleware EnsureExternalReviewer exige
-    | o MFA (TOTP) verificado na sessão (marca mfa_verified_at); sem ele o revisor vai para o desafio
-    | ou para a inscrição.
+    | mfa_required: com este flag true, o middleware EnsureExternalReviewer exige o MFA (TOTP) verificado
+    | na sessão (marca mfa_verified_at); sem ele o revisor vai para o desafio ou para a inscrição.
     */
     'external_review' => [
-        'enabled' => (bool) env('NR1_EXTERNAL_REVIEW_ENABLED', false),
         'mfa_required' => (bool) env('NR1_EXTERNAL_REVIEW_MFA_REQUIRED', true),
         'max_share_days' => 90,
     ],
