@@ -10,24 +10,25 @@ use App\Http\Controllers\Controller;
 use App\Models\CommercialContractTemplate;
 use App\Models\CommercialProduct;
 use App\Models\CommercialProposal;
+use App\Models\CommercialSaleInstallment;
 use App\Models\CommercialSetting;
 use App\Models\FinancePaymentMethod;
 use App\Models\LandingInterestSubmission;
 use App\Models\User;
 use App\Services\CommercialPricingService;
 use App\Services\CommercialProposalPdfService;
-use App\Models\CommercialSaleInstallment;
 use App\Support\Commercial\CommercialCodeSearch;
 use App\Support\Commercial\OptionalCommission;
 use App\Support\Commercial\ProposalBoardMetrics;
 use App\Support\Commercial\ProposalKanbanBoard;
 use App\Support\Commercial\ProposalListStatus;
+use App\Support\Commercial\ProposalPriceDisplay;
 use App\Support\Commercial\ProposalValidity;
 use App\Support\CommercialProposalPdfDefaults;
 use App\Support\CommercialProposalPdfOptionalSections;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -737,6 +738,7 @@ class ProposalController extends Controller
         foreach (ProposalKanbanBoard::columns() as $column) {
             if ($column['key'] === ProposalKanbanBoard::LEADS) {
                 $columns[] = $this->buildLeadsKanbanColumn($kanbanFilters);
+
                 continue;
             }
 
@@ -1147,6 +1149,8 @@ class ProposalController extends Controller
         $payload['recurring_monthly_reais'] = $proposal->recurring_monthly_cents !== null
             ? number_format(((int) $proposal->recurring_monthly_cents) / 100, 2, '.', '')
             : '';
+        // Destaque do preço como no PDF (o parcelamento vem da venda vinculada; a proposta não guarda parcelas).
+        $payload['price_display'] = ProposalPriceDisplay::forProposal($proposal)->toArray();
 
         return $payload;
     }

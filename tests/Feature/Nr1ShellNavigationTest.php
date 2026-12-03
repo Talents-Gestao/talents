@@ -9,6 +9,7 @@ use App\Enums\PermissionAction;
 use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\Survey;
+use App\Models\SurveyMethodVersion;
 use App\Models\User;
 use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\Nr1Shell\Nr1ShellCompanyPicker;
@@ -62,7 +63,8 @@ class Nr1ShellNavigationTest extends TestCase
     {
         $company = Company::query()->create(['name' => $name, 'cnpj' => '33.333.333/0001-'.random_int(10, 99), 'is_active' => true, 'complaints_public_token' => (string) Str::uuid()]);
 
-        return Survey::query()->create(['company_id' => $company->id, 'survey_template_id' => $c->template->id, 'title' => 'Pesquisa secreta de '.$name, 'public_token' => (string) Str::uuid(), 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth(), 'status' => 'active']);
+        // Campanha do modelo anterior: desde que o template de 39 itens cria campanhas no modelo atual, o método é fixado.
+        return Survey::query()->create(['company_id' => $company->id, 'survey_template_id' => $c->template->id, 'title' => 'Pesquisa secreta de '.$name, 'public_token' => (string) Str::uuid(), 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth(), 'status' => 'active', 'method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1)]);
     }
 
     /** @return list<string> */
@@ -185,7 +187,7 @@ class Nr1ShellNavigationTest extends TestCase
         $c = $this->campaign();
         $c->company->forceFill(['brand_primary_color' => '#1E6B5C'])->save();
         $other = $this->otherCompanyWithSurvey($c, 'Alfa Indústria');
-        $older = Survey::query()->create(['company_id' => $other->company_id, 'survey_template_id' => $c->template->id, 'title' => 'Campanha antiga', 'public_token' => (string) Str::uuid(), 'starts_at' => now()->subYear(), 'ends_at' => now()->subMonths(10), 'status' => 'closed']);
+        $older = Survey::query()->create(['company_id' => $other->company_id, 'survey_template_id' => $c->template->id, 'title' => 'Campanha antiga', 'public_token' => (string) Str::uuid(), 'starts_at' => now()->subYear(), 'ends_at' => now()->subMonths(10), 'status' => 'closed', 'method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1)]);
         Company::query()->create(['name' => 'Sem Campanha', 'cnpj' => '44.444.444/0001-44', 'is_active' => true, 'complaints_public_token' => (string) Str::uuid()]);
         $owner = User::factory()->talentsOwner()->create();
 

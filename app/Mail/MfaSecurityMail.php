@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\TalentsSubject;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -15,7 +16,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class MfaSecurityMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, TalentsSubject;
 
     public const EVENTS = [
         'recovery_used' => ['subject' => 'Um código de recuperação foi usado na sua conta — Talents', 'what' => 'Um código de recuperação foi usado para entrar na sua conta.'],
@@ -32,12 +33,20 @@ class MfaSecurityMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: self::EVENTS[$this->event]['subject']);
+        return new Envelope(subject: $this->talentsSubject(self::EVENTS[$this->event]['subject']));
     }
 
     public function content(): Content
     {
-        return new Content(text: 'mail.mfa-security-text', with: ['what' => self::EVENTS[$this->event]['what']]);
+        return new Content(
+            html: 'mail.mfa-security',
+            text: 'mail.mfa-security-text',
+            with: [
+                'what' => self::EVENTS[$this->event]['what'],
+                // Título do corpo: o assunto do evento, sem o sufixo do sistema.
+                'heading' => (string) preg_replace('/\s+—\s+Talents$/u', '', self::EVENTS[$this->event]['subject']),
+            ],
+        );
     }
 
     /**

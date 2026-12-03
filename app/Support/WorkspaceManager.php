@@ -56,12 +56,70 @@ class WorkspaceManager
 
         if ($request->hasSession()) {
             $request->session()->put(self::SESSION_KEY, $workspace->id);
-            // Evita ficar preso a um «intended» do outro ambiente (admin ↔ cliente).
-            $request->session()->forget('url.intended');
+            // Evita ficar preso a um «intended» do outro ambiente (admin ↔ cliente). Um destino do mesmo ambiente (ex.:
+            // o link direto de um e-mail para o painel NR-1) é mantido, e sempre como CAMINHO RELATIVO interno: depois do
+            // login, a pessoa cai nele, nunca num site externo.
+            $intended = $request->session()->get('url.intended');
+            $path = is_string($intended) ? self::internalPath($intended, $request->root()) : null;
+            if ($path !== null && self::intendedFits($workspace, $path)) {
+                $request->session()->put('url.intended', $path);
+            } else {
+                $request->session()->forget('url.intended');
+            }
         }
 
         $user->setActiveWorkspace($workspace);
         $this->syncLegacyUserColumns($user, $workspace);
+    }
+
+    /**
+     * Caminho relativo interno a partir do destino guardado, ou null. O Laravel guarda o destino como URL absoluta do
+     * próprio sistema: só ela (mesmo esquema e host da requisição) é reduzida ao caminho. Depois disso só passa o que
+     * começa com uma única "/", sem "//", sem "\", sem esquema (http:, javascript:…) e sem caractere de controle.
+     */
+    public static function internalPath(string $intended, string $root): ?string
+    {
+        $root = rtrim($root, '/');
+        if ($root !== '' && ($intended === $root || str_starts_with($intended, $root.'/') || str_starts_with($intended, $root.'?'))) {
+            $intended = substr($intended, strlen($root));
+            $intended = $intended === '' || $intended[0] !== '/' ? '/'.$intended : $intended;
+        }
+
+        $unsafe = ! str_starts_with($intended, '/')
+            || str_starts_with($intended, '//')
+            || str_contains($intended, '\\')
+            || preg_match('~^/*[a-z][a-z0-9+.\-]*:~i', $intended) === 1
+            || stripos($intended, 'http') === 1
+            || preg_match('~[\x00-\x1F\x7F]~', $intended) === 1;
+
+        return $unsafe ? null : $intended;
+    }
+
+    /**
+     * O destino (caminho relativo interno, ver internalPath) pertence ao ambiente escolhido? Talents: admin e painel
+     * NR-1; empresa: portal e painel NR-1; revisão externa: /revisao. Qualquer coisa que não seja caminho relativo
+     * interno é recusada.
+     */
+    public static function intendedFits(UserWorkspace $workspace, string $intended): bool
+    {
+        if (self::internalPath($intended, '') !== $intended) {
+            return false;
+        }
+
+        $path = (string) (parse_url($intended, PHP_URL_PATH) ?? '');
+        $prefixes = match (true) {
+            $workspace->isTalents() => ['/admin', '/nr1'],
+            $workspace->isExternalReview() => ['/revisao'],
+            default => ['/client', '/nr1'],
+        };
+
+        foreach ($prefixes as $prefix) {
+            if ($path === $prefix || str_starts_with($path, $prefix.'/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function clearSelection(Request $request): void

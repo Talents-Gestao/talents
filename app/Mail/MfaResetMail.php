@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\TalentsSubject;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -14,7 +15,7 @@ use Illuminate\Queue\SerializesModels;
  */
 class MfaResetMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, TalentsSubject;
 
     public function __construct(
         public User $user,
@@ -23,12 +24,12 @@ class MfaResetMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Sua verificação em duas etapas foi resetada — Talents');
+        return new Envelope(subject: $this->talentsSubject('Sua verificação em duas etapas foi resetada — Talents'));
     }
 
     public function content(): Content
     {
-        return new Content(text: 'mail.mfa-reset-text');
+        return new Content(html: 'mail.mfa-reset', text: 'mail.mfa-reset-text');
     }
 
     /**
