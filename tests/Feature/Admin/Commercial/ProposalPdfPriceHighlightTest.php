@@ -325,17 +325,46 @@ class ProposalPdfPriceHighlightTest extends TestCase
         $this->assertStringNotContainsString('Projetos e serviços complementares', $htmlWithout);
     }
 
-    public function test_pdf_layout_has_cover_footer_and_page_numbers(): void
+    public function test_pdf_keeps_previous_letterhead_around_new_content(): void
     {
         $proposal = $this->recurring(['client_name' => 'Empresa Capa Ltda.']);
-        $html = $this->render($proposal);
+        $html = view('reports.commercial-proposal', [
+            'proposal' => $proposal->fresh()->load('seller'),
+            'settings' => CommercialSetting::current(),
+            'logoBase64' => 'data:image/png;base64,TE9HTw==',
+            'butterflyBase64' => 'data:image/png;base64,Qk9SQk9MRVRB',
+            'services' => CommercialProposalServiceLines::forProposal($proposal->fresh()),
+            'optionalSections' => [],
+            'validityDate' => now()->addDays(7),
+        ])->render();
+        $css = $this->stylesheet($html);
 
+        // Timbrado anterior: margens, moldura roxa, logo centralizado, borboleta e rodapé com faixa roxa.
+        $this->assertStringContainsString('margin: 8mm 10mm 10mm 10mm;', $this->rule($css, '@page'));
+        $this->assertStringContainsString('padding: 24mm 12mm 42mm;', $this->rule($css, 'body'));
+        $this->assertStringContainsString('border: 1.5px solid #4a2070;', $this->rule($css, '.page-frame'));
+        $this->assertStringContainsString('top: 9mm;', $this->rule($css, '.header-fixed'));
+        $this->assertStringContainsString('text-align: center;', $this->rule($css, '.header-fixed'));
+        $this->assertStringContainsString('bottom: 22mm;', $this->rule($css, '.butterfly-decor'));
+        $this->assertStringContainsString('opacity: 0.45;', $this->rule($css, '.butterfly-decor img'));
+        $this->assertStringContainsString('bottom: 7mm;', $this->rule($css, '.footer-wrap'));
+        $this->assertStringContainsString('background: #4a2070;', $this->rule($css, '.footer-band'));
+
+        $this->assertStringContainsString('<div class="page-frame"></div>', $html);
+        $this->assertMatchesRegularExpression('~<div class="header-fixed">\s*<img src="data:image/png;base64,TE9HTw=="~', $html);
+        $this->assertMatchesRegularExpression('~<div class="butterfly-decor">\s*<img src="data:image/png;base64,Qk9SQk9MRVRB"~', $html);
+        $this->assertStringContainsString('<p class="footer-tagline">Conectando Talentos e Transformando Negócios.</p>', $html);
+        $this->assertStringContainsString('Proposta '.$proposal->code.' — gerada em', $html);
+        $this->assertStringContainsString('<td class="col-left">WhatsApp (11) 3109-6837</td>', $html);
+        $this->assertStringNotContainsString('footer-name', $html);
+
+        // Conteúdo novo entre cabeçalho e rodapé, com o destaque do valor mensal.
         $this->assertStringContainsString('<h1>Proposta Comercial</h1>', $html);
         $this->assertStringContainsString('Preparada para', $html);
         $this->assertStringContainsString('Empresa Capa Ltda.', $html);
         $this->assertStringContainsString('Proposta nº <strong>'.$proposal->code.'</strong>', $html);
         $this->assertStringContainsString('Válida até:', $html);
-        $this->assertStringContainsString('<p class="footer-name">Talents Gestão de Pessoas</p>', $html);
+        $this->assertSame('R$ 1.500,00 /mês', $this->highlights($html)[0]);
         $this->assertStringContainsString('page-break-inside: avoid', $html);
 
         // «Página X de Y» é carimbado no PDF depois do render (o total de páginas só existe aí).
@@ -343,6 +372,16 @@ class ProposalPdfPriceHighlightTest extends TestCase
         $canvas = $pdf->getDomPDF()->getCanvas();
         $this->assertGreaterThanOrEqual(1, $canvas->get_page_count());
         $this->assertNotEmpty($pdf->output());
+    }
+
+    public function test_publico_atendido_is_hidden_when_employee_count_is_zero(): void
+    {
+        $zero = $this->render($this->proposal(['employee_count' => 0, 'include_publico_atendido' => true]), []);
+        $this->assertStringNotContainsString('Público Atendido', $zero);
+        $this->assertStringNotContainsString('0 colaboradores', $zero);
+
+        $some = $this->render($this->proposal(['employee_count' => 12, 'include_publico_atendido' => true]), []);
+        $this->assertStringContainsString('Serão contemplados 12 colaboradores.', $some);
     }
 
     public function test_proposal_form_receives_price_display_for_summary(): void

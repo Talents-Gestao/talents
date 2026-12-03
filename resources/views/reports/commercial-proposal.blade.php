@@ -4,9 +4,13 @@
     <meta charset="utf-8">
     <title>Proposta Comercial — {{ $proposal->code }}</title>
     <style>
-        /* Margens da página: o rodapé fixo ocupa a margem inferior em todas as páginas. */
+        /*
+         * Timbrado (idêntico ao anterior): moldura roxa, logo centralizado no topo, borboleta e rodapé com faixa roxa
+         * em todas as páginas. O padding do body se repete em cada página no DomPDF e mantém o conteúdo
+         * fora do cabeçalho e do rodapé fixos.
+         */
         @page {
-            margin: 16mm 17mm 26mm 17mm;
+            margin: 8mm 10mm 10mm 10mm;
         }
 
         * {
@@ -19,71 +23,132 @@
             color: #1f2937;
             line-height: 1.5;
             margin: 0;
-            padding: 0;
+            padding: 24mm 12mm 42mm;
         }
 
         p {
             margin: 0;
         }
 
-        /* Rodapé em todas as páginas */
-        .footer {
+        /* Moldura roxa em todas as páginas */
+        .page-frame {
             position: fixed;
-            bottom: -18mm;
+            top: 5mm;
+            left: 5mm;
+            right: 5mm;
+            bottom: 5mm;
+            border: 1.5px solid #4a2070;
+            z-index: 0;
+        }
+
+        /* Logo centralizado em todas as páginas */
+        .header-fixed {
+            position: fixed;
+            top: 9mm;
             left: 0;
             right: 0;
-            height: 14mm;
-            border-top: 0.75pt solid #e5e7eb;
-            padding-top: 2.5mm;
-            font-size: 7.5pt;
-            line-height: 1.45;
-            color: #6b7280;
+            text-align: center;
+            z-index: 5;
         }
 
-        .footer table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .footer td {
-            vertical-align: top;
-            padding: 0;
-        }
-
-        .footer-name {
-            font-size: 8.5pt;
-            font-weight: bold;
-            color: #4a2070;
-        }
-
-        .footer-right {
-            text-align: right;
-            white-space: nowrap;
-            width: 30%;
-        }
-
-        /* Capa / cabeçalho da 1ª página */
-        table.cover-top {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0 0 8mm;
-        }
-
-        table.cover-top td {
-            vertical-align: middle;
-            padding: 0;
-        }
-
-        .cover-logo img {
-            height: 40pt;
+        .header-fixed img {
+            max-height: 46px;
             width: auto;
+            display: inline-block;
         }
 
+        /* Borboleta decorativa */
+        .butterfly-decor {
+            position: fixed;
+            bottom: 22mm;
+            right: 10mm;
+            z-index: 2;
+        }
+
+        .butterfly-decor img {
+            width: 72px;
+            height: auto;
+            opacity: 0.45;
+        }
+
+        .doc-main {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+        }
+
+        /* Rodapé fixo — tagline → contatos → banda */
+        .footer-wrap {
+            position: fixed;
+            bottom: 7mm;
+            left: 8mm;
+            right: 8mm;
+            width: auto;
+            margin: 0;
+            padding: 0;
+            page-break-inside: avoid;
+            z-index: 10;
+        }
+
+        .footer-tagline {
+            text-align: center;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #4a2070;
+            margin: 0 0 3px;
+            letter-spacing: 0.01em;
+        }
+
+        .footer-contacts {
+            text-align: center;
+            font-size: 7.5px;
+            color: #64748b;
+            margin: 0 0 5px;
+            line-height: 1.4;
+        }
+
+        .footer-meta {
+            text-align: center;
+            font-size: 6.5px;
+            color: #94a3b8;
+            padding: 0 0 4px;
+        }
+
+        .footer-band {
+            width: 100%;
+            background: #4a2070;
+            color: #fff;
+            font-size: 9px;
+            padding: 6px 0;
+        }
+
+        .footer-band table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .footer-band td {
+            vertical-align: middle;
+            padding: 3px 12px;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .footer-band .col-left {
+            text-align: left;
+        }
+
+        .footer-band .col-right {
+            text-align: right;
+        }
+
+        /* Capa (1ª página): número, data e validade à direita; o logo vem do timbrado. */
         .cover-meta {
             text-align: right;
             font-size: 8.5pt;
             color: #6b7280;
             line-height: 1.6;
+            margin: 0 0 6mm;
         }
 
         .cover-meta strong {
@@ -448,38 +513,28 @@
         ));
     @endphp
 
-    <div class="footer">
-        <table>
-            <tr>
-                <td>
-                    <p class="footer-name">Talents Gestão de Pessoas</p>
-                    <p class="footer-contacts">{{ $footerAddress }} | {{ $footerEmail }} | {{ $footerWebsite }}</p>
-                    <p>WhatsApp (11) 3109-6837</p>
-                </td>
-                <td class="footer-right">
-                    {{-- «Página X de Y» é carimbado logo abaixo pelo CommercialProposalPdfService (o total só existe após o render). --}}
-                    <p>Proposta {{ $proposal->code }}</p>
-                </td>
-            </tr>
-        </table>
+    {{-- Timbrado (igual ao anterior): moldura, logo centralizado e borboleta em todas as páginas --}}
+    <div class="page-frame"></div>
+
+    <div class="header-fixed">
+        @if($logoBase64)
+            <img src="{{ $logoBase64 }}" alt="Talents">
+        @endif
     </div>
 
-    <main>
+    @if(!empty($butterflyBase64))
+        <div class="butterfly-decor">
+            <img src="{{ $butterflyBase64 }}" alt="">
+        </div>
+    @endif
+
+    <main class="doc-main">
         {{-- Capa --}}
-        <table class="cover-top">
-            <tr>
-                <td class="cover-logo">
-                    @if($logoBase64)
-                        <img src="{{ $logoBase64 }}" alt="Talents">
-                    @endif
-                </td>
-                <td class="cover-meta">
-                    Proposta nº <strong>{{ $proposal->code }}</strong><br>
-                    Data: <strong>{{ optional($proposal->created_at)->format('d/m/Y') }}</strong><br>
-                    Válida até: <strong>{{ $validityDate->format('d/m/Y') }}</strong>
-                </td>
-            </tr>
-        </table>
+        <p class="cover-meta">
+            Proposta nº <strong>{{ $proposal->code }}</strong><br>
+            Data: <strong>{{ optional($proposal->created_at)->format('d/m/Y') }}</strong><br>
+            Válida até: <strong>{{ $validityDate->format('d/m/Y') }}</strong>
+        </p>
 
         <div class="cover-title">
             <h1>Proposta Comercial</h1>
@@ -499,7 +554,8 @@
             @include('reports.partials.commercial-proposal-price-total')
         </div>
 
-        @if($proposal->include_publico_atendido ?? true)
+        {{-- Sem número de colaboradores (0 ou vazio), a seção não aparece. --}}
+        @if(($proposal->include_publico_atendido ?? true) && (int) $proposal->employee_count > 0)
             <div class="section keep">
                 <h2 class="section-title">Público Atendido</h2>
                 <p class="section-text">Serão contemplados {{ number_format((int) $proposal->employee_count, 0, ',', '.') }} colaboradores.</p>
@@ -675,5 +731,26 @@
             </div>
         @endif
     </main>
+
+    {{-- Rodapé do timbrado (igual ao anterior). «Página X de Y» é carimbado discreto na linha .footer-meta, à direita, pelo CommercialProposalPdfService. --}}
+    <div class="footer-wrap">
+        <p class="footer-tagline">Conectando Talentos e Transformando Negócios.</p>
+        <p class="footer-contacts">
+            {{ $footerAddress }}
+            | {{ $footerEmail }}
+            | {{ $footerWebsite }}
+        </p>
+        <div class="footer-meta">
+            Proposta {{ $proposal->code }} — gerada em {{ now()->format('d/m/Y H:i') }}
+        </div>
+        <div class="footer-band">
+            <table>
+                <tr>
+                    <td class="col-left">WhatsApp (11) 3109-6837</td>
+                    <td class="col-right">{{ $footerEmail }}</td>
+                </tr>
+            </table>
+        </div>
+    </div>
 </body>
 </html>

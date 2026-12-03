@@ -7,6 +7,7 @@ use App\Models\CommercialSetting;
 use App\Services\Commercial\CommercialProposalServiceLines;
 use App\Support\Commercial\ProposalPriceDisplay;
 use App\Support\CommercialProposalPdfOptionalSections;
+use App\Support\TalentsButterflyDataUri;
 use App\Support\TalentsLogoDataUri;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\File;
@@ -30,6 +31,7 @@ class CommercialProposalPdfService
             'proposal' => $proposal,
             'settings' => $settings,
             'logoBase64' => TalentsLogoDataUri::get(),
+            'butterflyBase64' => TalentsButterflyDataUri::get(),
             'services' => $this->serviceLines($proposal, $settings, $price),
             'priceDisplay' => $price,
             'optionalSections' => CommercialProposalPdfOptionalSections::forProposal($proposal, $settings),
@@ -48,7 +50,7 @@ class CommercialProposalPdfService
     }
 
     /**
-     * «Página X de Y» no rodapé, à direita, sob o número da proposta.
+     * «Página X de Y» discreto na linha .footer-meta do timbrado, alinhado à direita da faixa roxa.
      * O total de páginas só existe depois do render; por CSS (counter(pages)) o DomPDF devolve 0.
      */
     private function stampPageNumbers(\Barryvdh\DomPDF\PDF $pdf): void
@@ -56,10 +58,10 @@ class CommercialProposalPdfService
         $pdf->render();
 
         $mm = 72 / 25.4;
-        $right = (210 - 17) * $mm;   // A4 menos a margem lateral do template
-        $top = 281.9 * $mm;          // 2ª linha do rodapé fixo (ver @page e .footer no template)
-        $size = 7.5;
-        $color = [0.42, 0.447, 0.502]; // #6b7280
+        $right = (210 - 21) * $mm;   // borda direita do texto da faixa roxa (.footer-wrap + padding da célula)
+        $top = 266.8 * $mm;          // linha .footer-meta (ver @page e .footer-wrap no template)
+        $size = 4.875;                // 6.5px, como .footer-meta
+        $color = [0.58, 0.639, 0.722]; // #94a3b8, como .footer-meta
 
         $pdf->getDomPDF()->getCanvas()->page_script(
             function (int $pageNumber, int $pageCount, $canvas, $fontMetrics) use ($right, $top, $size, $color): void {
