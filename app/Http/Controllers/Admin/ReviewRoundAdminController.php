@@ -13,7 +13,6 @@ use App\Models\PsychosocialPassegOptionChange;
 use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\User;
-use App\Services\Psychosocial\DocumentShareService;
 use App\Services\Psychosocial\PsychosocialDocumentService;
 use App\Services\Psychosocial\ReviewRoundService;
 use App\Support\Nr1Shell\Nr1Shell;
@@ -55,7 +54,6 @@ class ReviewRoundAdminController extends Controller
         $published = $this->rounds->publishedRound($survey);
 
         return [
-            'externalReviewEnabled' => DocumentShareService::enabled(),
             'requiresPassegReview' => (bool) $survey->requires_passeg_review,
             'requirementChanges' => PsychosocialPassegOptionChange::query()->where('survey_id', $survey->id)->with('user:id,name')->orderByDesc('id')->get()
                 ->map(fn (PsychosocialPassegOptionChange $change) => [

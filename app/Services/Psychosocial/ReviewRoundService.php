@@ -150,7 +150,7 @@ class ReviewRoundService
         return $this->checklist->pendingForVersions([$round->executiveVersion, $round->technicalVersion]);
     }
 
-    /** "Enviar à PASSEG": congela os dois documentos para o revisor externo. Exige a revisão externa ligada. */
+    /** "Enviar à PASSEG": congela os dois documentos para o revisor externo. */
     public function send(PsychosocialReviewRound $round, User $actor, User $reviewer, int $shareDays = 30): PsychosocialReviewRound
     {
         $this->assertTalents($actor);
@@ -161,10 +161,6 @@ class ReviewRoundService
 
         if (! in_array($round->status, [PsychosocialReviewRound::STATUS_DRAFT, PsychosocialReviewRound::STATUS_CHANGES_REQUESTED], true)) {
             $this->assertTransition($round, PsychosocialReviewRound::STATUS_IN_REVIEW);
-        }
-
-        if (! DocumentShareService::enabled()) {
-            throw new PsychosocialDocumentException('A revisão externa de documentos está desligada: não é possível enviar à PASSEG.');
         }
 
         $pending = $this->pending($round);

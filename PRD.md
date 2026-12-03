@@ -59,7 +59,7 @@
 - [8. NR-1 — Gestão de riscos psicossociais](#8-nr-1--gestão-de-riscos-psicossociais)
 - [9. Portal da empresa (`/client`)](#9-portal-da-empresa-client)
 - [10. Superfícies públicas por token](#10-superfícies-públicas-por-token)
-- [11. Revisão externa (`/revisao`) — Desligado](#11-revisão-externa-revisao--desligado)
+- [11. Revisão externa (`/revisao`)](#11-revisão-externa-revisao)
 - [12. Avisos, e-mails, notificações e tarefas em segundo plano](#12-avisos-e-mails-notificações-e-tarefas-em-segundo-plano)
 - [13. Integrações externas](#13-integrações-externas)
 - [14. Regras transversais de negócio, segurança e privacidade](#14-regras-transversais-de-negócio-segurança-e-privacidade)
@@ -103,7 +103,7 @@ A **Talents Gestão de Pessoas** é uma consultoria estratégica em gestão de p
 | RH / administrador da empresa cliente | Portal com campanhas NR-1, canais de escuta (denúncias, sugestões, desligamento), feedbacks, férias, ponto e tarefas compartilhadas com a consultoria |
 | Líderes e usuários da empresa | Acesso granular aos módulos que o RH liberar (ex.: líder só com Feedbacks) |
 | Colaborador da empresa (sem login) | Responde pesquisas e canais por link, com anonimato e sem ver resultados |
-| Organização aprovadora (PASSEG) | Revisa documentos NR-1 compartilhados explicitamente (superfície desligada até o MFA ser homologado) |
+| Organização aprovadora (PASSEG) | Revisa documentos NR-1 compartilhados explicitamente (acesso com MFA obrigatório) |
 
 ### 1.4 Superfícies do sistema
 
@@ -144,7 +144,7 @@ Inclui todas as superfícies acima. Exclui: conteúdo editorial da landing (text
 | Owner Talents | `super_admin` + `is_owner = true` | `/admin` | Acesso master; ignora a matriz; único que tem por padrão módulos novos sem backfill (ex.: `nr1_oportunidades`) |
 | Administrador da empresa | `company_admin` | `/client` | Acesso a todos os módulos habilitados na empresa; gerencia usuários; exclusivo em Férias, Avaliações e Usuários |
 | Usuário da empresa | `company_user` | `/client` | Acesso granular por módulo e ação, definido pelo administrador da empresa |
-| Revisor externo | `external_reviewer` | `/revisao` | Organização aprovadora (PASSEG). Só lê, comenta e aprova versões compartilhadas. Desligado por padrão |
+| Revisor externo | `external_reviewer` | `/revisao` | Organização aprovadora (PASSEG). Só lê, comenta e aprova versões compartilhadas. MFA obrigatório |
 | Colaborador | (sem conta) | links públicos | Não é um usuário do sistema; acessa por token e permanece anônimo nas pesquisas |
 
 Atributos complementares do usuário (`users`): `is_active` (inativo não entra), `is_commercial` (aparece como vendedor), `commission_percent` (percentual fixo de comissão), `password_set_at` (marca a definição de senha pelo convite), `company_id` (legado; o vínculo real é por workspace).
@@ -280,7 +280,7 @@ O painel NR-1 (`/nr1`) tem perfis próprios, derivados do papel e das permissõe
 | Talents | `super_admin` com `companies:view` | Visão geral (com «Soluções Talents» no fim, se tiver `methodology:view`), Resultados, Parecer, Plano de ação (com o bloco «Serviços que a empresa pode contratar», se tiver `methodology:view`), Oportunidades (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
 | Comercial | `super_admin` sem `companies:view`, com `nr1_oportunidades:view` | Oportunidades (a seção Soluções saiu do painel; as regras ficam em `/admin/solucoes-nr1`) | Oportunidades |
 | Empresa | `company_admin` ou `company_user` | Visão geral, Resultados, Parecer (com `relatorios`), Plano de ação (com o bloco «Serviços que a empresa pode contratar», se tiver `pesquisas`) (Campanha NR-1 fora do menu) | Visão geral |
-| PASSEG | `external_reviewer` | Parecer (só com a revisão externa ligada; redireciona para `/revisao`) | Parecer |
+| PASSEG | `external_reviewer` | Parecer (redireciona para `/revisao`) | Parecer |
 | Colaborador | sem login, pelo link | Campanha NR-1 e Minha jornada | Minha jornada |
 
 A decisão é a mesma para o menu e para a rota: esconder o item nunca é a única barreira; a rota responde 403/404 se o perfil não pode ver a seção. Detalhes no capítulo 8.
@@ -342,7 +342,7 @@ O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas n
 | MFA no login de todo `super_admin` | Desligado por padrão (`MFA_REQUIRED_AT_LOGIN=false`); a inscrição é opcional |
 | Step-up | Ligado (`MFA_STEP_UP_REQUIRED=true`): ações sensíveis do NR-1 exigem MFA verificado nos últimos 15 min (`MFA_STEP_UP_MINUTES`) |
 | Ações com step-up | Publicar documentos NR-1, exportar dado bruto, gravar a Revisão interna |
-| Revisor externo | MFA sempre obrigatório no login, independente das opções acima (quando a revisão externa está ligada) |
+| Revisor externo | MFA sempre obrigatório no login, independente das opções acima (`NR1_EXTERNAL_REVIEW_MFA_REQUIRED=true`) |
 | Reset pelo Owner | `POST /admin/users/{user}/mfa/reset` (Equipe); envia `MfaResetMail` |
 | Reset de emergência | `php artisan mfa:reset` (sem ator humano, auditado, avisa por e-mail) |
 | Auditoria | `mfa_audit_events`; e-mail de segurança ao usuário (`MfaSecurityMail`) |
@@ -1390,7 +1390,7 @@ Regras: segredos são criptografados com `APP_KEY` (`SafelyDecryptsAttributes` e
 
 #### 7.11.3 Revisores externos (`/admin/revisores-externos`)
 
-**Acesso:** `equipe`. **Página:** `Admin/ExternalReviewers/Index` («Revisores externos (PASSEG)»). Cadastrar revisor (nome, e-mail, organização aprovadora existente ou nova), enviar convite, ativar/desativar e reenviar convite. O cadastro **não libera acesso**: a revisão externa segue desligada até o MFA ser homologado (capítulo 11).
+**Acesso:** `equipe`. **Página:** `Admin/ExternalReviewers/Index` («Revisores externos (PASSEG)»). Cadastrar revisor (nome, e-mail, organização aprovadora existente ou nova), enviar convite, ativar/desativar e reenviar convite. O revisor entra com senha e MFA (cadastrado no primeiro acesso) e vê só as versões compartilhadas com ele (capítulo 11). A lista mostra se o MFA do revisor está ativo; o Owner pode resetá-lo.
 
 #### 7.11.4 Empresa Talents (`/admin/empresa-talents`)
 
@@ -1467,7 +1467,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 | 05 | Sistema | Calcula resultados a cada envio e no recálculo | `SurveyResultCalculator` |
 | 06 | Talents | Revisa dados (Revisão interna), propõe o plano de ação, gera a análise da Mia | Resultados, Plano de ação |
 | 07 | Talents | Gera os documentos da rodada (a PASSEG saiu do painel) | Parecer |
-| 08 | PASSEG | Aprova ou solicita alteração (texto obrigatório) | `/revisao` (desligado por padrão) |
+| 08 | PASSEG | Aprova ou solicita alteração (texto obrigatório) | `/revisao` (com MFA) |
 | 09 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Parecer |
 | 10 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
 | 11 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Plano de ação («Serviços que a empresa pode contratar»), Oportunidades |
@@ -2000,7 +2000,7 @@ Ações do revisor (em `/revisao`): comentar, aprovar, solicitar alteração (te
 | Prévia do documento | `GET …/documentos/{type}/previa` | mesma regra para subsídio AEP/PGR e demais tipos do modal |
 | Liberar resumo executivo | `POST …/resumo-executivo/liberar` | congela versão (V11 / API); UI do parecer legado não usa mais este botão |
 | Liberar subsídio AEP/PGR | `POST …/subsidio-pgr/liberar` | bloqueado com auditoria pendente (ex.: instrumento HSE-IT) ou polaridade não homologada |
-| Compartilhar com revisor | `POST …/documentos/{type}/compartilhar` | revisor e expiração (máx. 90 dias); exige revisão externa ligada |
+| Compartilhar com revisor | `POST …/documentos/{type}/compartilhar` | revisor e expiração (máx. 90 dias) |
 | Download | `GET …/documentos/{type}/download` e `/client/surveys/{s}/documentos/{type}/download` | versão congelada; `?inline=1` para visualizar no navegador; registrado no log de acesso |
 | Download do resumo | `GET …/resumo-executivo/download` | mesma regra; o modal do parecer usa a prévia, não este download |
 
@@ -2444,7 +2444,7 @@ O token do canal é da empresa (`companies.complaints_public_token`), exibido no
 
 ---
 
-## 11. Revisão externa (`/revisao`) — Desligado
+## 11. Revisão externa (`/revisao`)
 
 ### 11.1 Objetivo
 
@@ -2452,7 +2452,7 @@ Permitir que a organização aprovadora (PASSEG) leia, comente e aprove os docum
 
 ### 11.2 Estado atual
 
-Desligado por padrão: `NR1_EXTERNAL_REVIEW_ENABLED=false`, `NR1_EXTERNAL_REVIEW_MFA_REQUIRED=true`. Com a revisão desligada, compartilhar é recusado, o revisor recebe 404 e nenhum compartilhamento vale. Só ligar em produção depois do teste manual do MFA com autenticador real e do OK do responsável.
+Ativa, com MFA obrigatório (`NR1_EXTERNAL_REVIEW_MFA_REQUIRED=true`). O revisor define a senha pelo convite e, no primeiro acesso, cadastra o autenticador (TOTP); nos acessos seguintes passa pelo desafio. Ele só vê as versões compartilhadas com ele e dentro da validade. O antigo interruptor `NR1_EXTERNAL_REVIEW_ENABLED` foi removido.
 
 ### 11.3 Telas e ações
 
@@ -2632,7 +2632,6 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 
 | Variável | Padrão | Efeito |
 |----------|--------|--------|
-| `NR1_EXTERNAL_REVIEW_ENABLED` | `false` | liga a revisão externa (`/revisao`) |
 | `NR1_EXTERNAL_REVIEW_MFA_REQUIRED` | `true` | exige MFA do revisor |
 | `NR1_SOLUTIONS_REQUIRE_REVIEW` | `true` | empresa só vê regra de Soluções revisada |
 | `NR1_DUPLICATE_POLICY` | `none` | política de envio duplicado |
@@ -2799,7 +2798,6 @@ Critério de pronto para qualquer entrega: testes verdes, build do frontend sem 
 | Profiler (Contratação) | só tela «em breve» e permissão |
 | Direcionamento Estratégico no portal | admin pronto; portal oculto |
 | Capacitação | desativado |
-| Revisão externa em produção | desligada até teste manual do MFA e OK do responsável |
 | Testes E2E | não existem |
 
 ### 19.2 Pendências conhecidas de produto

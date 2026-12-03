@@ -9,7 +9,7 @@ use App\Exceptions\PsychosocialDocumentException;
 use App\Http\Controllers\Controller;
 use App\Models\ApproverOrganization;
 use App\Models\User;
-use App\Services\Psychosocial\DocumentShareService;
+use App\Services\Mfa\MfaService;
 use App\Services\Psychosocial\ExternalReviewerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,8 +17,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Revisores externos (PASSEG): a Talents cadastra nome, e-mail e organização aprovadora e envia o convite. O cadastro não
- * libera acesso enquanto a revisão externa estiver desligada (MFA).
+ * Revisores externos (PASSEG): a Talents cadastra nome, e-mail e organização aprovadora e envia o convite. O revisor entra
+ * com senha e MFA e vê só as versões compartilhadas com ele.
  */
 class ExternalReviewerAdminController extends Controller
 {
@@ -40,10 +40,9 @@ class ExternalReviewerAdminController extends Controller
                 'organization' => $user->workspaces->first()?->approverOrganization?->name,
                 'status' => ! $user->is_active ? 'inactive' : ($user->hasCompletedRegistration() ? 'active' : 'pending'),
                 'status_label' => ! $user->is_active ? 'Inativo' : ($user->hasCompletedRegistration() ? 'Senha definida' : 'Convite pendente'),
-                'mfa_active' => app(\App\Services\Mfa\MfaService::class)->isActive($user),
+                'mfa_active' => app(MfaService::class)->isActive($user),
             ])->values(),
             'organizations' => ApproverOrganization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'externalReviewEnabled' => DocumentShareService::enabled(),
             'canResetMfa' => (bool) auth()->user()?->isOwner(),
         ]);
     }

@@ -941,7 +941,7 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::match(['put', 'patch'], 'users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         Route::post('users/{user}/mfa/reset', [MfaResetController::class, 'store'])->whereNumber('user')->name('users.mfa.reset');
-        // Revisores externos (PASSEG): cadastro e convite pela Talents. Não liberam acesso com a revisão externa desligada.
+        // Revisores externos (PASSEG): cadastro e convite pela Talents.
         Route::get('revisores-externos', [ExternalReviewerAdminController::class, 'index'])->name('external-reviewers.index');
         Route::post('revisores-externos', [ExternalReviewerAdminController::class, 'store'])->name('external-reviewers.store');
         Route::post('revisores-externos/{user}/reenviar-convite', [ExternalReviewerAdminController::class, 'resend'])->whereNumber('user')->name('external-reviewers.resend');

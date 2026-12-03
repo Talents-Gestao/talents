@@ -188,11 +188,6 @@ class Nr1ShellTest extends TestCase
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         $reviewer = User::factory()->externalReviewer($organization->id)->create();
 
-        // Revisão externa desligada (padrão): nada no shell.
-        config(['nr1.external_review.enabled' => false]);
-        $this->actingAs($reviewer)->get(route('nr1.parecer'))->assertForbidden();
-
-        config(['nr1.external_review.enabled' => true]);
         $this->actingAs($reviewer)->get(route('nr1.parecer'))->assertRedirect(route('external-review.index'));
         foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'oportunidades'] as $section) {
             $this->actingAs($reviewer)->get('/nr1/'.$section)->assertForbidden();

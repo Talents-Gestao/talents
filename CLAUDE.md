@@ -20,7 +20,7 @@ Sem feature flags em implementações e ajustes novos.
 4. Fallbacks técnicos de compatibilidade (sem WebGL, movimento reduzido, navegador antigo) são permitidos: não são interruptores de produto.
 5. Nada experimental vai para a `main`: seletores de teste, comparações A/B/C e parâmetros de depuração ficam só na branch local e saem antes do PR.
 
-**Exceções (só com ordem explícita do usuário):** módulos que dependem de homologação ou decisão jurídica, migrations pesadas, mudanças que podem bloquear acesso, operações irreversíveis com dados reais ou dependentes de integração inexistente. Interruptores que existem hoje e permanecem como estão: `NR1_EXTERNAL_REVIEW_ENABLED` (padrão `false`), `NR1_EXTERNAL_REVIEW_MFA_REQUIRED` (`true`), `NR1_SOLUTIONS_REQUIRE_REVIEW` (`true`), `NR1_DUPLICATE_POLICY` (`none`), `NR1_CLIENT_DRAFT` (`false`), `MFA_REQUIRED_AT_LOGIN` (`false`), `MFA_STEP_UP_REQUIRED` (`true`). `NR1_SHELL_ENABLED` e `NR1_SHELL_LEGACY_EMBED` **não existem mais**. Toda variável `NR1_*`/`MFA_*` nova precisa estar no `.env.example` (o teste `EnvExampleCoversNr1AndMfaTest` falha se faltar).
+**Exceções (só com ordem explícita do usuário):** módulos que dependem de homologação ou decisão jurídica, migrations pesadas, mudanças que podem bloquear acesso, operações irreversíveis com dados reais ou dependentes de integração inexistente. Interruptores que existem hoje e permanecem como estão: `NR1_EXTERNAL_REVIEW_MFA_REQUIRED` (`true`), `NR1_SOLUTIONS_REQUIRE_REVIEW` (`true`), `NR1_DUPLICATE_POLICY` (`none`), `NR1_CLIENT_DRAFT` (`false`), `MFA_REQUIRED_AT_LOGIN` (`false`), `MFA_STEP_UP_REQUIRED` (`true`). `NR1_SHELL_ENABLED`, `NR1_SHELL_LEGACY_EMBED` e `NR1_EXTERNAL_REVIEW_ENABLED` **não existem mais**. Toda variável `NR1_*`/`MFA_*` nova precisa estar no `.env.example` (o teste `EnvExampleCoversNr1AndMfaTest` falha se faltar).
 
 # 3. Projeto
 
@@ -60,7 +60,7 @@ docker compose --profile tools run --rm node npm run test:js  # node --test em t
 | Admin Talents | `/admin/*` | `super_admin` | `AdminLayout` |
 | Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (marca da empresa) |
 | Painel NR-1 | `/nr1/*` | Talents, Empresa, Comercial; colaborador em `/nr1/jornada/{token}` | `AdminLayout`/`ClientLayout` + moldura `Nr1Frame` (jornada: só a moldura mínima) |
-| Revisão externa | `/revisao/*` | `external_reviewer` (desligado) | páginas `ExternalReview/*` |
+| Revisão externa | `/revisao/*` | `external_reviewer` (com MFA) | páginas `ExternalReview/*` |
 | Públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | sem login | páginas públicas |
 
 Arquivos de rota carregados em `bootstrap/app.php`: `web.php` (+ `auth.php`), `admin.php`, `client.php`, `nr1.php`, `external-review.php`, `survey.php`, `purpose-map.php`, `complaint.php`, `suggestion.php`, `methodology.php`, `feedback.php`, `offboarding.php`, `client-evaluation.php`.
@@ -106,7 +106,7 @@ Esconder item de menu nunca é a única barreira: a rota precisa recusar (403/40
 - **Plano de ação V11:** `psychosocial_measures`, ciclo `to_approve → pending → in_progress → implemented` (+ `replanned`), sugerido × confirmado, evidências, eficácia e histórico. Não mexe em `action_plan_items` (plano do legado).
 - **Comercial do NR-1:** oportunidade só por pedido explícito (nunca por visualização), sem duplicar pedido aberto da mesma modalidade/público; Soluções só após publicação e com regra revisada.
 - **Instrumento versionado:** depois que a campanha coleta, texto/dimensão/polaridade/escala/peso/ordem não mudam no lugar (`SurveyTemplateLock`): vira nova versão. Polaridade V11 pendente até `nr1:accept-polarity`.
-- **Revisão externa (`/revisao`) desligada** até o MFA ser testado com autenticador real e o responsável autorizar.
+- **Revisão externa (`/revisao`) ativa e com MFA obrigatório** (`NR1_EXTERNAL_REVIEW_MFA_REQUIRED=true`): o revisor cadastra o autenticador no primeiro acesso e só vê as versões compartilhadas com ele.
 - Comandos `nr1:*` para recalcular, auditar, importar instrumento, gerar convites e diagnósticos (PRD 8.4.5). Requisitos da V11 em `docs/nr1-v11/CADERNO_NR1_V11.md`; protótipo aprovado em `docs/nr1-v11/Talents_NR1_V11_Aprovacao_Final.html`.
 
 ## 7.2 Comercial e Financeiro (PRD 7.2 e 7.10)

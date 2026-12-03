@@ -14,20 +14,12 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Compartilhamento de versões com revisor externo. Tudo aqui exige a revisão externa ligada
- * (config nr1.external_review.enabled, desligada por padrão até o MFA existir).
+ * Compartilhamento de versões com revisor externo: só versões explicitamente compartilhadas, com validade.
  */
 class DocumentShareService
 {
-    public static function enabled(): bool
-    {
-        return (bool) config('nr1.external_review.enabled', false);
-    }
-
     public function share(PsychosocialDocumentVersion $version, User $reviewer, User $sharedBy, CarbonInterface $expiresAt): DocumentShare
     {
-        $this->assertEnabled();
-
         $maxDays = (int) config('nr1.external_review.max_share_days', 90);
         if ($expiresAt->gt(now()->addDays($maxDays))) {
             throw new PsychosocialDocumentException("A validade do compartilhamento pode ser de no máximo {$maxDays} dias.");
@@ -105,12 +97,5 @@ class DocumentShareService
                 'body' => null,
             ]);
         });
-    }
-
-    private function assertEnabled(): void
-    {
-        if (! self::enabled()) {
-            throw new PsychosocialDocumentException('A revisão externa de documentos está desligada.');
-        }
     }
 }

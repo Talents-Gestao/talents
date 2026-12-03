@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
@@ -34,10 +35,7 @@ class Nr1V11ExternalReviewTest extends TestCase
 
     private function enable(bool $mfaRequired = false): void
     {
-        config([
-            'nr1.external_review.enabled' => true,
-            'nr1.external_review.mfa_required' => $mfaRequired,
-        ]);
+        config(['nr1.external_review.mfa_required' => $mfaRequired]);
     }
 
     private function organization(string $name = 'Organização aprovadora', bool $active = true): ApproverOrganization
@@ -87,35 +85,23 @@ class Nr1V11ExternalReviewTest extends TestCase
         );
     }
 
-    public function test_external_review_is_off_by_default_everywhere(): void
+    public function test_the_area_is_active_by_default_with_mfa_and_shows_only_what_was_shared(): void
     {
-        $this->assertFalse(config('nr1.external_review.enabled'));
+        $this->assertTrue(config('nr1.external_review.mfa_required'), 'MFA exigido por padrão.');
 
         $organization = $this->organization();
-        $reviewer = $this->reviewer($organization);
         $version = $this->version();
 
-        $this->actingAs($reviewer)->get(route('external-review.index'))->assertNotFound();
-        $this->actingAs($reviewer)->get(route('external-review.show', $version->id))->assertNotFound();
+        // Sem MFA cadastrado: a inscrição vem antes da área.
+        $this->actingAs($this->reviewer($organization))->get(route('external-review.index'))->assertRedirect(route('mfa.enroll'));
 
-        $this->expectException(PsychosocialDocumentException::class);
-        app(DocumentShareService::class)->share($version, $reviewer, User::factory()->superAdmin()->create(), now()->addDay());
-    }
+        // MFA cadastrado, mas não verificado nesta sessão: o desafio.
+        $reviewer = User::factory()->externalReviewer($organization->id)->mfaVerified()->create();
+        $this->actingAs($reviewer)->get(route('external-review.index'))->assertRedirect(route('mfa.challenge'));
 
-    public function test_admin_share_route_does_not_exist_while_off(): void
-    {
-        $fx = $this->createSurveyFixture();
-        $version = $this->version($fx);
-        $owner = User::factory()->superAdmin()->create(['is_owner' => true]);
-        $reviewer = $this->reviewer($this->organization());
-
-        $this->actingAs($owner)->post(
-            route('admin.companies.surveys.psychosocial-documents.share', [$fx->company->id, $fx->survey->id, 'pgr_subsidy']),
-            ['reviewer_id' => $reviewer->id, 'expires_at' => now()->addDays(10)->toDateString()],
-        )->assertNotFound();
-
-        $this->assertSame(0, DocumentShare::query()->count());
-        $this->assertNotNull($version);
+        // Com MFA verificado: a área abre, mas uma versão não compartilhada responde 404.
+        $this->actingAsMfa($reviewer)->get(route('external-review.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->has('shares', 0));
+        $this->actingAsMfa($reviewer)->get(route('external-review.show', $version->id))->assertNotFound();
     }
 
     public function test_mfa_flag_blocks_the_area_until_mfa_is_verified(): void
