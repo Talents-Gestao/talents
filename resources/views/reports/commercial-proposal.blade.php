@@ -145,7 +145,7 @@
         /* Capa (1ª página): número, data e validade à direita; o logo vem do timbrado. */
         .cover-meta {
             text-align: right;
-            font-size: 8.5pt;
+            font-size: 8pt;
             color: #6b7280;
             line-height: 1.6;
             margin: 0 0 6mm;
@@ -162,7 +162,7 @@
         }
 
         h1 {
-            font-size: 22pt;
+            font-size: 20pt;
             line-height: 1.15;
             font-weight: bold;
             color: #4a2070;
@@ -177,13 +177,13 @@
         }
 
         .cover-prepared {
-            font-size: 9pt;
+            font-size: 8.5pt;
             color: #6b7280;
             margin: 4mm 0 0;
         }
 
         .cover-client {
-            font-size: 13pt;
+            font-size: 11.5pt;
             font-weight: bold;
             color: #1f2937;
             margin: 0.5mm 0 0;
@@ -215,20 +215,20 @@
         }
 
         .price-main {
-            font-size: 28pt;
+            font-size: 26pt;
             line-height: 1.15;
             font-weight: bold;
             color: #4a2070;
         }
 
         .price-main .price-unit {
-            font-size: 13pt;
+            font-size: 12pt;
             font-weight: bold;
             color: #4a2070;
         }
 
         .price-sub {
-            font-size: 10.5pt;
+            font-size: 10pt;
             color: #1f2937;
             margin: 1.5mm 0 0;
         }
@@ -246,7 +246,7 @@
         }
 
         h2.section-title {
-            font-size: 12pt;
+            font-size: 11pt;
             font-weight: bold;
             color: #4a2070;
             margin: 0 0 3mm;
@@ -313,7 +313,7 @@
         table.service-heading td {
             vertical-align: baseline;
             padding: 0;
-            font-size: 10.5pt;
+            font-size: 10pt;
             font-weight: bold;
             line-height: 1.35;
             color: #1f2937;
@@ -339,7 +339,7 @@
         }
 
         .service-value .price-unit {
-            font-size: 8.5pt;
+            font-size: 8pt;
         }
 
         .value-original {
