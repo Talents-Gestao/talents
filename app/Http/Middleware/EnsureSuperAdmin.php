@@ -32,7 +32,9 @@ class EnsureSuperAdmin
             return redirect()->route('workspaces.select');
         }
 
-        if ($workspace->workspace_type !== WorkspaceType::Talents || ! $workspace->isSuperAdmin()) {
+        // Só o Admin Talents entra no /admin: vínculo Talents de super_admin, conta e vínculo ativos.
+        // Administrador da empresa e Usuário nunca passam daqui, nem com permissão concedida.
+        if ($workspace->workspace_type !== WorkspaceType::Talents || ! $workspace->isSuperAdmin() || ! $user->isTalentsAdmin()) {
             abort(Response::HTTP_FORBIDDEN);
         }
 

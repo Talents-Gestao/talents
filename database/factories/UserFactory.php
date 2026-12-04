@@ -5,11 +5,13 @@ namespace Database\Factories;
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
 use App\Models\User;
+use App\Models\UserMfaCredential;
 use App\Models\UserWorkspace;
 use App\Support\WorkspaceManager;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
  * @extends Factory<User>
@@ -80,8 +82,8 @@ class UserFactory extends Factory
     }
 
     /**
-     * Super admin Talents proprietário (acesso master, sem depender da matriz de permissões). O padrão de
-     * superAdmin() continua sem permissão alguma, para os testes de recusa (403).
+     * Admin Talents gravado com a coluna legada `is_owner` ligada. Hoje equivale a superAdmin(): todo Admin Talents tem
+     * acesso total e a coluna não decide mais nada. Mantido para os testes que já o usam.
      */
     public function talentsOwner(): static
     {
@@ -194,8 +196,8 @@ class UserFactory extends Factory
     public function mfaVerified(): static
     {
         return $this->afterCreating(function (User $user): void {
-            $credential = new \App\Models\UserMfaCredential(['user_id' => $user->id, 'confirmed_at' => now()]);
-            $credential->setPlainSecret((new \PragmaRX\Google2FA\Google2FA)->generateSecretKey(32));
+            $credential = new UserMfaCredential(['user_id' => $user->id, 'confirmed_at' => now()]);
+            $credential->setPlainSecret((new Google2FA)->generateSecretKey(32));
             $credential->save();
         });
     }

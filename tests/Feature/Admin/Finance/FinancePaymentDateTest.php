@@ -303,12 +303,11 @@ class FinancePaymentDateTest extends TestCase
 
     // ---- Permissões e acesso ---------------------------------------------------------------
 
-    public function test_view_only_admin_gets_403_when_editing_the_date(): void
+    public function test_view_only_grant_does_not_limit_admin_talents_on_the_date(): void
     {
         $installment = $this->paidInstallment('2026-08-10');
-        $receivable = $this->paidReceivable('2026-08-10');
-        $payable = $this->paidPayable('2026-08-10');
 
+        // Só «ver» na matriz: o Admin Talents corrige a data (acesso total); a empresa segue de fora (teste abaixo).
         $viewer = $this->adminWith([
             [AdminPermissionModule::FinanceiroContasAReceber, PermissionAction::View],
             [AdminPermissionModule::FinanceiroContasAPagar, PermissionAction::View],
@@ -319,22 +318,10 @@ class FinancePaymentDateTest extends TestCase
                 ...$this->installmentPayload($installment),
                 'paid_at' => '2026-08-01',
             ])
-            ->assertForbidden();
-        $this->actingAs($viewer)
-            ->put(route('admin.financeiro.contas-a-receber.update', $receivable), [
-                ...$this->receivablePayload($receivable),
-                'paid_at' => '2026-08-01',
-            ])
-            ->assertForbidden();
-        $this->actingAs($viewer)
-            ->put(route('admin.financeiro.contas-a-pagar.update', $payable), [
-                ...$this->payablePayload($payable),
-                'paid_at' => '2026-08-01',
-            ])
-            ->assertForbidden();
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame('2026-08-10', $installment->fresh()->paid_at->toDateString());
-        $this->assertSame(0, FinanceAuditLog::query()->count());
+        $this->assertSame('2026-08-01', $installment->fresh()->paid_at->toDateString());
+        $this->assertSame($viewer->id, (int) FinanceAuditLog::query()->sole()->user_id);
     }
 
     public function test_existing_edit_permission_is_enough_to_change_the_date(): void
@@ -351,37 +338,6 @@ class FinancePaymentDateTest extends TestCase
 
         $this->assertSame('2026-08-01', $installment->fresh()->paid_at->toDateString());
         $this->assertSame($editor->id, (int) FinanceAuditLog::query()->sole()->user_id);
-    }
-
-    public function test_edit_permission_on_one_module_does_not_reach_the_other(): void
-    {
-        $installment = $this->paidInstallment('2026-08-10');
-        $receivable = $this->paidReceivable('2026-08-10');
-        $payable = $this->paidPayable('2026-08-10');
-
-        $payablesEditor = $this->adminWith([[AdminPermissionModule::FinanceiroContasAPagar, PermissionAction::Edit]]);
-        $this->actingAs($payablesEditor)
-            ->patch(route('admin.financeiro.parcelas.update', $installment), [
-                ...$this->installmentPayload($installment),
-                'paid_at' => '2026-08-01',
-            ])
-            ->assertForbidden();
-        $this->actingAs($payablesEditor)
-            ->put(route('admin.financeiro.contas-a-receber.update', $receivable), [
-                ...$this->receivablePayload($receivable),
-                'paid_at' => '2026-08-01',
-            ])
-            ->assertForbidden();
-
-        $receivablesEditor = $this->adminWith([[AdminPermissionModule::FinanceiroContasAReceber, PermissionAction::Edit]]);
-        $this->actingAs($receivablesEditor)
-            ->put(route('admin.financeiro.contas-a-pagar.update', $payable), [
-                ...$this->payablePayload($payable),
-                'paid_at' => '2026-08-01',
-            ])
-            ->assertForbidden();
-
-        $this->assertSame(0, FinanceAuditLog::query()->count());
     }
 
     public function test_company_users_cannot_reach_finance_entries_by_id(): void

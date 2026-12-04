@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Hiring;
 
 use App\Models\HiringAssessment;
 use App\Models\TalentCandidateAttachment;
+use App\Models\User;
 use App\Services\Hiring\HiringDossierRenderer;
 use App\Services\Hiring\HiringVacancyService;
 use Inertia\Testing\AssertableInertia;
@@ -32,38 +33,36 @@ class HiringAssessmentTest extends InterviewTestCase
         ];
     }
 
-    public function test_view_edit_and_validate_permissions(): void
+    public function test_admin_talents_edits_and_validates_without_grants_and_the_company_is_refused(): void
     {
         [, $application, $vacancy] = $this->candidateWithApplication();
         $params = [$vacancy, $application];
 
+        $companyAdmin = User::factory()->companyAdmin($vacancy->company_id)->create();
+        $this->actingAs($companyAdmin)->get(route('admin.contratacao.vagas.applications.assessment.show', $params))->assertForbidden();
+        $this->actingAs($companyAdmin)->put(route('admin.contratacao.vagas.applications.assessment.update', $params), $this->payload())->assertForbidden();
+        $this->actingAs($companyAdmin)->post(route('admin.contratacao.vagas.applications.assessment.approve', $params))->assertForbidden();
+
+        // Só view na matriz: o Admin Talents edita e valida (acesso total).
         $viewer = $this->adminWith(['contratacao_vagas' => ['view']]);
         $this->actingAs($viewer)
             ->get(route('admin.contratacao.vagas.applications.assessment.show', $params))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Hiring/Assessments/Edit')
-                ->where('can.edit', false)
-                ->where('can.validate', false));
-        $this->actingAs($viewer)->put(route('admin.contratacao.vagas.applications.assessment.update', $params), $this->payload())->assertForbidden();
-
-        $editor = $this->adminWith(['contratacao_vagas' => ['view', 'edit']]);
-        $this->actingAs($editor)
+                ->where('can.edit', true)
+                ->where('can.validate', true));
+        $this->actingAs($viewer)
             ->put(route('admin.contratacao.vagas.applications.assessment.update', $params), $this->payload())
             ->assertSessionHasNoErrors();
-        $this->actingAs($editor)->post(route('admin.contratacao.vagas.applications.assessment.approve', $params))->assertForbidden();
         $this->assertNull(HiringAssessment::query()->value('approved_at'));
 
-        $validator = $this->adminWith(['contratacao_vagas' => ['view', 'validate']]);
-        $this->actingAs($validator)
+        $this->actingAs($viewer)
             ->post(route('admin.contratacao.vagas.applications.assessment.approve', $params))
             ->assertSessionHasNoErrors();
         $assessment = HiringAssessment::query()->firstOrFail();
         $this->assertNotNull($assessment->approved_at);
-        $this->assertSame($validator->id, $assessment->approved_by);
-
-        $nobody = $this->adminWith(['contratacao_candidatos' => ['view']]);
-        $this->actingAs($nobody)->get(route('admin.contratacao.vagas.applications.assessment.show', $params))->assertForbidden();
+        $this->assertSame($viewer->id, $assessment->approved_by);
     }
 
     public function test_validate_action_is_only_granted_on_vacancies_module(): void

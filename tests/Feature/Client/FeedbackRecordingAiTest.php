@@ -586,18 +586,19 @@ class FeedbackRecordingAiTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_talents_admin_follows_matrix_and_selected_company(): void
+    public function test_talents_admin_follows_the_selected_company_and_the_company_admin_is_refused(): void
     {
         Queue::fake();
         $this->aiSetting();
         $this->uploadRecording();
         $as = fn (User $user, ?Company $company = null) => $this->actingAs($user)->withSession([FeedbackCompanyContext::SESSION_KEY => ($company ?? $this->company)->id]);
 
-        $viewer = $this->talentsAdmin([PermissionAction::View]);
+        $viewer = User::factory()->companyAdmin($this->company->id)->create();
         $as($viewer)->post(route('admin.feedbacks.sessions.recording.speakers', $this->session), ['speakers' => ['Speaker 1' => 'leader', 'Speaker 2' => 'employee']])
             ->assertForbidden();
 
-        $editor = $this->talentsAdmin([PermissionAction::View, PermissionAction::Create]);
+        // Só «ver» na matriz: o Admin Talents faz tudo (acesso total).
+        $editor = $this->talentsAdmin([PermissionAction::View]);
         $as($editor)->post(route('admin.feedbacks.sessions.recording.speakers', $this->session), ['speakers' => ['Speaker 1' => 'leader', 'Speaker 2' => 'employee']])
             ->assertSessionHasNoErrors();
         $as($editor)->post(route('admin.feedbacks.sessions.recording.process', $this->session))->assertSessionHasNoErrors();

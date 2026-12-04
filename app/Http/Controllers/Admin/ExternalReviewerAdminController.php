@@ -43,7 +43,7 @@ class ExternalReviewerAdminController extends Controller
                 'mfa_active' => app(MfaService::class)->isActive($user),
             ])->values(),
             'organizations' => ApproverOrganization::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'canResetMfa' => (bool) auth()->user()?->isOwner(),
+            'canResetMfa' => (bool) auth()->user()?->isTalentsAdmin(),
         ]);
     }
 

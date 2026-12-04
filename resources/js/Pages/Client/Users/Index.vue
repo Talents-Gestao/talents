@@ -36,7 +36,7 @@ const remove = async (id) => {
                         <tr>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Nome</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">E-mail</th>
-                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Papel</th>
+                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Perfil</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Estado</th>
                             <th class="px-4 py-2 text-right font-semibold text-slate-700">Ações</th>
                         </tr>
@@ -45,7 +45,7 @@ const remove = async (id) => {
                         <tr v-for="u in users" :key="u.id">
                             <td class="px-4 py-2 font-medium text-slate-900">{{ u.name }}</td>
                             <td class="px-4 py-2 text-slate-700">{{ u.email }}</td>
-                            <td class="px-4 py-2 text-slate-700">{{ u.role }}</td>
+                            <td class="px-4 py-2 text-slate-700">{{ u.role_label }}</td>
                             <td class="px-4 py-2">
                                 <span :class="u.is_active ? 'text-emerald-700' : 'text-red-600'">
                                     {{ u.is_active ? 'Ativo' : 'Inativo' }}

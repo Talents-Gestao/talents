@@ -287,7 +287,7 @@ class FeedbackRecordingRewindTest extends TestCase
         $this->assertNull($this->rewindLog());
     }
 
-    public function test_rewind_follows_the_permissions_of_the_reused_actions(): void
+    public function test_rewind_refuses_the_company_and_is_open_to_every_admin_talents(): void
     {
         $this->aiSetting();
         $recording = $this->readyRecording();
@@ -296,19 +296,17 @@ class FeedbackRecordingRewindTest extends TestCase
         $otherLeader = User::factory()->companyUser($this->company->id)->create();
         $this->rewind($otherLeader, 'upload')->assertForbidden();
 
-        // Talents: só «ver» não volta; «criar» volta falantes/processar, mas «Enviar» exige «excluir».
+        // Administrador da empresa pela rota do /admin: 403. Admin Talents só com «ver» na matriz: volta (acesso total).
         $as = fn (User $user) => $this->actingAs($user)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
         $url = route('admin.feedbacks.sessions.recording.rewind', $this->session);
 
-        $viewer = $this->talentsAdmin([PermissionAction::View]);
-        $as($viewer)->post($url, ['step' => 'process', 'confirmed' => true])->assertForbidden();
-
-        $creator = $this->talentsAdmin([PermissionAction::View, PermissionAction::Create]);
-        $as($creator)->post($url, ['step' => 'upload', 'confirmed' => true])->assertForbidden();
+        $companyAdmin = User::factory()->companyAdmin($this->company->id)->create();
+        $as($companyAdmin)->post($url, ['step' => 'upload', 'confirmed' => true])->assertForbidden();
         $this->assertNotSoftDeleted($recording);
 
-        $as($creator)->post($url, ['step' => 'process', 'confirmed' => true])->assertSessionHasNoErrors();
-        $this->assertSame($creator->id, $this->rewindLog()->user_id);
+        $viewer = $this->talentsAdmin([PermissionAction::View]);
+        $as($viewer)->post($url, ['step' => 'process', 'confirmed' => true])->assertSessionHasNoErrors();
+        $this->assertSame($viewer->id, $this->rewindLog()->user_id);
     }
 
     public function test_rewind_requires_explicit_confirmation_and_a_valid_step(): void

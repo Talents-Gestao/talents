@@ -15,6 +15,7 @@ use App\Models\SurveyAudienceLink;
 use App\Models\SurveyCampaignRegistration;
 use App\Models\User;
 use App\Models\UserPermission;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -232,7 +233,7 @@ class Nr1V11CampaignTrainingsTest extends TestCase
         $attributes = ['company_id' => $c->company->id, 'survey_id' => $c->survey->id, 'origin' => 'training_request', 'modality' => 'online', 'audience' => 'time', 'status' => 'new', 'last_activity_at' => now(), 'open_key' => $key];
 
         Nr1Opportunity::query()->create($attributes);
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         Nr1Opportunity::query()->create($attributes);
     }
 
@@ -286,15 +287,13 @@ class Nr1V11CampaignTrainingsTest extends TestCase
         $this->assertSame(1, Nr1Opportunity::query()->count());
     }
 
-    public function test_company_and_plain_admins_cannot_mark_contracted_or_edit_eligibles(): void
+    public function test_company_cannot_mark_contracted_or_edit_eligibles(): void
     {
         $c = $this->campaign();
         $eligibleUrl = route('admin.companies.surveys.campaign.eligible', [$c->company->id, $c->survey->id]);
         $uncontractUrl = route('admin.companies.surveys.campaign.uncontract', [$c->company->id, $c->survey->id]);
         $showUrl = route('admin.companies.surveys.campaign.show', [$c->company->id, $c->survey->id]);
-        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
-
-        foreach ([$c->admin, $plain] as $user) {
+        foreach ([$c->admin, User::factory()->companyUser($c->company->id)->create()] as $user) {
             $this->actingAs($user)->post($this->contractUrl($c), $this->onlineData())->assertForbidden();
             $this->actingAs($user)->post($uncontractUrl, ['modality' => 'online', 'audience' => 'time'])->assertForbidden();
             $this->actingAs($user)->post($eligibleUrl, ['eligible_count' => 50, 'eligible_source' => 'RH'])->assertForbidden();

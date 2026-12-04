@@ -22,59 +22,38 @@ class CandidateAttachmentTest extends HiringVacancyTestCase
         Storage::fake('local');
     }
 
-    public function test_attachments_need_their_own_permission(): void
+    public function test_attachments_refuse_the_company_profile_and_open_to_every_admin_talents(): void
     {
-        $admin = $this->adminWith(['contratacao_candidatos' => ['view', 'create', 'edit', 'delete']]);
+        $company = $this->companyAdmin();
         $candidate = TalentCandidate::query()->create(['name' => 'Ana']);
         $attachment = $this->storeAttachment($candidate);
 
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->get(route('admin.contratacao.candidatos.anexos.index', $candidate))
             ->assertForbidden();
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->post(route('admin.contratacao.candidatos.anexos.store', $candidate), $this->payload())
             ->assertForbidden();
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->get(route('admin.contratacao.candidatos.anexos.download', [$candidate, $attachment]))
             ->assertForbidden();
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->delete(route('admin.contratacao.candidatos.anexos.destroy', [$candidate, $attachment]))
             ->assertForbidden();
-
-        $this->actingAs($admin)
-            ->get(route('admin.contratacao.candidatos.show', $candidate))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->missing('attachments_count')
-                ->missing('attachments_url')
-                ->where('can.view_attachments', false)
-                ->where('audit.0.action', TalentCandidateAuditAction::AttachmentUploaded->value)
-                ->where('audit.0.attachment_name', null));
 
         $this->assertSame(1, TalentCandidateAttachment::query()->count());
         $this->assertSame(0, TalentCandidateAuditLog::query()
             ->where('action', TalentCandidateAuditAction::AttachmentDownloaded->value)->count());
-    }
 
-    public function test_module_is_owner_only_until_granted_and_not_backfilled_from_legacy(): void
-    {
-        $legacy = $this->adminWith(['solides' => ['view', 'create']]);
-        $candidate = TalentCandidate::query()->create(['name' => 'Bia']);
-
-        $this->actingAs($legacy)
+        // Admin Talents sem contratacao_anexos na matriz: vê os anexos (acesso total).
+        $admin = $this->adminWith(['contratacao_candidatos' => ['view', 'create', 'edit', 'delete']]);
+        $this->actingAs($admin)
             ->get(route('admin.contratacao.candidatos.anexos.index', $candidate))
-            ->assertForbidden();
-
-        $granted = $this->adminWith([
-            'contratacao_candidatos' => ['view'],
-            'contratacao_anexos' => ['view'],
-        ]);
-        $this->actingAs($granted)
-            ->get(route('admin.contratacao.candidatos.anexos.index', $candidate))
+            ->assertOk();
+        $this->actingAs($admin)
+            ->get(route('admin.contratacao.candidatos.show', $candidate))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Admin/Hiring/Candidates/Attachments')
-                ->where('can.create', false));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('can.view_attachments', true));
     }
 
     public function test_upload_stores_privately_with_generated_name(): void

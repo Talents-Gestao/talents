@@ -9,24 +9,29 @@ use Inertia\Testing\AssertableInertia;
 
 class CandidateAccessTest extends HiringVacancyTestCase
 {
-    public function test_admin_without_candidates_permission_gets_403(): void
+    public function test_company_profile_gets_403_on_candidates_and_admin_talents_passes(): void
     {
-        $admin = $this->adminWith(['contratacao_vagas' => ['view', 'create', 'edit', 'delete']]);
+        $company = $this->companyAdmin();
         $candidate = TalentCandidate::query()->create(['name' => 'Ana']);
 
-        $this->actingAs($admin)->get(route('admin.contratacao.candidatos.index'))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.contratacao.candidatos.show', $candidate))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.contratacao.candidatos.create'))->assertForbidden();
-        $this->actingAs($admin)->post(route('admin.contratacao.candidatos.store'), ['name' => 'Nova'])->assertForbidden();
-        $this->actingAs($admin)->patch(route('admin.contratacao.candidatos.update', $candidate), ['name' => 'X'])->assertForbidden();
-        $this->actingAs($admin)->post(route('admin.contratacao.candidatos.archive', $candidate))->assertForbidden();
-        $this->actingAs($admin)->post(route('admin.contratacao.candidatos.import-solides'), ['solides_id' => '1', 'name' => 'S'])->assertForbidden();
+        $this->actingAs($company)->get(route('admin.contratacao.candidatos.index'))->assertForbidden();
+        $this->actingAs($company)->get(route('admin.contratacao.candidatos.show', $candidate))->assertForbidden();
+        $this->actingAs($company)->get(route('admin.contratacao.candidatos.create'))->assertForbidden();
+        $this->actingAs($company)->post(route('admin.contratacao.candidatos.store'), ['name' => 'Nova'])->assertForbidden();
+        $this->actingAs($company)->patch(route('admin.contratacao.candidatos.update', $candidate), ['name' => 'X'])->assertForbidden();
+        $this->actingAs($company)->post(route('admin.contratacao.candidatos.archive', $candidate))->assertForbidden();
+        $this->actingAs($company)->post(route('admin.contratacao.candidatos.import-solides'), ['solides_id' => '1', 'name' => 'S'])->assertForbidden();
 
         $this->assertSame(1, TalentCandidate::query()->count());
         $this->assertNull($candidate->fresh()->archived_at);
+
+        // Admin Talents sem contratacao_candidatos na matriz: acesso total.
+        $admin = $this->adminWith(['contratacao_vagas' => ['view', 'create', 'edit', 'delete']]);
+        $this->actingAs($admin)->get(route('admin.contratacao.candidatos.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.contratacao.candidatos.show', $candidate))->assertOk();
     }
 
-    public function test_view_permission_opens_list_and_ficha_but_not_changes(): void
+    public function test_view_grant_does_not_limit_admin_talents(): void
     {
         $admin = $this->adminWith(['contratacao_candidatos' => ['view']]);
         $candidate = TalentCandidate::query()->create(['name' => 'Bruno', 'phone' => '+55 11 98888-7777']);
@@ -37,8 +42,8 @@ class CandidateAccessTest extends HiringVacancyTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Hiring/Candidates/Index')
                 ->has('candidates.data', 1)
-                ->where('can.create', false)
-                ->where('can.view_attachments', false));
+                ->where('can.create', true)
+                ->where('can.view_attachments', true));
 
         $this->actingAs($admin)
             ->get(route('admin.contratacao.candidatos.show', $candidate))
@@ -49,8 +54,9 @@ class CandidateAccessTest extends HiringVacancyTestCase
                 ->has('interviews', 0)
                 ->has('audit'));
 
-        $this->actingAs($admin)->patch(route('admin.contratacao.candidatos.update', $candidate), ['name' => 'X'])->assertForbidden();
-        $this->actingAs($admin)->post(route('admin.contratacao.candidatos.archive', $candidate))->assertForbidden();
+        $this->actingAs($admin)->patch(route('admin.contratacao.candidatos.update', $candidate), ['name' => 'Bruno Souza', 'phone' => '+55 11 98888-7777'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.contratacao.candidatos.archive', $candidate))->assertSessionHasNoErrors();
+        $this->assertNotNull($candidate->fresh()->archived_at);
     }
 
     public function test_search_by_name_email_or_phone_digits_and_status_filter(): void

@@ -435,14 +435,14 @@ class ReviewRoundService
 
     private function assertTalents(User $actor): void
     {
-        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
+        if (! $actor->isSuperAdmin()) {
             throw new PsychosocialDocumentException('Só a Talents conduz a revisão dos documentos.');
         }
     }
 
     private function assertCompanyActor(PsychosocialReviewRound $round, User $actor): void
     {
-        if ($actor->isSuperAdmin() || $actor->isOwner()) {
+        if ($actor->isSuperAdmin()) {
             throw new PsychosocialDocumentException('Este registro é da empresa.');
         }
 

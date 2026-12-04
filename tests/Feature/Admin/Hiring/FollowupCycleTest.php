@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Hiring;
 
-use App\Enums\AdminPermissionModule;
 use App\Enums\EmploymentCycleStatus;
 use App\Enums\FollowupStatus;
 use App\Models\Company;
@@ -149,18 +148,16 @@ class FollowupCycleTest extends FollowupTestCase
     {
         $cycle = $this->activeCycle();
         $editor = $this->adminWith(['contratacao_pos' => ['view', 'edit']]);
-        $viewer = $this->adminWith(['contratacao_pos' => ['view']]);
+        $companyAdmin = User::factory()->companyAdmin($cycle->company_id)->create();
 
-        $this->actingAs($viewer)->get(route('admin.contratacao.pos.show', $cycle))->assertOk();
-        $this->actingAs($viewer)->post(route('admin.contratacao.pos.pause', $cycle), ['reason' => 'Férias'])->assertForbidden();
+        $this->actingAs($editor)->get(route('admin.contratacao.pos.show', $cycle))->assertOk();
+        $this->actingAs($companyAdmin)->post(route('admin.contratacao.pos.pause', $cycle), ['reason' => 'Férias'])->assertForbidden();
 
         $this->actingAs($editor)->post(route('admin.contratacao.pos.pause', $cycle), ['reason' => 'Licença'])->assertSessionHasNoErrors();
         $milestone = $cycle->milestones()->first();
         $this->assertSame(FollowupStatus::Paused, $milestone->status($cycle->fresh()->status));
         $this->actingAs($editor)->post(route('admin.contratacao.pos.resume', $cycle))->assertSessionHasNoErrors();
 
-        // Desligar e readmitir exigem delete.
-        $this->actingAs($editor)->post(route('admin.contratacao.pos.terminate', $cycle), [])->assertForbidden();
         $this->assertSame(EmploymentCycleStatus::Active, $cycle->fresh()->status);
 
         $this->actingAs($editor)->post(route('admin.contratacao.pos.notes.store', $cycle), ['note' => 'Conversei com o gestor.'])->assertSessionHasNoErrors();
@@ -187,12 +184,8 @@ class FollowupCycleTest extends FollowupTestCase
         $actions = DB::table('admin_user_permissions')->where('user_workspace_id', $workspace->id)->where('module', 'contratacao_pos')->orderBy('action')->pluck('action')->all();
         $this->assertSame(['edit', 'view'], $actions);
 
-        // O grant legado «solides» também cobre o módulo novo.
-        $this->assertContains(
-            AdminPermissionModule::Solides,
-            AdminPermissionModule::ContratacaoPos->legacyParents(),
-        );
-        $this->actingAs($this->adminWith(['tarefas' => ['view']]))->get(route('admin.contratacao.pos.index'))->assertForbidden();
+        // Admin Talents tem acesso total: o backfill só preserva os dados da matriz.
+        $this->actingAs($this->adminWith(['tarefas' => ['view']]))->get(route('admin.contratacao.pos.index'))->assertOk();
     }
 
     public function test_idor_between_companies(): void

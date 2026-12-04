@@ -23,12 +23,12 @@ Se você rodar `php artisan` no PowerShell com XAMPP, aparece `could not find dr
 
 | Perfil | E-mail | Senha | Papel | Onde acessa |
 |--------|--------|--------|--------|----------------|
-| **Admin Talents** | `admin@talents.local` | `password` | Super administrador (`super_admin`) | `/admin` — painel Talents (empresas, planos, templates NR-1, **Configurações** IA/SMTP, etc.) |
+| **Admin Talents** | `admin@talents.local` | `password` | Admin Talents (`super_admin`): acesso total | `/admin` — painel Talents (empresas, planos, templates NR-1, **Configurações** IA/SMTP, etc.) |
 | **RH demo (empresa)** | `rh@empresa.local` | `password` | Administrador da empresa (`company_admin`) | `/client` — painel da **Empresa Demo** (pesquisas, resultados, setores, etc.) |
-| **Líder demo (empresa)** | `lider@empresa.local` | `password` | Usuário da empresa (`company_user`) | `/client/feedbacks` — feedbacks da equipe do líder |
+| **Líder demo (empresa)** | `lider@empresa.local` | `password` | Usuário (`company_user`), com Tarefas (ver/editar) atribuído na matriz do portal | `/client/feedbacks` — feedbacks da equipe do líder; `/client/tarefas` |
 | **RH Inovação Plus** | `rh@inovacao.local` | `password` | Administrador da empresa (`company_admin`) | `/client` — segunda empresa demo (feedbacks) |
-| **Vendedora Karen** | `karen@talents.local` | `password` | Super admin + comercial | Propostas atribuídas à Karen nos cenários demo |
-| **Vendedora Luciana** | `luciana@talents.local` | `password` | Super admin + comercial | Propostas atribuídas à Luciana nos cenários demo |
+| **Vendedora Karen** | `karen@talents.local` | `password` | Admin Talents + vendedora (`is_commercial`) | Propostas atribuídas à Karen nos cenários demo |
+| **Vendedora Luciana** | `luciana@talents.local` | `password` | Admin Talents + vendedora (`is_commercial`) | Propostas atribuídas à Luciana nos cenários demo |
 
 ## Comercial e financeiro (dados de teste)
 

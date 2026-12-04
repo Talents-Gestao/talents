@@ -56,7 +56,7 @@ class Nr1OpportunityService
             throw new Nr1CampaignException('Modalidade ou público inválido.');
         }
 
-        if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin() || $requester->isOwner()) {
+        if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin()) {
             throw new Nr1CampaignException('Só a empresa da campanha solicita proposta.');
         }
 
@@ -156,7 +156,7 @@ class Nr1OpportunityService
             throw new Nr1CampaignException('O plano de ação ainda não foi publicado para a empresa.');
         }
 
-        if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin() || $requester->isOwner()) {
+        if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin()) {
             throw new Nr1CampaignException('Só a empresa da campanha solicita orçamento.');
         }
 

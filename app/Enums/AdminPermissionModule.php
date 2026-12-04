@@ -33,7 +33,7 @@ enum AdminPermissionModule: string
 
     /**
      * Pagar comissão antes do recebimento (até o saldo, acima do liberável) e assumir devolução como perda.
-     * Ação usada: «Criar». Não vem do grant legado «financeiro»: só o Owner ou quem receber na Equipe.
+     * Ação usada: «Criar». O Admin Talents tem acesso total; o módulo segue na matriz como os demais.
      */
     case FinanceiroComissoesAdiantamento = 'financeiro_comissoes_adiantamento';
     case FinanceiroContasBancarias = 'financeiro_contas_bancarias';
@@ -55,7 +55,7 @@ enum AdminPermissionModule: string
 
     /**
      * Anexos internos do candidato (restrito). Sem backfill e fora do legacyExpansionMap:
-     * só o Owner até ser concedido em Configuração → Equipe.
+     * o Admin Talents tem acesso total.
      */
     case ContratacaoAnexos = 'contratacao_anexos';
 
@@ -230,7 +230,8 @@ enum AdminPermissionModule: string
     }
 
     /**
-     * Pais legados → filhos atuais (para backfill e compatibilidade de grants antigos).
+     * Pais legados → filhos atuais. Usado só pelas migrations de backfill já executadas (não decide acesso: o Admin
+     * Talents tem acesso total e a matriz não é mais expandida em tempo de execução).
      *
      * @return array<string, list<self>>
      */
@@ -270,23 +271,5 @@ enum AdminPermissionModule: string
                 self::CompaniesContratosFechados,
             ],
         ];
-    }
-
-    /**
-     * @return list<self>
-     */
-    public function legacyParents(): array
-    {
-        $parents = [];
-        foreach (self::legacyExpansionMap() as $parentValue => $children) {
-            foreach ($children as $child) {
-                if ($child === $this) {
-                    $parents[] = self::from($parentValue);
-                    break;
-                }
-            }
-        }
-
-        return $parents;
     }
 }

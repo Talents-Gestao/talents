@@ -128,17 +128,28 @@ class Nr1V11ReviewerRegistrationTest extends TestCase
 
     public function test_only_the_talents_team_registers_reviewers(): void
     {
+        $this->withoutVite();
+        Mail::fake();
         $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
         $payload = ['name' => 'X', 'email' => 'x@passeg.example', 'organization_id' => $organization->id];
+
+        // Empresa (administrador e usuário) e o próprio revisor externo: sem acesso à tela nem ao cadastro.
         $companyAdmin = User::factory()->companyAdmin()->create();
-        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $companyUser = User::factory()->companyUser($companyAdmin->company_id)->create();
         $reviewer = User::factory()->externalReviewer($organization->id)->create();
 
-        foreach ([$companyAdmin, $plain, $reviewer] as $user) {
+        foreach ([$companyAdmin, $companyUser, $reviewer] as $user) {
             $this->actingAs($user)->get(route('admin.external-reviewers.index'))->assertForbidden();
             $this->actingAs($user)->post(route('admin.external-reviewers.store'), $payload)->assertForbidden();
         }
 
         $this->assertSame(0, User::query()->where('email', 'x@passeg.example')->count());
+
+        // Todo Admin Talents acessa, mesmo sem ser Owner e sem grant algum.
+        $talents = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $this->actingAs($talents)->get(route('admin.external-reviewers.index'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/ExternalReviewers/Index'));
+        $this->actingAs($talents)->post(route('admin.external-reviewers.store'), $payload)->assertSessionHas('success');
+        $this->assertSame(1, User::query()->where('email', 'x@passeg.example')->count());
     }
 }

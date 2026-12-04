@@ -18,6 +18,8 @@ const props = defineProps({
     permissionActions: { type: Array, default: () => [] },
     defaultPermissions: { type: Array, default: () => [] },
     mfa: { type: Object, default: () => ({ active: false, can_reset: false }) },
+    // Toda conta da Equipe é Admin Talents: acesso total, sem a matriz. A matriz fica para perfis sem acesso total.
+    fullAccess: { type: Boolean, default: true },
 });
 
 const resetMfa = () => {
@@ -26,10 +28,8 @@ const resetMfa = () => {
     }
 };
 
-const isOwner = props.user?.is_owner === true;
-
 const initialPermissions = () => {
-    if (isOwner) {
+    if (props.fullAccess) {
         return [];
     }
     if (props.mode === 'edit') {
@@ -57,7 +57,7 @@ watch(payCommission, (enabled) => {
 });
 
 const grantAll = () => {
-    if (isOwner) {
+    if (props.fullAccess) {
         return;
     }
     const next = [];
@@ -70,7 +70,7 @@ const grantAll = () => {
 };
 
 const clearAll = () => {
-    if (isOwner) {
+    if (props.fullAccess) {
         return;
     }
     form.permissions = [];
@@ -80,23 +80,31 @@ const submit = () => {
     if (!payCommission.value) {
         form.commission_percent = 0;
     }
+    // Acesso total: não envia a matriz, e as permissões já gravadas ficam como estão.
+    const payload = form.transform((data) => {
+        if (!props.fullAccess) {
+            return data;
+        }
+        const { permissions, ...rest } = data;
+        return rest;
+    });
     if (props.mode === 'create') {
-        form.post(route('admin.users.store'));
+        payload.post(route('admin.users.store'));
     } else {
-        form.put(route('admin.users.update', props.user.id));
+        payload.put(route('admin.users.update', props.user.id));
     }
 };
 </script>
 
 <template>
-    <Head :title="mode === 'create' ? 'Novo administrador' : 'Editar administrador'" />
+    <Head :title="mode === 'create' ? 'Novo Admin Talents' : 'Editar Admin Talents'" />
 
     <AdminLayout>
         <template #header>
             <FormPageHeader
                 :back-href="route('admin.users.index')"
                 back-label="Equipe"
-                :title="mode === 'create' ? 'Novo administrador' : 'Editar administrador'"
+                :title="mode === 'create' ? 'Novo Admin Talents' : 'Editar Admin Talents'"
             />
         </template>
 
@@ -117,14 +125,10 @@ const submit = () => {
                     v-model="form.is_active"
                     type="checkbox"
                     class="rounded border-gray-300 text-talents-700"
-                    :disabled="isOwner"
                 />
                 <InputLabel for="is_active" value="Conta ativa" class="!mb-0" />
             </div>
             <InputError class="mt-1" :message="form.errors.is_active" />
-            <p v-if="isOwner" class="text-sm text-amber-800">
-                A conta do proprietário permanece sempre ativa e com acesso total ao painel.
-            </p>
 
             <div class="flex items-center gap-2">
                 <input
@@ -145,11 +149,12 @@ const submit = () => {
                 :disabled="form.processing"
             />
 
-            <div v-if="isOwner" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-                <p class="font-semibold">Proprietário — acesso total</p>
-                <p class="mt-1 text-amber-900/90">
-                    Esta conta não usa a matriz de ticks (vê todos os módulos). Para limitar o que cada pessoa vê,
-                    volte à Equipe e edite um colaborador (ex.: karen@talents.local ou luciana@talents.local).
+            <div v-if="fullAccess" class="rounded-xl border border-talents-200 bg-talents-50 px-4 py-3 text-sm text-talents-950">
+                <p class="font-semibold">Acesso total</p>
+                <p class="mt-1 text-talents-900/90">
+                    Admin Talents vê e faz tudo no sistema, em todas as empresas, inclusive módulos novos. As ações
+                    sensíveis do NR-1 continuam pedindo a verificação em duas etapas. O que o Administrador da empresa e o
+                    Usuário veem é definido em Clientes → empresa → Usuários.
                 </p>
             </div>
 
@@ -192,7 +197,7 @@ const submit = () => {
                 <p class="text-sm font-semibold text-gray-900">Verificação em duas etapas</p>
                 <p class="mt-1 text-xs text-gray-600">
                     {{ mfa.active ? 'Ativa neste usuário.' : 'Este usuário não tem verificação em duas etapas ativa.' }}
-                    Só o proprietário Talents reseta; o reset é registrado e o usuário é avisado por e-mail.
+                    Qualquer Admin Talents pode resetar (nunca a própria conta); o reset é registrado e o usuário é avisado por e-mail.
                 </p>
                 <button v-if="mfa.active" type="button" class="mt-2 rounded-md border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-800" @click="resetMfa">Resetar verificação em duas etapas</button>
             </div>

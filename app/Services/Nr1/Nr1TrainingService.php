@@ -192,7 +192,7 @@ class Nr1TrainingService
 
     private function assertTalents(User $actor): void
     {
-        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
+        if (! $actor->isSuperAdmin()) {
             throw new Nr1CampaignException('Só a Talents marca treinamentos como contratados.');
         }
     }

@@ -53,7 +53,7 @@ class InternalReviewService
      */
     public function save(Survey $survey, User $actor, string $decision, ?string $note, array $checked, array $allowedItems): PsychosocialInternalReview
     {
-        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
+        if (! $actor->isSuperAdmin()) {
             throw new PsychosocialDocumentException('A revisão interna é só da consultoria.');
         }
 

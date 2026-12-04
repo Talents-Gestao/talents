@@ -200,7 +200,7 @@ class Nr1V11NoticesTest extends TestCase
         ], $c->talents);
     }
 
-    public function test_each_profile_sees_only_the_notices_it_may_open(): void
+    public function test_every_admin_talents_sees_the_talents_notices_and_the_company_never_does(): void
     {
         $c = $this->campaign(published: false);
         $this->request($c);
@@ -208,39 +208,33 @@ class Nr1V11NoticesTest extends TestCase
         $rounds = app(ReviewRoundService::class);
         $rounds->publish($rounds->regenerate($rounds->start($c->survey, $c->talents), $c->talents), $c->talents);
 
-        $commercial = $this->adminWith(AdminPermissionModule::Nr1Oportunidades);
-        $consultancy = $this->adminWith(AdminPermissionModule::Companies);
+        // Admin Talents com qualquer combinação de grants (ou nenhuma) vê o mesmo que o antigo proprietário.
+        $withOpportunities = $this->adminWith(AdminPermissionModule::Nr1Oportunidades);
+        $withCompanies = $this->adminWith(AdminPermissionModule::Companies);
         $plain = $this->adminWith();
 
-        // Publicar também gera as sugestões automáticas (uma «nova oportunidade» por regra de solução ativa).
         $adminSees = fn (User $user): array => collect($this->actingAs($user)->get(route('admin.notices.recent'))->assertOk()->json('notices'))->pluck('event_kind')->unique()->sort()->values()->all();
         $count = fn (string $kind): int => CompanyNotice::query()->where('event_kind', $kind)->count();
         $opportunities = $count('nr1_opportunity_created');
         $this->assertGreaterThanOrEqual(1, $opportunities);
 
         // «Relatório publicado» é aviso da empresa: não aparece no sino da Talents.
-        $this->assertSame(['nr1_opportunity_created', 'nr1_proposal_requested'], $adminSees($c->talents), 'Proprietário: oportunidade e solicitação.');
-        $this->assertSame(['nr1_opportunity_created'], $adminSees($commercial), 'Comercial: oportunidade, nunca a solicitação.');
-        $this->assertSame(['nr1_proposal_requested'], $adminSees($consultancy), 'Consultoria (empresas): a solicitação, nunca a oportunidade.');
-        $this->assertSame([], $adminSees($plain), 'Sem permissão: nenhum aviso do NR-1.');
+        foreach ([$c->talents, $withOpportunities, $withCompanies, $plain] as $user) {
+            $this->assertSame(['nr1_opportunity_created', 'nr1_proposal_requested'], $adminSees($user));
+        }
 
         // Contador e página de avisos seguem a mesma regra.
         $counter = app(UnreadNoticeCounter::class);
         Cache::flush();
-        $this->assertSame($opportunities + 1, $counter->forUser($c->talents), 'Proprietário: oportunidades e a solicitação.');
+        $this->assertSame($opportunities + 1, $counter->forUser($c->talents));
         Cache::flush();
-        $this->assertSame($opportunities, $counter->forUser($commercial));
-        Cache::flush();
-        $this->assertSame(0, $counter->forUser($plain));
-        // A página de avisos (módulo Calendário estratégico) aplica a mesma regra.
-        $this->actingAs($plain)->get(route('admin.notices.index'))->assertForbidden();
-        $this->actingAs($c->talents)->get(route('admin.notices.index'))->assertInertia(fn ($page) => $page->has('notices.data', $opportunities + 1));
+        $this->assertSame($opportunities + 1, $counter->forUser($plain));
+        $this->actingAs($plain)->get(route('admin.notices.index'))->assertInertia(fn ($page) => $page->has('notices.data', $opportunities + 1));
 
-        // Abrir um aviso restrito sem permissão: 404.
-        $hidden = CompanyNotice::query()->where('event_kind', 'nr1_opportunity_created')->first();
-        $this->actingAs($plain)->post(route('admin.notices.mark-read', $hidden->id))->assertNotFound();
-        $this->actingAs($consultancy)->post(route('admin.notices.mark-read', $hidden->id))->assertNotFound();
-        $this->actingAs($commercial)->post(route('admin.notices.mark-read', $hidden->id))->assertRedirect();
+        // Aviso da Talents: Admin Talents abre; a empresa nunca chega ao sino do /admin.
+        $talentsNotice = CompanyNotice::query()->where('event_kind', 'nr1_opportunity_created')->first();
+        $this->actingAs($plain)->post(route('admin.notices.mark-read', $talentsNotice->id))->assertRedirect();
+        $this->actingAs($c->admin)->post(route('admin.notices.mark-read', $talentsNotice->id))->assertForbidden();
     }
 
     public function test_publication_groups_the_suggested_opportunities_in_one_commercial_notice(): void
@@ -264,15 +258,15 @@ class Nr1V11NoticesTest extends TestCase
         $this->assertStringContainsString("{$suggested} novas oportunidades da campanha «{$c->survey->title}»", $notice->body);
         $this->assertSame(route('admin.nr1-opportunities.index'), app(NoticeDestinationUrl::class)->url($notice, admin: true));
 
-        // Um único e-mail por destinatário (Comercial e proprietário), nunca um por oportunidade.
+        // Um único e-mail por destinatário (todo Admin Talents), nunca um por oportunidade.
         Mail::assertSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($commercial->email) && $mail->noticeTitle === "{$suggested} novas oportunidades NR-1");
         $this->assertCount(1, Mail::sent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($commercial->email)));
 
-        // A regra por perfil continua: sem permissão, não vê.
+        // Admin Talents sem grant vê o mesmo aviso.
         $plain = $this->adminWith();
         $kinds = fn (User $user): array => collect($this->actingAs($user)->get(route('admin.notices.recent'))->json('notices'))->pluck('event_kind')->all();
         $this->assertSame(['nr1_opportunity_created'], $kinds($commercial));
-        $this->assertSame([], $kinds($plain));
+        $this->assertSame(['nr1_opportunity_created'], $kinds($plain));
 
         // Sem sugestão nova, não há novo aviso.
         $this->assertSame(0, app(Nr1SolutionService::class)->suggest($c->survey->fresh()));
@@ -329,9 +323,11 @@ class Nr1V11NoticesTest extends TestCase
         $this->request($c, 'presencial', 'lideres');
         Mail::assertSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($c->talents->email) && str_contains($mail->noticeTitle, 'Nova oportunidade'));
         Mail::assertSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($c->talents->email) && str_contains($mail->noticeTitle, 'Nova solicitação de proposta'));
-        Mail::assertSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($commercial->email) && str_contains($mail->noticeTitle, 'Nova oportunidade'));
-        Mail::assertNotSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($commercial->email) && str_contains($mail->noticeTitle, 'solicitação'));
-        Mail::assertNotSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($plain->email));
+        // Todo Admin Talents (com ou sem grant) recebe os dois avisos da Talents.
+        foreach ([$commercial, $plain] as $admin) {
+            Mail::assertSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($admin->email) && str_contains($mail->noticeTitle, 'Nova oportunidade'));
+            Mail::assertSent(Nr1NoticeMail::class, fn ($mail) => $mail->hasTo($admin->email) && str_contains($mail->noticeTitle, 'Nova solicitação de proposta'));
+        }
 
         // Relatório publicado: e-mail à empresa, só a quem vê Relatórios.
         $this->registration($c);

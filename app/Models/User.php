@@ -196,7 +196,8 @@ class User extends Authenticatable
 
     public function canAccess(PermissionModule $module, PermissionAction $action): bool
     {
-        if ($this->isOwner()) {
+        // Admin Talents: acesso total aos módulos de qualquer empresa (telas do admin que reaproveitam o portal).
+        if ($this->isTalentsAdmin()) {
             return true;
         }
 
@@ -248,146 +249,40 @@ class User extends Authenticatable
             ->exists();
     }
 
-    public function canAccessAdmin(AdminPermissionModule $module, PermissionAction $action): bool
-    {
-        if (! $this->isSuperAdmin()) {
-            return false;
-        }
-
-        if (! $this->isActive()) {
-            return false;
-        }
-
-        $talentsWorkspace = $this->talentsWorkspace();
-        if ($talentsWorkspace === null) {
-            return false;
-        }
-
-        // Painel (home): acesso de leitura para qualquer super_admin ativo da Equipe Talents.
-        // Evita 403 ao entrar por /dashboard quando a matriz ainda não tem o grant explícito.
-        if ($module === AdminPermissionModule::Dashboard && $action === PermissionAction::View) {
-            return true;
-        }
-
-        // Proprietário Talents: acesso master (não depende da matriz).
-        if ($talentsWorkspace->isOwner() || $this->isOwner()) {
-            return true;
-        }
-
-        $permissions = $talentsWorkspace->relationLoaded('adminPermissions')
-            ? $talentsWorkspace->adminPermissions
-            : $talentsWorkspace->adminPermissions()->get();
-
-        $hasGrant = static function (string $moduleValue) use ($permissions, $action): bool {
-            foreach ($permissions as $p) {
-                $mod = $p->module instanceof AdminPermissionModule
-                    ? $p->module->value
-                    : (string) $p->module;
-                $act = $p->action instanceof PermissionAction
-                    ? $p->action->value
-                    : (string) $p->action;
-                if ($mod === $moduleValue && $act === $action->value) {
-                    return true;
-                }
-            }
-
-            return false;
-        };
-
-        if ($hasGrant($module->value)) {
-            return true;
-        }
-
-        // Grants legados (ex.: financeiro) ainda cobrem os submódulos até o backfill.
-        foreach ($module->legacyParents() as $parent) {
-            if ($hasGrant($parent->value)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public function hasAllAdminPermissions(): bool
+    /**
+     * Admin Talents: super_admin com conta ativa e vínculo Talents ativo. Um dos três perfis internos (com
+     * Administrador da empresa e Usuário) e o único que entra no /admin. Tem acesso total, a todas as empresas e a
+     * módulos futuros: não depende de `is_owner` nem da matriz de permissões (admin_user_permissions). O step-up de
+     * MFA das ações sensíveis do NR-1 continua valendo à parte (middleware `mfa:stepup`).
+     */
+    public function isTalentsAdmin(): bool
     {
         if (! $this->isSuperAdmin() || ! $this->isActive()) {
             return false;
         }
 
         $talentsWorkspace = $this->talentsWorkspace();
-        if ($talentsWorkspace === null) {
-            return false;
-        }
 
-        if ($talentsWorkspace->isOwner() || $this->isOwner()) {
-            return true;
-        }
-
-        $needed = count(AdminPermissionModule::all()) * count(PermissionAction::all());
-        $have = $talentsWorkspace->adminPermissions()->count();
-
-        return $have >= $needed;
+        return $talentsWorkspace !== null && (bool) $talentsWorkspace->is_active;
     }
 
     /**
+     * Acesso às telas do /admin. Só o Admin Talents entra, em qualquer módulo e ação; Administrador da empresa e
+     * Usuário nunca entram no /admin, nem com permissão concedida.
+     */
+    public function canAccessAdmin(AdminPermissionModule $module, PermissionAction $action): bool
+    {
+        return $this->isTalentsAdmin();
+    }
+
+    /**
+     * Permissões do /admin para o front (useAdminPermissions): acesso total para o Admin Talents; vazio para os demais.
+     *
      * @return array<string, mixed>
      */
     public function adminPermissionMatrixForFrontend(): array
     {
-        if (! $this->isSuperAdmin() || ! $this->isActive()) {
-            return [];
-        }
-
-        $talentsWorkspace = $this->talentsWorkspace();
-        if ($talentsWorkspace === null) {
-            return [];
-        }
-
-        if ($talentsWorkspace->isOwner() || $this->isOwner()) {
-            return ['*' => true];
-        }
-
-        $matrix = [];
-        $rows = $talentsWorkspace->relationLoaded('adminPermissions')
-            ? $talentsWorkspace->adminPermissions
-            : $talentsWorkspace->adminPermissions()->get();
-
-        foreach ($rows as $p) {
-            $mod = $p->module instanceof AdminPermissionModule
-                ? $p->module->value
-                : (string) $p->module;
-            $act = $p->action instanceof PermissionAction
-                ? $p->action->value
-                : (string) $p->action;
-            $matrix[$mod] ??= [];
-            $matrix[$mod][] = $act;
-        }
-
-        // Home sempre visível no menu para super_admin ativo (alinhado a canAccessAdmin).
-        $matrix[AdminPermissionModule::Dashboard->value] = array_values(array_unique(array_merge(
-            $matrix[AdminPermissionModule::Dashboard->value] ?? [],
-            [PermissionAction::View->value],
-        )));
-
-        foreach ($matrix as $key => $actions) {
-            $matrix[$key] = array_values(array_unique($actions));
-        }
-
-        // Expõe filhos quando ainda existem grants legados (pré-migration / backfill).
-        foreach (AdminPermissionModule::legacyExpansionMap() as $parentValue => $children) {
-            if (! isset($matrix[$parentValue])) {
-                continue;
-            }
-
-            foreach ($children as $child) {
-                $matrix[$child->value] = array_values(array_unique(array_merge(
-                    $matrix[$child->value] ?? [],
-                    $matrix[$parentValue],
-                )));
-            }
-        }
-
-        return $matrix;
+        return $this->isTalentsAdmin() ? ['*' => true] : [];
     }
 
     /**
@@ -395,7 +290,7 @@ class User extends Authenticatable
      */
     public function permissionMatrixForFrontend(): array
     {
-        if ($this->isOwner()) {
+        if ($this->isTalentsAdmin()) {
             return ['*' => true];
         }
 
@@ -466,17 +361,6 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->contextRole() === UserRole::SuperAdmin;
-    }
-
-    public function isOwner(): bool
-    {
-        $workspace = $this->activeWorkspace();
-
-        if ($workspace) {
-            return $workspace->isOwner();
-        }
-
-        return (bool) $this->is_owner;
     }
 
     public function isCompanyAdmin(): bool

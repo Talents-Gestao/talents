@@ -126,7 +126,7 @@ class ExternalReviewerService
 
     private function assertTalents(User $actor): void
     {
-        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
+        if (! $actor->isSuperAdmin()) {
             throw new PsychosocialDocumentException('Só a Talents cadastra revisores externos.');
         }
     }

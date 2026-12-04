@@ -12,9 +12,9 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Administrador Talents',
+            self::SuperAdmin => 'Admin Talents',
             self::CompanyAdmin => 'Administrador da empresa',
-            self::CompanyUser => 'Usuário da empresa',
+            self::CompanyUser => 'Usuário',
             self::ExternalReviewer => 'Revisor externo',
         };
     }

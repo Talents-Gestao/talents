@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Nr1Shell;
 
-use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Enums\UserRole;
@@ -12,20 +11,22 @@ use App\Models\Survey;
 use App\Models\User;
 
 /**
- * Shell NR-1 (/nr1): perfis, matriz de seções por perfil (contrato do HTML aprovado) e a decisão de acesso.
+ * Shell NR-1 (/nr1): quem vê o painel, quais seções e a decisão de acesso.
  *
- * A matriz diz o que o perfil PODE ver; a decisão final (allows) também confere a permissão real do usuário
- * (matriz de admin, módulos da empresa). O menu e as rotas usam a mesma decisão, então
- * esconder o item nunca é a única barreira: a rota responde 403/404 igual.
+ * Três perfis internos: Admin Talents (todas as empresas e todas as seções, sem consultar a matriz de permissões),
+ * Administrador da empresa e Usuário (só a própria empresa, pela regra do módulo e pelas permissões concedidas). O revisor
+ * externo segue para /revisao; o colaborador entra pelo link da campanha, sem login. O menu e as rotas usam a mesma
+ * decisão (allows), então esconder o item nunca é a única barreira: a rota responde 403/404 igual.
  */
 final class Nr1Shell
 {
+    /** Admin Talents: lado da consultoria, com escolha de empresa. */
     public const PROFILE_TALENTS = 'talents';
 
+    /** Administrador da empresa e Usuário: lado da empresa, só a própria. */
     public const PROFILE_EMPRESA = 'empresa';
 
-    public const PROFILE_COMERCIAL = 'comercial';
-
+    /** Revisor externo (fora dos três perfis): a entrada leva direto a /revisao. */
     public const PROFILE_PASSEG = 'passeg';
 
     public const PROFILE_COLABORADOR = 'colaborador';
@@ -51,33 +52,45 @@ final class Nr1Shell
         'oportunidades' => ['Oportunidades', '↗'],
     ];
 
-    /** PERMISSIONS do HTML aprovado (colaborador: Campanha NR-1 e Minha jornada, conforme a diretriz do produto). */
-    public const MATRIX = [
-        self::PROFILE_TALENTS => ['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha', 'oportunidades'],
-        self::PROFILE_EMPRESA => ['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha'],
-        // Revisor externo (desligado): a entrada leva direto a /revisao.
-        self::PROFILE_PASSEG => ['parecer'],
-        self::PROFILE_COMERCIAL => ['oportunidades'],
-        self::PROFILE_COLABORADOR => ['campanha', 'minha-jornada'],
-    ];
+    /** Seções do colaborador (link da campanha, sem login). «Minha jornada» só existe para ele. */
+    public const COLLABORATOR_SECTIONS = ['campanha', 'minha-jornada'];
+
+    /** Seções só da Talents: os pedidos comerciais reúnem todas as empresas. */
+    private const TALENTS_ONLY_SECTIONS = ['oportunidades'];
 
     /**
-     * Soluções («Soluções Talents» na Visão geral e «Serviços que a empresa pode contratar» no Plano de ação): as mesmas permissões da antiga seção (Talents com
-     * `methodology:view`; empresa com `pesquisas:view`).
+     * Seções do lado da empresa (Administrador da empresa e Usuário), antes de conferir as permissões do módulo.
+     *
+     * @return list<string>
+     */
+    public static function companySections(): array
+    {
+        return array_values(array_filter(
+            array_keys(self::SECTIONS),
+            static fn (string $key) => $key !== 'minha-jornada' && ! in_array($key, self::TALENTS_ONLY_SECTIONS, true),
+        ));
+    }
+
+    /**
+     * Soluções («Soluções Talents» na Visão geral e «Serviços que a empresa pode contratar» no Plano de ação): o Admin
+     * Talents sempre; a empresa com `pesquisas:view`.
      */
     public static function canSeeSolutions(User $user, ?string $profile = null): bool
     {
-        $profile ??= self::profileFor($user);
+        $profile ??= self::viewerFor($user);
 
         return match ($profile) {
-            self::PROFILE_TALENTS => $user->canAccessAdmin(AdminPermissionModule::Methodology, PermissionAction::View),
+            self::PROFILE_TALENTS => true,
             self::PROFILE_EMPRESA => $user->canAccess(PermissionModule::Pesquisas, PermissionAction::View),
             default => false,
         };
     }
 
-    /** Perfil do usuário autenticado no shell (colaborador não tem login: entra pelo link da campanha). */
-    public static function profileFor(User $user): ?string
+    /**
+     * Lado do painel que o usuário autenticado vê (colaborador não tem login: entra pelo link da campanha). Decide só
+     * pelo perfil: Admin Talents, empresa (Administrador da empresa ou Usuário) ou revisor externo.
+     */
+    public static function viewerFor(User $user): ?string
     {
         if (! $user->isActive()) {
             return null;
@@ -87,17 +100,11 @@ final class Nr1Shell
             return self::PROFILE_PASSEG;
         }
 
-        if ($user->isSuperAdmin()) {
-            if ($user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::View)) {
-                return self::PROFILE_TALENTS;
-            }
-
-            return $user->canAccessAdmin(AdminPermissionModule::Nr1Oportunidades, PermissionAction::View)
-                ? self::PROFILE_COMERCIAL
-                : null;
+        if ($user->isTalentsAdmin()) {
+            return self::PROFILE_TALENTS;
         }
 
-        if (in_array($user->role, [UserRole::CompanyAdmin, UserRole::CompanyUser], true)) {
+        if ($user->belongsToCompany()) {
             return self::PROFILE_EMPRESA;
         }
 
@@ -106,26 +113,24 @@ final class Nr1Shell
 
     public static function allows(User $user, string $section, ?string $profile = null): bool
     {
-        $profile ??= self::profileFor($user);
-        if ($profile === null || ! in_array($section, self::MATRIX[$profile] ?? [], true)) {
+        $profile ??= self::viewerFor($user);
+        if ($profile === null || ! array_key_exists($section, self::SECTIONS)) {
             return false;
         }
 
         return match ($profile) {
-            self::PROFILE_TALENTS, self::PROFILE_COMERCIAL => match ($section) {
-                'oportunidades' => $user->canAccessAdmin(AdminPermissionModule::Nr1Oportunidades, PermissionAction::View),
-                default => $user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::View),
-            },
+            // Admin Talents: todas as seções (a jornada é só do colaborador, pelo link da campanha).
+            self::PROFILE_TALENTS => $section !== 'minha-jornada',
             // Mesmo módulo das rotas client antigas: plano = planos_acao; parecer (com o Inventário, que antes ficava em
             // Documentos) e painel/KPIs (visão geral e resultados leem o painel psicossocial) = relatorios; campanha =
             // pesquisas. Dentro do parecer, o plano do modelo anterior continua exigindo planos_acao; dentro do plano, o
             // bloco de Soluções continua exigindo pesquisas (canSeeSolutions).
-            self::PROFILE_EMPRESA => $user->canAccess(match ($section) {
+            self::PROFILE_EMPRESA => in_array($section, self::companySections(), true) && $user->canAccess(match ($section) {
                 'plano-de-acao' => PermissionModule::PlanosAcao,
                 'parecer', 'visao-geral', 'resultados' => PermissionModule::Relatorios,
                 default => PermissionModule::Pesquisas,
             }, PermissionAction::View),
-            self::PROFILE_PASSEG => true,
+            self::PROFILE_PASSEG => $section === 'parecer',
             default => false,
         };
     }
@@ -137,7 +142,7 @@ final class Nr1Shell
      */
     public static function sectionsFor(User $user): array
     {
-        $profile = self::profileFor($user);
+        $profile = self::viewerFor($user);
         if ($profile === null) {
             return [];
         }
@@ -152,24 +157,20 @@ final class Nr1Shell
         return $items;
     }
 
-    /** Seção em que o perfil abre (Parecer para a PASSEG, que segue para /revisao; Oportunidades para o Comercial). */
+    /** Seção em que o perfil abre (Parecer para a PASSEG, que segue para /revisao; Visão geral para os demais). */
     public static function landingSection(User $user): ?string
     {
-        $profile = self::profileFor($user);
+        $profile = self::viewerFor($user);
         $keys = array_column(self::sectionsFor($user), 'key');
-        $preferred = match ($profile) {
-            self::PROFILE_PASSEG => 'parecer',
-            self::PROFILE_COMERCIAL => 'oportunidades',
-            default => 'visao-geral',
-        };
+        $preferred = $profile === self::PROFILE_PASSEG ? 'parecer' : 'visao-geral';
 
         return in_array($preferred, $keys, true) ? $preferred : ($keys[0] ?? null);
     }
 
-    /** Entrada «Oportunidades NR-1» do grupo Comercial do menu do Admin (permissão nr1_oportunidades:view). */
+    /** Entrada «Oportunidades NR-1» do grupo Comercial do menu do Admin (Admin Talents). */
     public static function opportunitiesMenuUrl(?User $user): ?string
     {
-        if ($user === null || ! $user->isSuperAdmin() || ! self::allows($user, 'oportunidades')) {
+        if ($user === null || ! $user->isTalentsAdmin() || ! self::allows($user, 'oportunidades')) {
             return null;
         }
 
@@ -188,23 +189,20 @@ final class Nr1Shell
         return self::campaignUrl('parecer', $survey);
     }
 
-    /**
-     * Item «NR-1» de primeiro nível do menu do Admin: só o perfil Talents (companies:view). O perfil só-Comercial entra
-     * por «Oportunidades NR-1» no grupo Comercial.
-     */
+    /** Item «NR-1» de primeiro nível do menu do Admin: o Admin Talents. */
     public static function adminMenuUrl(?User $user): ?string
     {
-        if ($user === null || ! $user->isSuperAdmin() || self::profileFor($user) !== self::PROFILE_TALENTS || self::landingSection($user) === null) {
+        if ($user === null || self::viewerFor($user) !== self::PROFILE_TALENTS || self::landingSection($user) === null) {
             return null;
         }
 
         return route('nr1.index', absolute: false);
     }
 
-    /** Tela de escolha de empresa do painel (só o perfil Talents com acesso à Visão geral). */
+    /** Tela de escolha de empresa do painel (só o Admin Talents). */
     public static function canPickCompany(User $user): bool
     {
-        return self::profileFor($user) === self::PROFILE_TALENTS && self::allows($user, 'visao-geral', self::PROFILE_TALENTS);
+        return self::viewerFor($user) === self::PROFILE_TALENTS;
     }
 
     /** URL do item único «NR-1» do menu principal, ou null (sem acesso). */

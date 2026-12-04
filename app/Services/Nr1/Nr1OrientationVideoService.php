@@ -276,7 +276,7 @@ class Nr1OrientationVideoService
 
     private function assertTalents(User $actor): void
     {
-        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
+        if (! $actor->isSuperAdmin()) {
             throw new Nr1CampaignException('Apenas a Talents pode gerir os vídeos da jornada NR-1.');
         }
     }

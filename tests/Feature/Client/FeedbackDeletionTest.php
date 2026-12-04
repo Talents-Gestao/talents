@@ -179,19 +179,19 @@ class FeedbackDeletionTest extends TestCase
         $this->assertNotSoftDeleted($others);
     }
 
-    public function test_talents_admin_permissions_for_deleting_feedbacks(): void
+    public function test_every_admin_talents_deletes_feedbacks_and_the_company_admin_cannot_through_the_admin(): void
     {
         $session = $this->completedSession($this->ownTemplate());
-        $viewer = $this->viewOnlyTalentsAdmin();
         $as = fn (User $user) => $this->actingAs($user)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
 
-        $as($viewer)->get(route('admin.feedbacks.sessions.show', $session))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('canDelete', false));
-        $as($viewer)->delete(route('admin.feedbacks.sessions.destroy', $session), ['confirmed' => true])->assertForbidden();
+        $as($this->admin)->delete(route('admin.feedbacks.sessions.destroy', $session), ['confirmed' => true])->assertForbidden();
         $this->assertNotSoftDeleted($session);
 
-        $owner = User::factory()->superAdmin()->create(['is_owner' => true]);
-        $as($owner)->delete(route('admin.feedbacks.sessions.destroy', $session), ['confirmed' => true])
+        // Só «ver» na matriz: o Admin Talents exclui (acesso total).
+        $viewer = $this->viewOnlyTalentsAdmin();
+        $as($viewer)->get(route('admin.feedbacks.sessions.show', $session))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('canDelete', true));
+        $as($viewer)->delete(route('admin.feedbacks.sessions.destroy', $session), ['confirmed' => true])
             ->assertRedirect(route('admin.feedbacks.sessions.index'));
         $this->assertSoftDeleted($session);
     }
@@ -334,9 +334,8 @@ class FeedbackDeletionTest extends TestCase
         $leader = User::factory()->companyUser($this->company->id)->create();
         $this->actingAs($leader)->delete(route('client.feedbacks.templates.destroy', $template), ['confirmed' => true, 'sessions_count' => 1])->assertForbidden();
 
-        // Admin da Talents só com «ver»: 403 no impacto e na exclusão.
-        $viewer = $this->viewOnlyTalentsAdmin();
-        $as = fn () => $this->actingAs($viewer)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
+        // Administrador da empresa pelas rotas do /admin: 403 no impacto e na exclusão.
+        $as = fn () => $this->actingAs($this->admin)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
         $as()->getJson(route('admin.feedbacks.templates.deletion', $template))->assertForbidden();
         $as()->delete(route('admin.feedbacks.templates.destroy', $template), ['confirmed' => true, 'sessions_count' => 1])->assertForbidden();
 

@@ -183,7 +183,7 @@ class Nr1MeasureDuplicatesTest extends TestCase
         $this->assertNotNull($engine->fresh());
     }
 
-    public function test_button_is_visible_to_talents_in_a_published_campaign_and_hidden_from_everyone_else(): void
+    public function test_button_is_visible_to_every_admin_talents_in_a_published_campaign_and_hidden_from_the_company(): void
     {
         $engine = $this->engine('Esgotamento e Saúde Emocional');
         $this->legacyManual($this->survey, 'Esgotamento e Saúde Emocional', 'Manual.');
@@ -194,9 +194,9 @@ class Nr1MeasureDuplicatesTest extends TestCase
         $editor = $this->adminWith([['companies', 'view'], ['companies', 'edit']]);
         $this->assertNotNull($this->duplicatesFor($editor));
 
+        // Só «ver» na matriz: o Admin Talents também vê o botão (acesso total).
         $viewer = $this->adminWith([['companies', 'view']]);
-        $this->assertNull($this->duplicatesFor($viewer));
-        $this->unify($viewer)->assertForbidden();
+        $this->assertNotNull($this->duplicatesFor($viewer));
 
         $companyAdmin = User::query()->where('email', 'demo-rh@demo-nr1.local')->firstOrFail();
         $this->assertNull($this->duplicatesFor($companyAdmin, false));

@@ -22,7 +22,7 @@ final class Nr1ShellPreview
     public static function sections(): array
     {
         return array_values(array_filter(
-            Nr1Shell::MATRIX[Nr1Shell::PROFILE_EMPRESA],
+            Nr1Shell::companySections(),
             fn (string $section) => $section !== 'campanha',
         ));
     }

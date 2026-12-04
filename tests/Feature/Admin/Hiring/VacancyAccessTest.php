@@ -13,19 +13,24 @@ use Inertia\Testing\AssertableInertia;
 
 class VacancyAccessTest extends HiringVacancyTestCase
 {
-    public function test_admin_without_permission_gets_403(): void
+    public function test_company_profile_gets_403_and_admin_talents_passes_without_the_grant(): void
     {
+        $company = $this->companyAdmin();
         $admin = $this->adminWith(['solides_acompanhamento' => ['view']]);
         $vacancy = $this->vacancy();
 
-        $this->actingAs($admin)->get(route('admin.contratacao.vagas.index'))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.contratacao.vagas.show', $vacancy))->assertForbidden();
-        $this->actingAs($admin)
+        $this->actingAs($company)->get(route('admin.contratacao.vagas.index'))->assertForbidden();
+        $this->actingAs($company)->get(route('admin.contratacao.vagas.show', $vacancy))->assertForbidden();
+        $this->actingAs($company)
             ->getJson(route('admin.contratacao.vagas.candidates.available', $vacancy))
             ->assertForbidden();
+
+        // Admin Talents: acesso total, mesmo sem contratacao_vagas na matriz.
+        $this->actingAs($admin)->get(route('admin.contratacao.vagas.index'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.contratacao.vagas.show', $vacancy))->assertOk();
     }
 
-    public function test_admin_with_view_permission_sees_list_and_board(): void
+    public function test_admin_talents_with_only_view_grant_has_full_access_to_list_and_board(): void
     {
         $admin = $this->adminWith(['contratacao_vagas' => ['view']]);
         $vacancy = $this->vacancy();
@@ -36,7 +41,7 @@ class VacancyAccessTest extends HiringVacancyTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Hiring/Vacancies/Index')
                 ->has('vacancies.data', 1)
-                ->where('can.create', false));
+                ->where('can.create', true));
 
         $this->actingAs($admin)
             ->get(route('admin.contratacao.vagas.show', $vacancy))
@@ -44,33 +49,34 @@ class VacancyAccessTest extends HiringVacancyTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Hiring/Vacancies/Show')
                 ->has('stages', 4)
-                ->where('can.edit', false));
+                ->where('can.edit', true));
     }
 
-    public function test_each_route_requires_its_action(): void
+    public function test_each_route_refuses_the_company_profile(): void
     {
-        $admin = $this->adminWith(['contratacao_vagas' => ['view']]);
+        $company = $this->companyAdmin();
         $process = $this->process();
         $vacancy = $this->vacancy($process);
         $stage = $vacancy->stages()->first();
 
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->post(route('admin.contratacao.vagas.store'), ['hiring_process_id' => $process->id, 'title' => 'Nova'])
             ->assertForbidden();
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->patch(route('admin.contratacao.vagas.update', $vacancy), ['title' => 'X'])
             ->assertForbidden();
-        $this->actingAs($admin)
+        $this->actingAs($company)
             ->delete(route('admin.contratacao.vagas.stages.destroy', [$vacancy, $stage]))
             ->assertForbidden();
+        $this->assertSame('Analista de RH', $vacancy->fresh()->title);
     }
 
-    public function test_quick_candidate_registration_requires_candidates_create(): void
+    public function test_quick_candidate_registration_is_open_to_admin_talents_without_candidates_grant(): void
     {
         $admin = $this->adminWith(['contratacao_vagas' => ['view', 'create']]);
         $vacancy = $this->vacancy();
 
-        $this->actingAs($admin)
+        $this->actingAs($this->companyAdmin())
             ->post(route('admin.contratacao.vagas.applications.store', $vacancy), ['name' => 'Fulana'])
             ->assertForbidden();
 
@@ -81,6 +87,12 @@ class VacancyAccessTest extends HiringVacancyTestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame(1, HiringApplication::query()->count());
+
+        $this->actingAs($admin)
+            ->post(route('admin.contratacao.vagas.applications.store', $vacancy), ['name' => 'Fulana', 'email' => 'fulana@example.com'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, HiringApplication::query()->count());
     }
 
     public function test_stage_or_application_of_another_vacancy_returns_404(): void
