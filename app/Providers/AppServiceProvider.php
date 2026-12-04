@@ -4,11 +4,9 @@ namespace App\Providers;
 
 use App\Auth\NonExpiringDatabaseTokenRepository;
 use App\Models\MailSetting;
-use App\Models\PsychosocialDocumentVersion;
 use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\TaskComment;
-use App\Policies\PsychosocialDocumentVersionPolicy;
 use App\Policies\TaskBoardPolicy;
 use App\Policies\TaskCardPolicy;
 use App\Policies\TaskCommentPolicy;
@@ -68,7 +66,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(TaskBoard::class, TaskBoardPolicy::class);
         Gate::policy(TaskCard::class, TaskCardPolicy::class);
         Gate::policy(TaskComment::class, TaskCommentPolicy::class);
-        Gate::policy(PsychosocialDocumentVersion::class, PsychosocialDocumentVersionPolicy::class);
 
         Vite::prefetch(concurrency: 3);
 

@@ -10,7 +10,7 @@ use LogicException;
 
 /**
  * Análise interna da Talents antes de emitir o relatório (Caderno §9). Visível só à consultoria; não aparece para a
- * empresa, a PASSEG nem o Comercial e não gera contratação. Só inserção: cada salvamento é um registro do histórico.
+ * empresa nem o Comercial e não gera contratação. Só inserção: cada salvamento é um registro do histórico.
  */
 class PsychosocialInternalReview extends Model
 {

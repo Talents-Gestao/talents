@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Exceptions\MfaException;
 use App\Http\Controllers\Controller;
-use App\Models\UserMfaCredential;
 use App\Services\Mfa\MfaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +35,6 @@ class MfaController extends Controller
         return Inertia::render('Auth/Mfa/Enroll', [
             'qrSvg' => $data['qr_svg'],
             'secret' => $data['secret'],
-            'reviewer' => $this->mfa->isReviewer($user),
             'broken' => false,
         ]);
     }
@@ -79,7 +77,6 @@ class MfaController extends Controller
         }
 
         return Inertia::render('Auth/Mfa/Challenge', [
-            'reviewer' => $this->mfa->isReviewer($user),
             'remainingCodes' => $this->mfa->remainingRecoveryCodes($user),
         ]);
     }
@@ -107,7 +104,6 @@ class MfaController extends Controller
             'status' => $status,
             'active' => $status === 'active',
             'remainingCodes' => $status === 'active' ? $this->mfa->remainingRecoveryCodes($user) : 0,
-            'reviewer' => $this->mfa->isReviewer($user),
             'verifiedRecently' => $this->mfa->isVerified($request, (int) config('mfa.step_up_minutes')),
         ]);
     }
@@ -163,6 +159,6 @@ class MfaController extends Controller
 
     private function home(Request $request): string
     {
-        return $this->mfa->isReviewer($request->user()) ? route('external-review.index') : url('/');
+        return url('/');
     }
 }

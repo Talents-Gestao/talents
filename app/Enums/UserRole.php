@@ -7,6 +7,7 @@ enum UserRole: string
     case SuperAdmin = 'super_admin';
     case CompanyAdmin = 'company_admin';
     case CompanyUser = 'company_user';
+    // Revisor externo: fluxo removido em 04/12/2026. Fica para ler as contas que existem no banco (o login é recusado).
     case ExternalReviewer = 'external_reviewer';
 
     public function label(): string

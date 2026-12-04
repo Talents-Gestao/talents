@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Exige a marca de MFA verificado na sessão.
- *  - `mfa:login`  : MFA concluído nesta sessão (revisor externo; super_admin quando `mfa.required_at_login`).
+ *  - `mfa:login`  : MFA concluído nesta sessão (super_admin quando `mfa.required_at_login`).
  *  - `mfa:stepup` : MFA concluído há pouco (`mfa.step_up_minutes`), para as ações sensíveis do NR-1. Quem não se
  *                   inscreveu é levado à inscrição: só estas ações pedem isso, o resto da plataforma não trava.
  * Sem inscrição ativa (inclusive segredo que não decifra) nunca passa.

@@ -69,21 +69,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Revisão externa de documentos (organização aprovadora)
-    |--------------------------------------------------------------------------
-    |
-    | Ativa: o revisor externo lê, comenta e aprova só as versões compartilhadas com ele (ver PRD.md, cap. 11).
-    |
-    | mfa_required: com este flag true, o middleware EnsureExternalReviewer exige o MFA (TOTP) verificado
-    | na sessão (marca mfa_verified_at); sem ele o revisor vai para o desafio ou para a inscrição.
-    */
-    'external_review' => [
-        'mfa_required' => (bool) env('NR1_EXTERNAL_REVIEW_MFA_REQUIRED', true),
-        'max_share_days' => 90,
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Soluções Talents (Caderno §14)
     |--------------------------------------------------------------------------
     |

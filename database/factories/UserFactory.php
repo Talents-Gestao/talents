@@ -169,17 +169,20 @@ class UserFactory extends Factory
         });
     }
 
-    public function externalReviewer(?int $organizationId = null): static
+    /**
+     * Conta antiga de revisor externo (fluxo removido em 04/12/2026): só para os testes que garantem que ela não entra em
+     * nada. Sem organização aprovadora, que o código não grava mais.
+     */
+    public function externalReviewer(): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::ExternalReviewer,
             'company_id' => null,
-        ])->afterCreating(function (User $user) use ($organizationId): void {
+        ])->afterCreating(function (User $user): void {
             UserWorkspace::create([
                 'user_id' => $user->id,
                 'workspace_type' => WorkspaceType::ExternalReview,
                 'company_id' => null,
-                'approver_organization_id' => $organizationId,
                 'role' => UserRole::ExternalReviewer,
                 'is_owner' => false,
                 'is_active' => (bool) $user->is_active,

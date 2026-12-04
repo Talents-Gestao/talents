@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  */
 class DocumentsController extends Controller
 {
-    /** Eventos que a empresa vê no histórico; revisão interna e parecer da PASSEG ficam com a Talents. */
+    /** Eventos que a empresa vê no histórico; revisão interna e geração dos documentos ficam com a Talents. */
     private const COMPANY_VISIBLE_EVENTS = ['published', 'acknowledged', 'pgr_integration_confirmed'];
 
     public function __construct(private readonly ReviewRoundService $rounds) {}
@@ -60,7 +60,6 @@ class DocumentsController extends Controller
                 )),
             ]) : null,
             'canRecord' => $this->canRecord($request->user()),
-            'approvalMeaning' => ReviewRoundService::APPROVAL_MEANING,
         ];
     }
 

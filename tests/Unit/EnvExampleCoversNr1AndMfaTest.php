@@ -31,8 +31,11 @@ class EnvExampleCoversNr1AndMfaTest extends TestCase
         foreach (['MFA_REQUIRED_AT_LOGIN'] as $off) {
             $this->assertMatchesRegularExpression('/^'.$off.'=false$/m', $example, "{$off} deve nascer desligada");
         }
-        foreach (['NR1_EXTERNAL_REVIEW_MFA_REQUIRED', 'NR1_SOLUTIONS_REQUIRE_REVIEW', 'MFA_STEP_UP_REQUIRED'] as $on) {
+        foreach (['NR1_SOLUTIONS_REQUIRE_REVIEW', 'MFA_STEP_UP_REQUIRED'] as $on) {
             $this->assertMatchesRegularExpression('/^'.$on.'=true$/m', $example, "{$on} deve nascer ligada");
         }
+
+        // A revisão externa (PASSEG) foi removida em 04/12/2026: a variável não existe mais.
+        $this->assertStringNotContainsString('NR1_EXTERNAL_REVIEW', $example);
     }
 }

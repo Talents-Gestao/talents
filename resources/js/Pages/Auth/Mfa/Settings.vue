@@ -6,7 +6,6 @@ defineProps({
     status: { type: String, default: 'none' },
     active: { type: Boolean, default: false },
     remainingCodes: { type: Number, default: 0 },
-    reviewer: { type: Boolean, default: false },
     verifiedRecently: { type: Boolean, default: false },
 });
 
@@ -35,9 +34,8 @@ const disable = () => {
             <p v-if="!verifiedRecently" class="mt-2 text-xs text-gray-500">Para gerar novos códigos ou desativar, o sistema pede o código do aplicativo antes.</p>
             <div class="mt-4 flex flex-wrap gap-2">
                 <button type="button" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-800" @click="regenerate">Gerar novos códigos</button>
-                <button v-if="!reviewer" type="button" class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-800" @click="disable">Desativar</button>
+                <button type="button" class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-800" @click="disable">Desativar</button>
             </div>
-            <p v-if="reviewer" class="mt-2 text-xs text-gray-500">Para o revisor externo a verificação é obrigatória.</p>
         </template>
 
         <template v-else>

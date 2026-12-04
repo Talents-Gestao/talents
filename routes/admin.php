@@ -25,9 +25,7 @@ use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\ComplaintCompanySelectController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DesligamentoCompanySelectController;
-use App\Http\Controllers\Admin\DocumentShareAdminController;
 use App\Http\Controllers\Admin\ExecutiveBriefAdminController;
-use App\Http\Controllers\Admin\ExternalReviewerAdminController;
 use App\Http\Controllers\Admin\FeedbackAiSettingsController;
 use App\Http\Controllers\Admin\FeedbackCompanySelectController;
 use App\Http\Controllers\Admin\FeriasCompanySelectController;
@@ -248,9 +246,6 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::get('companies/{company}/surveys/{survey}/documentos/{type}/download', [PsychosocialDocumentAdminController::class, 'download'])
             ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'technical_report'])
             ->name('companies.surveys.psychosocial-documents.download');
-        Route::post('companies/{company}/surveys/{survey}/documentos/{type}/compartilhar', [DocumentShareAdminController::class, 'store'])
-            ->whereIn('type', ['executive_brief', 'pgr_subsidy', 'technical_report'])
-            ->name('companies.surveys.psychosocial-documents.share');
         // Campanha NR-1 V11: treinamentos contratados por público e total de elegíveis (só a Talents).
         Route::get('companies/{company}/surveys/{survey}/campanha-nr1', [CampaignAdminController::class, 'show'])
             ->name('companies.surveys.campaign.show');
@@ -271,25 +266,22 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
             ->name('companies.surveys.results.show');
         Route::post('companies/{company}/surveys/{survey}/revisao-interna', [PsychosocialResultsAdminController::class, 'storeInternalReview'])
             ->middleware('mfa:stepup')->name('companies.surveys.internal-review.store');
-        // Fluxo de revisão dos dois documentos finais (campanha V11): Em edição → … → Publicado.
+        // Fluxo de revisão dos dois documentos finais (campanha V11): Em edição → Publicado.
         Route::get('companies/{company}/surveys/{survey}/documentos', [ReviewRoundAdminController::class, 'index'])
             ->name('companies.surveys.documents.index');
         Route::post('companies/{company}/surveys/{survey}/documentos/revisao', [ReviewRoundAdminController::class, 'start'])
             ->name('companies.surveys.documents.start');
-        Route::post('companies/{company}/surveys/{survey}/documentos/exigir-revisao', [ReviewRoundAdminController::class, 'updateReviewRequirement'])
-            ->name('companies.surveys.documents.review-requirement');
         Route::post('companies/{company}/surveys/{survey}/documentos/revisao/{round}/gerar', [ReviewRoundAdminController::class, 'regenerate'])
             ->whereNumber('round')->name('companies.surveys.documents.regenerate');
-        Route::post('companies/{company}/surveys/{survey}/documentos/revisao/{round}/enviar', [ReviewRoundAdminController::class, 'send'])
-            ->whereNumber('round')->name('companies.surveys.documents.send');
+        // Rodada parada na antiga revisão externa (removida em 04/12/2026) volta para «Em edição».
+        Route::post('companies/{company}/surveys/{survey}/documentos/revisao/{round}/voltar-para-edicao', [ReviewRoundAdminController::class, 'reopen'])
+            ->whereNumber('round')->name('companies.surveys.documents.reopen');
         Route::post('companies/{company}/surveys/{survey}/documentos/revisao/{round}/publicar', [ReviewRoundAdminController::class, 'publish'])
             ->whereNumber('round')->middleware('mfa:stepup')->name('companies.surveys.documents.publish');
         Route::get('companies/{company}/surveys/{survey}/documentos/versoes/{version}/download', [ReviewRoundAdminController::class, 'download'])
             ->whereNumber('version')->name('companies.surveys.documents.download');
         Route::post('companies/{company}/surveys/{survey}/publicar', [SurveyPublicationAdminController::class, 'publish'])
             ->name('companies.surveys.publication.store');
-        Route::delete('companies/{company}/document-shares/{share}', [DocumentShareAdminController::class, 'revoke'])
-            ->name('companies.document-shares.revoke');
         Route::get('companies/{company}/surveys/{survey}/action-plan/pdf', [ActionPlanAdminController::class, 'pdf'])
             ->name('companies.surveys.action-plan.pdf');
         Route::match(['get', 'post'], 'companies/{company}/surveys/{survey}/action-plan/document-pdf', [ActionPlanAdminController::class, 'documentPdf'])
@@ -941,10 +933,5 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::match(['put', 'patch'], 'users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         Route::post('users/{user}/mfa/reset', [MfaResetController::class, 'store'])->whereNumber('user')->name('users.mfa.reset');
-        // Revisores externos (PASSEG): cadastro e convite pela Talents.
-        Route::get('revisores-externos', [ExternalReviewerAdminController::class, 'index'])->name('external-reviewers.index');
-        Route::post('revisores-externos', [ExternalReviewerAdminController::class, 'store'])->name('external-reviewers.store');
-        Route::post('revisores-externos/{user}/reenviar-convite', [ExternalReviewerAdminController::class, 'resend'])->whereNumber('user')->name('external-reviewers.resend');
-        Route::post('revisores-externos/{user}/ativo', [ExternalReviewerAdminController::class, 'toggle'])->whereNumber('user')->name('external-reviewers.toggle');
     });
 });

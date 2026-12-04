@@ -225,7 +225,7 @@ class Nr1DemoSeeder extends Seeder
     /**
      * Rodada de revisão em estados variados e fila comercial (demonstração do shell NR-1, Etapa D):
      * campanha 2026 com a rodada 1 PUBLICADA e a rodada 2 em edição (a empresa continua vendo a publicada);
-     * «Unidade Sul» (não publicada) com a rodada em revisão PASSEG; oportunidades em estágios diferentes.
+     * «Unidade Sul» (não publicada) com a rodada em edição; oportunidades em estágios diferentes.
      */
     private function ensureReviewAndQueue(Company $company, SurveyTemplate $template, Survey $survey, User $owner): void
     {
@@ -254,8 +254,6 @@ class Nr1DemoSeeder extends Seeder
         if (PsychosocialReviewRound::query()->where('survey_id', $south->id)->doesntExist()) {
             $round = $rounds->start($south, $owner);
             $rounds->regenerate($round, $owner);
-            // Estado de demonstração: enviada à PASSEG (o envio real exige revisor cadastrado).
-            DB::table('psychosocial_review_rounds')->where('id', $round->id)->update(['status' => PsychosocialReviewRound::STATUS_IN_REVIEW, 'sent_at' => now(), 'sent_by' => $owner->id]);
         }
 
         if (Nr1Opportunity::query()->where('survey_id', $survey->id)->doesntExist()) {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\ApproverOrganization;
 use App\Models\PsychosocialInternalReview;
 use App\Models\PsychosocialMeasure;
 use App\Models\Survey;
@@ -249,9 +248,8 @@ class Nr1V11OverviewResultsTest extends TestCase
         $this->actingAs($c->admin)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertForbidden();
         $this->actingAs($c->admin)->get(route('admin.companies.surveys.results.show', [$c->company->id, $c->survey->id]))->assertForbidden();
 
-        // PASSEG (revisor externo).
-        $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->create();
+        // Conta antiga de revisor externo (fluxo removido): também fora.
+        $reviewer = User::factory()->externalReviewer()->create();
         $this->actingAs($reviewer)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertForbidden();
         $this->actingAs($reviewer)->get(route('admin.companies.surveys.results.show', [$c->company->id, $c->survey->id]))->assertForbidden();
 

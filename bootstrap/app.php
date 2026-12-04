@@ -5,7 +5,6 @@ use App\Http\Middleware\EnsureCompanyAccess;
 use App\Http\Middleware\EnsureCompanyAdmin;
 use App\Http\Middleware\EnsureComplaintCompanySelected;
 use App\Http\Middleware\EnsureDesligamentoCompanySelected;
-use App\Http\Middleware\EnsureExternalReviewer;
 use App\Http\Middleware\EnsureFeedbackCompanySelected;
 use App\Http\Middleware\EnsureFeriasCompanySelected;
 use App\Http\Middleware\EnsureMfa;
@@ -41,7 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/offboarding.php'));
             Route::middleware('web')->group(base_path('routes/client-evaluation.php'));
             Route::middleware('web')->group(base_path('routes/hiring-followup.php'));
-            Route::middleware('web')->group(base_path('routes/external-review.php'));
             Route::group([], base_path('routes/nr1.php'));
         },
     )
@@ -60,7 +58,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'super_admin' => EnsureSuperAdmin::class,
-            'external_reviewer' => EnsureExternalReviewer::class,
             'mfa' => EnsureMfa::class,
             'survey.published' => EnsureSurveyPublished::class,
             'admin.can' => EnsureAdminPermission::class,

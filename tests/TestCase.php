@@ -49,7 +49,7 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Age como o usuário com a sessão de MFA já verificada agora (para as ações sensíveis do NR-1 e a área do revisor).
+     * Age como o usuário com a sessão de MFA já verificada agora (para as ações sensíveis do NR-1).
      * Use com `User::factory()->...->mfaVerified()`.
      */
     protected function actingAsMfa(User $user): static
