@@ -14,6 +14,8 @@ class WorkspaceManager
 {
     public const SESSION_KEY = 'active_workspace_id';
 
+    public const EXTERNAL_REVIEW_UNAVAILABLE = 'Acesso não disponível: a revisão externa de documentos foi encerrada. Em caso de dúvida, fale com a Talents.';
+
     private const REQUEST_WORKSPACE_ATTRIBUTE = 'talents.active_workspace';
 
     /**
@@ -23,6 +25,8 @@ class WorkspaceManager
     {
         return $user->workspaces()
             ->where('is_active', true)
+            // Vínculo de revisor externo: o fluxo foi removido em 04/12/2026; o registro fica, sem acesso.
+            ->where('workspace_type', '!=', WorkspaceType::ExternalReview)
             ->with('company:id,name')
             ->orderBy('workspace_type')
             ->orderBy('id')
@@ -46,6 +50,7 @@ class WorkspaceManager
         return $user->workspaces()
             ->where('id', $workspaceId)
             ->where('is_active', true)
+            ->where('workspace_type', '!=', WorkspaceType::ExternalReview)
             ->with(['company', 'permissions'])
             ->first();
     }
@@ -97,8 +102,7 @@ class WorkspaceManager
 
     /**
      * O destino (caminho relativo interno, ver internalPath) pertence ao ambiente escolhido? Talents: admin e painel
-     * NR-1; empresa: portal e painel NR-1; revisão externa: /revisao. Qualquer coisa que não seja caminho relativo
-     * interno é recusada.
+     * NR-1; empresa: portal e painel NR-1. Qualquer coisa que não seja caminho relativo interno é recusada.
      */
     public static function intendedFits(UserWorkspace $workspace, string $intended): bool
     {
@@ -109,7 +113,7 @@ class WorkspaceManager
         $path = (string) (parse_url($intended, PHP_URL_PATH) ?? '');
         $prefixes = match (true) {
             $workspace->isTalents() => ['/admin', '/nr1'],
-            $workspace->isExternalReview() => ['/revisao'],
+            $workspace->isExternalReview() => [],
             default => ['/client', '/nr1'],
         };
 
@@ -120,6 +124,20 @@ class WorkspaceManager
         }
 
         return false;
+    }
+
+    /**
+     * Conta de revisor externo (fluxo removido em 04/12/2026): papel de revisor ou só vínculos de revisão externa, sem
+     * nenhum vínculo ativo da Talents ou de empresa.
+     */
+    public function isExternalReviewerOnly(User $user): bool
+    {
+        if ($this->activeWorkspacesFor($user)->isNotEmpty()) {
+            return false;
+        }
+
+        return $user->role === UserRole::ExternalReviewer
+            || $user->workspaces()->where('workspace_type', WorkspaceType::ExternalReview)->exists();
     }
 
     public function clearSelection(Request $request): void
@@ -158,10 +176,6 @@ class WorkspaceManager
     {
         if ($workspace->isTalents()) {
             return redirect()->intended(app(AdminHomeResolver::class)->urlFor($user));
-        }
-
-        if ($workspace->isExternalReview()) {
-            return redirect()->intended(route('external-review.index', absolute: false));
         }
 
         return redirect()->intended(route('client.dashboard', absolute: false));

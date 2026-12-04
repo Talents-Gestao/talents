@@ -7,7 +7,6 @@
 |
 | - required_at_login: exige MFA no login de TODO super_admin (desligado por padrão; a inscrição é opcional).
 | - step_up_required: ações sensíveis do NR-1 (publicar documentos, dado bruto, Revisão interna) pedem MFA recente.
-| - Revisor externo: MFA SEMPRE obrigatório no login, não depende destas opções.
 | Nada disto trava Financeiro, Comercial, RHID, Tarefas etc. para quem não se inscreveu.
 */
 

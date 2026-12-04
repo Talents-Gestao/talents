@@ -8,7 +8,6 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 defineProps({
-    reviewer: { type: Boolean, default: false },
     remainingCodes: { type: Number, default: 0 },
 });
 

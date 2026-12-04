@@ -6,7 +6,6 @@ namespace App\Support\Nr1Shell;
 
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
-use App\Enums\UserRole;
 use App\Models\Survey;
 use App\Models\User;
 
@@ -14,8 +13,8 @@ use App\Models\User;
  * Shell NR-1 (/nr1): quem vê o painel, quais seções e a decisão de acesso.
  *
  * Três perfis internos: Admin Talents (todas as empresas e todas as seções, sem consultar a matriz de permissões),
- * Administrador da empresa e Usuário (só a própria empresa, pela regra do módulo e pelas permissões concedidas). O revisor
- * externo segue para /revisao; o colaborador entra pelo link da campanha, sem login. O menu e as rotas usam a mesma
+ * Administrador da empresa e Usuário (só a própria empresa, pela regra do módulo e pelas permissões concedidas). O
+ * colaborador entra pelo link da campanha, sem login. O menu e as rotas usam a mesma
  * decisão (allows), então esconder o item nunca é a única barreira: a rota responde 403/404 igual.
  */
 final class Nr1Shell
@@ -25,9 +24,6 @@ final class Nr1Shell
 
     /** Administrador da empresa e Usuário: lado da empresa, só a própria. */
     public const PROFILE_EMPRESA = 'empresa';
-
-    /** Revisor externo (fora dos três perfis): a entrada leva direto a /revisao. */
-    public const PROFILE_PASSEG = 'passeg';
 
     public const PROFILE_COLABORADOR = 'colaborador';
 
@@ -88,16 +84,13 @@ final class Nr1Shell
 
     /**
      * Lado do painel que o usuário autenticado vê (colaborador não tem login: entra pelo link da campanha). Decide só
-     * pelo perfil: Admin Talents, empresa (Administrador da empresa ou Usuário) ou revisor externo.
+     * pelo perfil: Admin Talents ou empresa (Administrador da empresa ou Usuário). O revisor externo (fluxo removido em
+     * 04/12/2026) não vê o painel.
      */
     public static function viewerFor(User $user): ?string
     {
         if (! $user->isActive()) {
             return null;
-        }
-
-        if ($user->role === UserRole::ExternalReviewer) {
-            return self::PROFILE_PASSEG;
         }
 
         if ($user->isTalentsAdmin()) {
@@ -130,7 +123,6 @@ final class Nr1Shell
                 'parecer', 'visao-geral', 'resultados' => PermissionModule::Relatorios,
                 default => PermissionModule::Pesquisas,
             }, PermissionAction::View),
-            self::PROFILE_PASSEG => $section === 'parecer',
             default => false,
         };
     }
@@ -157,12 +149,11 @@ final class Nr1Shell
         return $items;
     }
 
-    /** Seção em que o perfil abre (Parecer para a PASSEG, que segue para /revisao; Visão geral para os demais). */
+    /** Seção em que o perfil abre: Visão geral, ou a primeira que o perfil vê. */
     public static function landingSection(User $user): ?string
     {
-        $profile = self::viewerFor($user);
         $keys = array_column(self::sectionsFor($user), 'key');
-        $preferred = $profile === self::PROFILE_PASSEG ? 'parecer' : 'visao-geral';
+        $preferred = 'visao-geral';
 
         return in_array($preferred, $keys, true) ? $preferred : ($keys[0] ?? null);
     }

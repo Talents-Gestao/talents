@@ -41,7 +41,6 @@ class ShellController extends Controller
     /** Rótulo do perfil no cabeçalho do painel. A empresa mostra o perfil do usuário (Administrador da empresa ou Usuário). */
     private const PROFILE_LABELS = [
         Nr1Shell::PROFILE_TALENTS => 'Admin Talents',
-        Nr1Shell::PROFILE_PASSEG => 'PASSEG · Revisão',
         Nr1Shell::PROFILE_COLABORADOR => 'Colaborador',
     ];
 
@@ -85,11 +84,6 @@ class ShellController extends Controller
         $user = $request->user();
         $profile = Nr1Shell::viewerFor($user);
         abort_unless($profile !== null && Nr1Shell::allows($user, $section, $profile), 403);
-
-        // Revisor externo: o ambiente /revisao já tem o MFA e a regra de compartilhamento por versão.
-        if ($profile === Nr1Shell::PROFILE_PASSEG) {
-            return redirect()->route('external-review.index');
-        }
 
         $context = Nr1ShellContext::resolve($request, $user, $profile);
 

@@ -11,7 +11,7 @@ import { useNr1Toast } from './useNr1Toast';
 
 /**
  * Parecer técnico da campanha V11 na Central de documentos. A Talents redige (com a sugestão da Mia, quando ligada) e salva
- * pela rota do plano. Só Talents e PASSEG o veem até a decisão da responsável técnica; os PDFs congelados não mudam.
+ * pela rota do plano. Só a Talents o vê até a decisão da responsável técnica; os PDFs congelados não mudam.
  */
 const props = defineProps({
     opinion: { type: Object, required: true },
@@ -63,7 +63,7 @@ onUnmounted(stopPoll);
 <template>
     <section class="n1-card c12" aria-labelledby="opinion-title">
         <Nr1SectionHeader id="opinion-title" title="Parecer técnico" :icon="DocumentTextIcon">
-            <template #actions><span class="n1-pill gray">Só Talents e PASSEG</span></template>
+            <template #actions><span class="n1-pill gray">Só Talents</span></template>
         </Nr1SectionHeader>
 
             <p class="n1-tiny">A empresa não vê este texto. Ele não muda os PDFs já emitidos.</p>

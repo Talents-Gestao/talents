@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Nr1Shell;
 
-use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Http\Controllers\Admin\Nr1OpportunityController;
@@ -36,7 +35,7 @@ final class Nr1ShellStageD
 
     /**
      * «Parecer» da V11 (antiga Central de documentos). Talents: parecer técnico, rodada atual e publicada, pendências,
-     * ações, exigência e envio à revisão da PASSEG (revisores aptos, a quem foi enviado e validade) e histórico.
+     * ações (gerar, voltar para edição e publicar) e histórico.
      * Empresa: só a rodada PUBLICADA, ciência e confirmação da integração ao PGR.
      *
      * @return array<string, mixed>
@@ -50,22 +49,14 @@ final class Nr1ShellStageD
 
             return [
                 'mode' => 'talents',
-                'requiresPassegReview' => $props['requiresPassegReview'],
-                'canChangeReviewRequirement' => $props['canChangeReviewRequirement'],
                 'canStart' => $props['canStart'],
                 'round' => $round,
                 'publishedRound' => $props['publishedRound'],
-                // Envio à PASSEG: revisores aptos (ativos, com senha e organização ativa) e o que a aprovação significa.
-                'reviewers' => $props['reviewers'],
-                'approvalMeaning' => $props['approvalMeaning'],
-                'canManageReviewers' => $user->canAccessAdmin(AdminPermissionModule::Equipe, PermissionAction::View),
                 'urls' => [
                     'start' => route('admin.companies.surveys.documents.start', $base),
-                    'reviewRequirement' => route('admin.companies.surveys.documents.review-requirement', $base),
                     'regenerate' => $round ? route('admin.companies.surveys.documents.regenerate', [...$base, $round['id']]) : null,
-                    'send' => $round ? route('admin.companies.surveys.documents.send', [...$base, $round['id']]) : null,
+                    'reopen' => $round ? route('admin.companies.surveys.documents.reopen', [...$base, $round['id']]) : null,
                     'publish' => $round ? route('admin.companies.surveys.documents.publish', [...$base, $round['id']]) : null,
-                    'reviewers' => route('admin.external-reviewers.index'),
                     // Razão social e CNPJ dos documentos vêm do cadastro da empresa: é para lá que o checklist aponta.
                     'company' => route('admin.companies.edit', $company->id),
                 ],
@@ -79,7 +70,6 @@ final class Nr1ShellStageD
             'mode' => 'company',
             'round' => $props['round'],
             'canRecord' => $props['canRecord'],
-            'approvalMeaning' => $props['approvalMeaning'],
             'urls' => [
                 'acknowledge' => route('client.surveys.documents.acknowledge', $survey->id),
                 'pgrIntegration' => route('client.surveys.documents.pgr-integration', $survey->id),
@@ -88,7 +78,7 @@ final class Nr1ShellStageD
     }
 
     /**
-     * Parecer técnico da V11 (texto da Talents, com apoio da Mia): só Talents e PASSEG até a decisão da responsável técnica.
+     * Parecer técnico da V11 (texto da Talents, com apoio da Mia): só a Talents até a decisão da responsável técnica.
      *
      * @return array<string, mixed>
      */

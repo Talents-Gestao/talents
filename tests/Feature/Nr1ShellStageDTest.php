@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\UserRole;
-use App\Models\ApproverOrganization;
 use App\Models\Company;
-use App\Models\DocumentShare;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1ServiceMatch;
 use App\Models\PsychosocialMeasure;
@@ -22,6 +19,7 @@ use App\Services\PsychosocialMeasureService;
 use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -50,7 +48,7 @@ class Nr1ShellStageDTest extends TestCase
     private function campaign(bool $published = true): object
     {
         $c = $this->v11Campaign(true);
-        $c->survey->forceFill(['requires_publication' => true, 'published_at' => $published ? now() : null, 'requires_passeg_review' => false])->save();
+        $c->survey->forceFill(['requires_publication' => true, 'published_at' => $published ? now() : null])->save();
         // Razão social e CNPJ vêm do cadastro da empresa; elegíveis, da campanha (o cadastro técnico saiu do fluxo).
         $c->company->forceFill(['legal_name' => 'Empresa V11 Ltda', 'cnpj' => '11.222.333/0001-81'])->save();
         SurveyCampaignRegistration::query()->updateOrCreate(['survey_id' => $c->survey->id], [
@@ -89,7 +87,7 @@ class Nr1ShellStageDTest extends TestCase
             ->where('section.documents.round.status', 'draft')->where('section.documents.round.status_label', 'Em edição')
             ->where('section.documents.round.actions.publish', true)->where('section.documents.round.actions.regenerate', true)
             ->has('section.documents.round.versions', 2)->has('section.documents.round.history')
-            ->where('section.documents.requiresPassegReview', false)
+            ->missing('section.documents.requiresPassegReview')->missing('section.documents.reviewers')->missing('section.documents.urls.send')
             ->where('section.documents.urls.publish', route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]))
             ->where('section.documents.urls.regenerate', route('admin.companies.surveys.documents.regenerate', [$c->company->id, $c->survey->id, $round->id]))
             ->where('section.documents.urls.start', route('admin.companies.surveys.documents.start', [$c->company->id, $c->survey->id])));
@@ -316,151 +314,127 @@ class Nr1ShellStageDTest extends TestCase
         $this->actingAs($c->owner)->get(route('admin.nr1-opportunities.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->component('Admin/Nr1Opportunities/Index'));
     }
 
-    /* ----- Revisão da PASSEG no «Parecer» ----- */
+    /* ----- Parecer sem a revisão externa (PASSEG removida em 04/12/2026) ----- */
 
-    private function reviewer(string $name, bool $organizationActive = true, array $state = []): User
-    {
-        $organization = ApproverOrganization::query()->create(['name' => 'Org '.$name, 'is_active' => $organizationActive]);
-
-        return User::factory()->externalReviewer($organization->id)->create(['name' => $name] + $state);
-    }
-
-    public function test_the_parecer_lists_only_eligible_reviewers_with_the_mfa_status_and_the_send_url(): void
+    public function test_start_generate_and_publish_from_the_parecer_without_any_external_review(): void
     {
         $c = $this->campaign(false);
-        $c->survey->forceFill(['requires_passeg_review' => true])->save();
-        $rounds = app(ReviewRoundService::class);
-        $round = $rounds->regenerate($rounds->start($c->survey->fresh(), $c->owner), $c->owner);
-
-        $this->reviewer('Ana Apta');
-        $organization = ApproverOrganization::query()->create(['name' => 'PASSEG', 'is_active' => true]);
-        User::factory()->externalReviewer($organization->id)->mfaVerified()->create(['name' => 'Bruno Com MFA']);
-        $this->reviewer('Carla Inativa', state: ['is_active' => false]);
-        $this->reviewer('Davi Sem Senha', state: ['password_set_at' => null]);
-        $this->reviewer('Eva Org Inativa', organizationActive: false);
         $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
+        $back = '/nr1/parecer?empresa='.$c->company->id.'&campanha='.$c->survey->id;
+
+        $this->actingAsMfa($c->owner)->post(route('admin.companies.surveys.documents.start', [$c->company->id, $c->survey->id]), ['_nr1_return' => $back])
+            ->assertRedirect($back)->assertSessionHas('success');
+        $round = PsychosocialReviewRound::query()->where('survey_id', $c->survey->id)->firstOrFail();
+        $this->actingAsMfa($c->owner)->post(route('admin.companies.surveys.documents.regenerate', [$c->company->id, $c->survey->id, $round->id]), ['_nr1_return' => $back])
+            ->assertRedirect($back)->assertSessionHas('success');
 
         $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
-            ->where('section.documents.requiresPassegReview', true)
-            ->where('section.documents.round.actions.send', true)
-            ->where('section.documents.round.actions.publish', false)
-            ->where('section.documents.round.shares', [])
-            ->where('section.documents.round.change_request', null)
-            ->where('section.documents.urls.send', route('admin.companies.surveys.documents.send', [$c->company->id, $c->survey->id, $round->id]))
-            ->where('section.documents.urls.reviewers', route('admin.external-reviewers.index'))
-            ->where('section.documents.canManageReviewers', true)
-            ->has('section.documents.reviewers', 2)
-            ->where('section.documents.reviewers.0.name', 'Ana Apta')
-            ->where('section.documents.reviewers.0.organization', 'Org Ana Apta')
-            ->where('section.documents.reviewers.0.mfa_active', false)
-            ->where('section.documents.reviewers.1.name', 'Bruno Com MFA')
-            ->where('section.documents.reviewers.1.mfa_active', true));
+            ->where('section.documents.round.status', 'draft')
+            ->where('section.documents.round.actions', ['regenerate' => true, 'reopen' => false, 'publish' => true])
+            ->missing('section.documents.round.shares')
+            ->missing('section.documents.approvalMeaning')
+            ->missing('section.documents.canChangeReviewRequirement'));
 
-        // Sem revisores aptos: a lista vem vazia (a tela mostra o link para Revisores externos).
-        User::query()->where('role', UserRole::ExternalReviewer)->update(['is_active' => false]);
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p->has('section.documents.reviewers', 0));
-    }
-
-    public function test_talents_turns_the_passeg_review_on_from_the_parecer_and_publish_waits_for_the_approval(): void
-    {
-        $c = $this->campaign(false);
-        $rounds = app(ReviewRoundService::class);
-        $rounds->regenerate($rounds->start($c->survey, $c->owner), $c->owner);
-        $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
-        $back = '/nr1/parecer?'.http_build_query($q);
-
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
-            ->where('section.documents.requiresPassegReview', false)
-            ->where('section.documents.canChangeReviewRequirement', true)
-            ->where('section.documents.round.actions.send', false)
-            ->where('section.documents.round.actions.publish', true));
-
-        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.review-requirement', [$c->company->id, $c->survey->id]), ['requires_passeg_review' => true, '_nr1_return' => $back])
+        $this->actingAsMfa($c->owner)->post(route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]), ['_nr1_return' => $back])
             ->assertRedirect($back)->assertSessionHas('success');
-        $this->assertTrue((bool) $c->survey->fresh()->requires_passeg_review);
+        $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $round->fresh()->status);
+        $this->assertNotNull($c->survey->fresh()->published_at);
 
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
-            ->where('section.documents.requiresPassegReview', true)
-            ->where('section.documents.round.actions.send', true)
-            ->where('section.documents.round.actions.publish', false));
-
-        // «Dispensar» continua funcionando (mesma rota).
-        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.review-requirement', [$c->company->id, $c->survey->id]), ['requires_passeg_review' => false, '_nr1_return' => $back]);
-        $this->assertFalse((bool) $c->survey->fresh()->requires_passeg_review);
+        // As rotas do envio, da exigência e do compartilhamento não existem mais.
+        foreach (['admin.companies.surveys.documents.send', 'admin.companies.surveys.documents.review-requirement', 'admin.companies.surveys.psychosocial-documents.share', 'admin.companies.document-shares.revoke'] as $name) {
+            $this->assertFalse(Route::has($name), "{$name} ainda existe");
+        }
     }
 
-    public function test_send_validates_the_days_and_the_full_cycle_reaches_the_reviewer_and_enables_publish(): void
+    public function test_a_campaign_marked_as_requiring_the_passeg_review_in_the_database_publishes_normally(): void
     {
-        config(['nr1.external_review.mfa_required' => true]);
         $c = $this->campaign(false);
-        $c->survey->forceFill(['requires_passeg_review' => true])->save();
+        // Valor antigo no banco: o código não lê mais a coluna.
+        DB::table('surveys')->where('id', $c->survey->id)->update(['requires_passeg_review' => true]);
         $rounds = app(ReviewRoundService::class);
         $round = $rounds->regenerate($rounds->start($c->survey->fresh(), $c->owner), $c->owner);
-        $organization = ApproverOrganization::query()->create(['name' => 'PASSEG', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->mfaVerified()->create(['name' => 'Revisora PASSEG']);
-        $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
-        $back = '/nr1/parecer?'.http_build_query($q);
-        $send = route('admin.companies.surveys.documents.send', [$c->company->id, $c->survey->id, $round->id]);
 
-        // Dias de acesso: 1 a 90; revisor obrigatório. Nada é enviado com dado inválido.
-        foreach ([0, 91, 'trinta'] as $days) {
-            $this->actingAs($c->owner)->from($back)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => $days, '_nr1_return' => $back])->assertSessionHasErrors('share_days');
-        }
-        $this->actingAs($c->owner)->from($back)->post($send, ['share_days' => 30, '_nr1_return' => $back])->assertSessionHasErrors('reviewer_id');
-        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
-        $this->assertSame(0, DocumentShare::query()->count());
+        $this->actingAs($c->owner)->get(route('nr1.parecer', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))
+            ->assertInertia(fn (Assert $p) => $p->where('section.documents.round.actions.publish', true));
 
-        // Envio válido: a rodada vai para «Em revisão PASSEG» e o Parecer mostra a quem, quando e até quando.
-        $this->actingAs($c->owner)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => 15, '_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('success');
-        $this->assertSame(PsychosocialReviewRound::STATUS_IN_REVIEW, $round->fresh()->status);
-        $this->assertSame(2, DocumentShare::query()->where('reviewer_id', $reviewer->id)->count());
-        $this->assertTrue(DocumentShare::query()->first()->expires_at->between(now()->addDays(15)->subMinute(), now()->addDays(15)->addMinute()));
+        $published = $rounds->publish($round->fresh(), $c->owner);
+        $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $published->status);
+        $this->assertTrue((bool) $published->published_without_review);
+        $this->assertSame(1, (int) DB::table('surveys')->where('id', $c->survey->id)->value('requires_passeg_review'), 'a coluna antiga fica como está');
+    }
 
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
-            ->where('section.documents.round.status', 'in_review')
-            ->where('section.documents.round.actions.send', false)
-            ->where('section.documents.round.actions.publish', false)
-            ->has('section.documents.round.shares', 1)
-            ->where('section.documents.round.shares.0.reviewer', 'Revisora PASSEG')
-            ->where('section.documents.round.shares.0.organization', 'PASSEG')
-            ->where('section.documents.round.shares.0.expires_at', now()->addDays(15)->format('d/m/Y H:i'))
-            ->where('section.documents.round.shares.0.active', true));
+    /**
+     * Rodadas paradas nos estados da revisão externa encerrada: todas publicam ou voltam para edição.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function legacyStates(): array
+    {
+        return [
+            'em revisão' => [PsychosocialReviewRound::STATUS_IN_REVIEW],
+            'alteração solicitada' => [PsychosocialReviewRound::STATUS_CHANGES_REQUESTED],
+            'aprovado' => [PsychosocialReviewRound::STATUS_APPROVED],
+        ];
+    }
 
-        // A empresa continua sem nada da rodada em revisão.
-        $page = $this->actingAs($c->admin)->get(route('nr1.parecer'));
-        $this->assertStringNotContainsString('Revisora PASSEG', (string) json_encode($page->viewData('page')['props'] ?? []));
+    /** @dataProvider legacyStates */
+    public function test_a_round_stuck_in_the_old_review_can_be_published(string $status): void
+    {
+        $c = $this->campaign(false);
+        $round = $this->stuckRound($c, $status);
+        $back = '/nr1/parecer?empresa='.$c->company->id.'&campanha='.$c->survey->id;
 
-        // Revisor (com MFA): vê os documentos em /revisao, pede alteração e a Talents vê o texto.
-        $this->actingAsMfa($reviewer)->get(route('external-review.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->has('shares', 2));
-        $technical = $round->fresh()->technical_version_id;
-        $this->actingAsMfa($reviewer)->post(route('external-review.request-changes', $technical), ['body' => 'Ajustar a descrição das medidas do setor.'])->assertSessionHas('success');
+        $this->actingAs($c->owner)->get(route('nr1.parecer', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.round.status', $status)
+            ->where('section.documents.round.actions', ['regenerate' => true, 'reopen' => true, 'publish' => true]));
 
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
-            ->where('section.documents.round.status', 'changes_requested')
-            ->where('section.documents.round.change_request.text', 'Ajustar a descrição das medidas do setor.')
-            ->where('section.documents.round.change_request.by', 'Revisora PASSEG')
-            ->where('section.documents.round.needs_regeneration', true)
-            ->where('section.documents.round.actions.send', true));
-
-        // Reenviar sem gerar novas versões é recusado pela regra de sempre; depois de gerar, o reenvio vale.
-        $this->actingAs($c->owner)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => 30, '_nr1_return' => $back])->assertSessionHas('error');
-        $rounds->regenerate($round->fresh(), $c->owner);
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p->where('section.documents.round.needs_regeneration', false));
-        $this->actingAs($c->owner)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => 30, '_nr1_return' => $back])->assertSessionHas('success');
-
-        // Aprovação em /revisao libera «Publicar», que continua pedindo o MFA recente.
-        $this->actingAsMfa($reviewer)->post(route('external-review.approve', $round->fresh()->technical_version_id))->assertSessionHas('success');
-        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
-            ->where('section.documents.round.status', 'approved')
-            ->where('section.documents.round.approved_by', 'Revisora PASSEG')
-            ->where('section.documents.round.actions.publish', true));
-
-        // A sessão dos testes é compartilhada: sem limpar, a verificação recente do revisor valeria para a Talents.
-        $this->flushSession();
+        // Publicar segue pedindo o step-up de MFA.
         $publish = route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]);
         $this->actingAs($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect(route('mfa.challenge'));
-        $this->assertSame(PsychosocialReviewRound::STATUS_APPROVED, $round->fresh()->status);
-        $this->actingAsMfa($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back);
+        $this->assertSame($status, $round->fresh()->status);
+
+        $this->actingAsMfa($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('success');
         $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $round->fresh()->status);
+        $this->assertNotNull($c->survey->fresh()->published_at);
+    }
+
+    /** @dataProvider legacyStates */
+    public function test_a_round_stuck_in_the_old_review_goes_back_to_editing(string $status): void
+    {
+        $c = $this->campaign(false);
+        $round = $this->stuckRound($c, $status);
+        $back = '/nr1/parecer?empresa='.$c->company->id.'&campanha='.$c->survey->id;
+        $reopen = route('admin.companies.surveys.documents.reopen', [$c->company->id, $c->survey->id, $round->id]);
+
+        // Só a Talents: a empresa não alcança a rota.
+        $this->actingAs($c->admin)->post($reopen)->assertForbidden();
+
+        $this->actingAs($c->owner)->post($reopen, ['_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('success');
+        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
+        $this->assertSame('returned_to_draft', $round->fresh()->events()->reorder('id', 'desc')->value('action'));
+
+        // Em edição, «Voltar para edição» some e a rota recusa com mensagem (não 500).
+        $this->actingAs($c->owner)->post($reopen, ['_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('error');
+    }
+
+    public function test_generating_new_versions_brings_a_stuck_round_back_to_editing(): void
+    {
+        $c = $this->campaign(false);
+        $round = $this->stuckRound($c, PsychosocialReviewRound::STATUS_CHANGES_REQUESTED);
+
+        app(ReviewRoundService::class)->regenerate($round, $c->owner);
+
+        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
+        $this->assertSame(['returned_to_draft', 'regenerated'], $round->fresh()->events()->reorder('id', 'desc')->limit(2)->pluck('action')->reverse()->values()->all());
+    }
+
+    /** Rodada com os documentos gerados e posta num estado antigo direto no banco, como ficou em produção. */
+    private function stuckRound(object $c, string $status): PsychosocialReviewRound
+    {
+        $rounds = app(ReviewRoundService::class);
+        $round = $rounds->regenerate($rounds->start($c->survey, $c->owner), $c->owner);
+        DB::table('psychosocial_review_rounds')->where('id', $round->id)->update(['status' => $status, 'sent_at' => now(), 'sent_by' => $c->owner->id]);
+
+        return $round->fresh();
     }
 }

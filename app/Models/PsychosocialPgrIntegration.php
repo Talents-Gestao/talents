@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
- * "Integração ao PGR confirmada": campo separado de "Aprovado pela PASSEG" (que é só revisão documental).
+ * "Integração ao PGR confirmada": campo separado da publicação dos documentos.
  * Só existe com o arquivo de evidência (documento de SST), com hash. Só inserção.
  */
 class PsychosocialPgrIntegration extends Model

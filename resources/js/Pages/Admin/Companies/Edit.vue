@@ -412,7 +412,7 @@ const submit = () => {
                             id="portal_slug"
                             v-model="form.portal_slug"
                             class="mt-1 block w-full"
-                            placeholder="passeg"
+                            placeholder="minha-empresa"
                             autocomplete="off"
                         />
                         <p v-if="form.portal_slug" class="mt-1 text-xs text-gray-500">

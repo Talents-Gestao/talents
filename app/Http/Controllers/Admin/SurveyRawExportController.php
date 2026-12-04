@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Dado bruto (uma linha por resposta) é de uso interno da Talents: só com a permissão específica
  * `nr1_dados_brutos` e sempre com registro de auditoria. Faixa etária e tempo de casa nunca saem;
- * a data de conclusão sai só como mês. Empresa, PASSEG e Comercial nunca chegam aqui.
+ * a data de conclusão sai só como mês. Empresa e Comercial nunca chegam aqui.
  */
 class SurveyRawExportController extends Controller
 {

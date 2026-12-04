@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\ApproverOrganization;
 use App\Models\User;
 use App\Services\Mfa\MfaService;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Facade;
 use Inertia\Testing\AssertableInertia as Assert;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
  * Telas da verificação em duas etapas: inscrição (QR e chave), código, recuperação, gestão da conta e o reset pelo
- * proprietário (usuários e revisores).
+ * proprietário.
  */
 class MfaScreensTest extends TestCase
 {
@@ -27,8 +28,8 @@ class MfaScreensTest extends TestCase
         config(['cache.default' => 'array']);
         app()->forgetInstance('cache');
         app()->forgetInstance('cache.store');
-        app()->forgetInstance(\Illuminate\Cache\RateLimiter::class);
-        \Illuminate\Support\Facades\Facade::clearResolvedInstances();
+        app()->forgetInstance(RateLimiter::class);
+        Facade::clearResolvedInstances();
         Cache::flush();
     }
 
@@ -38,7 +39,7 @@ class MfaScreensTest extends TestCase
 
         $this->actingAs($user)->withSession(['error' => 'x'])->get(route('mfa.enroll'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Auth/Mfa/Enroll')
-            ->where('reviewer', false)
+            ->missing('reviewer')
             ->whereType('secret', 'string')
             ->where('qrSvg', fn ($svg) => str_contains((string) $svg, '<svg')));
 
@@ -48,22 +49,14 @@ class MfaScreensTest extends TestCase
         $this->assertSame($first, $second);
     }
 
-    public function test_reviewer_enrollment_says_it_is_mandatory(): void
-    {
-        $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->create();
-
-        $this->actingAs($reviewer)->get(route('mfa.enroll'))->assertInertia(fn (Assert $page) => $page->where('reviewer', true));
-    }
-
     public function test_challenge_and_settings_pages(): void
     {
         $user = User::factory()->talentsOwner()->mfaVerified()->create();
 
         $this->actingAs($user)->get(route('mfa.challenge'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('Auth/Mfa/Challenge')->where('remainingCodes', 0)->where('reviewer', false));
+            ->component('Auth/Mfa/Challenge')->where('remainingCodes', 0)->missing('reviewer'));
         $this->actingAs($user)->get(route('mfa.settings'))->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('Auth/Mfa/Settings')->where('active', true)->where('status', 'active')->where('verifiedRecently', false)->where('reviewer', false));
+            ->component('Auth/Mfa/Settings')->where('active', true)->where('status', 'active')->where('verifiedRecently', false)->missing('reviewer'));
 
         // Sem inscrição: a tela de desafio manda para a inscrição.
         $none = User::factory()->talentsOwner()->create();
@@ -96,17 +89,6 @@ class MfaScreensTest extends TestCase
             ->where('mfa.active', true)->where('mfa.can_reset', true));
         $this->actingAs($owner)->get(route('admin.users.edit', $owner->id))->assertInertia(fn (Assert $page) => $page
             ->where('mfa.can_reset', false));
-    }
-
-    public function test_the_reviewers_page_shows_mfa_state_and_the_reset_for_the_owner(): void
-    {
-        $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
-        User::factory()->externalReviewer($organization->id)->mfaVerified()->create(['name' => 'Com MFA']);
-        User::factory()->externalReviewer($organization->id)->create(['name' => 'Sem MFA']);
-
-        $this->actingAs(User::factory()->talentsOwner()->create())->get(route('admin.external-reviewers.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('canResetMfa', true)
-            ->where('reviewers', fn ($rows) => collect($rows)->pluck('mfa_active', 'name')->all() === ['Com MFA' => true, 'Sem MFA' => false]));
     }
 
     public function test_enrolling_over_http_with_a_real_code_ends_verified_and_continues_to_the_destination(): void

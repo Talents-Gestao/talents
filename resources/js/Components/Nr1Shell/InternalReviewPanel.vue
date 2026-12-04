@@ -6,7 +6,7 @@ import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import { useNr1Toast } from './useNr1Toast';
 
 /**
- * Revisão interna da Talents (só a consultoria; a empresa e o revisor nunca recebem este bloco). Categorias de
+ * Revisão interna da Talents (só a consultoria; a empresa nunca recebe este bloco). Categorias de
  * verificação, encaminhamento e anotações; salvar passa pelo step-up de MFA da rota existente.
  */
 const props = defineProps({

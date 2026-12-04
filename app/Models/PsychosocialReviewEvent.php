@@ -19,9 +19,11 @@ class PsychosocialReviewEvent extends Model
     public const ACTION_LABELS = [
         'created' => 'Revisão iniciada',
         'regenerated' => 'Documentos gerados',
-        'sent' => 'Enviado à revisão da PASSEG',
-        'change_requested' => 'Alteração solicitada pela PASSEG',
-        'approved' => 'Aprovado pela PASSEG',
+        // sent, change_requested e approved: só no histórico das rodadas anteriores à remoção da revisão externa (04/12/2026).
+        'sent' => 'Enviado à revisão externa',
+        'change_requested' => 'Alteração solicitada na revisão externa',
+        'approved' => 'Aprovado na revisão externa',
+        'returned_to_draft' => 'Voltou para edição',
         'published' => 'Publicado para a empresa',
         'acknowledged' => 'Ciência da empresa registrada',
         'pgr_integration_confirmed' => 'Integração ao PGR confirmada',

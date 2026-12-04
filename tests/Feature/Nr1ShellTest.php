@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
-use App\Models\ApproverOrganization;
 use App\Models\User;
 use App\Models\UserPermission;
 use App\Support\Nr1Shell\Nr1Shell;
@@ -171,16 +170,16 @@ class Nr1ShellTest extends TestCase
         $this->get('/nr1')->assertRedirect(route('login'));
     }
 
-    public function test_the_external_reviewer_only_gets_parecer_and_goes_to_the_review_area(): void
+    public function test_an_old_external_reviewer_account_gets_no_section_of_the_panel(): void
     {
-        $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->create();
+        // Revisão externa removida em 04/12/2026: a conta fica no banco, mas não vê nenhuma seção (nem o Parecer).
+        $reviewer = User::factory()->externalReviewer()->create();
 
-        $this->actingAs($reviewer)->get(route('nr1.parecer'))->assertRedirect(route('external-review.index'));
-        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'oportunidades'] as $section) {
+        $this->assertNull(Nr1Shell::viewerFor($reviewer));
+        foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'] as $section) {
             $this->actingAs($reviewer)->get('/nr1/'.$section)->assertForbidden();
         }
-        $this->actingAs($reviewer)->get(route('nr1.index'))->assertRedirect(route('nr1.parecer'));
+        $this->assertNotSame(200, $this->actingAs($reviewer)->get(route('nr1.index'))->getStatusCode());
     }
 
     public function test_the_collaborator_gets_only_campaign_and_my_journey_through_the_campaign_link(): void

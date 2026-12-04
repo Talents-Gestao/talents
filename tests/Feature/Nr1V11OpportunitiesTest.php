@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Models\AdminUserPermission;
-use App\Models\ApproverOrganization;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1OpportunityEvent;
 use App\Models\Survey;
@@ -227,7 +226,7 @@ class Nr1V11OpportunitiesTest extends TestCase
     {
         $c = $this->campaign();
         $opportunity = $this->request($c);
-        $reviewer = User::factory()->externalReviewer(ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true])->id)->create();
+        $reviewer = User::factory()->externalReviewer()->create();
         $companyUser = User::factory()->companyUser($c->company->id)->create();
 
         foreach ([$c->admin, $companyUser, $reviewer] as $user) {

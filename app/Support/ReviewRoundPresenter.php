@@ -9,7 +9,7 @@ use App\Models\PsychosocialReviewRound;
 use App\Services\Psychosocial\PsychosocialDocumentService;
 
 /**
- * Forma única de mostrar uma rodada de revisão (Talents, empresa e revisor externo).
+ * Forma única de mostrar uma rodada de revisão (Talents e empresa).
  */
 final class ReviewRoundPresenter
 {
@@ -50,17 +50,13 @@ final class ReviewRoundPresenter
      */
     public static function base(PsychosocialReviewRound $round): array
     {
-        $round->loadMissing(['sentByUser:id,name', 'approvedByUser:id,name', 'publishedByUser:id,name', 'acknowledgement.user:id,name', 'pgrIntegration.user:id,name']);
+        $round->loadMissing(['publishedByUser:id,name', 'acknowledgement.user:id,name', 'pgrIntegration.user:id,name']);
 
         return [
             'id' => $round->id,
             'number' => $round->round_number,
             'status' => $round->status,
             'status_label' => $round->statusLabel(),
-            'sent_at' => $round->sent_at?->format('d/m/Y H:i'),
-            'sent_by' => $round->sentByUser?->name,
-            'approved_at' => $round->approved_at?->format('d/m/Y H:i'),
-            'approved_by' => $round->approvedByUser?->name,
             'published_at' => $round->published_at?->format('d/m/Y H:i'),
             'published_by' => $round->publishedByUser?->name,
             'protocol' => $round->protocol,

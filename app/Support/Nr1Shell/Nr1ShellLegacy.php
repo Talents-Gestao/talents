@@ -342,7 +342,7 @@ final class Nr1ShellLegacy
     /**
      * Último bloco do «Parecer» no modelo anterior (antes na seção Documentos): o Inventário de Riscos Psicossocial com
      * o arquivo que existe hoje e, só para a Talents, o histórico REAL (publicação do parecer e versões liberadas). A
-     * empresa só recebe o link depois da publicação do parecer. Fluxo: liberar → publicar, sem validação nem PASSEG.
+     * empresa só recebe o link depois da publicação do parecer. Fluxo: liberar → publicar, sem validação.
      *
      * @return array{title: string, text: string, url: ?string, pending: string, history: ?list<array{at: ?string, label: string}>}
      */

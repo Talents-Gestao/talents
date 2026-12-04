@@ -14,9 +14,8 @@ import { useNr1Toast } from './useNr1Toast';
 
 /**
  * «Parecer» da campanha V11 (antiga Central de documentos): parecer técnico (Talents), revisão e publicação e, por
- * último, o Inventário de Riscos Psicossocial. Na revisão: exigir ou dispensar a revisão da PASSEG (só entre rodadas),
- * gerar os documentos, enviar à PASSEG (revisor e dias de acesso), acompanhar a decisão do revisor (que age em /revisao)
- * e publicar (com o MFA recente). A empresa só vê a rodada publicada, a ciência e a integração ao PGR. Só apresentação:
+ * último, o Inventário de Riscos Psicossocial. Na revisão: iniciar, gerar os documentos e publicar (com o MFA recente).
+ * Rodadas paradas no antigo fluxo de revisão externa podem ser publicadas ou voltar para edição. A empresa só vê a rodada publicada, a ciência e a integração ao PGR. Só apresentação:
  * cada ação posta para a rota que já existe.
  */
 const props = defineProps({
@@ -33,18 +32,15 @@ const inventoryMeta = computed(() =>
     inventory.value ? `Versão ${inventory.value.version_number} · ${inventory.value.public_identifier} · gerado em ${inventory.value.generated_at}` : '',
 );
 
-const passeg = computed(() => Boolean(props.documents.requiresPassegReview));
 const HELP = {
-    draft: () =>
-        passeg.value
-            ? 'Gere os documentos, confira as pendências e envie à revisão da PASSEG. A publicação fica liberada depois da aprovação.'
-            : 'Gere os documentos, confira as pendências e publique.',
-    in_review: () => 'Rodada em revisão pela PASSEG. Aprovar ou solicitar alteração é feito pelo revisor em /revisao.',
-    changes_requested: () => 'A PASSEG solicitou alteração: ajuste o necessário, gere novas versões e reenvie.',
-    approved: () => 'Aprovado pela PASSEG: a Talents pode publicar os documentos.',
-    published: () => 'Documentos publicados para a empresa.',
+    draft: 'Gere os documentos, confira as pendências e publique.',
+    // Estados do fluxo de revisão externa encerrado: a rodada pode ser publicada ou voltar para edição.
+    in_review: 'Rodada parada no fluxo de revisão externa, que foi encerrado. Publique os documentos já gerados ou volte para edição.',
+    changes_requested: 'Rodada parada no fluxo de revisão externa, que foi encerrado. Volte para edição para ajustar e gerar novas versões, ou publique como está.',
+    approved: 'Rodada parada no fluxo de revisão externa, que foi encerrado. Publique os documentos ou volte para edição.',
+    published: 'Documentos publicados para a empresa.',
 };
-const help = computed(() => HELP[round.value?.status]?.() ?? '');
+const help = computed(() => HELP[round.value?.status] ?? '');
 
 const back = () => ({ _nr1_return: window.location.pathname + window.location.search });
 // O controller responde com redirect e mensagem: erro de regra vira toast de erro, não de sucesso.
@@ -59,31 +55,6 @@ const notify = (page, message) => {
 const post = (url, message, data = {}, confirm = null) => {
     if (confirm && !window.confirm(confirm)) return;
     router.post(url, { ...data, ...back() }, { preserveScroll: true, onSuccess: (page) => notify(page, message) });
-};
-const setPasseg = (required) =>
-    post(
-        props.documents.urls.reviewRequirement,
-        required ? 'Revisão PASSEG exigida nesta campanha.' : 'Revisão PASSEG dispensada: a Talents publica diretamente.',
-        { requires_passeg_review: required },
-        required ? null : 'Dispensar a revisão da PASSEG nesta campanha? A Talents passa a publicar diretamente.',
-    );
-
-// Envio à PASSEG: revisor e dias de acesso (1 a 90, padrão 30).
-const reviewers = computed(() => props.documents.reviewers ?? []);
-const sendForm = useForm({ reviewer_id: '', share_days: 30 });
-const sendBlocked = computed(() => {
-    const current = round.value;
-    if (!current) return null;
-    if (!current.versions?.length) return 'Gere os documentos antes de enviar.';
-    if (current.needs_regeneration) return 'A PASSEG solicitou alteração: gere novas versões antes de reenviar.';
-    if (current.pending?.length) return 'Resolva as pendências acima antes de enviar (os PDFs em geração também contam).';
-    return null;
-});
-const send = () => {
-    if (sendBlocked.value) return;
-    sendForm
-        .transform((data) => ({ ...data, ...back() }))
-        .post(props.documents.urls.send, { preserveScroll: true, onSuccess: (page) => notify(page, 'Enviado à revisão da PASSEG.') });
 };
 
 // Empresa: integração ao PGR
@@ -115,25 +86,8 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
                     </template>
                 </Nr1SectionHeader>
 
-                <div class="n1-smallbox n1-passeg-requirement" data-passeg-requirement>
-                    <div class="n1-row">
-                        <b>Revisão da PASSEG nesta campanha</b>
-                        <span class="n1-pill" :class="passeg ? 'blue' : 'gray'">{{ passeg ? 'Exigida' : 'Dispensada' }}</span>
-                    </div>
-                    <p class="n1-tiny">
-                        {{ passeg ? 'Os documentos passam pela revisão documental da PASSEG antes da publicação.' : 'A Talents publica diretamente, sem a revisão da PASSEG.' }}
-                    </p>
-                    <div class="n1-docactions no-print">
-                        <template v-if="documents.canChangeReviewRequirement">
-                            <Nr1Button v-if="passeg" size="sm" @click="setPasseg(false)">Dispensar a revisão PASSEG</Nr1Button>
-                            <Nr1Button v-else size="sm" @click="setPasseg(true)">Exigir revisão PASSEG</Nr1Button>
-                        </template>
-                        <p v-else class="n1-tiny">A exigência só muda entre rodadas (com a rodada em edição ou publicada).</p>
-                    </div>
-                </div>
-
                 <template v-if="round">
-                    <ReviewStepper :status="round.status" :requires-passeg-review="passeg" />
+                    <ReviewStepper :status="round.status" />
                     <div class="n1-doc-approval">
                         <div class="n1-row"><b>{{ round.status === 'published' ? 'Documento publicado' : round.status_label }}</b><span class="n1-tag">Versão {{ round.number }}</span></div>
                         <p class="n1-tiny">{{ help }}</p>
@@ -148,64 +102,11 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
                         <div class="n1-docactions no-print">
                             <Nr1Button size="sm" :disabled="!documents.canStart" @click="post(documents.urls.start, 'Nova revisão iniciada.')">Iniciar nova revisão</Nr1Button>
                             <Nr1Button size="sm" :disabled="!round.actions.regenerate" @click="post(documents.urls.regenerate, 'Documentos gerados: nova versão congelada, com hash.')">{{ round.versions.length ? 'Gerar novas versões' : 'Gerar documentos' }}</Nr1Button>
+                            <Nr1Button v-if="round.actions.reopen" size="sm" data-reopen @click="post(documents.urls.reopen, 'Rodada de volta para edição.')">Voltar para edição</Nr1Button>
                         </div>
-
-                        <!-- Enviar à PASSEG: depois de gerar os documentos e antes de publicar -->
-                        <div v-if="round.actions.send" class="n1-smallbox n1-sendbox no-print" data-passeg-send>
-                            <div class="n1-mini-head">{{ round.status === 'changes_requested' ? 'Reenviar à PASSEG' : 'Enviar à PASSEG' }}</div>
-                            <p v-if="!reviewers.length" class="n1-tiny" data-no-reviewers>
-                                Nenhum revisor externo apto (ativo, com senha definida e de organização ativa).
-                                <a v-if="documents.canManageReviewers" :href="documents.urls.reviewers">Cadastrar ou reativar em Revisores externos</a>
-                                <template v-else>Peça a quem cuida da Equipe para cadastrar o revisor em Revisores externos.</template>
-                            </p>
-                            <form v-else @submit.prevent="send">
-                                <div class="n1-fields">
-                                    <div>
-                                        <label class="n1-label" for="send-reviewer">Revisor</label>
-                                        <select id="send-reviewer" v-model="sendForm.reviewer_id" class="n1-field" required>
-                                            <option value="">Selecione</option>
-                                            <option v-for="reviewer in reviewers" :key="reviewer.id" :value="reviewer.id">
-                                                {{ reviewer.name }}{{ reviewer.organization ? ` · ${reviewer.organization}` : '' }} · {{ reviewer.mfa_active ? 'MFA ativo' : 'MFA no primeiro acesso' }}
-                                            </option>
-                                        </select>
-                                        <p v-if="sendForm.errors.reviewer_id" class="n1-tiny" style="color: #a6334b">{{ sendForm.errors.reviewer_id }}</p>
-                                    </div>
-                                    <div>
-                                        <label class="n1-label" for="send-days">Dias de acesso (1 a 90)</label>
-                                        <input id="send-days" v-model.number="sendForm.share_days" type="number" min="1" max="90" class="n1-field" required />
-                                        <p v-if="sendForm.errors.share_days" class="n1-tiny" style="color: #a6334b">{{ sendForm.errors.share_days }}</p>
-                                    </div>
-                                </div>
-                                <div style="margin-top: 10px">
-                                    <Nr1Button type="submit" variant="primary" size="sm" :disabled="Boolean(sendBlocked)" :disabled-reason="sendBlocked" :loading="sendForm.processing">
-                                        {{ round.status === 'changes_requested' ? 'Reenviar à PASSEG' : 'Enviar à PASSEG' }}
-                                    </Nr1Button>
-                                </div>
-                                <p v-if="sendBlocked" class="n1-tiny" aria-hidden="true" style="margin-top: 6px">{{ sendBlocked }}</p>
-                            </form>
-                        </div>
-
-                        <dl v-if="round.shares?.length" class="n1-docmeta" data-passeg-shares>
-                            <div v-for="share in round.shares" :key="`${share.reviewer}-${share.shared_at}`">
-                                <dt class="n1-cap">Enviado a</dt>
-                                <dd>
-                                    {{ share.reviewer }}<template v-if="share.organization"> · {{ share.organization }}</template><br />
-                                    <span class="n1-tiny">em {{ share.shared_at }} · acesso até {{ share.expires_at }}{{ share.active ? '' : ' (encerrado)' }}</span>
-                                </dd>
-                            </div>
-                            <div v-if="round.approved_at">
-                                <dt class="n1-cap">Aprovado pela PASSEG</dt>
-                                <dd>{{ round.approved_at }} por {{ round.approved_by }}</dd>
-                            </div>
-                        </dl>
-
-                        <p v-if="passeg && round.status !== 'published'" class="n1-passeg-note n1-tiny">
-                            <b>Aprovar relatório</b> e <b>Solicitar alteração</b> são feitos pelo revisor externo em <code>/revisao</code>, não aqui. {{ documents.approvalMeaning }}
-                        </p>
 
                         <div class="n1-docactions no-print">
                             <Nr1Button variant="primary" size="sm" :disabled="!round.actions.publish" @click="post(documents.urls.publish, 'Documentos publicados para a empresa.', {}, 'Publicar os documentos para a empresa? A publicação pede a verificação em duas etapas recente.')">Publicar</Nr1Button>
-                            <span v-if="passeg && !round.actions.publish && round.status !== 'published'" class="n1-tiny">Publicar fica liberado depois da aprovação da PASSEG.</span>
                         </div>
 
                         <dl v-if="round.published_at" class="n1-docmeta">

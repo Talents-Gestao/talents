@@ -13,8 +13,9 @@ use LogicException;
 
 /**
  * Rodada de revisão dos DOIS documentos finais de uma campanha (relatório executivo e relatório técnico + plano).
- * Estados: Em edição → Em revisão PASSEG → Alteração solicitada | Aprovado pela PASSEG → Publicado.
- * Publicada, a rodada não muda mais (T20): qualquer mudança é uma nova rodada, com novas versões.
+ * Estados: Em edição → Publicado. Os estados in_review, changes_requested e approved vêm do fluxo de revisão externa,
+ * removido em 04/12/2026: nenhuma rodada entra mais neles, e as que ficaram paradas ali podem ser publicadas ou voltar
+ * para edição. Publicada, a rodada não muda mais (T20): qualquer mudança é uma nova rodada, com novas versões.
  */
 class PsychosocialReviewRound extends Model
 {
@@ -30,20 +31,23 @@ class PsychosocialReviewRound extends Model
 
     public const STATUS_LABELS = [
         self::STATUS_DRAFT => 'Em edição',
-        self::STATUS_IN_REVIEW => 'Em revisão PASSEG',
+        self::STATUS_IN_REVIEW => 'Revisão externa encerrada',
         self::STATUS_CHANGES_REQUESTED => 'Alteração solicitada',
-        self::STATUS_APPROVED => 'Aprovado pela PASSEG',
+        self::STATUS_APPROVED => 'Aprovado na revisão externa',
         self::STATUS_PUBLISHED => 'Publicado',
     ];
+
+    public const LEGACY_REVIEW_STATES = [self::STATUS_IN_REVIEW, self::STATUS_CHANGES_REQUESTED, self::STATUS_APPROVED];
 
     /**
      * @var array<string, list<string>>
      */
     public const TRANSITIONS = [
-        self::STATUS_DRAFT => [self::STATUS_IN_REVIEW, self::STATUS_PUBLISHED],
-        self::STATUS_IN_REVIEW => [self::STATUS_CHANGES_REQUESTED, self::STATUS_APPROVED],
-        self::STATUS_CHANGES_REQUESTED => [self::STATUS_IN_REVIEW],
-        self::STATUS_APPROVED => [self::STATUS_PUBLISHED],
+        self::STATUS_DRAFT => [self::STATUS_PUBLISHED],
+        // Estados do fluxo de revisão externa encerrado: só saem para edição ou para a publicação.
+        self::STATUS_IN_REVIEW => [self::STATUS_DRAFT, self::STATUS_PUBLISHED],
+        self::STATUS_CHANGES_REQUESTED => [self::STATUS_DRAFT, self::STATUS_PUBLISHED],
+        self::STATUS_APPROVED => [self::STATUS_DRAFT, self::STATUS_PUBLISHED],
         self::STATUS_PUBLISHED => [],
     ];
 
@@ -114,6 +118,12 @@ class PsychosocialReviewRound extends Model
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
+    /** Rodada parada num estado do fluxo de revisão externa encerrado (Em revisão, Alteração solicitada ou Aprovado). */
+    public function isLegacyReviewState(): bool
+    {
+        return in_array($this->status, self::LEGACY_REVIEW_STATES, true);
+    }
+
     public function isPublished(): bool
     {
         return $this->status === self::STATUS_PUBLISHED;
@@ -137,16 +147,6 @@ class PsychosocialReviewRound extends Model
     public function technicalVersion(): BelongsTo
     {
         return $this->belongsTo(PsychosocialDocumentVersion::class, 'technical_version_id');
-    }
-
-    public function sentByUser(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'sent_by');
-    }
-
-    public function approvedByUser(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function publishedByUser(): BelongsTo
