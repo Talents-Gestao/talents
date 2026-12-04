@@ -71,7 +71,7 @@ const submit = () => {
                 <InputError class="mt-1" :message="form.errors.email" />
             </div>
             <div>
-                <InputLabel for="role" value="Papel" />
+                <InputLabel for="role" value="Perfil" />
                 <select
                     id="role"
                     v-model="form.role"
@@ -79,6 +79,9 @@ const submit = () => {
                 >
                     <option v-for="o in roleOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                 </select>
+                <p v-if="form.role === 'company_admin'" class="mt-1 text-sm text-gray-600">
+                    Administrador da empresa: acessa todos os módulos contratados pela empresa e gerencia os usuários dela.
+                </p>
                 <InputError class="mt-1" :message="form.errors.role" />
             </div>
             <div class="flex items-center gap-2">

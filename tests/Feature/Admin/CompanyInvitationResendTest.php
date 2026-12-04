@@ -16,7 +16,7 @@ class CompanyInvitationResendTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_without_permission_cannot_resend_invitation(): void
+    public function test_company_profile_cannot_resend_invitation(): void
     {
         Mail::fake();
 
@@ -29,9 +29,11 @@ class CompanyInvitationResendTest extends TestCase
         ]);
         User::factory()->companyAdmin($company->id)->pendingRegistration()->create(['email' => 'admin@empresa.test']);
 
-        $super = User::factory()->superAdmin()->create(['is_owner' => false]);
+        // Administrador de outra empresa: fora do /admin.
+        $other = Company::query()->create(['name' => 'Outra', 'is_active' => true, 'complaints_public_token' => (string) Str::uuid()]);
+        $companyAdmin = User::factory()->companyAdmin($other->id)->create();
 
-        $this->actingAs($super)
+        $this->actingAs($companyAdmin)
             ->post(route('admin.companies.resend-invitation', $company))
             ->assertForbidden();
 

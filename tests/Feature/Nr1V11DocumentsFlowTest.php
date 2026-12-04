@@ -928,14 +928,14 @@ class Nr1V11DocumentsFlowTest extends TestCase
             ->where('section.documents.requiresPassegReview', false)
             ->where('section.documents.round.actions.publish', true));
 
-        // Campanha ainda marcada para exigir a PASSEG: Publicar fica bloqueado e o «Parecer» mostra o aviso para
-        // dispensá-la (a rodada da PASSEG não aparece mais na tela).
+        // Campanha que exige a PASSEG: Publicar fica bloqueado até a aprovação e o «Parecer» oferece o envio.
         $flow->survey->forceFill(['requires_passeg_review' => true])->save();
         $this->actingAs($flow->talents)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('section.documents.requiresPassegReview', true)
             ->where('section.documents.canChangeReviewRequirement', true)
             ->has('section.documents.urls.reviewRequirement')
-            ->missing('section.documents.urls.send')
+            ->has('section.documents.urls.send')
+            ->where('section.documents.round.actions.send', true)
             ->where('section.documents.round.actions.publish', false));
     }
 

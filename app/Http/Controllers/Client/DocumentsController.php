@@ -116,7 +116,7 @@ class DocumentsController extends Controller
 
     private function canRecord(User $user): bool
     {
-        return ! $user->isSuperAdmin() && ! $user->isOwner()
+        return ! $user->isSuperAdmin()
             && $user->canAccess(PermissionModule::Relatorios, PermissionAction::Validate);
     }
 }

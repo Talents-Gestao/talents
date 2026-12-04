@@ -38,11 +38,10 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 class ShellController extends Controller
 {
+    /** Rótulo do perfil no cabeçalho do painel. A empresa mostra o perfil do usuário (Administrador da empresa ou Usuário). */
     private const PROFILE_LABELS = [
-        Nr1Shell::PROFILE_TALENTS => 'Talents · Consultoria',
-        Nr1Shell::PROFILE_EMPRESA => 'Empresa · Gestor',
+        Nr1Shell::PROFILE_TALENTS => 'Admin Talents',
         Nr1Shell::PROFILE_PASSEG => 'PASSEG · Revisão',
-        Nr1Shell::PROFILE_COMERCIAL => 'Talents · Comercial',
         Nr1Shell::PROFILE_COLABORADOR => 'Colaborador',
     ];
 
@@ -55,8 +54,8 @@ class ShellController extends Controller
         $section = $user ? Nr1Shell::landingSection($user) : null;
         abort_if($section === null, 403);
 
-        // Talents sem empresa em foco (nem na sessão) e com mais de uma empresa: escolhe antes de abrir o painel.
-        if (Nr1Shell::profileFor($user) === Nr1Shell::PROFILE_TALENTS && $section !== 'oportunidades'
+        // Admin Talents sem empresa em foco (nem na sessão) e com mais de uma empresa: escolhe antes de abrir o painel.
+        if (Nr1Shell::viewerFor($user) === Nr1Shell::PROFILE_TALENTS
             && ! Nr1ShellContext::hasTalentsFocus($request) && count(Nr1ShellContext::companiesForPicker()) !== 1) {
             return redirect()->route('nr1.empresas');
         }
@@ -84,7 +83,7 @@ class ShellController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $profile = Nr1Shell::profileFor($user);
+        $profile = Nr1Shell::viewerFor($user);
         abort_unless($profile !== null && Nr1Shell::allows($user, $section, $profile), 403);
 
         // Revisor externo: o ambiente /revisao já tem o MFA e a regra de compartilhamento por versão.
@@ -97,7 +96,7 @@ class ShellController extends Controller
         return Inertia::render('Nr1/Section', [
             'shell' => [
                 'profile' => $profile,
-                'profileLabel' => self::PROFILE_LABELS[$profile],
+                'profileLabel' => $profile === Nr1Shell::PROFILE_EMPRESA ? $user->contextRole()->label() : self::PROFILE_LABELS[$profile],
                 'menu' => array_values(array_map(
                     fn (array $item) => $item + ['href' => $this->sectionHref($item['key'], $context)],
                     array_filter(
@@ -132,7 +131,7 @@ class ShellController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(Nr1Shell::profileFor($user) === Nr1Shell::PROFILE_TALENTS && Nr1Shell::allows($user, $section, Nr1Shell::PROFILE_TALENTS), 403);
+        abort_unless(Nr1Shell::viewerFor($user) === Nr1Shell::PROFILE_TALENTS && Nr1Shell::allows($user, $section, Nr1Shell::PROFILE_TALENTS), 403);
         abort_unless(in_array($section, Nr1ShellPreview::sections(), true), 404);
 
         $data = $request->validate([
@@ -350,7 +349,7 @@ class ShellController extends Controller
         }
 
         $menu = [];
-        foreach (Nr1Shell::MATRIX[Nr1Shell::PROFILE_COLABORADOR] as $key) {
+        foreach (Nr1Shell::COLLABORATOR_SECTIONS as $key) {
             $menu[] = ['key' => $key, 'label' => Nr1Shell::SECTIONS[$key][0], 'icon' => Nr1Shell::SECTIONS[$key][1], 'href' => route('nr1.jornada', [$token, $key])];
         }
 
@@ -519,7 +518,7 @@ class ShellController extends Controller
             };
         }
 
-        if (in_array($profile, [Nr1Shell::PROFILE_TALENTS, Nr1Shell::PROFILE_COMERCIAL], true)) {
+        if ($profile === Nr1Shell::PROFILE_TALENTS) {
             $links = array_merge($links, match ($section) {
                 'oportunidades' => [['Abrir a fila de oportunidades', route('admin.nr1-opportunities.index')]],
                 default => [],

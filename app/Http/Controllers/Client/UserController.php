@@ -36,11 +36,12 @@ class UserController extends Controller
         $company = $request->user()->contextCompany();
         abort_unless($company, 404);
 
+        // Os dois perfis da empresa: Administrador da empresa (só leitura aqui) e Usuário (editável).
         $users = User::query()
             ->whereHas('workspaces', function ($q) use ($company) {
                 $q->where('workspace_type', WorkspaceType::Company)
                     ->where('company_id', $company->id)
-                    ->where('role', UserRole::CompanyUser);
+                    ->whereIn('role', [UserRole::CompanyAdmin, UserRole::CompanyUser]);
             })
             ->with(['workspaces' => function ($q) use ($company) {
                 $q->where('workspace_type', WorkspaceType::Company)
@@ -52,12 +53,14 @@ class UserController extends Controller
         return Inertia::render('Client/Users/Index', [
             'users' => $users->map(function (User $u) {
                 $workspace = $u->workspaces->first();
+                $role = $workspace?->role ?? UserRole::CompanyUser;
 
                 return [
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
-                    'role' => $workspace?->role->value ?? UserRole::CompanyUser->value,
+                    'role' => $role->value,
+                    'role_label' => $role->label(),
                     'is_active' => $workspace ? (bool) $workspace->is_active : $u->isActive(),
                 ];
             }),

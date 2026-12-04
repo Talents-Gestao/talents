@@ -549,7 +549,7 @@ final class PsychosocialMeasureService
 
     private function assertTalentsActor(User $actor): void
     {
-        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
+        if (! $actor->isSuperAdmin()) {
             throw new PsychosocialMeasureException('Só a Talents edita a sugestão do plano.');
         }
     }
@@ -566,7 +566,7 @@ final class PsychosocialMeasureService
      */
     private function assertCompanyMayAct(PsychosocialMeasure $measure, User $actor): void
     {
-        if ($actor->isSuperAdmin() || $actor->isOwner()) {
+        if ($actor->isSuperAdmin()) {
             throw new PsychosocialMeasureException('Confirmar e executar o plano é papel da empresa.');
         }
 

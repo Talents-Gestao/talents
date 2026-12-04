@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -65,5 +67,32 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
         $response->assertRedirect('/');
+    }
+
+    /**
+     * «Sair» da barra lateral da área do cliente (ClientLayout) faz POST /logout. Os dois perfis da empresa saem do
+     * painel, voltam à página inicial e, a partir daí, o portal pede login de novo.
+     */
+    public function test_company_profiles_logout_from_the_client_dashboard(): void
+    {
+        $this->withoutVite();
+        $company = Company::query()->create(['name' => 'Empresa Cliente', 'is_active' => true]);
+
+        foreach ([
+            User::factory()->companyAdmin($company->id)->create(),
+            User::factory()->companyUser($company->id)->create(),
+        ] as $user) {
+            $this->actingAs($user)
+                ->get(route('client.dashboard'))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Client/Dashboard')
+                    ->where('auth.user.id', $user->id));
+
+            $this->post(route('logout'))->assertRedirect('/');
+            $this->assertGuest();
+
+            $this->get(route('client.dashboard'))->assertRedirect(route('login'));
+        }
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\HiringProcessStage;
+use App\Models\Company;
 use App\Models\HiringProcess;
 use App\Models\HiringProcessStageEntry;
 use App\Models\User;
@@ -52,7 +53,7 @@ class HiringProcessStageHistorySeeder extends Seeder
     public function run(): void
     {
         $admin = User::query()->where('email', 'admin@talents.local')->first()
-            ?? User::query()->where('is_owner', true)->first();
+            ?? User::query()->withActiveTalentsWorkspace()->orderBy('id')->first();
 
         $recorder = app(HiringProcessStageRecorder::class);
         $seeded = 0;
@@ -114,7 +115,7 @@ class HiringProcessStageHistorySeeder extends Seeder
 
     private function seedShowcaseProcess(?int $userId, HiringProcessStageRecorder $recorder): void
     {
-        $company = \App\Models\Company::query()->where('is_active', true)->orderBy('id')->first();
+        $company = Company::query()->where('is_active', true)->orderBy('id')->first();
         if ($company === null) {
             return;
         }

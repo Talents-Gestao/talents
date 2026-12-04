@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\AdminPermissionModule;
-use App\Enums\PermissionAction;
-use App\Models\AdminUserPermission;
+use App\Enums\UserRole;
+use App\Models\ApproverOrganization;
 use App\Models\Company;
+use App\Models\DocumentShare;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1ServiceMatch;
 use App\Models\PsychosocialMeasure;
@@ -19,6 +19,7 @@ use App\Services\Nr1\Nr1OpportunityService;
 use App\Services\Psychosocial\PsychosocialDocumentService;
 use App\Services\Psychosocial\ReviewRoundService;
 use App\Services\PsychosocialMeasureService;
+use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -223,25 +224,19 @@ class Nr1ShellStageDTest extends TestCase
         $this->actingAs($c->admin)->get(route('nr1.oportunidades', ['pagina' => 1]))->assertForbidden();
     }
 
-    public function test_commercial_has_no_solutions_section_and_the_blocks_follow_the_old_permissions(): void
+    public function test_admin_talents_without_grants_sees_the_solutions_and_the_company_follows_its_permissions(): void
     {
         $c = $this->campaign();
-        $commercial = User::factory()->superAdmin()->create(['is_owner' => false]);
-        foreach ([AdminPermissionModule::Nr1Oportunidades, AdminPermissionModule::Methodology] as $module) {
-            AdminUserPermission::query()->create(['user_workspace_id' => $commercial->workspaces()->firstOrFail()->id, 'module' => $module, 'action' => PermissionAction::View]);
-        }
-
-        // Sem a seção: o Comercial fica só com Oportunidades; a URL antiga cai no Plano de ação, que ele não abre.
-        $menu = $this->actingAs($commercial)->get(route('nr1.oportunidades'))->viewData('page')['props']['shell']['menu'];
-        $this->assertSame(['oportunidades'], array_column($menu, 'key'));
-        $this->actingAs($commercial)->get(route('nr1.solucoes'))->assertRedirect(route('nr1.plano-de-acao').'#servicos-contrataveis');
-        $this->actingAs($commercial)->get(route('nr1.plano-de-acao'))->assertForbidden();
-
-        // Talents sem methodology:view: abre o plano, mas sem o bloco de Soluções (mesma regra da antiga seção).
         $talents = User::factory()->superAdmin()->create(['is_owner' => false]);
-        AdminUserPermission::query()->create(['user_workspace_id' => $talents->workspaces()->firstOrFail()->id, 'module' => AdminPermissionModule::Companies, 'action' => PermissionAction::View]);
-        $this->actingAs($talents)->get(route('nr1.plano-de-acao', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))
-            ->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.solutions', null)->has('section.plan'));
+
+        // Admin Talents (sem methodology:view nem grant algum): «Soluções Talents» na Visão geral.
+        $this->assertTrue(Nr1Shell::canSeeSolutions($talents));
+        $query = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
+        $this->actingAs($talents)->get(route('nr1.solucoes', $query))->assertRedirect(route('nr1.visao-geral', $query).'#solucoes-talents');
+        $this->actingAs($talents)->get(route('nr1.plano-de-acao', $query))->assertOk()->assertInertia(fn (Assert $p) => $p->has('section.plan'));
+
+        // Usuário da empresa sem Pesquisas: sem o bloco de Soluções.
+        $this->assertFalse(Nr1Shell::canSeeSolutions(User::factory()->companyUser($c->company->id)->create()));
     }
 
     public function test_the_commercial_queue_has_counters_filters_transitions_and_urls_and_the_company_never_reaches_it(): void
@@ -267,11 +262,10 @@ class Nr1ShellStageDTest extends TestCase
         $row = collect($this->actingAs($c->owner)->get(route('nr1.oportunidades'))->viewData('page')['props']['section']['opportunities']['queue'])->firstWhere('id', $second->id);
         $this->assertSame(['to_qualify', 'in_contact', 'lost'], array_column($row['transitions'], 'value'));
 
-        // Empresa nunca vê esta área; Comercial só com a permissão (e sem edição não trabalha a fila).
+        // Empresa nunca vê esta área; todo Admin Talents (sem grant) vê e trabalha a fila.
         $this->actingAs($c->admin)->get(route('nr1.oportunidades'))->assertForbidden();
         $viewer = User::factory()->superAdmin()->create(['is_owner' => false]);
-        AdminUserPermission::query()->create(['user_workspace_id' => $viewer->workspaces()->firstOrFail()->id, 'module' => AdminPermissionModule::Nr1Oportunidades, 'action' => PermissionAction::View]);
-        $this->actingAs($viewer)->get(route('nr1.oportunidades'))->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.opportunities.canWork', false));
+        $this->actingAs($viewer)->get(route('nr1.oportunidades'))->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.opportunities.canWork', true));
         $json = (string) json_encode($this->actingAs($viewer)->get(route('nr1.oportunidades'))->viewData('page')['props']['section']['opportunities']);
         $this->assertStringNotContainsString('session_token', $json);
 
@@ -320,5 +314,153 @@ class Nr1ShellStageDTest extends TestCase
             ->assertRedirect(route('nr1.plano-de-acao', ['campanha' => $c->survey->id]).'#servicos-contrataveis');
         $this->assertFileDoesNotExist(resource_path('js/Pages/Client/Surveys/Solutions.vue'));
         $this->actingAs($c->owner)->get(route('admin.nr1-opportunities.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->component('Admin/Nr1Opportunities/Index'));
+    }
+
+    /* ----- Revisão da PASSEG no «Parecer» ----- */
+
+    private function reviewer(string $name, bool $organizationActive = true, array $state = []): User
+    {
+        $organization = ApproverOrganization::query()->create(['name' => 'Org '.$name, 'is_active' => $organizationActive]);
+
+        return User::factory()->externalReviewer($organization->id)->create(['name' => $name] + $state);
+    }
+
+    public function test_the_parecer_lists_only_eligible_reviewers_with_the_mfa_status_and_the_send_url(): void
+    {
+        $c = $this->campaign(false);
+        $c->survey->forceFill(['requires_passeg_review' => true])->save();
+        $rounds = app(ReviewRoundService::class);
+        $round = $rounds->regenerate($rounds->start($c->survey->fresh(), $c->owner), $c->owner);
+
+        $this->reviewer('Ana Apta');
+        $organization = ApproverOrganization::query()->create(['name' => 'PASSEG', 'is_active' => true]);
+        User::factory()->externalReviewer($organization->id)->mfaVerified()->create(['name' => 'Bruno Com MFA']);
+        $this->reviewer('Carla Inativa', state: ['is_active' => false]);
+        $this->reviewer('Davi Sem Senha', state: ['password_set_at' => null]);
+        $this->reviewer('Eva Org Inativa', organizationActive: false);
+        $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
+
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.requiresPassegReview', true)
+            ->where('section.documents.round.actions.send', true)
+            ->where('section.documents.round.actions.publish', false)
+            ->where('section.documents.round.shares', [])
+            ->where('section.documents.round.change_request', null)
+            ->where('section.documents.urls.send', route('admin.companies.surveys.documents.send', [$c->company->id, $c->survey->id, $round->id]))
+            ->where('section.documents.urls.reviewers', route('admin.external-reviewers.index'))
+            ->where('section.documents.canManageReviewers', true)
+            ->has('section.documents.reviewers', 2)
+            ->where('section.documents.reviewers.0.name', 'Ana Apta')
+            ->where('section.documents.reviewers.0.organization', 'Org Ana Apta')
+            ->where('section.documents.reviewers.0.mfa_active', false)
+            ->where('section.documents.reviewers.1.name', 'Bruno Com MFA')
+            ->where('section.documents.reviewers.1.mfa_active', true));
+
+        // Sem revisores aptos: a lista vem vazia (a tela mostra o link para Revisores externos).
+        User::query()->where('role', UserRole::ExternalReviewer)->update(['is_active' => false]);
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p->has('section.documents.reviewers', 0));
+    }
+
+    public function test_talents_turns_the_passeg_review_on_from_the_parecer_and_publish_waits_for_the_approval(): void
+    {
+        $c = $this->campaign(false);
+        $rounds = app(ReviewRoundService::class);
+        $rounds->regenerate($rounds->start($c->survey, $c->owner), $c->owner);
+        $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
+        $back = '/nr1/parecer?'.http_build_query($q);
+
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.requiresPassegReview', false)
+            ->where('section.documents.canChangeReviewRequirement', true)
+            ->where('section.documents.round.actions.send', false)
+            ->where('section.documents.round.actions.publish', true));
+
+        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.review-requirement', [$c->company->id, $c->survey->id]), ['requires_passeg_review' => true, '_nr1_return' => $back])
+            ->assertRedirect($back)->assertSessionHas('success');
+        $this->assertTrue((bool) $c->survey->fresh()->requires_passeg_review);
+
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.requiresPassegReview', true)
+            ->where('section.documents.round.actions.send', true)
+            ->where('section.documents.round.actions.publish', false));
+
+        // «Dispensar» continua funcionando (mesma rota).
+        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.review-requirement', [$c->company->id, $c->survey->id]), ['requires_passeg_review' => false, '_nr1_return' => $back]);
+        $this->assertFalse((bool) $c->survey->fresh()->requires_passeg_review);
+    }
+
+    public function test_send_validates_the_days_and_the_full_cycle_reaches_the_reviewer_and_enables_publish(): void
+    {
+        config(['nr1.external_review.mfa_required' => true]);
+        $c = $this->campaign(false);
+        $c->survey->forceFill(['requires_passeg_review' => true])->save();
+        $rounds = app(ReviewRoundService::class);
+        $round = $rounds->regenerate($rounds->start($c->survey->fresh(), $c->owner), $c->owner);
+        $organization = ApproverOrganization::query()->create(['name' => 'PASSEG', 'is_active' => true]);
+        $reviewer = User::factory()->externalReviewer($organization->id)->mfaVerified()->create(['name' => 'Revisora PASSEG']);
+        $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
+        $back = '/nr1/parecer?'.http_build_query($q);
+        $send = route('admin.companies.surveys.documents.send', [$c->company->id, $c->survey->id, $round->id]);
+
+        // Dias de acesso: 1 a 90; revisor obrigatório. Nada é enviado com dado inválido.
+        foreach ([0, 91, 'trinta'] as $days) {
+            $this->actingAs($c->owner)->from($back)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => $days, '_nr1_return' => $back])->assertSessionHasErrors('share_days');
+        }
+        $this->actingAs($c->owner)->from($back)->post($send, ['share_days' => 30, '_nr1_return' => $back])->assertSessionHasErrors('reviewer_id');
+        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
+        $this->assertSame(0, DocumentShare::query()->count());
+
+        // Envio válido: a rodada vai para «Em revisão PASSEG» e o Parecer mostra a quem, quando e até quando.
+        $this->actingAs($c->owner)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => 15, '_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('success');
+        $this->assertSame(PsychosocialReviewRound::STATUS_IN_REVIEW, $round->fresh()->status);
+        $this->assertSame(2, DocumentShare::query()->where('reviewer_id', $reviewer->id)->count());
+        $this->assertTrue(DocumentShare::query()->first()->expires_at->between(now()->addDays(15)->subMinute(), now()->addDays(15)->addMinute()));
+
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.round.status', 'in_review')
+            ->where('section.documents.round.actions.send', false)
+            ->where('section.documents.round.actions.publish', false)
+            ->has('section.documents.round.shares', 1)
+            ->where('section.documents.round.shares.0.reviewer', 'Revisora PASSEG')
+            ->where('section.documents.round.shares.0.organization', 'PASSEG')
+            ->where('section.documents.round.shares.0.expires_at', now()->addDays(15)->format('d/m/Y H:i'))
+            ->where('section.documents.round.shares.0.active', true));
+
+        // A empresa continua sem nada da rodada em revisão.
+        $page = $this->actingAs($c->admin)->get(route('nr1.parecer'));
+        $this->assertStringNotContainsString('Revisora PASSEG', (string) json_encode($page->viewData('page')['props'] ?? []));
+
+        // Revisor (com MFA): vê os documentos em /revisao, pede alteração e a Talents vê o texto.
+        $this->actingAsMfa($reviewer)->get(route('external-review.index'))->assertOk()->assertInertia(fn (Assert $p) => $p->has('shares', 2));
+        $technical = $round->fresh()->technical_version_id;
+        $this->actingAsMfa($reviewer)->post(route('external-review.request-changes', $technical), ['body' => 'Ajustar a descrição das medidas do setor.'])->assertSessionHas('success');
+
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.round.status', 'changes_requested')
+            ->where('section.documents.round.change_request.text', 'Ajustar a descrição das medidas do setor.')
+            ->where('section.documents.round.change_request.by', 'Revisora PASSEG')
+            ->where('section.documents.round.needs_regeneration', true)
+            ->where('section.documents.round.actions.send', true));
+
+        // Reenviar sem gerar novas versões é recusado pela regra de sempre; depois de gerar, o reenvio vale.
+        $this->actingAs($c->owner)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => 30, '_nr1_return' => $back])->assertSessionHas('error');
+        $rounds->regenerate($round->fresh(), $c->owner);
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p->where('section.documents.round.needs_regeneration', false));
+        $this->actingAs($c->owner)->post($send, ['reviewer_id' => $reviewer->id, 'share_days' => 30, '_nr1_return' => $back])->assertSessionHas('success');
+
+        // Aprovação em /revisao libera «Publicar», que continua pedindo o MFA recente.
+        $this->actingAsMfa($reviewer)->post(route('external-review.approve', $round->fresh()->technical_version_id))->assertSessionHas('success');
+        $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertInertia(fn (Assert $p) => $p
+            ->where('section.documents.round.status', 'approved')
+            ->where('section.documents.round.approved_by', 'Revisora PASSEG')
+            ->where('section.documents.round.actions.publish', true));
+
+        // A sessão dos testes é compartilhada: sem limpar, a verificação recente do revisor valeria para a Talents.
+        $this->flushSession();
+        $publish = route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]);
+        $this->actingAs($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect(route('mfa.challenge'));
+        $this->assertSame(PsychosocialReviewRound::STATUS_APPROVED, $round->fresh()->status);
+        $this->actingAsMfa($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back);
+        $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $round->fresh()->status);
     }
 }

@@ -310,13 +310,11 @@ class Nr1V11SolutionsTest extends TestCase
         $this->actingAs($c->talents)->patch(route('admin.service-matches.update', $match->id), $patch(['service_name' => '']))->assertSessionHasErrors('service_name');
     }
 
-    public function test_company_and_plain_admin_cannot_edit_or_review_rules(): void
+    public function test_company_cannot_edit_or_review_rules(): void
     {
         $c = $this->campaign();
         $match = $this->match('Demandas e Sobrecarga');
-        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
-
-        foreach ([$c->admin, $plain] as $user) {
+        foreach ([$c->admin, User::factory()->companyUser($c->company->id)->create()] as $user) {
             $this->actingAs($user)->get(route('admin.service-matches.index'))->assertForbidden();
             $this->actingAs($user)->post(route('admin.service-matches.approve', $match->id))->assertForbidden();
             $this->actingAs($user)->patch(route('admin.service-matches.update', $match->id), ['service_name' => 'x', 'eligible_services' => 'x', 'consultative_text' => 'x', 'confidence' => 'alta', 'active' => true])->assertForbidden();

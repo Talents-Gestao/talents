@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\AdminPermissionModule;
-use App\Enums\PermissionAction;
-use App\Models\AdminUserPermission;
 use App\Models\ApproverOrganization;
 use App\Models\PsychosocialInternalReview;
 use App\Models\PsychosocialMeasure;
@@ -14,8 +11,9 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Services\PsychosocialMeasureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use LogicException;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\Support\CreatesV11Campaign;
 use Tests\TestCase;
@@ -126,16 +124,16 @@ class Nr1V11OverviewResultsTest extends TestCase
     {
         $c = $this->campaign();
         $second = $c->survey->replicate(['public_token', 'published_at']);
-        $second->forceFill(['title' => 'Segunda campanha', 'public_token' => (string) \Illuminate\Support\Str::uuid(), 'published_at' => now()])->save();
+        $second->forceFill(['title' => 'Segunda campanha', 'public_token' => (string) Str::uuid(), 'published_at' => now()])->save();
         $hidden = $c->survey->replicate(['public_token', 'published_at']);
-        $hidden->forceFill(['title' => 'Campanha não publicada', 'public_token' => (string) \Illuminate\Support\Str::uuid(), 'published_at' => null])->save();
+        $hidden->forceFill(['title' => 'Campanha não publicada', 'public_token' => (string) Str::uuid(), 'published_at' => null])->save();
 
         $otherCompany = $this->v11Campaign(false);
         $otherCompany->survey->forceFill(['title' => 'De outra empresa', 'requires_publication' => true, 'published_at' => now()])->save();
 
         $this->actingAs($c->admin)
             ->get(route('nr1.resultados', ['campanha' => $c->survey->id]))
-            ->assertInertia(function (Assert $page) use ($c, $second, $hidden, $otherCompany) {
+            ->assertInertia(function (Assert $page) use ($c, $second) {
                 $page->has('context.surveys', 2);
                 $titles = collect($page->toArray()['props']['context']['surveys'])->pluck('title')->all();
                 $this->assertContains('Segunda campanha', $titles);
@@ -257,18 +255,13 @@ class Nr1V11OverviewResultsTest extends TestCase
         $this->actingAs($reviewer)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertForbidden();
         $this->actingAs($reviewer)->get(route('admin.companies.surveys.results.show', [$c->company->id, $c->survey->id]))->assertForbidden();
 
-        // Comercial limitado (só o módulo de oportunidades) e super admin sem permissão.
-        $commercial = User::factory()->superAdmin()->create(['is_owner' => false]);
-        AdminUserPermission::query()->create([
-            'user_workspace_id' => $commercial->workspaces()->firstOrFail()->id,
-            'module' => AdminPermissionModule::Nr1Oportunidades,
-            'action' => PermissionAction::View,
-        ]);
-        $this->actingAs($commercial)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertForbidden();
-        $this->actingAs($commercial)->get(route('admin.companies.surveys.results.show', [$c->company->id, $c->survey->id]))->assertForbidden();
+        // Usuário da empresa: também fora.
+        $companyUser = User::factory()->companyUser($c->company->id)->create();
+        $this->actingAs($companyUser)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertForbidden();
 
+        // Admin Talents sem grant: passa pelo acesso, mas a revisão interna segue exigindo o step-up de MFA.
         $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
-        $this->actingAs($plain)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertForbidden();
+        $this->actingAs($plain)->post($this->reviewUrl($c), ['decision' => 'suficiente'])->assertRedirect(route('mfa.enroll'));
 
         $this->assertSame(1, PsychosocialInternalReview::query()->count());
     }

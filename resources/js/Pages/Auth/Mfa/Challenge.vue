@@ -71,7 +71,7 @@ const submitRecovery = () => recoveryForm.post(route('mfa.recovery'), { onFinish
         </form>
 
         <p class="mt-6 text-xs text-gray-500">
-            Perdeu o aplicativo e os códigos? Peça a um administrador Talents proprietário para resetar a sua verificação.
+            Perdeu o aplicativo e os códigos? Peça a um Admin Talents para resetar a sua verificação.
         </p>
     </GuestLayout>
 </template>

@@ -16,8 +16,8 @@ const resendingId = ref(null);
 const roleLabel = (role) => {
     const map = {
         company_admin: 'Administrador da empresa',
-        company_user: 'Usuário da empresa',
-        super_admin: 'Administrador Talents',
+        company_user: 'Usuário',
+        super_admin: 'Admin Talents',
     };
     const key = String(role || '').toLowerCase();
 
@@ -77,7 +77,7 @@ const resendInvitation = async (user) => {
                         <tr>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Nome</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">E-mail</th>
-                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Papel</th>
+                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Perfil</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Estado</th>
                             <th class="px-4 py-2 text-right font-semibold text-slate-700">Ações</th>
                         </tr>

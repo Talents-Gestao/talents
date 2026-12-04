@@ -8,11 +8,14 @@ use App\Enums\UserRole;
 use App\Exceptions\PsychosocialDocumentException;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\DocumentShare;
 use App\Models\PsychosocialDocumentVersion;
 use App\Models\PsychosocialPassegOptionChange;
+use App\Models\PsychosocialReviewEvent;
 use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\User;
+use App\Services\Mfa\MfaService;
 use App\Services\Psychosocial\PsychosocialDocumentService;
 use App\Services\Psychosocial\ReviewRoundService;
 use App\Support\Nr1Shell\Nr1Shell;
@@ -178,6 +181,11 @@ class ReviewRoundAdminController extends Controller
             ),
             'pending' => $withActions && ! $round->isPublished() ? $this->rounds->pending($round) : [],
             'history' => $this->rounds->history($round),
+            'shares' => $this->shares($round),
+            'change_request' => $this->lastChangeRequest($round),
+            // Depois de uma alteração solicitada, o reenvio exige gerar novas versões (regra do ReviewRoundService::send).
+            'needs_regeneration' => $round->status === PsychosocialReviewRound::STATUS_CHANGES_REQUESTED
+                && (int) $round->events()->where('action', 'regenerated')->max('id') < (int) $round->events()->where('action', 'change_requested')->max('id'),
             'actions' => $withActions ? [
                 'regenerate' => $editable,
                 'send' => $editable && $survey->requires_passeg_review,
@@ -188,21 +196,79 @@ class ReviewRoundAdminController extends Controller
     }
 
     /**
-     * @return list<array{id: int, name: string, organization: ?string}>
+     * Revisores que podem receber a rodada: conta ativa, senha definida pelo convite e organização aprovadora ativa. O
+     * estado do MFA só informa (o revisor cadastra o autenticador no primeiro acesso a /revisao).
+     *
+     * @return list<array{id: int, name: string, organization: ?string, mfa_active: bool}>
      */
     private function reviewers(): array
     {
+        $mfa = app(MfaService::class);
+
         return User::query()
-            ->whereHas('workspaces', fn ($q) => $q->where('role', UserRole::ExternalReviewer)->where('is_active', true))
-            ->with(['workspaces' => fn ($q) => $q->where('role', UserRole::ExternalReviewer)->with('approverOrganization:id,name')])
+            ->where('is_active', true)
+            ->whereNotNull('password_set_at')
+            ->whereHas('workspaces', fn ($q) => $q->where('role', UserRole::ExternalReviewer)->where('is_active', true)
+                ->whereHas('approverOrganization', fn ($o) => $o->where('is_active', true)))
+            ->with(['workspaces' => fn ($q) => $q->where('role', UserRole::ExternalReviewer)->where('is_active', true)->with('approverOrganization:id,name')])
             ->orderBy('name')
             ->get()
             ->map(fn (User $user) => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'organization' => $user->workspaces->first()?->approverOrganization?->name,
+                'mfa_active' => $mfa->isActive($user),
             ])
             ->all();
+    }
+
+    /**
+     * A quem a rodada foi enviada (um item por revisor), quando e até quando o acesso vale.
+     *
+     * @return list<array{reviewer: ?string, organization: ?string, shared_at: ?string, expires_at: ?string, active: bool}>
+     */
+    private function shares(PsychosocialReviewRound $round): array
+    {
+        $versionIds = array_values(array_filter([$round->executive_version_id, $round->technical_version_id]));
+        if ($versionIds === []) {
+            return [];
+        }
+
+        return DocumentShare::query()
+            ->whereIn('document_version_id', $versionIds)
+            ->with(['reviewer:id,name', 'organization:id,name'])
+            ->orderByDesc('shared_at')
+            ->get()
+            ->unique('reviewer_id')
+            ->map(fn (DocumentShare $share) => [
+                'reviewer' => $share->reviewer?->name,
+                'organization' => $share->organization?->name,
+                'shared_at' => $share->shared_at?->format('d/m/Y H:i'),
+                'expires_at' => $share->expires_at?->format('d/m/Y H:i'),
+                'active' => $share->isActive(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Texto da última alteração solicitada pelo revisor, enquanto a rodada está devolvida à Talents.
+     *
+     * @return array{text: ?string, by: string, at: ?string}|null
+     */
+    private function lastChangeRequest(PsychosocialReviewRound $round): ?array
+    {
+        if ($round->status !== PsychosocialReviewRound::STATUS_CHANGES_REQUESTED) {
+            return null;
+        }
+
+        $event = $round->events()->where('action', 'change_requested')->with('user:id,name')->orderByDesc('id')->first();
+
+        return $event instanceof PsychosocialReviewEvent ? [
+            'text' => $event->body,
+            'by' => $event->user?->name ?? 'Revisor',
+            'at' => $event->created_at?->format('d/m/Y H:i'),
+        ] : null;
     }
 
     private function authorizeSurvey(Company $company, Survey $survey): void

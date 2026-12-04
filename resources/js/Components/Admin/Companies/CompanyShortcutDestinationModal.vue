@@ -71,8 +71,8 @@ const subscriptionStatusLabel = (status) => {
 const roleLabel = (role) => {
     const map = {
         company_admin: 'Administrador da empresa',
-        company_user: 'Usuário da empresa',
-        super_admin: 'Administrador Talents',
+        company_user: 'Usuário',
+        super_admin: 'Admin Talents',
     };
     return map[String(role || '').toLowerCase()] ?? role ?? '—';
 };

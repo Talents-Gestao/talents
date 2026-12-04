@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Actions\SyncAdminUserPermissions;
-use App\Enums\AdminPermissionModule;
 use App\Enums\HiringProcessStage;
-use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\HiringProcess;
 use App\Models\User;
@@ -63,25 +60,18 @@ class HiringProcessAdminTest extends TestCase
         $this->assertSame(2, $first->fresh()->sort_order);
     }
 
-    public function test_admin_talents_needs_the_matrix_permission_to_access_acompanhamento(): void
+    public function test_admin_talents_reaches_acompanhamento_without_the_matrix_and_the_company_does_not(): void
     {
+        // Sem nenhuma linha na matriz e sem is_owner: acesso total do Admin Talents.
         $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
-
-        // Sem permissão na matriz: 403 (regra vigente desde a matriz granular).
-        $this->actingAs($admin)
-            ->get(route('admin.acompanhamento.index'))
-            ->assertForbidden();
-
-        $workspace = $admin->talentsWorkspace();
-        app(SyncAdminUserPermissions::class)->execute($workspace, [
-            ['module' => AdminPermissionModule::SolidesAcompanhamento->value, 'action' => PermissionAction::View->value],
-            ['module' => AdminPermissionModule::Dashboard->value, 'action' => PermissionAction::View->value],
-        ]);
-
-        $admin = User::query()->findOrFail($admin->id);
         $this->actingAs($admin)
             ->get(route('admin.acompanhamento.index'))
             ->assertOk();
+
+        $company = Company::query()->create(['name' => 'Empresa Portal', 'is_active' => true]);
+        $this->actingAs(User::factory()->companyAdmin($company->id)->create())
+            ->get(route('admin.acompanhamento.index'))
+            ->assertForbidden();
     }
 
     public function test_admin_can_create_process_with_notes_datetime_and_candidates(): void

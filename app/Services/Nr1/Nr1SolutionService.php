@@ -13,6 +13,7 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Services\PsychosocialDashboardBuilder;
 use App\Support\SurveyPublicationGate;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -162,7 +163,7 @@ class Nr1SolutionService
      */
     public function requestConversation(Survey $survey, User $requester, int $matchId, ?string $note): Nr1Opportunity
     {
-        if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin() || $requester->isOwner()) {
+        if ((int) $requester->company_id !== (int) $survey->company_id || $requester->isSuperAdmin()) {
             throw new Nr1CampaignException('Só a empresa da campanha solicita conversa.');
         }
 
@@ -225,9 +226,9 @@ class Nr1SolutionService
     /**
      * No modelo anterior, o nome da seção (HSE) entra na regra da dimensão correspondente.
      *
-     * @return \Illuminate\Support\Collection<string, array<string, mixed>>
+     * @return Collection<string, array<string, mixed>>
      */
-    private function attentionByFactor(Survey $survey): \Illuminate\Support\Collection
+    private function attentionByFactor(Survey $survey): Collection
     {
         $attention = collect($this->dashboard->build($survey)['attention']);
         if ($survey->usesReviewFlow()) {

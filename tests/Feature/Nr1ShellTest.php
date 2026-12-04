@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
-use App\Models\AdminUserPermission;
 use App\Models\ApproverOrganization;
 use App\Models\User;
 use App\Models\UserPermission;
+use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -46,18 +45,6 @@ class Nr1ShellTest extends TestCase
         return $campaign;
     }
 
-    private function commercial(): User
-    {
-        $user = User::factory()->superAdmin()->create(['is_owner' => false]);
-        AdminUserPermission::query()->create([
-            'user_workspace_id' => $user->workspaces()->firstOrFail()->id,
-            'module' => AdminPermissionModule::Nr1Oportunidades,
-            'action' => PermissionAction::View,
-        ]);
-
-        return $user;
-    }
-
     /** @return list<string> chaves do menu do shell que o usuário recebe */
     private function menuOf(User $user): array
     {
@@ -75,11 +62,12 @@ class Nr1ShellTest extends TestCase
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', '/nr1'));
         $this->actingAs(User::factory()->talentsOwner()->create())->get(route('admin.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', '/nr1'));
-        $this->actingAs($this->commercial())->get(route('admin.dashboard'))
+        // Admin Talents sem grant e sem is_owner: também tem o item.
+        $this->actingAs(User::factory()->superAdmin()->create(['is_owner' => false]))->get(route('admin.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', '/nr1'));
 
-        // Sem acesso a nada do NR-1 (super_admin sem grants): sem item.
-        $this->actingAs(User::factory()->superAdmin()->create(['is_owner' => false]))->get(route('admin.dashboard'))
+        // Usuário da empresa sem Relatórios, Pesquisas nem Planos de ação atribuídos: sem item.
+        $this->actingAs(User::factory()->companyUser($c->company->id)->create())->get(route('client.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', null));
     }
 
@@ -155,15 +143,15 @@ class Nr1ShellTest extends TestCase
             ->where('context.survey', null)->where('context.awaitingPublication', true)->where('section.kpis', [])->where('section.links', []));
     }
 
-    public function test_commercial_sees_opportunities_and_opens_on_it_and_cannot_read_results(): void
+    public function test_admin_talents_without_grants_sees_every_section_including_opportunities(): void
     {
-        $this->campaign();
-        $commercial = $this->commercial();
+        $c = $this->campaign();
+        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
 
-        $this->assertSame(['oportunidades'], $this->menuOf($commercial));
-        $this->actingAs($commercial)->get(route('nr1.index'))->assertRedirect(route('nr1.oportunidades'));
+        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha', 'oportunidades'], array_column(Nr1Shell::sectionsFor($admin), 'key'));
+        $this->actingAs($admin)->get('/nr1/oportunidades')->assertOk();
         foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'] as $section) {
-            $this->actingAs($commercial)->get('/nr1/'.$section)->assertForbidden();
+            $this->actingAs($admin)->get('/nr1/'.$section.'?empresa='.$c->company->id)->assertOk();
         }
     }
 
