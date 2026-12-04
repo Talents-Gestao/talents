@@ -16,6 +16,8 @@
 .nr1-shell .n1-docmeta dd { margin: 3px 0 0; font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); word-break: break-word; }
 .nr1-shell .n1-docactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: flex-start; }
 .nr1-shell .n1-sendbox { margin-top: 14px; }
+.nr1-shell .n1-passeg-requirement { margin-bottom: 14px; }
+.nr1-shell .n1-passeg-requirement .n1-docactions { margin-top: 8px; }
 .nr1-shell .n1-passeg-note { margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: #f4f1f8; line-height: 1.55; }
 .nr1-shell .n1-passeg-note code { background: #e9e1f1; padding: 1px 5px; border-radius: 5px; }
 .nr1-shell .n1-switch { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); color: #5b2a73; }

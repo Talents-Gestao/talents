@@ -1453,7 +1453,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 6. «Outros Setores» é recalculado com as respostas originais, nunca por média de médias nem com supressão de respondentes do total.
 7. A Talents sugere responsáveis e prazos; a empresa confirma ou altera; tudo fica no histórico com evidências.
 8. Só dois documentos finais na V11: relatório executivo e relatório técnico integrado ao plano de ação.
-9. A revisão e a publicação vivem dentro do Parecer, não como aba separada; a rodada da PASSEG saiu da tela (8.9.6).
+9. A revisão e a publicação vivem dentro do Parecer, não como aba separada, inclusive a exigência e o envio à revisão da PASSEG (8.9.6).
 10. Resultados e documentos oficiais só ficam visíveis à empresa após a publicação.
 11. Soluções comerciais só depois da publicação, por critério de pertinência, nunca venda automática por nota.
 12. Sem matriz 4×4 no painel e sem selo automático de conformidade legal.
@@ -1468,7 +1468,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 | 04 | Colaboradores | Respondem pelo link ou QR do seu público, de forma anônima | `/pesquisa/{token}` ou `/nr1/jornada/{token}` |
 | 05 | Sistema | Calcula resultados a cada envio e no recálculo | `SurveyResultCalculator` |
 | 06 | Talents | Revisa dados (Revisão interna), propõe o plano de ação, gera a análise da Mia | Resultados, Plano de ação |
-| 07 | Talents | Gera os documentos da rodada (a PASSEG saiu do painel) | Parecer |
+| 07 | Talents | Gera os documentos da rodada e, se a campanha exigir a revisão da PASSEG, envia ao revisor (revisor e dias de acesso) | Parecer → Revisão e publicação |
 | 08 | PASSEG | Aprova ou solicita alteração (texto obrigatório) | `/revisao` (com MFA) |
 | 09 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Parecer |
 | 10 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
@@ -1680,7 +1680,7 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 | Campanha NR-1 | Etapas, orientação, treinamentos por público, links/QR, elegíveis | Etapas, período, coleta, respostas e link |
 | Minha jornada | Link do colaborador | Não existe (404) |
 | Resultados | Abas Dimensões / Setores / 39 perguntas + Revisão interna (Talents) | Laudo 01 Diagnóstico (radar, setores, mapa de calor, perguntas, insights). No Detalhamento por pergunta, a média exibida é índice de risco (1–5): enunciado favorável inverte (`6 − resposta`, via `reverse_score`), igual ao `Nr1Scoring`. As barras e o selo de cada pergunta seguem a polaridade (fonte única `reverse_score`): verde = enunciado favorável, âmbar = desfavorável; com o instrumento em `polarity_audit_status = pending_audit` (`polarityPending` no payload), tudo cinza: a Talents vê o selo «Polaridade pendente de auditoria» e a legenda; a empresa vê só o cinza neutro, sem selo nem legenda sobre auditoria. Legenda curta no topo. A barra «Ir para» é estática: faz parte do fluxo e rola com o conteúdo (não fica fixa no topo); no celular fica em uma linha com rolagem horizontal; os atalhos rolam suave até a seção, que para com um pequeno respiro (`scroll-margin-top`). No painel da empresa não aparecem a Mia nem o convite de parecer com especialista |
-| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (sem a rodada PASSEG; Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
+| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (exigir/dispensar e enviar à PASSEG; Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
 | Plano de ação | Medidas V11 | Plano do legado (itens do parecer) |
 | Visão geral → Soluções Talents | Último bloco: título e os três serviços numerados, só Talents (8.9.8) | Mesmo bloco, também no legado |
 | Plano de ação → Serviços que a empresa pode contratar | Bloco depois das ações: serviços do catálogo, regras dimensão → serviço e pedidos (8.9.8) | Mesmo bloco, também no legado |
@@ -1844,7 +1844,7 @@ Antiga «Central de documentos» (seção Documentos, removida). Tela `ParecerVi
 | Bloco | Conteúdo |
 |-------|----------|
 | Parecer técnico | só Talents: texto da Talents com apoio da Mia (`TechnicalOpinionCard`) |
-| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar (step-up de MFA), dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). **Sem a rodada PASSEG:** não há stepper com passos PASSEG, «Enviar à PASSEG» nem «Exigir revisão PASSEG». Se uma campanha ainda estiver marcada para exigi-la (`requires_passeg_review`, padrão `false`), o bloco mostra o aviso com «Dispensar a revisão PASSEG» (rota e auditoria de sempre, só entre rodadas), para a publicação não travar |
+| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar (step-up de MFA), dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). **Revisão da PASSEG:** quadro «Revisão da PASSEG nesta campanha» com o estado (Exigida / Dispensada, `requires_passeg_review`, padrão `false`) e os botões «Exigir revisão PASSEG» / «Dispensar a revisão PASSEG» (mesma rota e auditoria, só entre rodadas: rodada em edição ou publicada); stepper Em edição → Em revisão PASSEG → Aprovado pela PASSEG / Alteração solicitada → Publicado (`ReviewStepper`). Com a exigência ligada e a rodada em edição ou com alteração solicitada, o bloco «Enviar à PASSEG» (depois de Gerar documentos, antes de Publicar): revisor (só ativos, com senha definida e de organização aprovadora ativa, com o estado do MFA) e dias de acesso (1–90, padrão 30); o botão fica desabilitado, com o motivo, sem documentos gerados, com pendências (inclusive PDF em geração) ou, após alteração solicitada, sem novas versões. Sem revisor apto, a mensagem leva a `/admin/revisores-externos`. O bloco mostra a quem foi enviado, quando e a validade do acesso, o texto da alteração solicitada e quem aprovou; Publicar só libera depois da aprovação |
 | Publicação (empresa) | só a rodada publicada: versão, data, protocolo, «Ciência da empresa» e «Integração ao PGR» (com `relatorios:validate`) e histórico visível à empresa |
 | Inventário de Riscos Psicossocial | último bloco (`InventoryBlock`): «Imprimir ↓» abre o PDF congelado, com versão, identificador e data. Talents: a versão da rodada atual (ou a última publicada); empresa: só a versão publicada |
 
@@ -1984,8 +1984,8 @@ Na interface, os documentos vivem na seção **Parecer** do painel (8.9.6 e 8.9.
 |------|--------------|-------|
 | Iniciar revisão | `POST …/documentos/revisao` | cria rodada N em edição |
 | Gerar documentos | `POST …/documentos/revisao/{round}/gerar` | gera versões dos dois documentos |
-| Exigir revisão PASSEG | `POST …/documentos/exigir-revisao` | liga/desliga `requires_passeg_review`; no Parecer só aparece «Dispensar» quando a campanha ainda a exige |
-| Enviar à PASSEG | `POST …/documentos/revisao/{round}/enviar` | revisor (obrig.) e dias de compartilhamento (1–90; padrão 30); rota mantida, sem botão no painel (a rodada PASSEG saiu da tela) |
+| Exigir revisão PASSEG | `POST …/documentos/exigir-revisao` | liga/desliga `requires_passeg_review`; no Parecer, «Exigir revisão PASSEG» / «Dispensar a revisão PASSEG» (só entre rodadas) |
+| Enviar à PASSEG | `POST …/documentos/revisao/{round}/enviar` | revisor (obrig.) e dias de compartilhamento (1–90; padrão 30); no Parecer, bloco «Enviar à PASSEG» (também «Reenviar» após alteração solicitada) |
 | Publicar | `POST …/documentos/revisao/{round}/publicar` | exige step-up de MFA; recusa se a revisão é exigida e não foi aprovada, ou se há pendências no checklist; grava `published_at` da campanha e publica aviso |
 | Baixar versão | `GET …/documentos/versoes/{version}/download` | registrado no log de acesso |
 
