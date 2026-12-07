@@ -46,6 +46,7 @@ use App\Http\Controllers\Client\Tasks\CardMoveController as ClientTasksCardMoveC
 use App\Http\Controllers\Client\UserController;
 use App\Http\Controllers\Client\VozDoTimeController;
 use App\Http\Controllers\NewsFeedController;
+use App\Http\Controllers\Nr1\QuestionnaireController as Nr1QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('client.')->group(function () {
@@ -84,6 +85,9 @@ Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('clie
     Route::middleware('can.module:pesquisas')->group(function () {
         Route::resource('surveys', SurveyController::class)->except(['destroy']);
         Route::get('surveys/{survey}/audiencias/{link}/qr', [SurveyAudienceController::class, 'qr'])->name('surveys.audiences.qr');
+        // «Baixar questionário» (instrumento V11, 39 itens): só o Administrador da empresa, da própria empresa.
+        Route::get('surveys/{survey}/questionario', [Nr1QuestionnaireController::class, 'client'])
+            ->middleware('company_admin')->name('surveys.questionnaire');
 
         Route::get('mapa-proposito', [PurposeMapCampaignController::class, 'index'])->name('mapa-proposito.index');
         Route::get('mapa-proposito/resultados', [PurposeMapCampaignController::class, 'show'])->name('mapa-proposito.dashboard');

@@ -10,6 +10,7 @@ use App\Models\SurveyAudienceLink;
 use App\Models\SurveyMethodVersion;
 use App\Models\SurveyTemplate;
 use App\Services\Nr1\Nr1CampaignOverview;
+use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Http\RedirectResponse;
@@ -132,6 +133,10 @@ class SurveyController extends Controller
             'canRequestProposal' => $v11 && $request->user()->canAccess(PermissionModule::Pesquisas, PermissionAction::Edit),
             'audienceLinks' => $audienceLinks,
             'resultsAvailable' => SurveyPublicationGate::allows($survey),
+            // «Baixar questionário» (instrumento V11): só o Administrador da empresa (a rota exige o mesmo perfil).
+            'questionnaireUrl' => $request->user()->isCompanyAdmin() && app(Nr1QuestionnairePdf::class)->versionForSurvey($survey) !== null
+                ? route('client.surveys.questionnaire', $survey)
+                : null,
             'stats' => [
                 'started' => $started,
                 'completed' => $completed,

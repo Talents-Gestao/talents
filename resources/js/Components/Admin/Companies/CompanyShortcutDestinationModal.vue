@@ -406,6 +406,14 @@ const surveysWithoutPanel = computed(() => {
                         class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                     >
                         <span class="text-sm text-slate-800">{{ template.title }}</span>
+                        <a
+                            v-if="template.questionnaire_url"
+                            :href="template.questionnaire_url"
+                            class="ml-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold text-talents-700 ring-1 ring-talents-200/80 transition hover:bg-talents-50"
+                            data-questionnaire-download
+                        >
+                            Baixar questionário
+                        </a>
                         <button
                             v-if="!isLinked(company.survey_templates, template.id)"
                             type="button"

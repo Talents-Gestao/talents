@@ -120,7 +120,7 @@ A **Talents Gestão de Pessoas** é uma consultoria estratégica em gestão de p
 
 | Item | Quantidade |
 |------|-----------|
-| Rotas registradas | 843 em 04/12/2026 (527 em `/admin`, 223 em `/client`, 12 em `/nr1`, demais públicas e de autenticação); `/revisao` não existe mais |
+| Rotas registradas | 846 em 04/12/2026 (529 em `/admin`, 224 em `/client`, 12 em `/nr1`, demais públicas e de autenticação); `/revisao` não existe mais |
 | Páginas Inertia (`resources/js/Pages`) | 194 arquivos `.vue` |
 | Migrations | 181 arquivos; 150 tabelas ativas |
 | Enums de domínio (`app/Enums`) | 33 |
@@ -904,7 +904,7 @@ Lead incluído manualmente também gera aviso «novo lead».
 | Dados | Editar empresa e leitura do cadastro; link público de denúncias quando existe |
 | Assinaturas | Alterar o plano na ficha, catálogo de planos e lista das assinaturas vinculadas |
 | Direcionamento Estratégico | Planos, templates de satisfação e vincular/desvincular (`…/methodology-templates/{template}`) |
-| Mapeamentos disponíveis | Catálogo de templates NR-1 e vincular/desvincular (`…/templates/{template}`) |
+| Mapeamentos disponíveis | Catálogo de templates NR-1 e vincular/desvincular (`…/templates/{template}`); o template V11 (39 itens) tem também «Baixar questionário» (8.10.6) |
 | **Pesquisas e parecer** | Uma opção por campanha com **«Abrir painel NR-1»** (`/nr1/visao-geral?empresa=&campanha=`) e «Excluir» (com `companies:delete`) |
 | Mapa de Propósito | Dashboard (`/admin/mapa-proposito`) |
 | Acessos | Gerenciar acessos, novo acesso e a ficha de cada vinculado (7.3.3) |
@@ -1907,7 +1907,7 @@ Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitad
 
 #### 8.10.1 Campanha (admin) — `/admin/companies/{c}/surveys/{s}/campanha-nr1`
 
-**Página:** `Admin/Surveys/Campaign`. Blocos: Elegíveis cadastrados, Links por público, Convite único, Marcar treinamentos contratados.
+**Página:** `Admin/Surveys/Campaign`. Cabeçalho com «Baixar questionário» (8.10.6). Blocos: Elegíveis cadastrados, Links por público, Convite único, Marcar treinamentos contratados.
 
 | Ação | Rota | Campos |
 |------|------|--------|
@@ -1915,6 +1915,7 @@ Origens (`Nr1Opportunity`): Treinamento, Solução sugerida, Solução solicitad
 | Contratar treinamento | `POST …/campanha-nr1/contratar` | modalidade, público, escopo (obrig.), preço, início, fim, link, material (20 MB), responsável, local, data/hora, facilitador, capacidade, presença, liberado |
 | Remover contratação | `POST …/campanha-nr1/remover-contratacao` | modalidade, público |
 | Convite único | `POST …/campanha-nr1/convite-unico` e `…/convites` | público, quantidade |
+| Baixar questionário | `GET …/campanha-nr1/questionario` | — (PDF, 8.10.6) |
 
 #### 8.10.2 Cadastro técnico — removido
 
@@ -1937,6 +1938,18 @@ A tabela `survey_campaign_registrations` e os dados continuam no banco (sem migr
 #### 8.10.5 Documentos (admin) — removida
 
 A página `Admin/Documents/Central` foi apagada: `/admin/companies/{c}/surveys/{s}/documentos` redireciona para o Parecer da campanha (8.9.6), onde ficam a revisão, a publicação e o Inventário. As rotas de ação continuam (8.11).
+
+#### 8.10.6 Questionário em PDF («Baixar questionário»)
+
+PDF com as 39 afirmações do instrumento V11 (`Nr1QuestionnairePdf`, view `psychosocial.questionnaire`, dompdf como os relatórios do NR-1): logo da Talents, título «Questionário NR-1 — Avaliação de Riscos Psicossociais (39 itens)», versão do instrumento, instruções ao respondente (Objetivo, Sigilo, Como responder e Orientação NR-1, como no formulário), a escala (1 Nunca … 5 Sempre, `Nr1ResponseScale`, a mesma do formulário público) e as afirmações numeradas de 1 a 39, agrupadas por dimensão, com cinco círculos vazios por linha. Sem resposta, resultado, campanha, empresa ou pessoa. Rodapé só com a paginação («Página X de Y»). As afirmações vêm da versão congelada do instrumento (`survey_instrument_versions.item_matrix`): a da campanha, quando ela tem uma; senão, a mais recente do template importado por `nr1:import-instrument-v11`. Nada é fixo no código.
+
+| Onde | Quem | Rota |
+|------|------|------|
+| Campanha NR-1 (admin), cabeçalho | Admin Talents | `GET /admin/companies/{c}/surveys/{s}/campanha-nr1/questionario` |
+| Empresa → Mapeamentos disponíveis, no template V11 | Admin Talents | `GET /admin/survey-templates/{template}/questionario` |
+| Campanha no portal (`/client/surveys/{s}`), ao lado de «Editar» | Administrador da empresa | `GET /client/surveys/{s}/questionario` (`company_admin`) |
+
+Campanha do modelo anterior, template sem o instrumento V11 ou campanha de outra empresa: 404. Usuário da empresa (não administrador): 403 no portal; perfis da empresa: 403 nas rotas do admin.
 
 ### 8.11 Documentos NR-1
 
@@ -2351,7 +2364,7 @@ O item de menu abre o painel NR-1 (capítulo 8). As telas antigas de lista e cam
 |------|------|-----------|
 | Lista | `/client/surveys` | lista de campanhas (`Client/Surveys/Index`) |
 | Nova campanha | `/client/surveys/create` | criação (8.6.2) |
-| Campanha | `/client/surveys/{s}` | links anônimos por público, orientação, participação e treinamentos |
+| Campanha | `/client/surveys/{s}` | links anônimos por público, orientação, participação e treinamentos; «Baixar questionário» (V11, Administrador da empresa) |
 | Editar | `/client/surveys/{s}/edit` | título, período, status, grupo mínimo |
 | Documentos | `/client/surveys/{s}/documentos` | documentos oficiais, publicados, ciência, integração ao PGR |
 | Soluções | `/client/surveys/{s}/solucoes` | redireciona para o bloco «Serviços que a empresa pode contratar» do Plano de ação (`/nr1/plano-de-acao#servicos-contrataveis`) |
@@ -3060,6 +3073,8 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/elegiveis` | `admin.companies.surveys.campaign.eligible` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/remover-contratacao` | `admin.companies.surveys.campaign.uncontract` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/videos` | `admin.companies.surveys.campaign.videos` | auth · admin.can:companies | — |
+| GET | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/questionario` | `admin.companies.surveys.campaign.questionnaire` | auth · admin.can:companies | PDF |
+| GET | `/admin/survey-templates/{template}/questionario` | `admin.survey-templates.questionnaire` | auth · admin.can:companies | PDF |
 | GET | `/admin/companies/{company}/surveys/{survey}/dados-brutos/csv` | `admin.companies.surveys.raw-export.csv` | auth · admin.can:companies · admin.can:nr1_dados_brutos,view | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos` | `admin.companies.surveys.documents.index` | auth · admin.can:companies | — (redireciona para o Parecer da campanha) |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao` | `admin.companies.surveys.documents.start` | auth · admin.can:companies | — |
@@ -3813,6 +3828,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/client/surveys/{survey}/audiencias` | `client.surveys.audiences.store` | auth · can.module:pesquisas,edit | — |
 | PATCH | `/client/surveys/{survey}/audiencias/{link}` | `client.surveys.audiences.update` | auth · can.module:pesquisas,edit | — |
 | GET | `/client/surveys/{survey}/audiencias/{link}/qr` | `client.surveys.audiences.qr` | auth · can.module:pesquisas | — |
+| GET | `/client/surveys/{survey}/questionario` | `client.surveys.questionnaire` | auth · can.module:pesquisas · company_admin | PDF |
 | GET | `/client/surveys/{survey}/documentos` | `client.surveys.documents.index` | auth · can.module:relatorios · survey.published | — (redireciona para o Parecer da campanha) |
 | POST | `/client/surveys/{survey}/documentos/ciencia` | `client.surveys.documents.acknowledge` | auth · can.module:relatorios,validate · survey.published | — |
 | POST | `/client/surveys/{survey}/documentos/integracao-pgr` | `client.surveys.documents.pgr-integration` | auth · can.module:relatorios,validate · survey.published | — |

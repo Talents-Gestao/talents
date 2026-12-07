@@ -38,6 +38,8 @@ class Nr1V11PublicationGateTest extends TestCase
         'client.surveys.audiences.update',
         'client.surveys.recalculate',
         'client.surveys.trainings.request',
+        // «Baixar questionário»: só o texto do instrumento (sem resposta nem resultado), útil durante a coleta.
+        'client.surveys.questionnaire',
     ];
 
     private function unpublished(): object

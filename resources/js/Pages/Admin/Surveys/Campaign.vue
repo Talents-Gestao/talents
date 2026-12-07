@@ -5,6 +5,7 @@ import ParticipationCard from '@/Components/Nr1Campaign/ParticipationCard.vue';
 import TrainingCards from '@/Components/Nr1Campaign/TrainingCards.vue';
 import TrainingContractForm from '@/Components/Nr1Campaign/TrainingContractForm.vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { ArrowDownTrayIcon } from '@heroicons/vue/24/outline';
 import { Head, router, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -16,6 +17,8 @@ const props = defineProps({
     invitations: { type: Object, default: () => ({ enabled: false, stats: [], generated: [] }) },
     videos: { type: Object, default: null },
     urls: { type: Object, required: true },
+    // «Baixar questionário» (PDF do instrumento V11); nulo quando a campanha não tem o instrumento.
+    questionnaireUrl: { type: String, default: null },
 });
 
 const invitationForm = useForm({ audience: props.audienceLinks.length ? 'time' : '', count: 10 });
@@ -44,10 +47,21 @@ const saveEligible = () => eligibleForm.post(props.urls.eligible, { preserveScro
 
     <AdminLayout>
         <template #header>
-            <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Campanha NR-1 · consultoria</p>
-                <h2 class="text-xl font-semibold leading-tight text-gray-900">{{ survey.title }}</h2>
-                <p class="text-sm text-gray-600">{{ company.name }} · {{ campaign.collection.label }}</p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Campanha NR-1 · consultoria</p>
+                    <h2 class="text-xl font-semibold leading-tight text-gray-900">{{ survey.title }}</h2>
+                    <p class="text-sm text-gray-600">{{ company.name }} · {{ campaign.collection.label }}</p>
+                </div>
+                <a
+                    v-if="questionnaireUrl"
+                    :href="questionnaireUrl"
+                    class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-talents-200 bg-white px-3 py-1.5 text-sm font-semibold text-talents-700 hover:bg-talents-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500"
+                    data-questionnaire-download
+                >
+                    <ArrowDownTrayIcon class="h-4 w-4" aria-hidden="true" />
+                    Baixar questionário
+                </a>
             </div>
         </template>
 
