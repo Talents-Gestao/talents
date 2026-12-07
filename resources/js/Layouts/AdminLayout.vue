@@ -6,6 +6,7 @@ import SidebarNavItem from '@/Components/SidebarNavItem.vue';
 import SidebarUserCard from '@/Components/SidebarUserCard.vue';
 import { isNr1Path } from '@/Components/Nr1Shell/nr1SubNav';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useTenant } from '@/composables/useTenant';
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import {
@@ -26,9 +27,10 @@ import {
 
 const { canAdmin, canAdminAny } = useAdminPermissions();
 const page = usePage();
+const { orgName, basePath, path: tenantPath, isDefaultTenant, tenant } = useTenant();
 /** Item «NR-1» (perfil Talents, Nr1Shell::adminMenuUrl): ativo em qualquer /nr1/*. */
 const nr1AdminUrl = computed(() => page.props.nr1Shell?.adminUrl ?? null);
-const nr1Active = computed(() => isNr1Path(page.url));
+const nr1Active = computed(() => isNr1Path(page.url, basePath.value));
 
 const activeHiringProcessesCount = computed(
     () => Number(page.props.nav?.active_hiring_processes_count ?? 0) || 0,
@@ -89,7 +91,7 @@ const comingSoonModule = computed(() => {
 });
 
 /** Href estável (não depende do Ziggy ter a rota no bundle/HTML em cache). */
-const comingSoonHref = (module) => `/admin/em-breve/${encodeURIComponent(module)}`;
+const comingSoonHref = (module) => tenantPath(`/admin/em-breve/${encodeURIComponent(module)}`);
 
 const isComingSoon = (...modules) => modules.includes(comingSoonModule.value);
 
@@ -184,7 +186,7 @@ const vozDoTimeFallbackHref = computed(() => {
         return route('admin.suggestions.index');
     }
     if (canAdmin('companies')) {
-        return '/admin/mapa-proposito';
+        return tenantPath('/admin/mapa-proposito');
     }
     return route('admin.dashboard');
 });
@@ -294,10 +296,22 @@ const isComercialSettingsTab = (tab) => {
     >
         <template #logo="{ collapsed }">
             <SidebarBrandMark
+                v-if="isDefaultTenant"
                 :href="route('landing.home')"
                 :collapsed="collapsed"
                 isolated-icon
                 icon-src="/images/logo-icon.png"
+            />
+            <!-- Inquilino (ex.: PASSEG): marca dele, sem a logo da Talents; o início é o próprio admin. -->
+            <SidebarBrandMark
+                v-else
+                :href="route('admin.dashboard')"
+                :collapsed="collapsed"
+                isolated-icon
+                :icon-src="tenant.logo_url || ''"
+                :brand-title="orgName"
+                brand-subtitle=""
+                :accent-color="tenant.primary_color || ''"
             />
         </template>
 
@@ -546,7 +560,7 @@ const isComercialSettingsTab = (tab) => {
                 />
                 <SidebarNavItem
                     v-if="canAdmin('companies')"
-                    href="/admin/mapa-proposito"
+                    :href="tenantPath('/admin/mapa-proposito')"
                     :active="mapaPropositoActive"
                     label="Mapa de Propósito"
                     variant="nested"
@@ -700,7 +714,7 @@ const isComercialSettingsTab = (tab) => {
                     v-if="canAdmin('empresa_talents')"
                     :href="route('admin.empresa-talents.edit')"
                     :active="route().current('admin.empresa-talents.*')"
-                    label="Empresa Talents"
+                    :label="`Empresa ${orgName}`"
                     variant="nested"
                     :collapsed="collapsed"
                     :compact="compact"

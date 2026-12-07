@@ -2,8 +2,10 @@
 {{-- Portal da empresa (white-label): só quando o workspace ativo é uma empresa com portal ativo, ou no login
      /entrar/{slug}; o /admin e a Equipe Talents nunca recebem (CompanyPortal::shareForRequest). --}}
 @php($brandPortal = str_starts_with((string) ($page['component'] ?? ''), 'Admin/') ? [] : ($page['props']['portal'] ?? []))
-@php($brandHex = $brandPortal['primary_color'] ?? null)
-@php($brandSecondaryHex = $brandPortal['secondary_color'] ?? null)
+{{-- Inquilino com marca própria (ex.: /passeg): a marca dele vale em todas as telas, inclusive no admin;
+     a marca de uma empresa cliente com portal ativo continua por cima no portal dela. --}}
+@php($brandHex = ($brandPortal['primary_color'] ?? null) ?: \App\Tenancy\TenantBrand::themePrimary())
+@php($brandSecondaryHex = ($brandPortal['primary_color'] ?? null) ? ($brandPortal['secondary_color'] ?? null) : \App\Tenancy\TenantBrand::themeSecondary())
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (\App\Support\BrandTheme::secondaryVars($brandSecondaryHex) !== null) data-brand-secondary @endif>
     <head>
         <meta charset="utf-8">
@@ -20,7 +22,7 @@
         @inertiaHead
         {{-- Sem SSR (área logada ou Node fora do ar): metadados padrão; o <title> é trocado no navegador. --}}
         @if (empty($__inertiaSsrResponse))
-            <title inertia>{{ config('app.name', 'Laravel') }}</title>
+            <title inertia>{{ \App\Tenancy\TenantBrand::current()['is_default'] ? config('app.name', 'Laravel') : \App\Tenancy\TenantBrand::current()['name'] }}</title>
             <meta name="description" content="Talents — Consultoria estratégica em gestão de pessoas. Comportamento, liderança, cultura organizacional e desenvolvimento humano.">
             <meta property="og:site_name" content="Talents Gestão de Pessoas">
             <meta property="og:type" content="website">

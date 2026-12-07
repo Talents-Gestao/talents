@@ -10,6 +10,7 @@ import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, createSSRApp } from 'vue';
 import { ZiggyRelativeVue } from '@/plugins/ziggyRelative';
+import { orgName, setOrgName } from '@/utils/orgName';
 
 let pendingVisitReplace = false;
 let replaceNextNavigation = false;
@@ -100,6 +101,14 @@ createInertiaApp({
         })
             .use(plugin)
             .use(ZiggyRelativeVue);
+
+        // Nome da organização do inquilino nos rótulos («Equipe {{ $org }}»): Talents na raiz, PASSEG em /passeg.
+        // Fixo durante a sessão da página: o inquilino é decidido pelo prefixo da URL.
+        setOrgName(props.initialPage?.props?.tenant?.name);
+        app.config.globalProperties.$org = orgName();
+        // Logo da organização: a da Talents só na Talents; no inquilino, a dele (ou nenhuma → nome em texto).
+        const tenantProps = props.initialPage?.props?.tenant ?? {};
+        app.config.globalProperties.$orgLogo = tenantProps.logo_url || (tenantProps.is_default === false ? null : '/images/logo.png');
 
         setHydrating(hydrate);
         try {

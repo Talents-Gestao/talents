@@ -290,6 +290,18 @@ O painel NR-1 (`/nr1`) tem perfis próprios, derivados do papel, do Owner e da m
 
 A decisão é a mesma para o menu e para a rota: esconder o item nunca é a única barreira; a rota responde 403/404 se o perfil não pode ver a seção. Detalhes no capítulo 8.
 
+### 2.7 Inquilinos (admin white-label de parceiros)
+
+Decisão da gestão de 07/12/2026: a **PASSEG** (PASSEG Segurança e Medicina do Trabalho) tem um admin próprio, white-label, em `https://talentsgestao.com/passeg`, com todas as funcionalidades do `/admin`, do portal da empresa e do NR-1, para atender os clientes dela. Plano completo em `docs/passeg-inquilino/`.
+
+- **Isolamento total, nos dois sentidos.** Cada inquilino tem banco próprio no mesmo servidor (`talents_passeg`), cookie de sessão próprio (path `/passeg`), prefixo de cache, pasta de arquivos e chave de criptografia derivada. A Talents não vê nada da PASSEG e a PASSEG não vê nada da Talents; não há visão agregada nem usuário dos dois lados. Vendas, financeiro e comissões da PASSEG são só dela.
+- **Mesmas telas e rotas, com prefixo.** `/passeg/login`, `/passeg/admin/...`, `/passeg/client/...`, `/passeg/nr1/...`, `/passeg/entrar/{slug}` e as páginas públicas por token. A landing e os leads existem só na Talents: `/passeg` leva ao login da PASSEG.
+- **Contas separadas.** Usuários, senhas, MFA e convites são do banco do inquilino: o mesmo e-mail pode ter uma conta em cada lado, com senhas diferentes. Perfis iguais aos da Talents: Owner do inquilino (acesso total e Equipe) e Usuários pela matriz; Administrador da empresa e Usuário no portal dos clientes dele. O primeiro Owner é criado pelo comando `tenants:create-owner`.
+- **A PASSEG continua cliente da Talents.** O cadastro da PASSEG como empresa cliente da Talents (`/entrar/passeg`, NR-1 dela) fica intacto e não se mistura com o inquilino.
+- **Configurações próprias.** SMTP e remetente, chaves de IA e Whisper e Sólides ficam no banco do inquilino (Configuração · Geral do Owner dele).
+- **Marca.** Nome PASSEG, cores `#1B2A4A` (principal) e `#93C983` (secundária) em todas as telas do inquilino; e-mails e documentos com a marca dele (fase E).
+- **Catálogos** (metodologia, templates NR-1, frases do dia, calendário estratégico, planos e preços, modelos de proposta): nascem como cópia dos da Talents e depois são independentes (fase D).
+
 ---
 
 ## 3. Autenticação, sessão e conta

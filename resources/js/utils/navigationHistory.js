@@ -57,7 +57,8 @@ function dedupeTrailing(stack) {
  */
 export function recordAppNavigation(url, options = {}) {
     const path = normalizeAppUrl(url);
-    if (!path || path.startsWith('/login') || path.startsWith('/register')) {
+    // Login e cadastro não entram no histórico, na raiz ou sob o prefixo de um inquilino (/passeg/login).
+    if (!path || /^(\/[^/?#]+)?\/(login|register)(\/|\?|#|$)/.test(path)) {
         return;
     }
 
