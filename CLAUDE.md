@@ -58,13 +58,13 @@ docker compose --profile tools run --rm node npm run test:js  # node --test em t
 |------------|---------|------|--------|
 | Landing | `/`, `/para-empresas`, `/nr-1`… | público | `Landing/LandingLayout` |
 | Admin Talents | `/admin/*` | Equipe Talents (`super_admin`): Admin Talents (Owner) e Usuário Talents (matriz) | `AdminLayout` |
-| Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (marca da empresa) |
+| Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (identidade Talents) |
 | Painel NR-1 | `/nr1/*` | Talents (Owner ou `companies:view`), Comercial (só `nr1_oportunidades:view`), Administrador da empresa, Usuário; colaborador em `/nr1/jornada/{token}` | `AdminLayout`/`ClientLayout` + moldura `Nr1Frame` (jornada: só a moldura mínima) |
 | Públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | sem login | páginas públicas |
 
 Arquivos de rota carregados em `bootstrap/app.php`: `web.php` (+ `auth.php`), `admin.php`, `client.php`, `nr1.php`, `survey.php`, `purpose-map.php`, `complaint.php`, `suggestion.php`, `methodology.php`, `feedback.php`, `offboarding.php`, `client-evaluation.php`.
 
-**Workspaces** (`App\Support\WorkspaceManager`): a sessão roda num workspace `talents` ou `company` (vínculos `external_review` antigos ficam no banco, mas `activeWorkspacesFor` os ignora); com mais de um, o usuário escolhe em `/workspaces/selecionar`. Portal com marca em `/entrar/{slug}` (`CompanyPortal`) seleciona direto o workspace da empresa. Acesso por convite (link sem expiração até o primeiro uso); cadastro público desligado.
+**Workspaces** (`App\Support\WorkspaceManager`): a sessão roda num workspace `talents` ou `company` (vínculos `external_review` antigos ficam no banco, mas `activeWorkspacesFor` os ignora); com mais de um, o usuário escolhe em `/workspaces/selecionar`. Portal em `/entrar/{slug}` (`CompanyPortal`) seleciona direto o workspace da empresa. A marca por cliente está desativada: `CompanyPortal::brandFor` devolve nome, logo e cores nulos, e o portal usa a identidade da Talents. As colunas `brand_*`/`logo_path` ficam no banco sem leitura, e `BrandTheme`/`brandTheme.js` ficam para a marca do inquilino. Acesso por convite (link sem expiração até o primeiro uso); cadastro público desligado.
 
 **Perfis (PRD 2.1):** rótulos sobre o mecanismo `is_owner` + matriz. Na Equipe Talents (`super_admin` com conta e vínculo Talents ativos, `User::isTalentsMember()`): **Admin Talents** = Owner (`user_workspaces.is_owner` no vínculo Talents, `User::isTalentsAdmin()`/`isOwner()`), acesso total; **Usuário** (Talents) = não-Owner, só o que a matriz `admin_user_permissions` permite, com o Painel sempre liberado. Na empresa: **Administrador da empresa** (`company_admin`) e **Usuário** (`company_user`). A revisão externa (PASSEG) foi removida em 04/12/2026: contas `external_reviewer` antigas ficam no banco, mas o login é recusado com «Acesso não disponível» (`WorkspaceManager::EXTERNAL_REVIEW_UNAVAILABLE`), antes de autenticar.
 

@@ -269,13 +269,11 @@ A checagem de rota é `EnsureModulePermission` (`can.module:{módulo}[,ação]`)
 | Item | Regra |
 |------|-------|
 | Endereço | `GET /entrar/{slug}`; `slug` em minúsculas, números e hífens (`[a-z0-9]+(-[a-z0-9]+)*`) |
-| Configuração | Admin → Empresa → Editar → «Portal de entrada»: `portal_slug`, nome da marca, cor principal (`brand_primary_color`) e cor secundária opcional (`brand_secondary_color`), ambas `#RRGGBB`, com seletor de cor e prévia (botão, badge e cartão escuro) |
+| Configuração | Admin → Empresa → Editar → «Portal de entrada»: «Portal ativo» (`portal_enabled`) e «Identificador» (`portal_slug`). Os campos de marca (nome, cor principal, cor secundária e logo) saíram da tela: a personalização por cliente está desativada |
 | Login | Usa o mesmo formulário de login; só aceita usuário com workspace ativo naquela empresa. Credencial válida de outra empresa recebe a mesma mensagem de falha (não revela existência) |
-| Sessão | Guarda o slug (`CompanyPortal::SESSION_KEY`); o `ClientLayout` aplica nome, logo e cor (`--portal-primary`) |
+| Sessão | Guarda o slug (`CompanyPortal::SESSION_KEY`) para o «Sair» voltar ao `/entrar/{slug}` |
 | Slug inexistente ou portal desligado | 404 |
-| Tema da marca | A partir da cor principal, `App\Support\BrandTheme` (servidor) e `utils/brandTheme.js` (navegador), com as mesmas regras, geram a escala `--talents-50…900`, `--talents-accent` e `--primary*` (o `talents-600` é escurecido até ≥ 4,5:1 com texto branco); como as telas usam `talents-*`, o portal inteiro muda de cor. Da cor secundária saem `--brand-secondary-50…900` (600 escurecido até ≥ 4,5:1 com branco), `--brand-secondary` (a cor cadastrada) e `--on-secondary` (branco se ≥ 4,5:1; senão o 900 da principal, a tinta escura ou o preto). Sem secundária, `--brand-secondary*` cai na escala principal (`tokens.css`) e nada muda; Tailwind: `secondary-*`, `secondary` e `secondary-on` |
-| Onde vale | Só com o workspace ativo de empresa com portal ativo, ou no login `/entrar/{slug}` (`portal.primary_color`/`portal.secondary_color` de `CompanyPortal::shareForRequest`). O `app.blade.php` injeta `<style id="brand-theme">` (também em `.nr1-shell .nr1-theme`), o `theme-color` e, com secundária, `data-brand-secondary` no `<html>`; o `ClientLayout` repete as variáveis no `<html>` na navegação Inertia. O `/admin` (páginas `Admin/*`), a Equipe Talents e o NR-1 aberto pela Talents ficam com o roxo Talents |
-| Onde a secundária aparece | Só no portal: contadores (Pendências, Acompanhamento, sino), barra e ícone do item ativo do menu, rótulos, ícones e botão redondo dos cartões escuros do Painel e da frase do dia, 2ª série dos gráficos (`brandChartSecondaryHex`), anel de foco dos campos e hover de links de texto. Botões principais, cabeçalho e cartões continuam na principal; texto sobre a secundária sempre por `--on-secondary` (nunca branco fixo) |
+| Marca por cliente (desativada) | O portal e o `/entrar/{slug}` usam sempre a identidade da Talents: sem tema no `<head>`, logo e título da aba padrão. O único ponto que decide a marca, `CompanyPortal::brandFor`, devolve nome, logo e cores nulos. As colunas `brand_name`, `brand_primary_color`, `brand_secondary_color` e `logo_path` e os valores salvos continuam no banco, sem leitura. `App\Support\BrandTheme`, `utils/brandTheme.js`, as variáveis `--talents-*`/`--brand-secondary*` e a injeção no `app.blade.php` ficam para a marca do inquilino. As telas usam os tokens `talents-*`, que no tema padrão dão o roxo da Talents |
 
 ### 2.6 Lados do painel NR-1
 
@@ -555,7 +553,7 @@ sequenceDiagram
 | Passo | Ator | Tela | Efeito |
 |-------|------|------|--------|
 | 1 | Talents | Clientes → Clientes → Nova empresa | empresa, assinatura do plano, primeiro `company_admin`, convite por e-mail |
-| 2 | Talents | Editar empresa | modos de acesso por módulo, portal de entrada (slug, marca, cor), logo |
+| 2 | Talents | Editar empresa | modos de acesso por módulo, portal de entrada (portal ativo e slug; marca por cliente desativada) |
 | 3 | Talents | Detalhe → Mapeamentos disponíveis | libera templates NR-1 para a empresa |
 | 4 | Talents | Detalhe → Gestão de ponto | credenciais RHID (se contratado) |
 | 5 | RH da empresa | link do convite → definir senha | `password_set_at`; entra em `/client/dashboard` (ou pelo `/entrar/{slug}`) |
@@ -896,7 +894,7 @@ Lead incluído manualmente também gera aviso «novo lead».
 
 **Criar empresa (campos):** nome (obrigatório), e-mail de contato (obrigatório; recebe o convite do primeiro `company_admin`), Instagram, razão social, CNPJ (com **consulta ReceitaWS** em `GET /admin/companies/lookup-cnpj`), segmento, ramo de atividade, mês da data-base (convenção coletiva), endereço (rua, bairro, cidade, UF, CEP), regime tributário, estimativa de funcionários, plano, ativo e logo (até 2 MB).
 
-**Editar empresa:** os mesmos campos, mais modos de acesso por módulo (2.4: calendário, tarefas, RHID, denúncias, férias, desligamento, acompanhamento), o seletor «Feedbacks internos» («Habilitado (padrão)» grava `null`, «Forçar desabilitado» grava `false`; ajuda «Liberado para todas as empresas. Use "Forçar desabilitado" para bloquear esta empresa.»; campo `feedbacks_access_mode`, opcional no `update`, valores `enabled`/`disabled`), remover logo e **Portal de entrada** (`portal_slug`, nome da marca, cor principal e cor secundária, com seletor de cor e prévia).
+**Editar empresa:** os mesmos campos, mais modos de acesso por módulo (2.4: calendário, tarefas, RHID, denúncias, férias, desligamento, acompanhamento), o seletor «Feedbacks internos» («Habilitado (padrão)» grava `null`, «Forçar desabilitado» grava `false`; ajuda «Liberado para todas as empresas. Use "Forçar desabilitado" para bloquear esta empresa.»; campo `feedbacks_access_mode`, opcional no `update`, valores `enabled`/`disabled`), remover logo e **Portal de entrada** («Portal ativo» e `portal_slug`; a marca por cliente está desativada, 2.5).
 
 **Fluxo de criação**
 
@@ -4218,7 +4216,7 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 
 | Tabela | Colunas |
 |--------|---------|
-| `companies` | `id`, `name`, `legal_name`, `cnpj`, `segment`, `employee_count_estimate`, `is_active`, `tax_regime`, `address_street`, `address_neighborhood`, `address_city`, `address_state`, `address_zip`, `contact_email`, `complaints_public_token`, `rhid_base_url`, `rhid_email`, `rhid_password`, `rhid_domain`, `strategic_calendar_access`, `tasks_access`, `rhid_access`, `denuncias_access`, `activity_branch`, `collective_bargaining_month`, `feedbacks_access`, `feedback_ai_monthly_limit_cents` (limite mensal de IA de Feedbacks; nulo = padrão), `ferias_access`, `desligamento_access`, `acompanhamento_access`, `instagram`, `logo_path`, `logo_disk`, `portal_slug`, `portal_enabled`, `brand_name`, `brand_primary_color`, `brand_secondary_color` (cor secundária da marca, `#RRGGBB`, opcional), `created_at/updated_at` |
+| `companies` | `id`, `name`, `legal_name`, `cnpj`, `segment`, `employee_count_estimate`, `is_active`, `tax_regime`, `address_street`, `address_neighborhood`, `address_city`, `address_state`, `address_zip`, `contact_email`, `complaints_public_token`, `rhid_base_url`, `rhid_email`, `rhid_password`, `rhid_domain`, `strategic_calendar_access`, `tasks_access`, `rhid_access`, `denuncias_access`, `activity_branch`, `collective_bargaining_month`, `feedbacks_access`, `feedback_ai_monthly_limit_cents` (limite mensal de IA de Feedbacks; nulo = padrão), `ferias_access`, `desligamento_access`, `acompanhamento_access`, `instagram`, `logo_path`, `logo_disk`, `portal_slug`, `portal_enabled`, `brand_name`, `brand_primary_color`, `brand_secondary_color` (campos `brand_*` e `logo_path` sem leitura: marca por cliente desativada, 2.5), `created_at/updated_at` |
 | `modules` | `id`, `key`, `name`, `description`, `created_at/updated_at` |
 | `plans` | `id`, `name`, `slug`, `price_monthly_cents`, `max_employees`, `max_surveys_per_year`, `is_active`, `strategic_calendar_view_period`, `created_at/updated_at` |
 | `module_plan` | `id`, `plan_id`, `module_id`, `created_at/updated_at` |
