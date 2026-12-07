@@ -37,6 +37,12 @@ import {
     JUST_MAX_DEPT_CHART,
     JUST_TOP_COLLABORATORS,
 } from '@/utils/rhidJustificationsAnalytics';
+import { brandChartHex, brandChartSoftHex } from '@/utils/brandTheme';
+
+/** Cor da marca no portal da empresa (white-label); roxo Talents fora dele. */
+const brandPortalHex = usePage().props.portal?.primary_color ?? null;
+const brandHex = brandChartHex(brandPortalHex);
+const brandSoftHex = brandChartSoftHex(brandPortalHex);
 
 const page = usePage();
 
@@ -679,7 +685,7 @@ const bankDeptAvgChart = computed(() => {
                 dataLabels: { position: 'right' },
             },
         },
-        colors: ['#632a7e'],
+        colors: [brandHex],
         dataLabels: {
             enabled: true,
             formatter: (val) => formatRhidBankBalanceMinutes(val),
@@ -1546,7 +1552,7 @@ const espelhoAdherenceChartAlmoco = computed(() => {
                 dataLabels: { position: 'right' },
             },
         },
-        colors: ['#7c3aed'],
+        colors: [brandHex],
         dataLabels: {
             enabled: true,
             style: { fontSize: '11px', colors: ['#334155'] },
@@ -2541,7 +2547,7 @@ const justTopPersonBarChart = computed(() => {
         plotOptions: {
             bar: { horizontal: true, borderRadius: 4, barHeight: '72%', dataLabels: { position: 'right' } },
         },
-        colors: ['#632a7e'],
+        colors: [brandHex],
         dataLabels: {
             enabled: true,
             formatter: (val) => String(val),

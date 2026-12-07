@@ -3,6 +3,13 @@ import ApexChart from '@/Components/Charts/ApexChart.vue';
 import ClientLayout from '@/Layouts/ClientLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { brandChartHex, brandChartSoftHex } from '@/utils/brandTheme';
+import { usePage as useBrandPage } from '@inertiajs/vue3';
+
+/** Cor da marca no portal da empresa (white-label); roxo Talents fora dele. */
+const brandPortalHex = useBrandPage().props.portal?.primary_color ?? null;
+const brandHex = brandChartHex(brandPortalHex);
+const brandSoftHex = brandChartSoftHex(brandPortalHex);
 
 const props = defineProps({
     survey: Object,
@@ -13,7 +20,7 @@ const props = defineProps({
 
 const chartOptions = computed(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif' },
-    colors: ['#632a7e'],
+    colors: [brandHex],
     plotOptions: {
         radar: {
             polygons: {

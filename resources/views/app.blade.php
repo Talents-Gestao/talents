@@ -3,7 +3,10 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="theme-color" content="#632a7e">
+        {{-- Portal da empresa (white-label): só quando o workspace ativo é uma empresa com portal ativo, ou no login
+             /entrar/{slug}; o /admin e a Equipe Talents nunca recebem (CompanyPortal::shareForRequest). --}}
+        @php($brandHex = str_starts_with((string) ($page['component'] ?? ''), 'Admin/') ? null : ($page['props']['portal']['primary_color'] ?? null))
+        <meta name="theme-color" content="{{ \App\Support\BrandTheme::themeColor($brandHex) ?? '#632a7e' }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -35,6 +38,9 @@
         <!-- Scripts -->
         @routes
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
+        @if ($brandCss = \App\Support\BrandTheme::rootCss($brandHex))
+            <style id="brand-theme">{!! $brandCss !!}</style>
+        @endif
 
         {{-- Google Analytics 4: só com GA_MEASUREMENT_ID e só nas páginas públicas (nunca na área logada).
              O page_view sai do app.js a cada navegação Inertia (inclusive a primeira). --}}

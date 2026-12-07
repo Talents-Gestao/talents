@@ -27,7 +27,7 @@ import {
     UsersIcon,
 } from '@heroicons/vue/24/outline';
 import { usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import { brandThemeStyle } from '@/utils/brandTheme';
 
 const page = usePage();
@@ -66,6 +66,39 @@ const portalShellStyle = computed(() => {
     return color ? { '--portal-primary': color, ...brandThemeStyle(color) } : undefined;
 });
 
+/**
+ * Tema da marca também no <html>: cobre modais teleportados para o <body> e a navegação Inertia logo após o login
+ * (o <style> do servidor só vem no carregamento completo). Sai ao desmontar o layout.
+ */
+let appliedVars = [];
+const clearRootTheme = () => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+    appliedVars.forEach((name) => document.documentElement.style.removeProperty(name));
+    appliedVars = [];
+    document.getElementById('brand-theme-nr1')?.remove();
+};
+watch(
+    () => portalBrand.value?.primary_color ?? null,
+    (color) => {
+        clearRootTheme();
+        const vars = color ? brandThemeStyle(color) : null;
+        if (!vars || typeof document === 'undefined') {
+            return;
+        }
+        Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
+        appliedVars = Object.keys(vars);
+        // O painel NR-1 redefine a escala em .nr1-shell .nr1-theme (nr1-theme.css): a marca prevalece ali também.
+        const style = document.createElement('style');
+        style.id = 'brand-theme-nr1';
+        style.textContent = `html .nr1-shell .nr1-theme{${Object.entries(vars).map(([n, v]) => `${n}:${v}`).join(';')}}`;
+        document.head.appendChild(style);
+    },
+    { immediate: true },
+);
+onBeforeUnmount(clearRootTheme);
+
 /** Href estável — evita crash se o Ziggy da sessão ainda não tiver a rota nova. */
 const mapaPropositoHref = '/client/mapa-proposito';
 const mapaPropositoActive = computed(() =>
@@ -87,6 +120,7 @@ const mapaPropositoActive = computed(() =>
                 :brand-title="portalBrand?.name || 'Talents'"
                 :brand-subtitle="portalBrand ? '' : 'GESTÃO DE PESSOAS'"
                 :accent-color="portalBrand?.primary_color || ''"
+                :wide-logo="Boolean(portalBrand?.logo_url)"
             />
         </template>
 

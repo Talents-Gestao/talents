@@ -69,7 +69,7 @@ const surveysHref = computed(() => page.props.nr1Shell?.url ?? route('client.sur
                 class="surface-card group flex flex-col gap-3 p-5 transition hover:border-talents-200 hover:shadow-md"
             >
                 <div class="flex items-start justify-between gap-3">
-                    <div class="rounded-xl bg-violet-50 p-2.5 text-violet-800 ring-1 ring-violet-100">
+                    <div class="rounded-xl bg-talents-50 p-2.5 text-talents-800 ring-1 ring-talents-100">
                         <MapIcon class="h-6 w-6" aria-hidden="true" />
                     </div>
                     <span class="text-2xl font-bold tabular-nums text-slate-900">{{ purposeMapCount }}</span>

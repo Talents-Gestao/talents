@@ -31,6 +31,11 @@ defineProps({
         type: String,
         default: '',
     },
+    /** Logo horizontal da empresa (portal white-label): até 160×40 px, sem o nome ao lado; recolhida, o logo reduzido. */
+    wideLogo: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const closeMobileSidebar = inject('closeMobileSidebar', null);
@@ -44,6 +49,22 @@ const onNavigate = () => {
 
 <template>
     <Link
+        v-if="wideLogo"
+        :href="href"
+        class="group flex h-12 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-xl px-1 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/40"
+        :title="brandTitle"
+        :aria-label="`Ir para a home de ${brandTitle}`"
+        @click="onNavigate"
+    >
+        <img
+            :src="iconSrc"
+            :alt="brandTitle"
+            class="block h-10 object-contain object-left transition-[max-width] duration-200"
+            :class="collapsed ? 'max-w-[2.7rem]' : 'max-w-[160px]'"
+        />
+    </Link>
+    <Link
+        v-else
         :href="href"
         class="group flex h-10 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-xl transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/40"
         :title="collapsed ? brandTitle : undefined"
