@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(docker compose exec app php artisan migrate:*)",
+      "Bash(rtk bypass:*)",
+      "Bash(docker compose exec app php artisan tenants:migrate:*)",
+      "Bash(php artisan tenants:migrate:*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin main:*)",
+      "Bash(docker compose exec app php artisan migrate:fresh:*)",
+      "Bash(docker compose exec app php artisan migrate:reset:*)",
+      "Bash(docker compose exec app php artisan db:wipe:*)",
+      "Read(.env)",
+      "Read(.env.production)",
+      "Read(.env.backup)"
+    ]
+  }
+}
