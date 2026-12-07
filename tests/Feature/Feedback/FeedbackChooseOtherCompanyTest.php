@@ -58,7 +58,7 @@ class FeedbackChooseOtherCompanyTest extends TestCase
                 ->where('companyPicker.0.name', 'Empresa A'));
     }
 
-    public function test_admin_talents_without_feedbacks_grant_can_use_the_route(): void
+    public function test_super_admin_without_feedbacks_permission_gets_403(): void
     {
         $company = Company::query()->create(['name' => 'Empresa A', 'is_active' => true]);
         $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
@@ -66,7 +66,7 @@ class FeedbackChooseOtherCompanyTest extends TestCase
         $this->actingAs($admin)
             ->withSession([FeedbackCompanyContext::SESSION_KEY => $company->id])
             ->delete(route('admin.feedbacks.company.destroy'))
-            ->assertRedirect();
+            ->assertForbidden();
     }
 
     public function test_company_admin_cannot_use_the_route(): void

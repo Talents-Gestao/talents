@@ -82,10 +82,15 @@ class Nr1ShellNavigationTest extends TestCase
         $this->actingAs($this->adminWith(AdminPermissionModule::Companies, AdminPermissionModule::Dashboard))->get(route('admin.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.adminUrl', '/nr1'));
 
-        // Admin Talents sem grant nenhum: também tem o item e abre o painel (o perfil Comercial deixou de existir).
+        // Só-Comercial entra por «Oportunidades NR-1»; sem permissão nenhuma, sem item e sem rota.
+        $commercial = $this->adminWith(AdminPermissionModule::Nr1Oportunidades);
+        $this->actingAs($commercial)->get(route('nr1.index'))->assertRedirect(route('nr1.oportunidades'));
+        $this->assertNull(Nr1Shell::adminMenuUrl($commercial));
+
         $none = $this->adminWith();
-        $this->assertSame('/nr1', Nr1Shell::adminMenuUrl($none));
-        $this->actingAs($none)->get(route('nr1.visao-geral', ['empresa' => $c->company->id]))->assertOk();
+        $this->assertNull(Nr1Shell::adminMenuUrl($none));
+        $this->actingAs($none)->get(route('nr1.index'))->assertForbidden();
+        $this->actingAs($none)->get(route('nr1.visao-geral'))->assertForbidden();
 
         $companyAdmin = User::factory()->companyAdmin($c->company->id)->create();
         $this->actingAs($companyAdmin)->get(route('client.dashboard'))
@@ -138,8 +143,9 @@ class Nr1ShellNavigationTest extends TestCase
         $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao'], $this->menuKeys($companyAdmin, '/nr1/visao-geral'));
         $this->actingAs($companyAdmin)->get('/nr1/resultados')->assertInertia(fn (Assert $p) => $p->where('shell.profile', 'empresa')->where('shell.current', 'resultados')->where('shell.pickerUrl', null));
 
-        // Admin Talents sem grant: o mesmo menu do Admin Talents com is_owner.
-        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'oportunidades'], $this->menuKeys($this->adminWith(), $q($c->survey)));
+        $commercial = $this->adminWith(AdminPermissionModule::Nr1Oportunidades, AdminPermissionModule::Methodology);
+        $this->assertSame(['oportunidades'], $this->menuKeys($commercial, '/nr1/oportunidades'));
+        $this->actingAs($commercial)->get('/nr1/visao-geral')->assertForbidden();
     }
 
     public function test_the_admin_entry_opens_the_remembered_company_or_the_company_picker(): void
@@ -221,10 +227,11 @@ class Nr1ShellNavigationTest extends TestCase
         $this->actingAs($owner)->get('/nr1/visao-geral?empresa='.$other->company_id)->assertOk();
         $this->actingAs($owner)->get(route('nr1.empresas'))->assertInertia(fn (Assert $p) => $p->where('recentIds', [$other->company_id, $c->company->id]));
 
-        // Empresa: 403 (IDOR: o usuário da empresa não lista as outras). Admin Talents sem grant: abre.
+        // Empresa, Comercial e Admin sem permissão: 403 (IDOR: o usuário da empresa não lista as outras).
         $this->actingAs(User::factory()->companyAdmin($c->company->id)->create())->get(route('nr1.empresas'))->assertForbidden();
         $this->actingAs(User::factory()->companyUser($c->company->id)->create())->get(route('nr1.empresas'))->assertForbidden();
-        $this->actingAs($this->adminWith())->get(route('nr1.empresas'))->assertOk();
+        $this->actingAs($this->adminWith(AdminPermissionModule::Nr1Oportunidades))->get(route('nr1.empresas'))->assertForbidden();
+        $this->actingAs($this->adminWith())->get(route('nr1.empresas'))->assertForbidden();
         auth()->logout();
         $this->get(route('nr1.empresas'))->assertRedirect(route('login'));
     }

@@ -56,8 +56,8 @@ class DossierSendTest extends CommunicationTestCase
 
         $this->approve($application);
 
-        $companyAdmin = User::factory()->companyAdmin($vacancy->company_id)->create();
-        $this->actingAs($companyAdmin)->post($url, $this->payload([$contact->id]))->assertForbidden();
+        $editor = $this->adminWith(['contratacao_vagas' => ['view', 'edit']]);
+        $this->actingAs($editor)->post($url, $this->payload([$contact->id]))->assertForbidden();
         Mail::assertNothingSent();
 
         $this->actingAs($validator)->post($url, $this->payload([$contact->id]))->assertSessionHasNoErrors();

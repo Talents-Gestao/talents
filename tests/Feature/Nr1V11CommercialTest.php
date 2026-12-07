@@ -133,17 +133,32 @@ class Nr1V11CommercialTest extends TestCase
         }
     }
 
-    public function test_the_company_never_reaches_the_opportunities_queue(): void
+    public function test_commercial_module_reaches_nothing_else(): void
     {
         $fx = $this->campaign();
-        $companyAdmin = User::factory()->companyAdmin($fx->company->id)->create();
+        $user = $this->commercial();
 
-        $this->actingAs($companyAdmin)->get(route('admin.nr1-opportunities.index'))->assertForbidden();
-        $this->actingAs($companyAdmin)->get(route('admin.nr1-opportunities.show', $fx->survey->id))->assertForbidden();
+        $blocked = [
+            ['get', route('admin.companies.surveys.raw-export.csv', [$fx->company->id, $fx->survey->id])],
+            ['get', route('admin.companies.index')],
+            ['get', route('admin.companies.surveys.psychosocial-documents.download', [$fx->company->id, $fx->survey->id, 'pgr_subsidy'])],
+            ['get', route('admin.survey-templates.index')],
+        ];
 
-        // Admin Talents sem nr1_oportunidades na matriz: abre (acesso total).
+        foreach ($blocked as [$method, $url]) {
+            $this->actingAs($user)->{$method}($url)->assertForbidden();
+        }
+
+        $this->assertNotNull($fx->survey->fresh()->published_at, 'Nada foi alterado pelo Comercial.');
+    }
+
+    public function test_user_without_the_module_is_forbidden(): void
+    {
+        $fx = $this->campaign();
         $plain = $this->commercial([AdminPermissionModule::ComercialPropostas]);
-        $this->actingAs($plain)->get(route('admin.nr1-opportunities.index'))->assertOk();
+
+        $this->actingAs($plain)->get(route('admin.nr1-opportunities.index'))->assertForbidden();
+        $this->actingAs($plain)->get(route('admin.nr1-opportunities.show', $fx->survey->id))->assertForbidden();
     }
 
     public function test_the_module_exposes_only_read_routes_and_the_queue_actions_that_need_edit(): void

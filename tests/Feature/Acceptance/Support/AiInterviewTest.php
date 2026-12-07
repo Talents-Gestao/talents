@@ -8,7 +8,6 @@ namespace Tests\Feature\Acceptance\Support;
 
 use App\Enums\InterviewStatus;
 use App\Jobs\ProcessInterviewAudioJob;
-use App\Models\Company;
 use App\Models\Interview;
 use App\Models\InterviewAnswer;
 use App\Models\InterviewQuestionnaire;
@@ -83,15 +82,12 @@ class AiInterviewTest extends TestCase
         $this->get(route('admin.entrevistas.report.docx', $interview))->assertOk();
     }
 
-    public function test_interviews_are_in_the_admin_menu_and_open_to_every_admin_talents_only(): void
+    public function test_interviews_are_in_the_admin_menu_and_need_the_interviews_permission(): void
     {
         $menu = file_get_contents(base_path('resources/js/Layouts/AdminLayout.vue'));
         $this->assertMatchesRegularExpression("/route\\('admin\\.entrevistas\\.index'\\)[\\s\\S]{0,300}label=\"Entrevistas IA\"/", $menu);
 
         $withoutGrant = User::factory()->superAdmin()->create();
-        $this->actingAs($withoutGrant)->get(route('admin.entrevistas.index'))->assertOk();
-
-        $company = Company::query()->create(['name' => 'Empresa Cliente', 'is_active' => true]);
-        $this->actingAs(User::factory()->companyAdmin($company->id)->create())->get(route('admin.entrevistas.index'))->assertForbidden();
+        $this->actingAs($withoutGrant)->get(route('admin.entrevistas.index'))->assertForbidden();
     }
 }

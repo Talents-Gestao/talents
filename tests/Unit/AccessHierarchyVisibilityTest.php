@@ -22,7 +22,7 @@ class AccessHierarchyVisibilityTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_every_admin_talents_has_master_access_with_or_without_owner_flag(): void
+    public function test_owner_has_master_access_while_non_owner_needs_grants(): void
     {
         $owner = User::factory()->superAdmin()->create(['is_owner' => true]);
         $admin = User::factory()->superAdmin()->create([
@@ -33,12 +33,22 @@ class AccessHierarchyVisibilityTest extends TestCase
         foreach (AdminPermissionModule::all() as $module) {
             foreach (PermissionAction::all() as $action) {
                 $this->assertTrue($owner->canAccessAdmin($module, $action));
-                $this->assertTrue($admin->canAccessAdmin($module, $action));
+                if ($module === AdminPermissionModule::Dashboard && $action === PermissionAction::View) {
+                    $this->assertTrue($admin->canAccessAdmin($module, $action));
+
+                    continue;
+                }
+                $this->assertFalse($admin->canAccessAdmin($module, $action));
             }
         }
 
         $this->assertSame(['*' => true], $owner->adminPermissionMatrixForFrontend());
-        $this->assertSame(['*' => true], $admin->adminPermissionMatrixForFrontend());
+        $this->assertSame(
+            [AdminPermissionModule::Dashboard->value => [PermissionAction::View->value]],
+            $admin->adminPermissionMatrixForFrontend(),
+        );
+        $this->assertTrue($owner->hasAllAdminPermissions());
+        $this->assertFalse($admin->hasAllAdminPermissions());
 
         $resolver = app(AdminHomeResolver::class);
         $this->assertSame('admin.dashboard', $resolver->routeNameFor($owner));
@@ -69,9 +79,7 @@ class AccessHierarchyVisibilityTest extends TestCase
 
         $this->assertFalse($companyAdmin->canAccessAdmin(AdminPermissionModule::Dashboard, PermissionAction::View));
         $this->assertFalse($companyUser->canAccessAdmin(AdminPermissionModule::Dashboard, PermissionAction::View));
-        $this->assertSame([], $companyAdmin->adminPermissionMatrixForFrontend());
-        $this->assertFalse($companyAdmin->isTalentsAdmin());
-        $this->assertFalse($companyUser->isTalentsAdmin());
+        $this->assertFalse($companyAdmin->hasAllAdminPermissions());
         $this->assertNull(app(AdminHomeResolver::class)->routeNameFor($companyAdmin));
     }
 
@@ -134,7 +142,7 @@ class AccessHierarchyVisibilityTest extends TestCase
         ]);
 
         $this->assertFalse($admin->canAccessAdmin(AdminPermissionModule::FinanceiroVendas, PermissionAction::View));
-        $this->assertFalse($admin->isTalentsAdmin());
+        $this->assertFalse($admin->hasAllAdminPermissions());
         $this->assertSame([], $admin->adminPermissionMatrixForFrontend());
         $this->assertNull(app(AdminHomeResolver::class)->routeNameFor($admin));
     }

@@ -251,14 +251,15 @@ class WorkspaceManager
             ->first();
     }
 
-    /** Vínculo Talents (perfil Admin Talents). A coluna legada `is_owner` não decide mais nada e fica com o padrão. */
-    public function createTalentsWorkspace(User $user, bool $isActive = true): UserWorkspace
+    /** Vínculo Talents: `is_owner` = Admin Talents (acesso total); sem ele, Usuário (acesso pela matriz). */
+    public function createTalentsWorkspace(User $user, bool $isOwner = false, bool $isActive = true): UserWorkspace
     {
         return UserWorkspace::create([
             'user_id' => $user->id,
             'workspace_type' => WorkspaceType::Talents,
             'company_id' => null,
             'role' => UserRole::SuperAdmin,
+            'is_owner' => $isOwner,
             'is_active' => $isActive,
         ]);
     }
@@ -292,6 +293,7 @@ class WorkspaceManager
         $user->forceFill([
             'role' => $primary->role,
             'company_id' => $primary->isCompany() ? $primary->company_id : null,
+            'is_owner' => $primary->isTalents() && $primary->isOwner(),
         ])->saveQuietly();
     }
 }

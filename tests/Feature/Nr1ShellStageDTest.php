@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\AdminPermissionModule;
+use App\Enums\PermissionAction;
+use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\Nr1Opportunity;
 use App\Models\Nr1ServiceMatch;
@@ -16,7 +19,6 @@ use App\Services\Nr1\Nr1OpportunityService;
 use App\Services\Psychosocial\PsychosocialDocumentService;
 use App\Services\Psychosocial\ReviewRoundService;
 use App\Services\PsychosocialMeasureService;
-use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -222,19 +224,25 @@ class Nr1ShellStageDTest extends TestCase
         $this->actingAs($c->admin)->get(route('nr1.oportunidades', ['pagina' => 1]))->assertForbidden();
     }
 
-    public function test_admin_talents_without_grants_sees_the_solutions_and_the_company_follows_its_permissions(): void
+    public function test_commercial_has_no_solutions_section_and_the_blocks_follow_the_old_permissions(): void
     {
         $c = $this->campaign();
+        $commercial = User::factory()->superAdmin()->create(['is_owner' => false]);
+        foreach ([AdminPermissionModule::Nr1Oportunidades, AdminPermissionModule::Methodology] as $module) {
+            AdminUserPermission::query()->create(['user_workspace_id' => $commercial->workspaces()->firstOrFail()->id, 'module' => $module, 'action' => PermissionAction::View]);
+        }
+
+        // Sem a seção: o Comercial fica só com Oportunidades; a URL antiga cai no Plano de ação, que ele não abre.
+        $menu = $this->actingAs($commercial)->get(route('nr1.oportunidades'))->viewData('page')['props']['shell']['menu'];
+        $this->assertSame(['oportunidades'], array_column($menu, 'key'));
+        $this->actingAs($commercial)->get(route('nr1.solucoes'))->assertRedirect(route('nr1.plano-de-acao').'#servicos-contrataveis');
+        $this->actingAs($commercial)->get(route('nr1.plano-de-acao'))->assertForbidden();
+
+        // Talents sem methodology:view: abre o plano, mas sem o bloco de Soluções (mesma regra da antiga seção).
         $talents = User::factory()->superAdmin()->create(['is_owner' => false]);
-
-        // Admin Talents (sem methodology:view nem grant algum): «Soluções Talents» na Visão geral.
-        $this->assertTrue(Nr1Shell::canSeeSolutions($talents));
-        $query = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
-        $this->actingAs($talents)->get(route('nr1.solucoes', $query))->assertRedirect(route('nr1.visao-geral', $query).'#solucoes-talents');
-        $this->actingAs($talents)->get(route('nr1.plano-de-acao', $query))->assertOk()->assertInertia(fn (Assert $p) => $p->has('section.plan'));
-
-        // Usuário da empresa sem Pesquisas: sem o bloco de Soluções.
-        $this->assertFalse(Nr1Shell::canSeeSolutions(User::factory()->companyUser($c->company->id)->create()));
+        AdminUserPermission::query()->create(['user_workspace_id' => $talents->workspaces()->firstOrFail()->id, 'module' => AdminPermissionModule::Companies, 'action' => PermissionAction::View]);
+        $this->actingAs($talents)->get(route('nr1.plano-de-acao', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))
+            ->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.solutions', null)->has('section.plan'));
     }
 
     public function test_the_commercial_queue_has_counters_filters_transitions_and_urls_and_the_company_never_reaches_it(): void
@@ -260,10 +268,11 @@ class Nr1ShellStageDTest extends TestCase
         $row = collect($this->actingAs($c->owner)->get(route('nr1.oportunidades'))->viewData('page')['props']['section']['opportunities']['queue'])->firstWhere('id', $second->id);
         $this->assertSame(['to_qualify', 'in_contact', 'lost'], array_column($row['transitions'], 'value'));
 
-        // Empresa nunca vê esta área; todo Admin Talents (sem grant) vê e trabalha a fila.
+        // Empresa nunca vê esta área; Comercial só com a permissão (e sem edição não trabalha a fila).
         $this->actingAs($c->admin)->get(route('nr1.oportunidades'))->assertForbidden();
         $viewer = User::factory()->superAdmin()->create(['is_owner' => false]);
-        $this->actingAs($viewer)->get(route('nr1.oportunidades'))->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.opportunities.canWork', true));
+        AdminUserPermission::query()->create(['user_workspace_id' => $viewer->workspaces()->firstOrFail()->id, 'module' => AdminPermissionModule::Nr1Oportunidades, 'action' => PermissionAction::View]);
+        $this->actingAs($viewer)->get(route('nr1.oportunidades'))->assertOk()->assertInertia(fn (Assert $p) => $p->where('section.opportunities.canWork', false));
         $json = (string) json_encode($this->actingAs($viewer)->get(route('nr1.oportunidades'))->viewData('page')['props']['section']['opportunities']);
         $this->assertStringNotContainsString('session_token', $json);
 

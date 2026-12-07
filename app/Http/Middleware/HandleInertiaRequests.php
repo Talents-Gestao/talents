@@ -54,6 +54,8 @@ class HandleInertiaRequests extends Middleware
                         $workspace->unsetRelation('company');
                     }
                     $workspace->loadMissing(['company', 'permissions']);
+                } elseif ($workspace->isTalents()) {
+                    $workspace->loadMissing(['adminPermissions']);
                 }
             }
 
@@ -76,6 +78,8 @@ class HandleInertiaRequests extends Middleware
                         'admin_permissions' => $user->isSuperAdmin()
                             ? $user->adminPermissionMatrixForFrontend()
                             : null,
+                        // Admin Talents (Owner): acesso total; Usuário Talents: a matriz acima.
+                        'is_owner' => $user->isSuperAdmin() && $user->isTalentsAdmin(),
                         'admin_home_url' => $user->isSuperAdmin()
                             ? $this->adminHomeUrlFor($user)
                             : null,

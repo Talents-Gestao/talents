@@ -94,21 +94,17 @@ class FeedbackVisibilityTest extends TestCase
         $this->get(route('admin.feedbacks.sessions.show', $sessionB))->assertForbidden();
     }
 
-    public function test_company_admin_cannot_open_a_session_through_the_admin_even_of_the_selected_company(): void
+    public function test_super_admin_without_permission_cannot_open_a_session_even_of_the_selected_company(): void
     {
         $company = $this->createFeedbackCompany(['name' => 'A']);
+        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
         $leader = User::factory()->companyAdmin($company->id)->create();
         $employee = $this->createFeedbackEmployee($company, $leader);
         $session = $this->createFeedbackSession($company, $leader, $employee);
 
-        $this->actingAs($leader);
+        $this->actingAs($admin);
         $this->withSession([FeedbackCompanyContext::SESSION_KEY => $company->id]);
         $this->get(route('admin.feedbacks.sessions.show', $session))->assertForbidden();
-
-        // Admin Talents sem grant de feedbacks: abre (acesso total).
-        $this->actingAs(User::factory()->superAdmin()->create(['is_owner' => false]));
-        $this->withSession([FeedbackCompanyContext::SESSION_KEY => $company->id]);
-        $this->get(route('admin.feedbacks.sessions.show', $session))->assertOk();
     }
 
     public function test_acts_as_company_admin_includes_super_admin(): void

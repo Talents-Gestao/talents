@@ -194,14 +194,17 @@ class FeedbackTemplateAdminTest extends TestCase
         $this->assertDatabaseMissing('feedback_templates', ['title' => 'Alinhamento trimestral']);
     }
 
-    public function test_company_admin_cannot_change_templates_through_the_admin(): void
+    public function test_admin_with_view_only_permission_cannot_change_templates(): void
     {
         $template = $this->createTemplate();
-        $companyAdmin = User::factory()->companyAdmin($this->company->id)->create();
+        $viewer = User::factory()->superAdmin()->create(['is_owner' => false]);
+        app(SyncAdminUserPermissions::class)->execute($viewer->talentsWorkspace(), [
+            ['module' => AdminPermissionModule::Feedbacks->value, 'action' => PermissionAction::View->value],
+        ]);
 
-        $as = fn () => $this->actingAs($companyAdmin)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
+        $as = fn () => $this->actingAs($viewer)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
 
-        $as()->get(route('admin.feedbacks.templates.index'))->assertForbidden();
+        $as()->get(route('admin.feedbacks.templates.index'))->assertOk();
         $as()->post(route('admin.feedbacks.templates.store'), $this->payload('Invasor'))->assertForbidden();
         $as()->put(route('admin.feedbacks.templates.update', $template), $this->payload('Invadido'))->assertForbidden();
         $as()->delete(route('admin.feedbacks.templates.destroy', $template))->assertForbidden();
@@ -275,7 +278,7 @@ class FeedbackTemplateAdminTest extends TestCase
         $this->asOwner()->post(route('admin.feedbacks.templates.duplicate', $foreign))->assertNotFound();
     }
 
-    public function test_view_only_grant_does_not_make_the_template_read_only_for_admin_talents(): void
+    public function test_view_only_admin_opens_the_template_read_only_and_cannot_duplicate(): void
     {
         $template = $this->createTemplate();
         $viewer = User::factory()->superAdmin()->create(['is_owner' => false]);
@@ -284,17 +287,16 @@ class FeedbackTemplateAdminTest extends TestCase
         ]);
         $as = fn () => $this->actingAs($viewer)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
 
-        // Só «ver» na matriz: o Admin Talents edita e duplica (acesso total).
         $as()->get(route('admin.feedbacks.templates.edit', $template))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('readOnly', false)
-                ->where('permissions', ['create' => true, 'edit' => true, 'delete' => true]));
+                ->where('readOnly', true)
+                ->where('permissions', ['create' => false, 'edit' => false, 'delete' => false]));
         $as()->get(route('admin.feedbacks.templates.index'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('permissions.edit', true));
-        $as()->post(route('admin.feedbacks.templates.duplicate', $template))->assertRedirect();
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('permissions.edit', false));
+        $as()->post(route('admin.feedbacks.templates.duplicate', $template))->assertForbidden();
 
-        // Todo Admin Talents tem tudo; no portal, o administrador da empresa também (nos modelos da própria empresa).
+        // Owner tem tudo; no portal, o administrador da empresa também (nos modelos da própria empresa).
         $this->asOwner()->get(route('admin.feedbacks.templates.edit', $template))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('readOnly', false));
         $own = FeedbackTemplate::query()->create(['company_id' => $this->company->id, 'title' => 'Da empresa', 'is_active' => true]);

@@ -80,6 +80,12 @@ class UserWorkspace extends Model
         return $this->role === UserRole::CompanyUser;
     }
 
+    /** Owner da Equipe Talents (perfil Admin Talents). A coluna só vale no vínculo Talents. */
+    public function isOwner(): bool
+    {
+        return $this->isTalents() && (bool) $this->is_owner;
+    }
+
     /**
      * @return array<string, mixed>
      */
