@@ -55,13 +55,13 @@ class EngineMeasuresCleanupTest extends TestCase
 
     private function survey(bool $v11 = true): Survey
     {
-        $fx = $this->createSurveyFixture();
+        // O método entra na criação: depois de criada, a campanha não troca de método (trava em Survey::updating).
         $code = $v11 ? SurveyMethodVersion::CODE_TALENTS39_V1 : SurveyMethodVersion::CODE_PRODUCTION_V1;
-        $fx->survey->forceFill([
-            'method_version_id' => SurveyMethodVersion::query()->where('code', $code)->value('id'),
+        $fx = $this->createSurveyFixture([
+            'method_version_id' => SurveyMethodVersion::idForCode($code),
             'ends_at' => now()->subDay(),
             'status' => 'closed',
-        ])->save();
+        ]);
         $fx->section->forceFill(['title' => 'Demandas e Sobrecarga'])->save();
         SurveyResult::query()->create(['survey_id' => $fx->survey->id, 'survey_template_section_id' => null, 'department_id' => null, 'average_score' => '2.800', 'risk_level' => 'yellow', 'respondent_count' => 12]);
         SurveyResult::query()->create(['survey_id' => $fx->survey->id, 'survey_template_section_id' => $fx->section->id, 'department_id' => null, 'average_score' => '4.100', 'risk_level' => 'red', 'respondent_count' => 12]);
