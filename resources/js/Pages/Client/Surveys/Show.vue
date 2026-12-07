@@ -17,6 +17,8 @@ const props = defineProps({
     resultsAvailable: { type: Boolean, default: true },
     campaign: { type: Object, default: null },
     canRequestProposal: { type: Boolean, default: false },
+    // «Baixar questionário» (PDF do instrumento V11); só para o Administrador da empresa.
+    questionnaireUrl: { type: String, default: null },
 });
 
 const requestUrl = (modality, audience) => route('client.surveys.trainings.request', [props.survey.id, modality, audience]);
@@ -53,6 +55,14 @@ const saveAudienceLink = (link) =>
                 :prefer-history="true"
             >
                 <template #trailing>
+                    <a
+                        v-if="questionnaireUrl"
+                        :href="questionnaireUrl"
+                        class="mr-4 text-sm font-semibold text-talents-700 hover:underline"
+                        data-questionnaire-download
+                    >
+                        Baixar questionário
+                    </a>
                     <Link
                         :href="route('client.surveys.edit', survey.id)"
                         class="text-sm font-semibold text-talents-700 hover:underline"

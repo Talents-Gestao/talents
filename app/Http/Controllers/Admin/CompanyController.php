@@ -14,6 +14,7 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SurveyTemplate;
 use App\Models\User;
+use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
 use App\Support\Hiring\CompanyContactsPayload;
@@ -176,7 +177,15 @@ class CompanyController extends Controller
                 ->mapWithKeys(fn ($survey) => [$survey->id => route('nr1.visao-geral', ['empresa' => $company->id, 'campanha' => $survey->id], false)])
                 ->all(),
             'plans' => Plan::query()->where('is_active', true)->get(),
-            'templates' => SurveyTemplate::query()->where('is_active', true)->get(['id', 'title']),
+            // Template do instrumento V11 (39 itens): leva o link «Baixar questionário».
+            'templates' => SurveyTemplate::query()->where('is_active', true)->get(['id', 'title'])
+                ->map(fn (SurveyTemplate $template) => [
+                    'id' => $template->id,
+                    'title' => $template->title,
+                    'questionnaire_url' => app(Nr1QuestionnairePdf::class)->versionForTemplate($template) !== null
+                        ? route('admin.survey-templates.questionnaire', $template->id)
+                        : null,
+                ]),
             'methodologyTemplates' => MethodologyFormTemplate::query()->where('is_active', true)->orderBy('title')->get(['id', 'title']),
             'employees' => [],
             'regulations' => [],

@@ -106,6 +106,7 @@ use App\Http\Controllers\Client\Leaves\EmployeeLeaveController;
 use App\Http\Controllers\Client\Offboarding\ExitInterviewController;
 use App\Http\Controllers\Client\SuggestionController;
 use App\Http\Controllers\NewsFeedController;
+use App\Http\Controllers\Nr1\QuestionnaireController as Nr1QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -261,6 +262,11 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
             ->name('companies.surveys.campaign.invitations');
         Route::post('companies/{company}/surveys/{survey}/campanha-nr1/videos', [CampaignAdminController::class, 'updateVideos'])
             ->name('companies.surveys.campaign.videos');
+        // «Baixar questionário»: PDF com as 39 afirmações do instrumento V11 (da campanha ou do template).
+        Route::get('companies/{company}/surveys/{survey}/campanha-nr1/questionario', [Nr1QuestionnaireController::class, 'adminSurvey'])
+            ->name('companies.surveys.campaign.questionnaire');
+        Route::get('survey-templates/{template}/questionario', [Nr1QuestionnaireController::class, 'adminTemplate'])
+            ->name('survey-templates.questionnaire');
         // Painel de resultados V11 para a consultoria e Revisão interna (Caderno §9): nada disso chega à empresa.
         Route::get('companies/{company}/surveys/{survey}/resultados-psicossociais', [PsychosocialResultsAdminController::class, 'show'])
             ->name('companies.surveys.results.show');

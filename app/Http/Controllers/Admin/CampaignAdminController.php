@@ -15,6 +15,7 @@ use App\Models\SurveyCampaignRegistration;
 use App\Services\Nr1\Nr1CampaignOverview;
 use App\Services\Nr1\Nr1InvitationService;
 use App\Services\Nr1\Nr1OrientationVideoService;
+use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\Nr1\Nr1TrainingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,9 @@ class CampaignAdminController extends Controller
                 'open' => $open && $link->closureReason() === null,
                 'url' => $open && $link->closureReason() === null ? route('survey.public', ['token' => $link->token]) : null,
             ])->values(),
+            'questionnaireUrl' => app(Nr1QuestionnairePdf::class)->versionForSurvey($survey) !== null
+                ? route('admin.companies.surveys.campaign.questionnaire', [$company->id, $survey->id])
+                : null,
             'eligible' => [
                 'count' => $registration?->eligible_count,
                 'source' => $registration?->eligible_source,

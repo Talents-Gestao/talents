@@ -15,6 +15,7 @@ use App\Services\Nr1\Nr1TrainingService;
 use App\Services\SurveyDuplicateGuard;
 use App\Services\SurveyPublicEntry;
 use App\Services\SurveyResultCalculator;
+use App\Support\Nr1ResponseScale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,20 +81,8 @@ class PublicSurveyController extends Controller
             'invitation' => is_string($invitation) ? $invitation : null,
             'collectDemographics' => $survey->collectsDemographics(),
             'clientDraft' => (bool) config('nr1.collection.client_draft', false),
-            'likertLabels' => [
-                1 => 'Nunca',
-                2 => 'Raramente',
-                3 => 'Às vezes',
-                4 => 'Frequentemente',
-                5 => 'Sempre',
-            ],
-            'agreementLabels' => [
-                1 => 'Discordo totalmente',
-                2 => 'Discordo',
-                3 => 'Neutro',
-                4 => 'Concordo',
-                5 => 'Concordo totalmente',
-            ],
+            'likertLabels' => Nr1ResponseScale::FREQUENCY,
+            'agreementLabels' => Nr1ResponseScale::AGREEMENT,
             'ageRanges' => [
                 '18-24' => '18 a 24',
                 '25-34' => '25 a 34',
