@@ -40,10 +40,12 @@
         .page-break { break-before: page; }
         @media (max-width: 640px) { .cards { grid-template-columns: repeat(2, 1fr); } body { padding: 12px; } }
         @media print {
-            body { padding: 0; font-size: 11px; }
+            /* Página sem margem (o navegador não desenha data, título e URL) e as margens no conteúdo, repetidas em
+               cada página pelo `clone`. */
+            body { padding: 14mm; font-size: 11px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
             .toolbar { display: none; }
             a { color: inherit; text-decoration: none; }
-            @page { margin: 14mm; }
+            @page { margin: 0; }
         }
     </style>
 </head>
