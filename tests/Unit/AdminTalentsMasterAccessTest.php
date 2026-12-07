@@ -69,6 +69,41 @@ class AdminTalentsMasterAccessTest extends TestCase
         $this->assertContains(PermissionAction::View->value, $matrix[AdminPermissionModule::FinanceiroVendas->value] ?? []);
     }
 
+    public function test_legacy_financeiro_grant_does_not_unlock_paying_commission_before_receipt(): void
+    {
+        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $workspace = $admin->talentsWorkspace();
+        foreach (PermissionAction::all() as $action) {
+            $workspace->adminPermissions()->create([
+                'module' => AdminPermissionModule::Financeiro->value,
+                'action' => $action->value,
+            ]);
+        }
+
+        $admin->unsetRelation('workspaces');
+        $admin->setActiveWorkspace($workspace->fresh(['adminPermissions']));
+
+        // O legado cobre Comissões, inclusive criar (pagar o liberável)…
+        $this->assertTrue($admin->canAccessAdmin(AdminPermissionModule::FinanceiroComissoes, PermissionAction::Create));
+        // …mas não o adiantamento (pagar antes do recebimento, assumir perda), nem na matriz do front.
+        foreach (PermissionAction::all() as $action) {
+            $this->assertFalse($admin->canAccessAdmin(AdminPermissionModule::FinanceiroComissoesAdiantamento, $action));
+        }
+        $this->assertArrayNotHasKey(
+            AdminPermissionModule::FinanceiroComissoesAdiantamento->value,
+            $admin->adminPermissionMatrixForFrontend(),
+        );
+        $this->assertSame([], AdminPermissionModule::FinanceiroComissoesAdiantamento->legacyParents());
+
+        // Só com o grant próprio, dado na Equipe.
+        $workspace->adminPermissions()->create([
+            'module' => AdminPermissionModule::FinanceiroComissoesAdiantamento->value,
+            'action' => PermissionAction::Create->value,
+        ]);
+        $admin->setActiveWorkspace($workspace->fresh(['adminPermissions']));
+        $this->assertTrue($admin->canAccessAdmin(AdminPermissionModule::FinanceiroComissoesAdiantamento, PermissionAction::Create));
+    }
+
     public function test_owner_super_admin_has_master_access(): void
     {
         $owner = User::factory()->superAdmin()->create(['is_owner' => true]);
