@@ -64,7 +64,6 @@
     <p class="muted">Pesquisa psicossocial · NR-1</p>
     <h1>{{ $header['company_name'] ?? 'Empresa' }}</h1>
     <p>
-        @if($header['unit_name'])Estabelecimento: {{ $header['unit_name'] }} · @endif
         {{ $header['campaign_title'] }}
         @if($header['period_label']) · {{ $header['period_label'] }}@endif
         · <span class="badge">{{ $header['status']['label'] }}</span>
