@@ -2,6 +2,13 @@
 import ApexChart from '@/Components/Charts/ApexChart.vue';
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { brandChartHex, brandChartSoftHex } from '@/utils/brandTheme';
+import { usePage as useBrandPage } from '@inertiajs/vue3';
+
+/** Cor da marca no portal da empresa (white-label); roxo Talents fora dele. */
+const brandPortalHex = useBrandPage().props.portal?.primary_color ?? null;
+const brandHex = brandChartHex(brandPortalHex);
+const brandSoftHex = brandChartSoftHex(brandPortalHex);
 
 const props = defineProps({
     campaign: { type: Object, required: true },
@@ -48,7 +55,7 @@ const barOptions = computed(() => ({
     xaxis: {
         categories: props.dashboard.participation_by_sector.map((r) => r.sector),
     },
-    colors: ['#632a7e'],
+    colors: [brandHex],
     grid: { strokeDashArray: 4 },
 }));
 

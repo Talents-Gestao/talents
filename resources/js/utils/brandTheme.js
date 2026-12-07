@@ -100,11 +100,33 @@ export function buildBrandTheme(hex) {
     // Hover se afasta do texto, então o contraste com ele só aumenta.
     const hover = mix(primary, whiteText ? BLACK : WHITE, 0.12);
 
+    // Escala completa da marca: as telas usam `talents-*` (≈1.400 usos), então o tema troca a escala inteira.
+    // O 600 é a cor da marca escurecida até ≥ 4,5:1 com branco, porque o sistema põe texto branco sobre talents-600.
+    const anchor = primaryText;
+    const scale = {
+        50: mix(anchor, WHITE, 0.95),
+        100: mix(anchor, WHITE, 0.88),
+        200: mix(anchor, WHITE, 0.74),
+        300: mix(anchor, WHITE, 0.55),
+        400: mix(anchor, WHITE, 0.38),
+        500: mix(anchor, WHITE, 0.18),
+        600: anchor,
+        700: mix(anchor, BLACK, 0.18),
+        800: mix(anchor, BLACK, 0.34),
+        900: mix(anchor, BLACK, 0.5),
+    };
+    const scaleVars = Object.fromEntries(
+        Object.entries(scale).map(([step, rgb]) => [`--talents-${step}`, channels(rgb)]),
+    );
+
     return {
         primary,
         onPrimary,
         adjusted,
+        scale,
         vars: {
+            ...scaleVars,
+            '--talents-accent': channels(scale[300]),
             '--primary': channels(primary),
             '--primary-hover': channels(hover),
             '--primary-soft': channels(mix(primary, WHITE, 0.92)),
@@ -119,4 +141,23 @@ export function buildBrandTheme(hex) {
 /** Objeto de estilo para `:style` (Vue); `undefined` mantém o tema padrão. */
 export function brandThemeStyle(hex) {
     return buildBrandTheme(hex)?.vars;
+}
+
+const toHex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+
+/**
+ * Cor dos gráficos (ApexCharts aceita só hex): o 600 da escala da marca no portal da empresa, ou o roxo Talents.
+ * @param {string|null|undefined} portalHex `page.props.portal?.primary_color`
+ */
+export function brandChartHex(portalHex) {
+    const theme = buildBrandTheme(portalHex);
+
+    return theme ? toHex(theme.scale[600]) : DEFAULT_BRAND_HEX;
+}
+
+/** Tom claro da marca para séries secundárias dos gráficos. */
+export function brandChartSoftHex(portalHex) {
+    const theme = buildBrandTheme(portalHex);
+
+    return theme ? toHex(theme.scale[300]) : '#c4b5fd';
 }

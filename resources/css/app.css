@@ -202,7 +202,7 @@
     }
 
     .dashboard-panel-accent-tasks {
-        @apply hover:border-violet-300/60;
+        @apply hover:border-talents-300/60;
         background-image:
             radial-gradient(ellipse 75% 55% at 100% 0%, rgb(245 243 255 / 0.75), transparent 55%),
             radial-gradient(ellipse 50% 40% at 0% 100%, rgb(253 242 248 / 0.4), transparent 50%),
@@ -211,7 +211,7 @@
 
     .dashboard-panel-accent-tasks::before {
         content: '';
-        @apply pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-gradient-to-r from-talents-700 via-violet-500 to-fuchsia-300/50;
+        @apply pointer-events-none absolute inset-x-0 top-0 z-10 h-[3px] bg-gradient-to-r from-talents-700 via-talents-500 to-talents-200/50;
     }
 
     .dashboard-panel-accent-calendar {
@@ -256,7 +256,7 @@
     }
 
     .dashboard-panel-icon-tasks {
-        @apply bg-gradient-to-br from-talents-500 to-violet-800;
+        @apply bg-gradient-to-br from-talents-500 to-talents-800;
     }
 
     .dashboard-panel-icon-calendar {
@@ -313,7 +313,7 @@
     }
 
     .dashboard-pipeline-row {
-        @apply flex items-center justify-between gap-3 rounded-xl border border-violet-100/50 bg-white/80 px-3.5 py-2.5 transition duration-200 hover:border-violet-200/80 hover:bg-violet-50/50 hover:shadow-sm;
+        @apply flex items-center justify-between gap-3 rounded-xl border border-talents-100/50 bg-white/80 px-3.5 py-2.5 transition duration-200 hover:border-talents-200/80 hover:bg-talents-50/50 hover:shadow-sm;
     }
 
     .dashboard-pipeline-row-hot {
@@ -321,11 +321,11 @@
     }
 
     .dashboard-twin-tile {
-        @apply rounded-2xl border border-violet-100/60 bg-gradient-to-br from-white to-violet-50/50 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)];
+        @apply rounded-2xl border border-talents-100/60 bg-gradient-to-br from-white to-talents-50/50 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)];
     }
 
     .dashboard-kpi-tile {
-        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-talents-50 to-violet-100/80 text-talents-800 ring-1 ring-talents-100/80 transition duration-300 group-hover:from-talents-600 group-hover:to-violet-700 group-hover:text-white group-hover:ring-talents-500/40 group-hover:shadow-md;
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-talents-50 to-talents-100/80 text-talents-800 ring-1 ring-talents-100/80 transition duration-300 group-hover:from-talents-600 group-hover:to-talents-700 group-hover:text-white group-hover:ring-talents-500/40 group-hover:shadow-md;
     }
 
     .dashboard-kpi-icon {
@@ -423,7 +423,7 @@
     }
 
     .dashboard-hero {
-        @apply relative overflow-hidden rounded-3xl bg-gradient-to-br from-talents-600 via-violet-600 to-talents-900 p-6 text-white shadow-lg ring-1 ring-white/10 sm:p-8;
+        @apply relative overflow-hidden rounded-3xl bg-gradient-to-br from-talents-600 via-talents-500 to-talents-900 p-6 text-white shadow-lg ring-1 ring-white/10 sm:p-8;
     }
 
     .dashboard-hero-blob {
@@ -455,7 +455,7 @@
     }
 
     .dashboard-inset-row {
-        @apply rounded-xl border border-rose-100/30 bg-gradient-to-r from-rose-50/15 via-white to-white px-3.5 py-2.5 transition duration-200 hover:border-talents-100/35 hover:from-violet-50/25;
+        @apply rounded-xl border border-rose-100/30 bg-gradient-to-r from-rose-50/15 via-white to-white px-3.5 py-2.5 transition duration-200 hover:border-talents-100/35 hover:from-talents-50/25;
     }
 
     /** Item de lista em cartão (padding confortável) */

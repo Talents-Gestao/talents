@@ -113,7 +113,7 @@ const attentionHref = computed(() => {
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div class="flex min-w-0 items-center gap-3">
                     <div
-                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-talents-600 to-violet-700 text-sm font-bold text-white shadow-md"
+                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-talents-600 to-talents-700 text-sm font-bold text-white shadow-md"
                         aria-hidden="true"
                     >
                         {{ userInitials }}

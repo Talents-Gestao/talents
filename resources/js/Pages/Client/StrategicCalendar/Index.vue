@@ -121,7 +121,7 @@ const toggleUpcoming = (row) => {
 const agendaBadgeClass = (agenda) =>
     agenda === 'company'
         ? 'bg-sky-50 text-sky-800 ring-sky-200'
-        : 'bg-violet-50 text-violet-800 ring-violet-200';
+        : 'bg-talents-50 text-talents-800 ring-talents-200';
 </script>
 
 <template>

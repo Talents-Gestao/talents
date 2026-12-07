@@ -1,7 +1,7 @@
 import '../css/app.css';
 import './bootstrap';
 
-import { pageTitle, renderRoot } from '@/appRoot';
+import { appName, pageTitle, renderRoot, syncPortalBrandName } from '@/appRoot';
 import { isSessionExpiredHttpStatus, redirectToLoginExpired } from '@/utils/sessionExpiry';
 import { recordAppNavigation } from '@/utils/navigationHistory';
 import { setHydrating } from '@/utils/ssr';
@@ -25,6 +25,12 @@ router.on('before', (event) => {
 });
 
 router.on('navigate', (event) => {
+    // Aba do portal da empresa: «Painel - PASSEG». O <Head> da página pode ter rodado antes da troca de marca.
+    if (syncPortalBrandName(event.detail.page.props)) {
+        const brand = String(event.detail.page.props.portal.name);
+        document.title = document.title.replace(new RegExp(` - ${appName}$`), ` - ${brand}`);
+    }
+
     // GA4 (snippet do app.blade.php, só nas páginas públicas): um page_view por navegação.
     if (typeof window.gtag === 'function' && event.detail.page.props?.seo) {
         window.gtag('event', 'page_view', { page_location: window.location.href });
@@ -83,6 +89,7 @@ createInertiaApp({
         ),
     setup({ el, App, props, plugin }) {
         recordAppNavigation(props.initialPage?.url ?? window.location.href);
+        syncPortalBrandName(props.initialPage?.props);
 
         // Páginas públicas chegam renderizadas pelo SSR: hidrata o HTML do servidor.
         // As demais chegam com o #app vazio e montam do zero, como antes.

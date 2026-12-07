@@ -19,10 +19,27 @@ export function renderRoot(App, props) {
     ]);
 }
 
-/** Título da aba: páginas que já citam a marca (ex.: landing) não ganham o sufixo. */
+/** Marca do portal da empresa (white-label) para a aba; null fora dele. Atualizada a cada página (app.js). */
+let portalBrandName = null;
+
+/** @param {Record<string, any>|undefined} props props da página Inertia */
+export function syncPortalBrandName(props) {
+    // `portal.name` só vem preenchido para quem está no portal da empresa ou no login /entrar/{slug}.
+    portalBrandName = props?.portal?.name ? String(props.portal.name) : null;
+
+    return portalBrandName;
+}
+
+/** Título da aba: no portal da empresa, «Página - Marca»; páginas que já citam a marca (ex.: landing) não ganham o sufixo. */
 export function pageTitle(title) {
+    const brand = portalBrandName || appName;
+
     if (!title) {
-        return appName;
+        return brand;
+    }
+
+    if (portalBrandName) {
+        return `${title} - ${portalBrandName}`;
     }
 
     return /talents/i.test(title) ? title : `${title} - ${appName}`;

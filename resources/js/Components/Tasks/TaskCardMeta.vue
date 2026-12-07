@@ -49,7 +49,7 @@ const checklistTitle = computed(() => {
         <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
             <span
                 v-if="card.recurrence_label"
-                class="inline-flex items-center gap-0.5 rounded bg-violet-50 px-1.5 py-0.5 font-medium text-violet-700"
+                class="inline-flex items-center gap-0.5 rounded bg-talents-50 px-1.5 py-0.5 font-medium text-talents-700"
                 :title="`Repete ${card.recurrence_label.toLowerCase()}`"
             >
                 <ArrowPathIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

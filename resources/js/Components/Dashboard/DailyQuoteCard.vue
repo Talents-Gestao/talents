@@ -16,7 +16,7 @@ defineProps({
         class="dashboard-accent-dark relative overflow-hidden !px-6 !py-4 text-white !shadow-md sm:!px-7 sm:!py-4.5"
     >
         <div class="dashboard-hero-blob -left-8 -top-10 h-24 w-24 bg-talents-300/20" />
-        <div class="dashboard-hero-blob -right-6 -bottom-8 h-20 w-20 bg-violet-300/15" />
+        <div class="dashboard-hero-blob -right-6 -bottom-8 h-20 w-20 bg-talents-300/15" />
 
         <div class="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div class="flex min-w-0 items-center gap-3">

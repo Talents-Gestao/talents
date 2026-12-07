@@ -442,7 +442,7 @@ async function destroyAttachment(attachmentId) {
                                         <StrategicKindBadge :kind="item.kind" :label="kindLabel(item.kind)" />
                                         <span
                                             v-if="item.recurrence && recurrenceLabels[item.recurrence]"
-                                            class="text-xs font-medium text-violet-600"
+                                            class="text-xs font-medium text-talents-600"
                                         >
                                             ↻ {{ recurrenceLabels[item.recurrence] }}
                                         </span>

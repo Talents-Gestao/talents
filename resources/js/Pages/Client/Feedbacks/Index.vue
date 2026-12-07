@@ -17,6 +17,13 @@ import {
     PlusIcon,
 } from '@heroicons/vue/24/outline';
 import { computed } from 'vue';
+import { brandChartHex, brandChartSoftHex } from '@/utils/brandTheme';
+import { usePage as useBrandPage } from '@inertiajs/vue3';
+
+/** Cor da marca no portal da empresa (white-label); roxo Talents fora dele. */
+const brandPortalHex = useBrandPage().props.portal?.primary_color ?? null;
+const brandHex = brandChartHex(brandPortalHex);
+const brandSoftHex = brandChartSoftHex(brandPortalHex);
 
 const props = defineProps({
     recentSessions: { type: Array, default: () => [] },
@@ -63,7 +70,7 @@ const timelineOptions = computed(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif', sparkline: { enabled: false } },
     stroke: { curve: 'smooth', width: 3 },
     xaxis: { categories: props.analytics.timeline?.labels ?? [], labels: { style: { fontSize: '11px' } } },
-    colors: ['#632a7e'],
+    colors: [brandHex],
     grid: { borderColor: '#f1f5f9' },
 }));
 
@@ -75,7 +82,7 @@ const perceptionOptions = computed(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif' },
     plotOptions: { bar: { borderRadius: 6, columnWidth: '45%' } },
     xaxis: { categories: props.analytics.perceptions?.labels ?? [] },
-    colors: ['#632a7e', '#c4b5fd'],
+    colors: [brandHex, brandSoftHex],
     legend: { position: 'top' },
     grid: { borderColor: '#f1f5f9' },
 }));
