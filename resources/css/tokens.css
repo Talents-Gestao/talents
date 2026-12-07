@@ -23,6 +23,20 @@
     --talents-900: 42 16 66;
     --talents-accent: 179 136 217;
 
+    /* Secundária da marca (portal white-label, BrandTheme): sem ela cadastrada, cai na escala principal */
+    --brand-secondary-50: var(--talents-50);
+    --brand-secondary-100: var(--talents-100);
+    --brand-secondary-200: var(--talents-200);
+    --brand-secondary-300: var(--talents-300);
+    --brand-secondary-400: var(--talents-400);
+    --brand-secondary-500: var(--talents-500);
+    --brand-secondary-600: var(--talents-600);
+    --brand-secondary-700: var(--talents-700);
+    --brand-secondary-800: var(--talents-800);
+    --brand-secondary-900: var(--talents-900);
+    --brand-secondary: var(--talents-600);
+    --on-secondary: 255 255 255;
+
     /* Destaque dourado (gráficos, CTAs LMS). Não usar como texto sobre branco: 1,84:1 */
     --highlight: 232 184 74;
     --highlight-muted: 245 230 200;
@@ -90,4 +104,19 @@
     --danger-soft: 127 29 29;
     --info: 125 211 252;
     --info-soft: 12 74 110;
+}
+
+/* Dentro do painel NR-1 (.nr1-shell .nr1-theme redefine --talents-*), a secundária sem cadastro acompanha a escala dali. */
+.nr1-shell .nr1-theme {
+    --brand-secondary-50: var(--talents-50);
+    --brand-secondary-100: var(--talents-100);
+    --brand-secondary-200: var(--talents-200);
+    --brand-secondary-300: var(--talents-300);
+    --brand-secondary-400: var(--talents-400);
+    --brand-secondary-500: var(--talents-500);
+    --brand-secondary-600: var(--talents-600);
+    --brand-secondary-700: var(--talents-700);
+    --brand-secondary-800: var(--talents-800);
+    --brand-secondary-900: var(--talents-900);
+    --brand-secondary: var(--talents-600);
 }

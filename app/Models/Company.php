@@ -63,6 +63,7 @@ class Company extends Model
         'portal_enabled',
         'brand_name',
         'brand_primary_color',
+        'brand_secondary_color',
     ];
 
     protected $appends = [

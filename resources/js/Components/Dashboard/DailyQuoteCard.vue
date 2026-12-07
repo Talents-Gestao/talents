@@ -1,4 +1,6 @@
 <script setup>
+import { useBrandSecondary } from '@/composables/useBrandSecondary';
+
 defineProps({
     quote: {
         type: Object,
@@ -9,6 +11,9 @@ defineProps({
         default: '',
     },
 });
+
+// Cor secundária da marca (portal white-label): rótulo, ícones e bolha; sem ela, tudo como antes.
+const hasBrandSecondary = useBrandSecondary();
 </script>
 
 <template>
@@ -16,12 +21,16 @@ defineProps({
         class="dashboard-accent-dark relative overflow-hidden !px-6 !py-4 text-white !shadow-md sm:!px-7 sm:!py-4.5"
     >
         <div class="dashboard-hero-blob -left-8 -top-10 h-24 w-24 bg-talents-300/20" />
-        <div class="dashboard-hero-blob -right-6 -bottom-8 h-20 w-20 bg-talents-300/15" />
+        <div
+            class="dashboard-hero-blob -right-6 -bottom-8 h-20 w-20"
+            :class="hasBrandSecondary ? 'bg-secondary/20' : 'bg-talents-300/15'"
+        />
 
         <div class="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div class="flex min-w-0 items-center gap-3">
                 <div
-                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1"
+                    :class="hasBrandSecondary ? 'bg-secondary/15 ring-secondary/50' : 'bg-white/10 ring-white/20'"
                     aria-hidden="true"
                 >
                     <img
@@ -31,7 +40,10 @@ defineProps({
                     />
                 </div>
                 <div class="min-w-0">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-talents-100/75">
+                    <p
+                        class="text-[10px] font-semibold uppercase tracking-[0.16em]"
+                        :class="hasBrandSecondary ? 'text-secondary' : 'text-talents-100/75'"
+                    >
                         Frase do dia
                     </p>
                     <h3 class="mt-0.5 text-base font-bold uppercase tracking-wide text-white sm:text-lg">
@@ -47,7 +59,10 @@ defineProps({
                 v-if="dateLabel"
                 class="flex shrink-0 items-center gap-2 text-xs font-medium text-talents-100/80 sm:text-sm"
             >
-                <svg class="h-4 w-4 shrink-0 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <svg
+                    class="h-4 w-4 shrink-0"
+                    :class="hasBrandSecondary ? 'text-secondary' : 'opacity-70'"
+                    fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path
                         stroke-linecap="round"
                         stroke-linejoin="round"

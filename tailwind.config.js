@@ -40,6 +40,21 @@ export default {
                     900: token('talents-900'),
                     accent: token('talents-accent'),
                 },
+                /** Secundária da marca (portal white-label); sem cadastro, as variáveis caem na escala talents-* */
+                secondary: {
+                    DEFAULT: token('brand-secondary'),
+                    50: token('brand-secondary-50'),
+                    100: token('brand-secondary-100'),
+                    200: token('brand-secondary-200'),
+                    300: token('brand-secondary-300'),
+                    400: token('brand-secondary-400'),
+                    500: token('brand-secondary-500'),
+                    600: token('brand-secondary-600'),
+                    700: token('brand-secondary-700'),
+                    800: token('brand-secondary-800'),
+                    900: token('brand-secondary-900'),
+                    on: token('on-secondary'),
+                },
                 /** Destaques tipo LMS (gráficos, CTAs) */
                 highlight: {
                     DEFAULT: token('highlight'),

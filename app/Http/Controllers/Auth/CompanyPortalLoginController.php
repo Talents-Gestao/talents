@@ -73,7 +73,7 @@ class CompanyPortalLoginController extends Controller
     }
 
     /**
-     * @return array{slug: string, name: string, logo_url: string|null, primary_color: string|null, login_url: string}
+     * @return array{slug: string, name: string, logo_url: string|null, primary_color: string|null, secondary_color: string|null, login_url: string}
      */
     private function loginPayload(Company $company): array
     {
@@ -82,6 +82,7 @@ class CompanyPortalLoginController extends Controller
             'name' => $company->portalBrandName(),
             'logo_url' => $company->logo_url,
             'primary_color' => $company->brand_primary_color,
+            'secondary_color' => $company->brand_secondary_color,
             'login_url' => route('portal.login', ['slug' => $company->portal_slug], absolute: false),
         ];
     }

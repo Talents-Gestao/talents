@@ -7,6 +7,7 @@ import StatCard from '@/Components/Dashboard/StatCard.vue';
 import ComplaintsPublicLinkPanel from '@/Components/Complaints/ComplaintsPublicLinkPanel.vue';
 import StrategicCalendarWidget from '@/Components/StrategicCalendarWidget.vue';
 import ClientLayout from '@/Layouts/ClientLayout.vue';
+import { useBrandSecondary } from '@/composables/useBrandSecondary';
 import { useDashboardGreeting } from '@/composables/useDashboardGreeting';
 import { usePermissions } from '@/composables/usePermissions';
 import { formatDateNumeric, formatRelativeDate } from '@/utils/dateOnly';
@@ -14,6 +15,8 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const page = usePage();
+// Cor secundária da marca: contadores e destaques dos cartões escuros; sem ela, tudo como antes.
+const hasBrandSecondary = useBrandSecondary();
 /** Com o shell NR-1 ligado, os atalhos de pesquisas levam ao «NR-1» (rotas antigas seguem valendo por URL). */
 const nr1ShellUrl = computed(() => page.props.nr1Shell?.url ?? null);
 const surveysHref = computed(() => nr1ShellUrl.value ?? route('client.surveys.index'));
@@ -132,7 +135,10 @@ const attentionHref = computed(() => {
                     :href="attentionHref"
                     class="dashboard-header-cta"
                 >
-                    <span class="dashboard-header-cta-badge">
+                    <span
+                        class="dashboard-header-cta-badge"
+                        :class="hasBrandSecondary ? 'bg-secondary text-secondary-on ring-white' : ''"
+                    >
                         {{ attentionTotal }}
                     </span>
                     Pendências
@@ -197,7 +203,7 @@ const attentionHref = computed(() => {
                         Acompanhamento
                         <span
                             v-if="isCompanyAdmin && activeHiringProcessesCount > 0"
-                            class="ml-1 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-talents-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                            class="ml-1 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-bold text-secondary-on"
                         >
                             {{ activeHiringProcessesCount > 99 ? '99+' : activeHiringProcessesCount }}
                         </span>
@@ -230,7 +236,12 @@ const attentionHref = computed(() => {
             >
                 <div class="dashboard-hero-blob -left-10 bottom-0 h-32 w-32 bg-white/15" />
                 <div class="relative">
-                    <p class="text-xs font-bold uppercase tracking-wider text-white/90">Próximo no calendário</p>
+                    <p
+                        class="text-xs font-bold uppercase tracking-wider"
+                        :class="hasBrandSecondary ? 'text-secondary' : 'text-white/90'"
+                    >
+                        Próximo no calendário
+                    </p>
                     <h3 class="mt-2 font-serif text-xl font-bold leading-snug sm:text-2xl">{{ nextCalendarItem.title }}</h3>
                     <p class="mt-2 text-sm text-white/95" :title="formatDateTitle(nextCalendarItem.occurs_on)">
                         {{ formatRelative(nextCalendarItem.occurs_on) }}
@@ -238,7 +249,8 @@ const attentionHref = computed(() => {
                     <p class="mt-1 text-xs text-white/85">{{ kindLabel(nextCalendarItem.kind) }}</p>
                     <Link
                         :href="route('client.strategic-calendar.index')"
-                        class="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-talents-700 shadow-lg transition hover:scale-105"
+                        class="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition hover:scale-105"
+                        :class="hasBrandSecondary ? 'bg-secondary text-secondary-on' : 'bg-white text-talents-700'"
                         aria-label="Abrir calendário"
                     >
                         <svg class="h-5 w-5 translate-x-px" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -255,7 +267,12 @@ const attentionHref = computed(() => {
             >
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0 flex-1">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Última campanha NR-1</p>
+                    <p
+                        class="text-xs font-semibold uppercase tracking-wider"
+                        :class="hasBrandSecondary ? 'text-secondary' : 'text-slate-400'"
+                    >
+                        Última campanha NR-1
+                    </p>
                     <h3 class="mt-2 text-xl font-semibold text-white sm:text-2xl">
                         {{ lastSurvey?.title ?? 'Nenhuma campanha ainda' }}
                     </h3>

@@ -62,8 +62,9 @@ const portalBrand = computed(() => {
 
 const portalShellStyle = computed(() => {
     const color = portalBrand.value?.primary_color;
+    const vars = brandThemeStyle(color, portalBrand.value?.secondary_color);
 
-    return color ? { '--portal-primary': color, ...brandThemeStyle(color) } : undefined;
+    return vars ? { ...(color ? { '--portal-primary': color } : {}), ...vars } : undefined;
 });
 
 /**
@@ -77,18 +78,23 @@ const clearRootTheme = () => {
     }
     appliedVars.forEach((name) => document.documentElement.style.removeProperty(name));
     appliedVars = [];
+    delete document.documentElement.dataset.brandSecondary;
     document.getElementById('brand-theme-nr1')?.remove();
 };
 watch(
-    () => portalBrand.value?.primary_color ?? null,
-    (color) => {
+    () => [portalBrand.value?.primary_color ?? null, portalBrand.value?.secondary_color ?? null],
+    ([color, secondary]) => {
         clearRootTheme();
-        const vars = color ? brandThemeStyle(color) : null;
+        const vars = brandThemeStyle(color, secondary);
         if (!vars || typeof document === 'undefined') {
             return;
         }
         Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
         appliedVars = Object.keys(vars);
+        // Foco dos campos e hover de links na secundária (app.css, html[data-brand-secondary]).
+        if ('--brand-secondary' in vars) {
+            document.documentElement.dataset.brandSecondary = '';
+        }
         // O painel NR-1 redefine a escala em .nr1-shell .nr1-theme (nr1-theme.css): a marca prevalece ali também.
         const style = document.createElement('style');
         style.id = 'brand-theme-nr1';

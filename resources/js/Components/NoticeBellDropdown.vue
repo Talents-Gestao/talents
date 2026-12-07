@@ -6,6 +6,7 @@ import axios from 'axios';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
 import { useUnreadNotices } from '@/composables/useUnreadNotices';
+import { useBrandSecondary } from '@/composables/useBrandSecondary';
 
 const {
     unreadCount,
@@ -118,6 +119,9 @@ onMounted(() => {
 onUnmounted(() => {
     document.removeEventListener('keydown', closeOnEscape);
 });
+
+// Portal white-label com cor secundária: contador na secundária; senão, o vermelho de sempre.
+const hasBrandSecondary = useBrandSecondary();
 </script>
 
 <template>
@@ -134,7 +138,8 @@ onUnmounted(() => {
             <BellIcon class="h-6 w-6" :class="toast ? 'animate-pulse' : ''" />
             <span
                 v-if="badgeLabel"
-                class="absolute right-1 top-1 flex min-h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white"
+                class="absolute right-1 top-1 flex min-h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none"
+                :class="hasBrandSecondary ? 'bg-secondary text-secondary-on' : 'bg-rose-600 text-white'"
             >
                 {{ badgeLabel }}
             </span>
