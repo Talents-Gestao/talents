@@ -32,7 +32,8 @@ class DashboardController extends Controller
 
         // Filtro opcional do card «Funil comercial»: só entra no payload quando o período é informado.
         $funnelRangeProps = [];
-        if (! empty($range['data_inicio']) && ! empty($range['data_fim'])) {
+        // Só para quem vê o funil (comercial_propostas): os demais nem recebem o bloco.
+        if ($home['funnel'] !== null && ! empty($range['data_inicio']) && ! empty($range['data_fim'])) {
             $start = Carbon::createFromFormat('Y-m-d', $range['data_inicio'])->startOfDay();
             $end = Carbon::createFromFormat('Y-m-d', $range['data_fim'])->startOfDay();
             $funnelRange = $builder->funnelForRange($start, $end);

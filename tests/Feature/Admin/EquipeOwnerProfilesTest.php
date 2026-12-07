@@ -227,6 +227,68 @@ class EquipeOwnerProfilesTest extends TestCase
         $this->assertTrue($this->fresh($owner)->isTalentsAdmin());
     }
 
+    /**
+     * Invariante: nenhuma ação da Equipe deixa o sistema sem Admin Talents (Owner) ativo, nem tentando sozinho nem com
+     * dois Owners rebaixando, desativando ou removendo um ao outro em sequência.
+     */
+    public function test_no_sequence_of_equipe_actions_leaves_the_system_without_an_active_owner(): void
+    {
+        $first = User::factory()->talentsOwner()->create();
+        $second = User::factory()->talentsOwner()->create();
+        $payload = fn (User $u, string $profile, bool $active) => [
+            'name' => $u->name,
+            'email' => $u->email,
+            'profile' => $profile,
+            'is_active' => $active,
+            'is_commercial' => false,
+            'permissions' => [],
+        ];
+
+        // Dois Owners ativos: o primeiro rebaixa o segundo (permitido); sobra 1.
+        $this->actingAs($first)->put(route('admin.users.update', $second), $payload($second, 'usuario', true))
+            ->assertRedirect(route('admin.users.index'));
+        $this->assertSame(1, $this->activeOwners());
+
+        // O rebaixado não volta à Equipe para rebaixar, desativar ou remover o Owner restante.
+        $demoted = $this->fresh($second);
+        $this->actingAs($demoted)->put(route('admin.users.update', $first), $payload($first, 'usuario', true))->assertForbidden();
+        $this->actingAs($demoted)->put(route('admin.users.update', $first), $payload($first, 'admin_talents', false))->assertForbidden();
+        $this->actingAs($demoted)->delete(route('admin.users.destroy', $first))->assertForbidden();
+        $this->assertSame(1, $this->activeOwners());
+
+        // O único Owner ativo tenta sair de todas as formas: rebaixar, desativar, os dois juntos, remover.
+        foreach ([['usuario', true], ['admin_talents', false], ['usuario', false]] as [$profile, $active]) {
+            $this->actingAs($first)->put(route('admin.users.update', $first), $payload($first, $profile, $active))
+                ->assertSessionHasErrors();
+            $this->assertSame(1, $this->activeOwners());
+        }
+        $this->actingAs($first)->delete(route('admin.users.destroy', $first))->assertSessionHas('error');
+        $this->assertSame(1, $this->activeOwners());
+        $this->assertTrue($this->fresh($first)->isTalentsAdmin());
+
+        // Promovido de volta, os dois se desativam em sequência: o segundo passo é recusado.
+        $this->actingAs($first)->put(route('admin.users.update', $second), $payload($second, 'admin_talents', true))
+            ->assertRedirect(route('admin.users.index'));
+        $this->assertSame(2, $this->activeOwners());
+        $this->actingAs($first)->put(route('admin.users.update', $second), $payload($second, 'admin_talents', false))
+            ->assertRedirect(route('admin.users.index'));
+        $this->assertSame(1, $this->activeOwners());
+        $this->actingAs($first)->put(route('admin.users.update', $first), $payload($first, 'admin_talents', false))
+            ->assertSessionHasErrors();
+        $this->assertSame(1, $this->activeOwners());
+    }
+
+    private function activeOwners(): int
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->whereHas('workspaces', fn ($q) => $q
+                ->where('workspace_type', WorkspaceType::Talents)
+                ->where('is_owner', true)
+                ->where('is_active', true))
+            ->count();
+    }
+
     public function test_the_owner_sees_everything_including_opportunities_and_the_list_shows_both_profiles(): void
     {
         $owner = User::factory()->talentsOwner()->create(['name' => 'Ana Owner']);

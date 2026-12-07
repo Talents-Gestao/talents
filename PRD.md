@@ -172,11 +172,11 @@ Regras (`App\Support\WorkspaceManager`):
 
 O acesso a cada rota de `/admin` passa por `EnsureSuperAdmin` (membro ativo da Equipe Talents) e por `EnsureAdminPermission` (`admin.can:{módulo}[,ação]` → `User::canAccessAdmin`). O **Admin Talents** (Owner) passa em **qualquer** módulo e ação, sem consultar a matriz; módulo novo já aparece para ele, sem backfill. O **Usuário** Talents passa no Painel (`dashboard:view`, sempre) e no que estiver marcado na matriz; grants legados continuam valendo pelos filhos (`legacyParents`/`legacyExpansionMap`). Módulo novo sem backfill só aparece para o Owner até ser concedido em Configuração → Equipe. Administrador da empresa e Usuário da empresa recebem 403 em todo o `/admin`. Ações possíveis (`PermissionAction`): `view`, `create`, `edit`, `delete`, `validate`. Rotas com `|` aceitam qualquer um dos módulos (OR).
 
-A matriz (`admin_user_permissions`, por vínculo Talents) é editada em **Configuração → Equipe**, por usuário, com o componente `PermissionsMatrix`, só para o perfil Usuário; o Owner não tem linhas (`SyncAdminUserPermissions` apaga as dele). O módulo `equipe` é exclusivo do Owner (`AdminPermissionModule::isOwnerOnly()`): não aparece na matriz, não é concedível (`grantable()`) e qualquer não-Owner recebe 403 na Equipe. O que os perfis da empresa veem é concedido em outra matriz, a do portal (`user_permissions`, 2.4). A lista abaixo é o catálogo de módulos do `/admin`.
+A matriz (`admin_user_permissions`, por vínculo Talents) é editada em **Configuração → Equipe**, por usuário, com o componente `PermissionsMatrix`, só para o perfil Usuário; o Owner não tem linhas (`SyncAdminUserPermissions` apaga as dele). Os módulos `equipe` e `settings` (Configuração · Geral) são exclusivos do Owner (`AdminPermissionModule::isOwnerOnly()`): não aparecem na matriz, não são concedíveis (`grantable()`, a Equipe recusa o envio) e qualquer não-Owner recebe 403 neles. Grant de `settings` gravado antes deixou de valer e some quando o usuário é salvo na Equipe. O que os perfis da empresa veem é concedido em outra matriz, a do portal (`user_permissions`, 2.4). A lista abaixo é o catálogo de módulos do `/admin`.
 
 | Módulo (`AdminPermissionModule`) | Rótulo na matriz | O que libera |
 |----------------------------------|------------------|--------------|
-| `dashboard` | Painel | Home do admin e meta mensal. Sempre concedido a `super_admin` ativo |
+| `dashboard` | Painel | Home do admin. Ver é sempre concedido ao membro ativo da Equipe; cada bloco depende do próprio módulo (7.1). Editar a meta mensal exige `dashboard:edit` e `financeiro_vendas:view` |
 | `landing_interest` | Clientes · Leads | `/admin/interessados-landing` |
 | `companies` | Clientes · Empresas | CRUD de empresas, detalhe, usuários da empresa, colaboradores, regulamento, destaques do mês, avaliações, mapa de propósito, campanhas NR-1 e painel NR-1 |
 | `companies_diagnostico` | Clientes · Diagnóstico empresarial | `/admin/diagnostico-empresarial` |
@@ -214,7 +214,7 @@ A matriz (`admin_user_permissions`, por vínculo Talents) é editada em **Config
 | `financeiro_formas_pagamento` | Financeiro · Formas de pagamento | Cadastro de formas |
 | `nr1_dados_brutos` | Pesquisas NR-1 · Dados brutos (interno) | Exportação CSV linha a linha, sempre auditada |
 | `nr1_oportunidades` | Comercial · Oportunidades NR-1 (agregado) | Fila comercial NR-1 e seção Oportunidades do painel NR-1 |
-| `settings` | Configuração · Geral | IA (Mia), SMTP, Sólides |
+| `settings` | Configuração · Geral | IA (Mia), SMTP, Sólides, IA de Feedbacks. **Só do Owner**, não concedível |
 | `equipe` | Configuração · Equipe (só o Owner) | Usuários admin, matriz, reset de MFA. Não é concedível: só o Admin Talents (Owner) acessa |
 | `empresa_talents` | Configuração · Empresa Talents | Dados da própria consultoria |
 | `ferias` | Férias | Férias por empresa selecionada |
@@ -735,10 +735,23 @@ Todas as rotas do capítulo exigem login, workspace Talents e `super_admin` ativ
 
 1. Números vêm do banco: parcelas, contas a pagar, leads, propostas, empresas, vendas e itens de calendário.
 2. São heurísticas (não métricas contábeis): taxa de conversão, funil simplificado, fluxo previsto, tempo médio de contratação, hora do evento lida da descrição e «negociação» = propostas abertas.
-3. **Meta mensal** editável na própria Home (`PATCH /admin/dashboard/meta-mensal`, campo `goal_reais`, ≥ 0), gravada em `admin_dashboard_settings.monthly_revenue_goal_cents`; sem valor, usa `TALENTS_DASHBOARD_MONTHLY_GOAL_CENTS` (padrão R$ 20.000).
+3. **Meta mensal** editável na própria Home por quem tem `dashboard:edit` e `financeiro_vendas:view` (`PATCH /admin/dashboard/meta-mensal`, campo `goal_reais`, ≥ 0), gravada em `admin_dashboard_settings.monthly_revenue_goal_cents`; sem valor, usa `TALENTS_DASHBOARD_MONTHLY_GOAL_CENTS` (padrão R$ 20.000).
 4. Zero na tela significa ausência de dados ou filtro, nunca placeholder.
 5. O layout dos cartões é configurável pelo usuário (`useAdminDashboardLayout`).
 6. Contagem animada (`CountUp`) respeita `prefers-reduced-motion`.
+7. **Cada bloco só vai a quem tem o módulo de origem** (`AdminHomeDashboardBuilder::blockModules` e `kpiModules`, ação ver); sem o módulo, o servidor manda o bloco como `null` (o indicador nem entra em `kpis`) e a tela esconde o cartão, sem cartão vazio; seção sem cartão visível também some. O Admin Talents (Owner) recebe tudo.
+
+| Bloco | Módulo |
+|-------|--------|
+| Financeiro (a receber, recebido, a pagar, previsão) e MRR | `financeiro_resumo` |
+| Meta mensal (com o faturamento por vendedor) e Faturamento (mês) | `financeiro_vendas` (a meta é parcela paga, dado de Vendas) |
+| Funil comercial (inclusive o filtro por período) | `comercial_propostas` |
+| Leads por origem | `landing_interest` |
+| Tarefas · hoje e o CTA de tarefas ADM abertas | `tarefas` |
+| Calendário · hoje | `strategic_calendar` |
+| Clientes ativos e Novos clientes | `companies` |
+| Contratações abertas e Tempo médio | `solides_acompanhamento` |
+| Direcionamento ativo | `methodology` |
 
 ### 7.2 Comercial
 
@@ -1362,7 +1375,7 @@ Saldo atual (`FinanceBankAccountBalance`) = saldo inicial + recebimentos manuais
 
 #### 7.11.1 Geral (`/admin/settings`)
 
-**Acesso:** `settings`. **Página:** `Admin/Settings/Index`, com três blocos e botão de teste em cada um:
+**Acesso:** só o Admin Talents (Owner; `settings` não é concedível, o Usuário Talents recebe 403 mesmo com grant antigo). **Página:** `Admin/Settings/Index`, com três blocos e botão de teste em cada um:
 
 | Bloco | Campos | Teste |
 |-------|--------|-------|
@@ -2510,7 +2523,7 @@ Tabela `company_notices` (leitura em `company_notice_reads`). Audiência (`Compa
 | `nr1_report_published` | relatório publicado | empresa | NR-1 |
 | `hiring_followup_support_requested` | pedido de apoio no pós-contratação | Talents (só quem tem `contratacao_pos:view`) | pesquisa pública do pós-contratação; sem o comentário nem o texto do pedido; abre o ciclo |
 
-Regras: cada aviso tem destino ao clicar (`NoticeDestinationUrl`); a visibilidade dos avisos NR-1 e do pedido de apoio do pós-contratação segue `NoticeVisibility` (ninguém recebe aviso de área que não pode abrir), inclusive no contador e no e-mail.
+Regras: cada aviso tem destino ao clicar (`NoticeDestinationUrl`); a visibilidade segue `NoticeVisibility` (ninguém recebe aviso de área que não pode abrir), inclusive no contador e no e-mail. O Admin Talents (Owner) vê todos. O Usuário Talents vê os avisos de calendário e manuais, e os restritos só com o módulo (ver): proposta criada ou fechada → `comercial_propostas`; acompanhamento criado → `solides_acompanhamento`; venda e parcela → `financeiro_vendas`; comissão (paga, perda, devolução) → `financeiro_comissoes`; novo lead → `landing_interest`; feedbacks (inclusive o limite de IA) → `feedbacks`; denúncias → `denuncias`; oportunidade NR-1 → `nr1_oportunidades`; solicitação de proposta NR-1 → `companies`; pós-contratação → `contratacao_pos`. Vale também para os avisos com audiência empresa, que a Equipe vê de todas as empresas; os usuários da própria empresa continuam vendo os de feedback e denúncia como antes. O grant legado `financeiro` cobre os avisos de venda, parcela e comissão.
 
 ### 12.2 E-mails (`app/Mail`)
 
@@ -3126,7 +3139,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | Método | URI | Nome | Proteção | Tela |
 |--------|-----|------|----------|------|
 | GET | `/admin/dashboard` | `admin.dashboard` | auth · admin.can:dashboard | `Admin/Dashboard` |
-| PATCH | `/admin/dashboard/meta-mensal` | `admin.dashboard.monthly-goal.update` | auth · admin.can:dashboard | — |
+| PATCH | `/admin/dashboard/meta-mensal` | `admin.dashboard.monthly-goal.update` | auth · admin.can:dashboard (edit) · admin.can:financeiro_vendas,view | — |
 
 #### `/admin/desligamento`
 
@@ -3444,6 +3457,8 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/admin/rhid/{path?}` | `admin.` | auth · admin.can:rhid | — |
 
 #### `/admin/settings`
+
+`settings` é só do Admin Talents (Owner): `admin.can:settings` recusa qualquer não-Owner, inclusive com grant antigo (`isOwnerOnly`).
 
 | Método | URI | Nome | Proteção | Tela |
 |--------|-----|------|----------|------|
