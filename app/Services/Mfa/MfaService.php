@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Mfa;
 
-use App\Enums\UserRole;
 use App\Exceptions\MfaException;
 use App\Mail\MfaResetMail;
 use App\Mail\MfaSecurityMail;
@@ -65,11 +64,6 @@ class MfaService
     public function isActive(User $user): bool
     {
         return $this->status($user) === 'active';
-    }
-
-    public function isReviewer(User $user): bool
-    {
-        return $user->role === UserRole::ExternalReviewer;
     }
 
     /* ----- sessão ----- */
@@ -246,13 +240,9 @@ class MfaService
         return $codes;
     }
 
-    /** O próprio usuário desativa (não vale para o revisor externo, que é obrigatório). */
+    /** O próprio usuário desativa. */
     public function disable(User $user, Request $request): void
     {
-        if ($this->isReviewer($user)) {
-            throw new MfaException('O revisor externo não pode desativar a verificação em duas etapas.');
-        }
-
         $this->wipe($user);
         $this->clearVerified($request);
         $this->audit('disabled', $user, $user, $request->ip());

@@ -9,7 +9,6 @@ import { Head, useForm } from '@inertiajs/vue3';
 defineProps({
     qrSvg: { type: String, required: true },
     secret: { type: String, required: true },
-    reviewer: { type: Boolean, default: false },
 });
 
 const form = useForm({ code: '' });
@@ -25,10 +24,7 @@ const submit = () => {
 
         <div v-if="$page.props.flash?.error" class="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">{{ $page.props.flash.error }}</div>
         <h1 class="text-lg font-semibold text-talents-900">Ativar verificação em duas etapas</h1>
-        <p v-if="reviewer" class="mt-2 text-sm text-gray-600">
-            Para revisar documentos, a verificação em duas etapas é obrigatória.
-        </p>
-        <p v-else class="mt-2 text-sm text-gray-600">
+        <p class="mt-2 text-sm text-gray-600">
             Ela protege as ações sensíveis do NR-1 (publicar documentos, dado bruto e Revisão interna).
         </p>
 

@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
-use App\Models\ApproverOrganization;
 use App\Models\Department;
 use App\Models\PsychosocialAccessLog;
 use App\Models\SurveyMethodVersion;
@@ -256,7 +255,7 @@ class Nr1V11PanoramaPrintTest extends TestCase
         $campaign = $this->v11Campaign();
         $url = route($routeName, $campaign->survey);
 
-        $reviewer = User::factory()->externalReviewer(ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true])->id)->create();
+        $reviewer = User::factory()->externalReviewer()->create();
         $talents = User::factory()->superAdmin()->create(['is_owner' => true]);
         $commercial = User::factory()->superAdmin()->create();
 

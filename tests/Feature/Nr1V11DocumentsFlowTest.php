@@ -7,17 +7,11 @@ namespace Tests\Feature;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Exceptions\PsychosocialDocumentException;
-use App\Http\Controllers\Admin\ReviewRoundAdminController;
-use App\Models\ApproverOrganization;
-use App\Models\DocumentShare;
-use App\Models\DocumentShareReview;
 use App\Models\Nr1Opportunity;
 use App\Models\PsychosocialDocument;
 use App\Models\PsychosocialDocumentVersion;
 use App\Models\PsychosocialMeasure;
-use App\Models\PsychosocialPassegOptionChange;
 use App\Models\PsychosocialReviewAcknowledgement;
-use App\Models\PsychosocialReviewEvent;
 use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\SurveyCampaignRegistration;
@@ -41,8 +35,8 @@ use Tests\TestCase;
 
 /**
  * Etapa 7: fluxo de documentos (Caderno §12 e §13). Dois documentos finais, revisados e publicados juntos:
- * Em edição → Em revisão PASSEG → Alteração solicitada | Aprovado pela PASSEG → Publicado.
- * Cobre T02, T03, T04, T18, T19, T20, ciência da empresa, integração ao PGR e autorização por perfil.
+ * Em edição → Publicado (a revisão externa da PASSEG foi removida em 04/12/2026).
+ * Cobre T02, T18, T19, T20, ciência da empresa, integração ao PGR e autorização por perfil.
  */
 class Nr1V11DocumentsFlowTest extends TestCase
 {
@@ -56,7 +50,6 @@ class Nr1V11DocumentsFlowTest extends TestCase
     {
         parent::setUp();
         Storage::fake(PsychosocialDocumentService::DISK);
-        config(['nr1.external_review.mfa_required' => false]);
         $this->rounds = app(ReviewRoundService::class);
     }
 
@@ -89,20 +82,19 @@ class Nr1V11DocumentsFlowTest extends TestCase
     }
 
     /**
-     * Campanha V11 que exige publicação, com cadastro técnico completo e uma medida no plano. Nos testes ela exige a
-     * revisão PASSEG por padrão (o padrão da coluna é desligado); `requirePasseg: false` é a publicação direta da Talents.
+     * Campanha V11 que exige publicação, com cadastro técnico completo e uma medida no plano. O revisor é uma conta antiga
+     * de revisor externo (fluxo removido), que não alcança nada.
      *
      * @return object{company: mixed, survey: Survey, talents: User, reviewer: User, admin: User, measure: ?PsychosocialMeasure}
      */
-    private function flow(bool $withRegistration = true, bool $withMeasure = true, bool $requirePasseg = true): object
+    private function flow(bool $withRegistration = true, bool $withMeasure = true): object
     {
         $campaign = $this->v11Campaign();
-        $campaign->survey->forceFill(['requires_publication' => true, 'published_at' => null, 'requires_passeg_review' => $requirePasseg])->save();
+        $campaign->survey->forceFill(['requires_publication' => true, 'published_at' => null])->save();
         $survey = $campaign->survey->fresh();
 
         $talents = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => true, 'name' => 'Talents Owner']);
-        $organization = ApproverOrganization::query()->create(['name' => 'Organização aprovadora', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->create(['name' => 'Revisora PASSEG']);
+        $reviewer = User::factory()->externalReviewer()->create(['name' => 'Revisor antigo']);
         $admin = User::factory()->companyAdmin($campaign->company->id)->create(['name' => 'Ana Admin']);
 
         if ($withRegistration) {
@@ -124,22 +116,20 @@ class Nr1V11DocumentsFlowTest extends TestCase
         return (object) (compact('campaign', 'survey', 'talents', 'reviewer', 'admin', 'measure') + ['company' => $campaign->company]);
     }
 
-    private function sent(object $flow): PsychosocialReviewRound
+    /** Rodada em edição com os dois documentos gerados. */
+    private function draft(object $flow): PsychosocialReviewRound
     {
         $round = $this->rounds->start($flow->survey, $flow->talents);
-        $round = $this->rounds->regenerate($round, $flow->talents);
 
-        return $this->rounds->send($round, $flow->talents, $flow->reviewer);
+        return $this->rounds->regenerate($round, $flow->talents);
     }
 
     private function published(object $flow): PsychosocialReviewRound
     {
-        $round = $this->rounds->approve($this->sent($flow), $flow->reviewer);
-
-        return $this->rounds->publish($round, $flow->talents);
+        return $this->rounds->publish($this->draft($flow), $flow->talents);
     }
 
-    public function test_full_cycle_with_change_request_new_version_approval_and_publication(): void
+    public function test_full_cycle_start_generate_new_version_and_publish_without_external_review(): void
     {
         $flow = $this->flow();
 
@@ -160,47 +150,11 @@ class Nr1V11DocumentsFlowTest extends TestCase
             $this->assertSame($version->pdf_sha256, hash('sha256', $bytes), 'PDF gravado confere com o hash.');
         }
 
-        // Enviar à PASSEG: os dois documentos vão juntos.
-        $round = $this->rounds->send($round, $flow->talents, $flow->reviewer);
-        $this->assertSame('Em revisão PASSEG', $round->statusLabel());
-        $this->assertSame(2, DocumentShare::query()->where('reviewer_id', $flow->reviewer->id)->count());
-
-        // T04: solicitar alteração exige texto e mantém histórico.
-        try {
-            $this->rounds->requestChanges($round, $flow->reviewer, 'curto');
-            $this->fail('Texto curto demais deveria ser recusado.');
-        } catch (PsychosocialDocumentException) {
-        }
-        $text = 'Detalhar o responsável técnico no controle documental.';
-        $round = $this->rounds->requestChanges($round, $flow->reviewer, $text);
-        $this->assertSame('Alteração solicitada', $round->statusLabel());
-        $this->assertSame(1, DocumentShareReview::query()->where('kind', DocumentShareReview::KIND_CHANGE_REQUEST)->count());
-
-        // Reenviar sem gerar nova versão: a mudança exige nova versão.
-        try {
-            $this->rounds->send($round, $flow->talents, $flow->reviewer);
-            $this->fail('Reenvio sem nova versão deveria ser recusado.');
-        } catch (PsychosocialDocumentException $exception) {
-            $this->assertStringContainsString('nova versão', $exception->getMessage());
-        }
-
         // Nova versão: as anteriores ficam preservadas.
         $round = $this->rounds->regenerate($round, $flow->talents);
         $this->assertSame(2, $round->technicalVersion->version_number);
         $this->assertSame(2, PsychosocialDocumentVersion::query()->where('document_id', $technical->document_id)->count());
         $this->assertSame($technical->content_sha256, $technical->fresh()->content_sha256, 'A versão 1 não muda.');
-
-        $round = $this->rounds->send($round, $flow->talents, $flow->reviewer);
-
-        // T03: aprova só o que foi enviado; depois de aprovado, não aprova de novo.
-        $round = $this->rounds->approve($round, $flow->reviewer);
-        $this->assertSame('Aprovado pela PASSEG', $round->statusLabel());
-        $this->assertSame($flow->reviewer->id, (int) $round->approved_by);
-        try {
-            $this->rounds->approve($round, $flow->reviewer);
-            $this->fail('Aprovar duas vezes deveria ser recusado.');
-        } catch (PsychosocialDocumentException) {
-        }
 
         // Publicar define o "Publicado" do gate, com data, responsável e protocolo.
         $this->assertNull($flow->survey->fresh()->published_at);
@@ -215,19 +169,20 @@ class Nr1V11DocumentsFlowTest extends TestCase
         // Histórico com autor, data e justificativa, na ordem.
         $history = $this->rounds->history($round);
         $this->assertSame(
-            ['created', 'regenerated', 'sent', 'change_requested', 'regenerated', 'sent', 'approved', 'published'],
+            ['created', 'regenerated', 'regenerated', 'published'],
             array_column($history, 'action'),
         );
-        $request = collect($history)->firstWhere('action', 'change_requested');
-        $this->assertSame($text, $request['body']);
-        $this->assertSame('Revisora PASSEG', $request['author']);
-        $this->assertNotSame('', $request['at']);
+        $published = collect($history)->firstWhere('action', 'published');
+        $this->assertSame('Talents Owner', $published['author']);
+        $this->assertNotSame('', $published['at']);
+        $this->assertNull($round->sent_at);
+        $this->assertNull($round->approved_at);
     }
 
     public function test_t02_company_sees_nothing_before_published_and_only_the_published_round_after(): void
     {
         $flow = $this->flow();
-        $round = $this->sent($flow);
+        $round = $this->draft($flow);
         $executiveV1 = $round->executiveVersion;
 
         // Antes de "Publicado": 404 em tudo que é da empresa, inclusive os downloads dos documentos.
@@ -240,7 +195,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
             $this->actingAs($flow->admin)->get($url)->assertNotFound();
         }
 
-        $round = $this->rounds->publish($this->rounds->approve($round, $flow->reviewer), $flow->talents);
+        $round = $this->rounds->publish($round, $flow->talents);
 
         $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $flow->survey))
             ->assertRedirect(route('nr1.parecer', ['campanha' => $flow->survey->id]));
@@ -264,69 +219,6 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->assertStringNotContainsString($second->executiveVersion->public_identifier, (string) $response->headers->get('Content-Disposition'));
     }
 
-    public function test_t03_reviewer_acts_only_on_what_was_shared_and_submitted(): void
-    {
-        $flow = $this->flow();
-        $other = User::factory()->externalReviewer(ApproverOrganization::query()->firstOrFail()->id)->create();
-
-        $round = $this->rounds->start($flow->survey, $flow->talents);
-        $round = $this->rounds->regenerate($round, $flow->talents);
-
-        // Rascunho (não enviado): nem o revisor com acesso aprova.
-        foreach ([$flow->reviewer, $other] as $user) {
-            try {
-                $this->rounds->approve($round, $user);
-                $this->fail('Ninguém aprova uma revisão que não foi enviada.');
-            } catch (PsychosocialDocumentException) {
-            }
-        }
-
-        $round = $this->rounds->send($round, $flow->talents, $flow->reviewer);
-
-        // Revisor sem compartilhamento: não aprova nem pede alteração; por HTTP recebe 404.
-        try {
-            $this->rounds->approve($round, $other);
-            $this->fail('Revisor sem compartilhamento não aprova.');
-        } catch (PsychosocialDocumentException) {
-        }
-        $versionId = $round->technical_version_id;
-        $this->actingAs($other)->post(route('external-review.approve', $versionId))->assertNotFound();
-        $this->actingAs($other)->post(route('external-review.request-changes', $versionId), ['body' => 'Texto suficiente para pedir ajuste.'])->assertNotFound();
-        $this->assertSame(PsychosocialReviewRound::STATUS_IN_REVIEW, $round->fresh()->status);
-
-        // Revisor certo, por HTTP: aprovar muda a rodada.
-        $this->actingAs($flow->reviewer)->post(route('external-review.approve', $versionId))->assertSessionHas('success');
-        $this->assertSame(PsychosocialReviewRound::STATUS_APPROVED, $round->fresh()->status);
-
-        // Mudança depois de aprovado exige nova revisão: a rodada aprovada não aceita mais "gerar".
-        try {
-            $this->rounds->regenerate($round->fresh(), $flow->talents);
-            $this->fail('Rodada aprovada não regenera documentos.');
-        } catch (PsychosocialDocumentException) {
-        }
-    }
-
-    public function test_t04_change_request_over_http_needs_text_and_keeps_the_history(): void
-    {
-        $flow = $this->flow();
-        $round = $this->sent($flow);
-        $url = route('external-review.request-changes', $round->technical_version_id);
-
-        $this->actingAs($flow->reviewer)->post($url, ['body' => ''])->assertSessionHasErrors('body');
-        $this->actingAs($flow->reviewer)->post($url, ['body' => 'curto'])->assertSessionHasErrors('body');
-        $this->assertSame(PsychosocialReviewRound::STATUS_IN_REVIEW, $round->fresh()->status);
-
-        $this->actingAs($flow->reviewer)->post($url, ['body' => 'Incluir o registro profissional completo.'])->assertSessionHas('success');
-        $round = $round->fresh();
-        $this->assertSame(PsychosocialReviewRound::STATUS_CHANGES_REQUESTED, $round->status);
-
-        $event = PsychosocialReviewEvent::query()->where('round_id', $round->id)->where('action', 'change_requested')->sole();
-        $this->assertSame('Incluir o registro profissional completo.', $event->body);
-        $this->assertSame($flow->reviewer->id, (int) $event->user_id);
-        $this->assertSame('in_review', $event->from_status);
-        $this->assertSame('changes_requested', $event->to_status);
-    }
-
     public function test_t19_publication_is_blocked_by_empty_or_fictitious_fields_and_names_the_pending_items(): void
     {
         $flow = $this->flow(withRegistration: false);
@@ -343,14 +235,14 @@ class Nr1V11DocumentsFlowTest extends TestCase
         }
 
         try {
-            $this->rounds->send($round, $flow->talents, $flow->reviewer);
-            $this->fail('Enviar com pendências deveria ser recusado.');
+            $this->rounds->publish($round, $flow->talents);
+            $this->fail('Publicar com pendências deveria ser recusado.');
         } catch (PsychosocialDocumentException $exception) {
             $this->assertStringContainsString('CNPJ', $exception->getMessage());
             $this->assertStringContainsString('Cadastro da empresa', $exception->getMessage());
             $this->assertStringNotContainsString('Cadastro técnico', $exception->getMessage());
         }
-        $this->assertSame(0, DocumentShare::query()->count(), 'Nada é compartilhado com pendência.');
+        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status, 'Nada é publicado com pendência.');
 
         // Fictício e inválido também bloqueiam: marcador de lugar, CNPJ com dígito errado, elegíveis menor que respostas.
         $this->registration($flow->survey, [
@@ -370,7 +262,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
         $round = $this->rounds->regenerate($round->fresh(), $flow->talents);
         $this->assertSame([], $this->rounds->pending($round));
-        $this->assertSame(PsychosocialReviewRound::STATUS_IN_REVIEW, $this->rounds->send($round, $flow->talents, $flow->reviewer)->status);
+        $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $this->rounds->publish($round, $flow->talents)->status);
     }
 
     public function test_t19_publish_checks_the_frozen_snapshots_again(): void
@@ -379,9 +271,8 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $round = $this->rounds->start($flow->survey, $flow->talents);
         $round = $this->rounds->regenerate($round, $flow->talents);
 
-        // Rodada aprovada à força, com versões que têm campos vazios: a publicação ainda recusa.
-        $round->fill(['status' => PsychosocialReviewRound::STATUS_IN_REVIEW])->save();
-        $round->fill(['status' => PsychosocialReviewRound::STATUS_APPROVED])->save();
+        // Rodada parada em «Aprovado» na antiga revisão externa, com versões que têm campos vazios: a publicação ainda recusa.
+        DB::table('psychosocial_review_rounds')->where('id', $round->id)->update(['status' => PsychosocialReviewRound::STATUS_APPROVED]);
 
         try {
             $this->rounds->publish($round->fresh(), $flow->talents);
@@ -436,15 +327,15 @@ class Nr1V11DocumentsFlowTest extends TestCase
             }
         }
 
-        // Não regenera nem reenvia a publicada.
+        // Não regenera nem volta para edição a publicada.
         try {
             $this->rounds->regenerate($round->fresh(), $flow->talents);
             $this->fail('Regenerar rodada publicada.');
         } catch (PsychosocialDocumentException) {
         }
         try {
-            $this->rounds->send($round->fresh(), $flow->talents, $flow->reviewer);
-            $this->fail('Reenviar rodada publicada.');
+            $this->rounds->reopen($round->fresh(), $flow->talents);
+            $this->fail('Voltar para edição a rodada publicada.');
         } catch (PsychosocialDocumentException) {
         }
 
@@ -558,13 +449,13 @@ class Nr1V11DocumentsFlowTest extends TestCase
     public function test_acknowledgement_is_one_per_publication_with_user_date_and_protocol(): void
     {
         $flow = $this->flow();
-        $round = $this->sent($flow);
+        $round = $this->draft($flow);
         $ackUrl = route('client.surveys.documents.acknowledge', $flow->survey);
 
         // Antes de publicar: nada para a empresa.
         $this->actingAs($flow->admin)->post($ackUrl)->assertNotFound();
 
-        $round = $this->rounds->publish($this->rounds->approve($round, $flow->reviewer), $flow->talents);
+        $round = $this->rounds->publish($round, $flow->talents);
 
         $viewer = User::factory()->companyUser($flow->company->id)->create();
         UserPermission::query()->create([
@@ -612,7 +503,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
         // Nova publicação = nova ciência (a anterior fica no histórico).
         $second = $this->rounds->start($flow->survey->fresh(), $flow->talents);
         $second = $this->rounds->regenerate($second, $flow->talents);
-        $second = $this->rounds->publish($this->rounds->approve($this->rounds->send($second, $flow->talents, $flow->reviewer), $flow->reviewer), $flow->talents);
+        $second = $this->rounds->publish($second, $flow->talents);
         $this->actingAs($recorder)->post($ackUrl)->assertSessionHas('success');
         $this->assertSame(2, PsychosocialReviewAcknowledgement::query()->count());
         $this->assertSame($second->protocol, PsychosocialReviewAcknowledgement::query()->orderByDesc('id')->first()->protocol);
@@ -623,7 +514,6 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $flow = $this->flow();
         $round = $this->published($flow);
         $url = route('client.surveys.documents.pgr-integration', $flow->survey);
-        $approvedBy = $round->approved_by;
 
         $this->actingAs($flow->admin)->post($url, ['note' => 'Sem arquivo'])->assertSessionHasErrors('evidence');
         $this->assertNull($round->fresh()->pgrIntegration);
@@ -638,11 +528,9 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->assertSame(hash('sha256', 'inventario de riscos'), $integration->evidence_sha256);
         Storage::disk(PsychosocialDocumentService::DISK)->assertExists($integration->evidence_path);
 
-        // Independente da aprovação documental: "Aprovado pela PASSEG" não muda.
-        $this->assertSame($approvedBy, $round->fresh()->approved_by);
+        // Campo separado: a rodada continua publicada, sem mudar.
         $this->assertSame('published', $round->fresh()->status);
         $this->actingAs($flow->admin)->post($url, ['evidence' => UploadedFile::fake()->createWithContent('outro.pdf', 'x')])->assertSessionHas('error');
-        $this->assertStringContainsString('revisão documental', ReviewRoundService::APPROVAL_MEANING);
     }
 
     public function test_profile_authorization_for_documents(): void
@@ -655,11 +543,11 @@ class Nr1V11DocumentsFlowTest extends TestCase
             ['get', route('admin.companies.surveys.documents.index', [$company->id, $survey->id])],
             ['post', route('admin.companies.surveys.documents.start', [$company->id, $survey->id])],
             ['post', route('admin.companies.surveys.documents.regenerate', [$company->id, $survey->id, $round->id])],
-            ['post', route('admin.companies.surveys.documents.send', [$company->id, $survey->id, $round->id])],
+            ['post', route('admin.companies.surveys.documents.reopen', [$company->id, $survey->id, $round->id])],
             ['post', route('admin.companies.surveys.documents.publish', [$company->id, $survey->id, $round->id])],
         ];
 
-        // Empresa, revisor externo e Talents sem permissão não conduzem o fluxo.
+        // Empresa, conta antiga de revisor externo e Talents sem verificação não conduzem o fluxo.
         $plainAdmin = User::factory()->superAdmin()->create();
         foreach ([$flow->admin, $flow->reviewer, $plainAdmin] as $user) {
             foreach ($adminUrls as [$method, $url]) {
@@ -685,55 +573,13 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
         // Termina o fluxo para testar o lado da empresa: leitura exige Relatórios; outra empresa não vê.
         $round = $this->rounds->regenerate($round->fresh(), $flow->talents);
-        $round = $this->rounds->send($round, $flow->talents, $flow->reviewer);
-        $round = $this->rounds->publish($this->rounds->approve($round, $flow->reviewer), $flow->talents);
+        $round = $this->rounds->publish($round, $flow->talents);
         $none = User::factory()->companyUser($company->id)->create();
         $this->actingAs($none)->get(route('client.surveys.documents.index', $survey))->assertForbidden();
         $outsider = User::factory()->companyAdmin($other->company->id)->create();
         $this->actingAs($outsider)->get(route('client.surveys.documents.index', $survey))->assertNotFound();
         $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $survey))->assertRedirect(route('nr1.parecer', ['campanha' => $survey->id]));
         $this->assertTrue($round->isPublished());
-    }
-
-    public function test_admin_sends_and_publishes_through_the_routes_end_to_end(): void
-    {
-        $flow = $this->flow();
-        $company = $flow->company->id;
-        $survey = $flow->survey->id;
-
-        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.start', [$company, $survey]))->assertSessionHas('success');
-        $round = PsychosocialReviewRound::query()->sole();
-        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.regenerate', [$company, $survey, $round->id]))->assertSessionHas('success');
-        $this->actingAs($flow->talents)
-            ->post(route('admin.companies.surveys.documents.send', [$company, $survey, $round->id]), ['reviewer_id' => $flow->reviewer->id, 'share_days' => 15])
-            ->assertSessionHas('success');
-        $this->assertSame('in_review', $round->fresh()->status);
-
-        // Publicar antes de aprovar: recusado.
-        $this->actingAsMfa($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertSessionHas('error');
-
-        $this->actingAs($flow->reviewer)->post(route('external-review.approve', $round->fresh()->technical_version_id))->assertSessionHas('success');
-        $this->actingAsMfa($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertSessionHas('success');
-        $this->assertSame('published', $round->fresh()->status);
-
-        // Download pela Talents da versão exata (com registro de acesso) e hash conferido.
-        $versionId = $round->fresh()->technical_version_id;
-        $this->actingAs($flow->talents)->get(route('admin.companies.surveys.documents.download', [$company, $survey, $versionId]))->assertOk();
-        $this->actingAs($flow->talents)->get(route('admin.companies.surveys.documents.download', [$flow->campaign->company->id + 999, $survey, $versionId]))->assertNotFound();
-    }
-
-    public function test_old_direct_share_route_is_closed_for_v11(): void
-    {
-        $flow = $this->flow();
-        $round = $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
-
-        $this->actingAs($flow->talents)->post(
-            route('admin.companies.surveys.psychosocial-documents.share', [$flow->company->id, $flow->survey->id, 'executive_brief']),
-            ['reviewer_id' => $flow->reviewer->id, 'expires_at' => now()->addDays(10)->toDateString()],
-        )->assertSessionHas('error');
-
-        $this->assertSame(0, DocumentShare::query()->count());
-        $this->assertNotNull($round->executive_version_id);
     }
 
     private function direct(object $flow): PsychosocialReviewRound
@@ -746,7 +592,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
     public function test_direct_publication_records_date_responsible_protocol_and_opens_the_gate_without_external_review(): void
     {
-        $flow = $this->flow(requirePasseg: false);
+        $flow = $this->flow();
         $this->assertFalse(SurveyPublicationGate::allows($flow->survey));
 
         $round = $this->direct($flow);
@@ -766,13 +612,12 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
         $history = $this->rounds->history($round);
         $this->assertSame(['created', 'regenerated', 'published'], array_column($history, 'action'));
-        $this->assertStringContainsString('sem revisão PASSEG', $history[2]['body']);
-        $this->assertSame(0, DocumentShare::query()->count());
+        $this->assertStringContainsString('Protocolo de encaminhamento', $history[2]['body']);
     }
 
     public function test_publishing_creates_the_automatic_solution_suggestions_as_to_qualify_only(): void
     {
-        $flow = $this->flow(requirePasseg: false);
+        $flow = $this->flow();
         $this->assertSame(0, Nr1Opportunity::query()->count());
 
         $round = $this->direct($flow);
@@ -793,7 +638,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
     public function test_direct_path_keeps_t02_the_company_sees_nothing_until_published(): void
     {
-        $flow = $this->flow(requirePasseg: false);
+        $flow = $this->flow();
         $round = $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
 
         $this->actingAs($flow->admin)->get(route('client.surveys.documents.index', $flow->survey))->assertNotFound();
@@ -807,7 +652,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
     public function test_direct_path_keeps_t19_pending_items_block_publication(): void
     {
-        $flow = $this->flow(withRegistration: false, requirePasseg: false);
+        $flow = $this->flow(withRegistration: false);
         $round = $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
 
         try {
@@ -835,7 +680,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
 
     public function test_direct_path_keeps_t20_published_round_is_immutable_and_a_new_revision_is_a_new_round(): void
     {
-        $flow = $this->flow(requirePasseg: false);
+        $flow = $this->flow();
         $round = $this->direct($flow);
 
         foreach ([
@@ -864,123 +709,28 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->assertSame($second->id, $this->rounds->publishedRound($flow->survey)->id);
     }
 
-    public function test_requirement_on_keeps_the_review_flow_and_refuses_direct_publication(): void
+    public function test_admin_publishes_through_the_routes_end_to_end_with_the_mfa_step_up(): void
     {
-        $flow = $this->flow(requirePasseg: true);
-        $round = $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
+        $flow = $this->flow();
+        $company = $flow->company->id;
+        $survey = $flow->survey->id;
 
-        try {
-            $this->rounds->publish($round, $flow->talents);
-            $this->fail('Publicação direta com a revisão PASSEG exigida.');
-        } catch (PsychosocialDocumentException $exception) {
-            $this->assertStringContainsString('exige revisão PASSEG', $exception->getMessage());
-        }
-        $this->assertSame(PsychosocialReviewRound::STATUS_DRAFT, $round->fresh()->status);
+        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.start', [$company, $survey]))->assertSessionHas('success');
+        $round = PsychosocialReviewRound::query()->sole();
+        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.regenerate', [$company, $survey, $round->id]))->assertSessionHas('success');
 
-        $published = $this->rounds->publish($this->rounds->approve($this->rounds->send($round, $flow->talents, $flow->reviewer), $flow->reviewer), $flow->talents);
-        $this->assertFalse($published->published_without_review);
-    }
+        // Publicar pede a verificação em duas etapas recente; sem ela, nada é publicado.
+        $this->flushSession();
+        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertRedirect(route('mfa.challenge'));
+        $this->assertSame('draft', $round->fresh()->status);
 
-    public function test_requirement_off_refuses_sending_to_passeg(): void
-    {
-        $flow = $this->flow(requirePasseg: false);
-        $round = $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
+        $this->actingAsMfa($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertSessionHas('success');
+        $this->assertSame('published', $round->fresh()->status);
+        $this->assertTrue(SurveyPublicationGate::allows($flow->survey->fresh()));
 
-        try {
-            $this->rounds->send($round, $flow->talents, $flow->reviewer);
-            $this->fail('Enviar à PASSEG com a revisão não exigida.');
-        } catch (PsychosocialDocumentException $exception) {
-            $this->assertStringContainsString('não exige revisão PASSEG', $exception->getMessage());
-        }
-        $this->assertSame(0, DocumentShare::query()->count());
-    }
-
-    public function test_requirement_switch_is_talents_only_and_locked_while_the_passeg_review_is_open(): void
-    {
-        $flow = $this->flow(requirePasseg: false);
-        $url = route('admin.companies.surveys.documents.review-requirement', [$flow->company->id, $flow->survey->id]);
-
-        // A empresa não mexe nessa configuração.
-        $this->actingAs($flow->admin)->post($url, ['requires_passeg_review' => true])->assertForbidden();
-        $this->assertFalse($flow->survey->fresh()->requires_passeg_review);
-
-        $this->actingAs($flow->talents)->post($url, ['requires_passeg_review' => true])->assertSessionHas('success');
-        $this->assertTrue($flow->survey->fresh()->requires_passeg_review);
-
-        // Com a revisão em andamento, a configuração fica travada.
-        $flow->survey = $flow->survey->fresh();
-        $round = $this->sent($flow);
-        $this->actingAs($flow->talents)->post($url, ['requires_passeg_review' => false])->assertSessionHas('error');
-        $this->assertTrue($flow->survey->fresh()->requires_passeg_review);
-
-        $this->rounds->publish($this->rounds->approve($round, $flow->reviewer), $flow->talents);
-        $this->actingAs($flow->talents)->post($url, ['requires_passeg_review' => false])->assertSessionHas('success');
-        $this->assertFalse($flow->survey->fresh()->requires_passeg_review);
-    }
-
-    public function test_central_props_follow_the_requirement(): void
-    {
-        $flow = $this->flow(requirePasseg: false);
-        $this->rounds->regenerate($this->rounds->start($flow->survey, $flow->talents), $flow->talents);
-        $url = route('nr1.parecer', ['empresa' => $flow->company->id, 'campanha' => $flow->survey->id]);
-
-        $this->actingAs($flow->talents)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('section.documents.requiresPassegReview', false)
-            ->where('section.documents.round.actions.publish', true));
-
-        // Campanha que exige a PASSEG: Publicar fica bloqueado até a aprovação e o «Parecer» oferece o envio.
-        $flow->survey->forceFill(['requires_passeg_review' => true])->save();
-        $this->actingAs($flow->talents)->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('section.documents.requiresPassegReview', true)
-            ->where('section.documents.canChangeReviewRequirement', true)
-            ->has('section.documents.urls.reviewRequirement')
-            ->has('section.documents.urls.send')
-            ->where('section.documents.round.actions.send', true)
-            ->where('section.documents.round.actions.publish', false));
-    }
-
-    public function test_requirement_changes_are_audited_with_actor_date_previous_and_new_value(): void
-    {
-        $flow = $this->flow(requirePasseg: false);
-        $url = route('admin.companies.surveys.documents.review-requirement', [$flow->company->id, $flow->survey->id]);
-
-        $this->travelTo(now()->setDate(2026, 11, 3)->setTime(10, 30));
-        $this->actingAs($flow->talents)->post($url, ['requires_passeg_review' => true])->assertSessionHas('success');
-
-        // Mesmo valor: nada muda e nada é registrado.
-        $this->actingAs($flow->talents)->post($url, ['requires_passeg_review' => true])->assertSessionHas('success');
-        $this->assertSame(1, PsychosocialPassegOptionChange::query()->count());
-
-        $this->travelTo(now()->addDay());
-        $this->actingAs($flow->talents)->post($url, ['requires_passeg_review' => false])->assertSessionHas('success');
-
-        $changes = PsychosocialPassegOptionChange::query()->orderBy('id')->get();
-        $this->assertCount(2, $changes);
-        $this->assertSame([$flow->survey->id, $flow->talents->id, false, true], [$changes[0]->survey_id, $changes[0]->user_id, $changes[0]->previous_value, $changes[0]->new_value]);
-        $this->assertSame('2026-11-03 10:30:00', $changes[0]->changed_at->format('Y-m-d H:i:s'));
-        $this->assertSame([$flow->talents->id, true, false], [$changes[1]->user_id, $changes[1]->previous_value, $changes[1]->new_value]);
-
-        // Recusa (empresa, ou revisão em andamento) não deixa rastro de mudança.
-        $this->actingAs($flow->admin)->post($url, ['requires_passeg_review' => true])->assertForbidden();
-        $this->assertSame(2, PsychosocialPassegOptionChange::query()->count());
-
-        // Só inserção.
-        foreach ([
-            fn () => $changes[0]->fill(['new_value' => false])->save(),
-            fn () => $changes[0]->delete(),
-        ] as $mutation) {
-            try {
-                $mutation();
-                $this->fail('Registro de auditoria foi alterado.');
-            } catch (LogicException) {
-            }
-        }
-
-        // O histórico segue disponível nos dados da rodada, do mais recente para o mais antigo (fora da tela, que não
-        // mostra mais a PASSEG).
-        $props = app(ReviewRoundAdminController::class)->panelProps($flow->company, $flow->survey->fresh());
-        $this->assertCount(2, $props['requirementChanges']);
-        $this->assertSame(['Talents Owner', true, false], [$props['requirementChanges'][0]['by'], $props['requirementChanges'][0]['previous'], $props['requirementChanges'][0]['new']]);
-        $this->assertSame('03/11/2026 10:30', $props['requirementChanges'][1]['at']);
+        // Download pela Talents da versão exata (com registro de acesso).
+        $versionId = $round->fresh()->technical_version_id;
+        $this->actingAs($flow->talents)->get(route('admin.companies.surveys.documents.download', [$company, $survey, $versionId]))->assertOk();
+        $this->actingAs($flow->talents)->get(route('admin.companies.surveys.documents.download', [$flow->campaign->company->id + 999, $survey, $versionId]))->assertNotFound();
     }
 }

@@ -160,14 +160,14 @@ class Nr1ShellPanelsTest extends TestCase
         $this->assertNotContains('documentos', array_column($menu, 'key'));
         $this->actingAs($owner)->get('/nr1/documentos?'.http_build_query($this->query($c)))->assertRedirect(route('nr1.parecer', $this->query($c)));
 
-        // Parecer da V11: parecer técnico, revisão e publicação (com a exigência e o envio à PASSEG) e o Inventário.
+        // Parecer da V11: parecer técnico, revisão e publicação (sem revisão externa) e o Inventário.
         $this->actingAs($owner)->get(route('nr1.parecer', $this->query($c)))->assertOk()->assertInertia(fn (Assert $p) => $p
             ->where('section.label', 'Parecer')
             ->where('section.documents.mode', 'talents')
             ->has('section.documents.opinion')
             ->has('section.documents.urls.publish')
-            ->has('section.documents.urls.send')
-            ->has('section.documents.reviewers')
+            ->missing('section.documents.urls.send')
+            ->missing('section.documents.reviewers')
             ->missing('section.documents.urls.full'));
     }
 

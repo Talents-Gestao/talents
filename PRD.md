@@ -59,7 +59,7 @@
 - [8. NR-1 — Gestão de riscos psicossociais](#8-nr-1--gestão-de-riscos-psicossociais)
 - [9. Portal da empresa (`/client`)](#9-portal-da-empresa-client)
 - [10. Superfícies públicas por token](#10-superfícies-públicas-por-token)
-- [11. Revisão externa (`/revisao`)](#11-revisão-externa-revisao)
+- [11. Revisão externa (removida em 04/12/2026)](#11-revisão-externa-removida-em-04122026)
 - [12. Avisos, e-mails, notificações e tarefas em segundo plano](#12-avisos-e-mails-notificações-e-tarefas-em-segundo-plano)
 - [13. Integrações externas](#13-integrações-externas)
 - [14. Regras transversais de negócio, segurança e privacidade](#14-regras-transversais-de-negócio-segurança-e-privacidade)
@@ -103,7 +103,7 @@ A **Talents Gestão de Pessoas** é uma consultoria estratégica em gestão de p
 | RH / administrador da empresa cliente | Portal com campanhas NR-1, canais de escuta (denúncias, sugestões, desligamento), feedbacks, férias, ponto e tarefas compartilhadas com a consultoria |
 | Líderes e usuários da empresa | Acesso granular aos módulos que o RH liberar (ex.: líder só com Feedbacks) |
 | Colaborador da empresa (sem login) | Responde pesquisas e canais por link, com anonimato e sem ver resultados |
-| Organização aprovadora (PASSEG) | Revisa documentos NR-1 compartilhados explicitamente (acesso com MFA obrigatório) |
+| Organização aprovadora (PASSEG) | Revisava os documentos NR-1 da V11 até 04/12/2026; o fluxo foi removido do sistema (capítulo 11) |
 
 ### 1.4 Superfícies do sistema
 
@@ -114,14 +114,13 @@ A **Talents Gestão de Pessoas** é uma consultoria estratégica em gestão de p
 | Admin Talents | `/admin/*` | `super_admin` | `AdminLayout` |
 | Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (com marca da empresa) |
 | Painel NR-1 | `/nr1/*` | Talents, Empresa, Comercial, colaborador (jornada) | dentro do layout padrão: `AdminLayout` (Talents, Comercial) ou `ClientLayout` (Empresa), com a moldura `Nr1Frame`; a jornada do colaborador usa só a moldura mínima, sem login |
-| Revisão externa | `/revisao/*` | `external_reviewer` | layout próprio das páginas `ExternalReview/*` |
 | Superfícies públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | Colaboradores e clientes sem login | páginas públicas próprias |
 
 ### 1.5 Números do produto (na base desta revisão)
 
 | Item | Quantidade |
 |------|-----------|
-| Rotas registradas | 702 (422 em `/admin`, 190 em `/client`, 10 em `/nr1`, 6 em `/revisao`, demais públicas e de autenticação) |
+| Rotas registradas | 843 em 04/12/2026 (527 em `/admin`, 223 em `/client`, 12 em `/nr1`, demais públicas e de autenticação); `/revisao` não existe mais |
 | Páginas Inertia (`resources/js/Pages`) | 194 arquivos `.vue` |
 | Migrations | 181 arquivos; 150 tabelas ativas |
 | Enums de domínio (`app/Enums`) | 33 |
@@ -140,13 +139,13 @@ Inclui todas as superfícies acima. Exclui: conteúdo editorial da landing (text
 
 | Papel | Valor | Onde entra | Descrição |
 |-------|-------|------------|-----------|
-| Admin Talents | `super_admin` | `/admin` | Equipe Talents. Acesso total: todas as telas, menus, rotas e ações, de todas as empresas, inclusive módulos novos. Não depende da matriz de permissões nem de `is_owner` (2.3). Gerencia a Equipe, concede e revoga o que os perfis da empresa veem, reseta MFA e cadastra revisores externos |
+| Admin Talents | `super_admin` | `/admin` | Equipe Talents. Acesso total: todas as telas, menus, rotas e ações, de todas as empresas, inclusive módulos novos. Não depende da matriz de permissões nem de `is_owner` (2.3). Gerencia a Equipe, concede e revoga o que os perfis da empresa veem e reseta MFA |
 | Administrador da empresa | `company_admin` | `/client` | Tudo da própria empresa nos módulos habilitados nela; gerencia os usuários da empresa e atribui o que o Usuário vê; exclusivo em Férias, Avaliações e Usuários |
 | Usuário | `company_user` | `/client` | Básico da empresa (painel, Feedbacks e Acompanhamento, como hoje) + o par módulo × ação atribuído na matriz do portal (2.4) |
-| Revisor externo | `external_reviewer` | `/revisao` | Organização aprovadora (PASSEG). Só lê, comenta e aprova versões compartilhadas. MFA obrigatório |
+| Revisor externo (obsoleto) | `external_reviewer` | — | Fluxo removido em 04/12/2026. As contas antigas ficam no banco, sem acesso: o login é recusado com «Acesso não disponível» |
 | Colaborador | (sem conta) | links públicos | Não é um usuário do sistema; acessa por token e permanece anônimo nas pesquisas |
 
-**Três perfis internos.** O sistema tem só três perfis: **Admin Talents**, **Administrador da empresa** e **Usuário** (rótulos de `UserRole::label()`, usados em listas, formulários e no cabeçalho do painel NR-1). Admin Talents é todo `super_admin` com conta ativa e vínculo Talents ativo (`User::isTalentsAdmin()`); só ele entra no `/admin`. Administrador da empresa e Usuário nunca entram no `/admin` nem veem dados de outra empresa, nem com permissão concedida, e nenhuma permissão fura as regras de privacidade do NR-1 (anonimato, grupo mínimo, sem dado bruto individual). O revisor externo fica fora dos três perfis, com as regras do capítulo 11. A coluna `is_owner` (em `users` e `user_workspaces`) continua no banco, mas não decide mais nada: todo Admin Talents tem o acesso que antes era só do Owner.
+**Três perfis internos.** O sistema tem só três perfis: **Admin Talents**, **Administrador da empresa** e **Usuário** (rótulos de `UserRole::label()`, usados em listas, formulários e no cabeçalho do painel NR-1). Admin Talents é todo `super_admin` com conta ativa e vínculo Talents ativo (`User::isTalentsAdmin()`); só ele entra no `/admin`. Administrador da empresa e Usuário nunca entram no `/admin` nem veem dados de outra empresa, nem com permissão concedida, e nenhuma permissão fura as regras de privacidade do NR-1 (anonimato, grupo mínimo, sem dado bruto individual). A revisão externa foi removida em 04/12/2026: as contas antigas de revisor ficam no banco, sem acesso (capítulo 11). A coluna `is_owner` (em `users` e `user_workspaces`) continua no banco, mas não decide mais nada: todo Admin Talents tem o acesso que antes era só do Owner.
 
 Atributos complementares do usuário (`users`): `is_active` (inativo não entra), `is_commercial` (aparece como vendedor), `commission_percent` (percentual fixo de comissão), `password_set_at` (marca a definição de senha pelo convite), `company_id` (legado; o vínculo real é por workspace).
 
@@ -158,7 +157,7 @@ Um usuário pode pertencer a mais de um contexto. O contexto ativo da sessão é
 |------|-------|--------------------|
 | Talents | `talents` | Home do admin (`admin.dashboard`), resolvida por `AdminHomeResolver` |
 | Empresa | `company` | `client.dashboard` da empresa do workspace |
-| Revisão externa | `external_review` | `external-review.index` |
+| Revisão externa (obsoleto) | `external_review` | — (desde 04/12/2026 o vínculo fica no banco e é ignorado em `activeWorkspacesFor`) |
 
 Regras (`App\Support\WorkspaceManager`):
 
@@ -215,7 +214,7 @@ A tabela `admin_user_permissions` e o componente da matriz continuam existindo, 
 | `nr1_dados_brutos` | Pesquisas NR-1 · Dados brutos (interno) | Exportação CSV linha a linha, sempre auditada |
 | `nr1_oportunidades` | Comercial · Oportunidades NR-1 (agregado) | Fila comercial NR-1 e seção Oportunidades do painel NR-1 |
 | `settings` | Configuração · Geral | IA (Mia), SMTP, Sólides |
-| `equipe` | Configuração · Equipe | Usuários admin, matriz, revisores externos, reset de MFA |
+| `equipe` | Configuração · Equipe | Usuários admin, matriz, reset de MFA |
 | `empresa_talents` | Configuração · Empresa Talents | Dados da própria consultoria |
 | `ferias` | Férias | Férias por empresa selecionada |
 
@@ -282,7 +281,6 @@ O painel NR-1 (`/nr1`) decide o lado pelo perfil, sem consultar a matriz do admi
 |------|------|---------------------|---------|
 | Talents | Admin Talents | Todas: Visão geral (com «Soluções Talents» no fim), Resultados, Parecer, Plano de ação (com o bloco «Serviços que a empresa pode contratar»), Oportunidades, de qualquer empresa (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
 | Empresa | Administrador da empresa ou Usuário, só da própria empresa | Visão geral, Resultados, Parecer (com `relatorios`), Plano de ação (com `planos_acao`; bloco «Serviços que a empresa pode contratar» se tiver `pesquisas`) (Campanha NR-1 fora do menu). Oportunidades nunca | Visão geral |
-| PASSEG | `external_reviewer` | Parecer (redireciona para `/revisao`) | Parecer |
 | Colaborador | sem login, pelo link | Campanha NR-1 e Minha jornada | Minha jornada |
 
 A decisão é a mesma para o menu e para a rota: esconder o item nunca é a única barreira; a rota responde 403/404 se o perfil não pode ver a seção. Detalhes no capítulo 8.
@@ -320,11 +318,11 @@ O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas n
 
 ### 3.3 Convite e definição de senha
 
-1. A conta é criada pela Talents (equipe, primeiro `company_admin`, revisor externo) ou pelo `company_admin` (usuários da empresa).
-2. O sistema envia e-mail (`UserInvitationMail`, `CompanyAdminInvitationMail` ou `ExternalReviewerInvitationMail`) com link para `reset-password/{token}?email=…`.
+1. A conta é criada pela Talents (equipe, primeiro `company_admin`) ou pelo `company_admin` (usuários da empresa).
+2. O sistema envia e-mail (`UserInvitationMail` ou `CompanyAdminInvitationMail`) com link para `reset-password/{token}?email=…`.
 3. Os tokens de convite usam o broker `invitations`, com repositório **sem expiração por tempo**: o link vale até o primeiro uso.
 4. Ao definir a senha, o sistema grava `password_set_at`.
-5. «Reenviar convite» existe para empresa (primeiro admin), usuário da empresa, usuário da equipe e revisor externo.
+5. «Reenviar convite» existe para empresa (primeiro admin), usuário da empresa e usuário da equipe. O convite de revisor externo saiu em 04/12/2026.
 6. A redefinição comum de senha (`forgot-password`) expira em 60 minutos (`AUTH_PASSWORD_RESET_EXPIRE_MINUTES`).
 
 ### 3.4 Sessão
@@ -344,7 +342,6 @@ O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas n
 | MFA no login de todo `super_admin` | Desligado por padrão (`MFA_REQUIRED_AT_LOGIN=false`); a inscrição é opcional |
 | Step-up | Ligado (`MFA_STEP_UP_REQUIRED=true`): ações sensíveis do NR-1 exigem MFA verificado nos últimos 15 min (`MFA_STEP_UP_MINUTES`) |
 | Ações com step-up | Publicar documentos NR-1, exportar dado bruto, gravar a Revisão interna |
-| Revisor externo | MFA sempre obrigatório no login, independente das opções acima (`NR1_EXTERNAL_REVIEW_MFA_REQUIRED=true`) |
 | Reset por Admin Talents | `POST /admin/users/{user}/mfa/reset` (Equipe); qualquer Admin Talents, nunca sobre a própria conta; auditado (evento `reset_by_owner`, nome histórico) e envia `MfaResetMail` |
 | Reset de emergência | `php artisan mfa:reset` (sem ator humano, auditado, avisa por e-mail) |
 | Auditoria | `mfa_audit_events`; e-mail de segurança ao usuário (`MfaSecurityMail`) |
@@ -369,9 +366,8 @@ flowchart LR
     LOGIN --> WS{Workspaces ativos}
     WS -->|1 Talents| ADM[/admin/dashboard/]
     WS -->|1 Empresa| CLI[/client/dashboard/]
-    WS -->|1 Revisão| REV[/revisao/]
     WS -->|mais de 1| SEL[/workspaces/selecionar/]
-    SEL --> ADM & CLI & REV
+    SEL --> ADM & CLI
     LOGIN2 --> CLI
     ADM -->|Empresa → Pesquisas e parecer → Abrir painel NR-1| NR1[/nr1/visao-geral/]
     ADM -->|NR-1| NR1I[/nr1/]
@@ -424,7 +420,6 @@ A sidebar só mostra o que o usuário pode abrir. Um grupo aparece se houver ao 
 | **Configuração** (grupo) | — | algum item abaixo |
 | ↳ Geral | `admin.settings.edit` | `settings` |
 | ↳ Equipe | `admin.users.index` | `equipe` |
-| ↳ Revisores externos | `admin.external-reviewers.index` | `equipe` |
 | ↳ Empresa Talents | `admin.empresa-talents.edit` | `empresa_talents` |
 | ↳ Processos | `admin.comercial.processos.index` | `comercial_processos` |
 | ↳ Certificados | link externo | sempre |
@@ -570,7 +565,6 @@ sequenceDiagram
     participant T as Talents
     participant E as Empresa (RH)
     participant P as Colaborador
-    participant R as PASSEG
     T->>E: libera o mapeamento V11
     E->>E: cria a campanha (/client/surveys/create)
     T->>T: elegíveis, links por público, treinamentos
@@ -580,8 +574,6 @@ sequenceDiagram
     T->>T: Resultados + Revisão interna + Mia
     T->>T: Plano de ação sugerido (responsável e prazo sugeridos)
     T->>T: Documentos: iniciar rodada e gerar
-    T->>R: enviar à PASSEG (se exigida)
-    R->>T: aprova ou solicita alteração
     T->>E: publica a rodada (step-up MFA)
     E->>E: vê Visão geral, Resultados, Plano e Documentos
     E->>E: confirma medidas, executa, registra evidências e eficácia
@@ -652,14 +644,14 @@ sequenceDiagram
 | Outros Setores | Agregado dos setores abaixo do grupo mínimo, recalculado com as respostas originais |
 | Publicação | Ato da Talents que libera resultados e documentos à empresa |
 | Rodada de revisão | Ciclo de documentos V11 (Em edição → … → Publicado) |
-| PASSEG | Organização aprovadora (SST) que revisa os documentos da V11 |
+| PASSEG | Organização aprovadora (SST) que revisava os documentos da V11; a revisão externa foi removida do sistema em 04/12/2026 |
 | Laudo | Fluxo do modelo anterior: Diagnóstico → Parecer → Publicar |
 | Medida | Item do plano de ação psicossocial (`psychosocial_measures`) |
 | Mia | Assistente de IA do sistema (OpenAI ou Anthropic) |
 | Proposta | Registro comercial (`commercial_proposals`) com produtos do catálogo |
 | Venda | Registro financeiro (`commercial_sales`) com parcelas |
 | Comissão | Valor devido ao vendedor (`commercial_commissions`), proporcional ao recebido |
-| Workspace | Contexto de acesso do usuário (Talents, Empresa ou Revisão externa) |
+| Workspace | Contexto de acesso do usuário (Talents ou Empresa; o tipo Revisão externa ficou obsoleto em 04/12/2026) |
 | Aviso | Notificação interna do sino (`company_notices`) |
 | Espelho | Relatório de ponto do RHID em PDF, importado e analisado |
 | Acompanhamento | Processo de contratação em kanban de 8 etapas |
@@ -916,7 +908,7 @@ Lead incluído manualmente também gera aviso «novo lead».
 | Acessos | Gerenciar acessos, novo acesso e a ficha de cada vinculado (7.3.3) |
 | Excluir empresa | Confirmação da exclusão, sem lista de destinos |
 
-A revogação de compartilhamentos de documentos com revisores continua em `DELETE …/document-shares/{share}`.
+A revogação de compartilhamentos com revisores (`DELETE …/document-shares/{share}`) saiu com a revisão externa (04/12/2026).
 
 **Excluir campanha NR-1:** `DELETE /admin/companies/{company}/surveys/{survey}` executa `ArchiveAndDeleteSurvey` (arquiva e faz soft delete, registrando quem excluiu).
 
@@ -1390,9 +1382,9 @@ Regras: segredos são criptografados com `APP_KEY` (`SafelyDecryptsAttributes` e
 | Permissões | toda conta da Equipe é Admin Talents: o formulário mostra «Acesso total» no lugar da matriz (prop `fullAccess`) e não envia a matriz; as linhas já gravadas em `admin_user_permissions` ficam como estão. A matriz continua no componente para perfis sem acesso total. O que a empresa vê se concede em Clientes → empresa → Acessos (7.3.3) |
 | Ações | reenviar convite, reset de MFA (qualquer Admin Talents, nunca a própria conta), excluir (qualquer Admin Talents, menos a própria conta e o último ativo). Não há mais «Proprietário» protegido |
 
-#### 7.11.3 Revisores externos (`/admin/revisores-externos`)
+#### 7.11.3 Revisores externos (removido em 04/12/2026)
 
-**Acesso:** `equipe`. **Página:** `Admin/ExternalReviewers/Index` («Revisores externos (PASSEG)»). Cadastrar revisor (nome, e-mail, organização aprovadora existente ou nova), enviar convite, ativar/desativar e reenviar convite. O revisor entra com senha e MFA (cadastrado no primeiro acesso) e vê só as versões compartilhadas com ele (capítulo 11). A lista mostra se o MFA do revisor está ativo; qualquer Admin Talents pode resetá-lo.
+A tela `/admin/revisores-externos`, o item «Revisores externos» do menu Equipe, o cadastro de organização aprovadora e o convite do revisor (`ExternalReviewerInvitationMail`) foram removidos com a revisão externa (capítulo 11). As contas e organizações cadastradas ficam no banco, sem uso.
 
 #### 7.11.4 Empresa Talents (`/admin/empresa-talents`)
 
@@ -1453,7 +1445,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 6. «Outros Setores» é recalculado com as respostas originais, nunca por média de médias nem com supressão de respondentes do total.
 7. A Talents sugere responsáveis e prazos; a empresa confirma ou altera; tudo fica no histórico com evidências.
 8. Só dois documentos finais na V11: relatório executivo e relatório técnico integrado ao plano de ação.
-9. A revisão e a publicação vivem dentro do Parecer, não como aba separada, inclusive a exigência e o envio à revisão da PASSEG (8.9.6).
+9. A revisão e a publicação vivem dentro do Parecer, não como aba separada (8.9.6). Não há revisão externa: a revisão da PASSEG foi removida em 04/12/2026.
 10. Resultados e documentos oficiais só ficam visíveis à empresa após a publicação.
 11. Soluções comerciais só depois da publicação, por critério de pertinência, nunca venda automática por nota.
 12. Sem matriz 4×4 no painel e sem selo automático de conformidade legal.
@@ -1468,11 +1460,10 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 | 04 | Colaboradores | Respondem pelo link ou QR do seu público, de forma anônima | `/pesquisa/{token}` ou `/nr1/jornada/{token}` |
 | 05 | Sistema | Calcula resultados a cada envio e no recálculo | `SurveyResultCalculator` |
 | 06 | Talents | Revisa dados (Revisão interna), propõe o plano de ação, gera a análise da Mia | Resultados, Plano de ação |
-| 07 | Talents | Gera os documentos da rodada e, se a campanha exigir a revisão da PASSEG, envia ao revisor (revisor e dias de acesso) | Parecer → Revisão e publicação |
-| 08 | PASSEG | Aprova ou solicita alteração (texto obrigatório) | `/revisao` (com MFA) |
-| 09 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Parecer |
-| 10 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
-| 11 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Plano de ação («Serviços que a empresa pode contratar»), Oportunidades |
+| 07 | Talents | Gera os documentos da rodada e confere as pendências | Parecer → Revisão e publicação |
+| 08 | Talents | Publica a rodada (step-up de MFA); a empresa passa a ver resultados, plano e documentos | Parecer |
+| 09 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
+| 10 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Plano de ação («Serviços que a empresa pode contratar»), Oportunidades |
 
 ### 8.4 Métodos, instrumentos e faixas
 
@@ -1586,7 +1577,7 @@ Política única em `Nr1GroupPrivacy`; toda saída por setor (painel, PDFs, expo
 | Janela | `starts_at`, `ends_at` | Antes do início: «não iniciada»; depois do fim: «encerrada» |
 | `requires_publication` | `true` em toda campanha nova; `false` nas anteriores ao gate | Com `true`, a empresa só vê resultado após publicar |
 | `published_at` / `published_by` | data e autor | Marca a campanha como Publicada |
-| `requires_passeg_review` | sim/não | Na V11, exige rodada aprovada pela PASSEG antes de publicar |
+| `requires_passeg_review` | sim/não | **Obsoleto desde 04/12/2026**: fica no banco, o código não lê nem grava; a publicação não depende dele |
 | `uses_invitations` | sim/não | Ativa o convite único |
 | `commercial_released_at` | data | Libera a campanha ao Comercial |
 | `deleted_at` | soft delete | Campanha excluída e arquivada |
@@ -1664,7 +1655,6 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 
 - Talents: empresa e campanha vêm da query `empresa`/`campanha` e ficam lembradas na sessão (os itens do menu também levam a query). Padrão: a campanha de coleta mais recente (por data de início). Abrir `/nr1/empresas` limpa o foco (`clearTalentsFocus`); «Abertas recentemente» permanece.
 - Empresa: entra direto na própria empresa (ignora `empresa` da URL) e só enxerga campanhas **publicadas** (ou que não exigem publicação). Padrão: a mais recente publicada. Uma campanha mais nova ainda não publicada nunca é padrão, não entra no seletor, não abre por `?campanha=` e o nome dela não vai no payload.
-- Revisor: sem empresa em foco.
 
 **Página única:** `Pages/Nr1/Section.vue` renderiza a seção pelo `section.key` dentro do `AdminLayout` (Talents, Comercial) ou do `ClientLayout` (Empresa), na moldura `Components/Nr1Shell/Nr1Frame.vue` (sub-navegação `Nr1SubNav`, cabeçalho `ShellHeader`, `ToastHost` e barra de carregamento entre seções), com componentes em `Components/Nr1Shell/*` (V11) e `Legacy*View` (modelo anterior). A jornada do colaborador usa só a moldura mínima (abas da jornada, sem sidebar, marca nem links de gestão). Tema escopado em `.nr1-shell` (`resources/css/nr1-shell*.css`, carregado só pelo `Nr1Frame`), aplicado ao cabeçalho e ao conteúdo; a moldura usa os tokens do Talents. O miolo da seção (escolha da tela pelo payload) fica em `Components/Nr1Shell/Nr1SectionBody.vue`, usado pela página e pela prévia «Ver como o cliente» (abaixo). Botões padronizados (`Nr1Button`: primary, secondary, inverse, ghost-on-dark, ghost-on-light, link, icon, chip; `disabledReason` explica o botão desabilitado na dica e para leitor de tela). Títulos de seção num componente único, `Nr1SectionHeader` (título, subtítulo opcional, ícone de linha opcional e ações à direita), em todas as telas do fluxo.
 
@@ -1680,7 +1670,7 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 | Campanha NR-1 | Etapas, orientação, treinamentos por público, links/QR, elegíveis | Etapas, período, coleta, respostas e link |
 | Minha jornada | Link do colaborador | Não existe (404) |
 | Resultados | Abas Dimensões / Setores / 39 perguntas + Revisão interna (Talents) | Laudo 01 Diagnóstico (radar, setores, mapa de calor, perguntas, insights). No Detalhamento por pergunta, a média exibida é índice de risco (1–5): enunciado favorável inverte (`6 − resposta`, via `reverse_score`), igual ao `Nr1Scoring`. As barras e o selo de cada pergunta seguem a polaridade (fonte única `reverse_score`): verde = enunciado favorável, âmbar = desfavorável; com o instrumento em `polarity_audit_status = pending_audit` (`polarityPending` no payload), tudo cinza: a Talents vê o selo «Polaridade pendente de auditoria» e a legenda; a empresa vê só o cinza neutro, sem selo nem legenda sobre auditoria. Legenda curta no topo. A barra «Ir para» é estática: faz parte do fluxo e rola com o conteúdo (não fica fixa no topo); no celular fica em uma linha com rolagem horizontal; os atalhos rolam suave até a seção, que para com um pequeno respiro (`scroll-margin-top`). No painel da empresa não aparecem a Mia nem o convite de parecer com especialista |
-| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (exigir/dispensar e enviar à PASSEG; Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
+| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (Iniciar, Gerar documentos, Voltar para edição quando a rodada parou na antiga revisão externa, Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
 | Plano de ação | Medidas V11 | Plano do legado (itens do parecer) |
 | Visão geral → Soluções Talents | Último bloco: título e os três serviços numerados, só Talents (8.9.8) | Mesmo bloco, também no legado |
 | Plano de ação → Serviços que a empresa pode contratar | Bloco depois das ações: serviços do catálogo, regras dimensão → serviço e pedidos (8.9.8) | Mesmo bloco, também no legado |
@@ -1844,11 +1834,11 @@ Antiga «Central de documentos» (seção Documentos, removida). Tela `ParecerVi
 | Bloco | Conteúdo |
 |-------|----------|
 | Parecer técnico | só Talents: texto da Talents com apoio da Mia (`TechnicalOpinionCard`) |
-| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar (step-up de MFA), dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). **Revisão da PASSEG:** quadro «Revisão da PASSEG nesta campanha» com o estado (Exigida / Dispensada, `requires_passeg_review`, padrão `false`) e os botões «Exigir revisão PASSEG» / «Dispensar a revisão PASSEG» (mesma rota e auditoria, só entre rodadas: rodada em edição ou publicada); stepper Em edição → Em revisão PASSEG → Aprovado pela PASSEG / Alteração solicitada → Publicado (`ReviewStepper`). Com a exigência ligada e a rodada em edição ou com alteração solicitada, o bloco «Enviar à PASSEG» (depois de Gerar documentos, antes de Publicar): revisor (só ativos, com senha definida e de organização aprovadora ativa, com o estado do MFA) e dias de acesso (1–90, padrão 30); o botão fica desabilitado, com o motivo, sem documentos gerados, com pendências (inclusive PDF em geração) ou, após alteração solicitada, sem novas versões. Sem revisor apto, a mensagem leva a `/admin/revisores-externos`. O bloco mostra a quem foi enviado, quando e a validade do acesso, o texto da alteração solicitada e quem aprovou; Publicar só libera depois da aprovação |
+| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar (step-up de MFA), dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). Stepper Em edição → Publicado (`ReviewStepper`). Publicar não depende de `requires_passeg_review` nem de aprovação externa. Rodada parada num estado da antiga revisão externa (`in_review`, `changes_requested`, `approved`) mostra o estado em âmbar, o texto da alteração pedida (se houver) e as ações Publicar e «Voltar para edição» (gerar novas versões também a traz de volta para edição). Desde 04/12/2026 não há quadro de exigência, envio, revisores nem aprovação da PASSEG |
 | Publicação (empresa) | só a rodada publicada: versão, data, protocolo, «Ciência da empresa» e «Integração ao PGR» (com `relatorios:validate`) e histórico visível à empresa |
 | Inventário de Riscos Psicossocial | último bloco (`InventoryBlock`): «Imprimir ↓» abre o PDF congelado, com versão, identificador e data. Talents: a versão da rodada atual (ou a última publicada); empresa: só a versão publicada |
 
-As rotas de ação seguem com as URLs de antes (`…/documentos/revisao…`, `…/documentos/exigir-revisao`, `…/documentos/versoes/{version}/download`, `/client/surveys/{s}/documentos/ciencia|integracao-pgr`). As rotas da PASSEG (`…/revisao/{round}/enviar`, `/revisao`) continuam no back-end, sem botão no painel. Os dados vêm de `ReviewRoundAdminController::panelProps` e `Client\DocumentsController::panelProps`.
+As rotas de ação seguem com as URLs de antes (`…/documentos/revisao…`, `…/documentos/revisao/{round}/voltar-para-edicao`, `…/documentos/versoes/{version}/download`, `/client/surveys/{s}/documentos/ciencia|integracao-pgr`). As rotas da PASSEG (`…/documentos/exigir-revisao`, `…/revisao/{round}/enviar`, `/revisao`) foram removidas em 04/12/2026 e respondem 404. Os dados vêm de `ReviewRoundAdminController::panelProps` e `Client\DocumentsController::panelProps`.
 
 #### 8.9.7 Parecer (modelo anterior)
 
@@ -1974,24 +1964,25 @@ Na interface, os documentos vivem na seção **Parecer** do painel (8.9.6 e 8.9.
 
 | Estado | Rótulo | Próximos estados |
 |--------|--------|------------------|
-| `draft` | Em edição | `in_review`, `published` (direto, quando a revisão PASSEG não é exigida) |
-| `in_review` | Em revisão PASSEG | `changes_requested`, `approved` |
-| `changes_requested` | Alteração solicitada | `in_review` |
-| `approved` | Aprovado pela PASSEG | `published` |
+| `draft` | Em edição | `published` |
+| `in_review` | Revisão externa encerrada (estado antigo) | `draft`, `published` |
+| `changes_requested` | Alteração solicitada (estado antigo) | `draft`, `published` |
+| `approved` | Aprovado na revisão externa (estado antigo) | `draft`, `published` |
 | `published` | Publicado | — |
+
+Nenhuma rodada entra mais em `in_review`, `changes_requested` ou `approved` desde a remoção da revisão externa (04/12/2026). As que ficaram nesses estados podem ser publicadas (mesmas pendências e step-up de MFA) ou voltar para «Em edição» (botão «Voltar para edição», evento `returned_to_draft`, ou ao gerar novas versões). `published_without_review` fica `false` só quando a rodada publicada vinha de `approved`.
 
 | Ação | Rota (admin) | Regra |
 |------|--------------|-------|
 | Iniciar revisão | `POST …/documentos/revisao` | cria rodada N em edição |
-| Gerar documentos | `POST …/documentos/revisao/{round}/gerar` | gera versões dos dois documentos |
-| Exigir revisão PASSEG | `POST …/documentos/exigir-revisao` | liga/desliga `requires_passeg_review`; no Parecer, «Exigir revisão PASSEG» / «Dispensar a revisão PASSEG» (só entre rodadas) |
-| Enviar à PASSEG | `POST …/documentos/revisao/{round}/enviar` | revisor (obrig.) e dias de compartilhamento (1–90; padrão 30); no Parecer, bloco «Enviar à PASSEG» (também «Reenviar» após alteração solicitada) |
-| Publicar | `POST …/documentos/revisao/{round}/publicar` | exige step-up de MFA; recusa se a revisão é exigida e não foi aprovada, ou se há pendências no checklist; grava `published_at` da campanha e publica aviso |
+| Gerar documentos | `POST …/documentos/revisao/{round}/gerar` | gera versões dos dois documentos; numa rodada parada na revisão externa, primeiro volta para edição |
+| Voltar para edição | `POST …/documentos/revisao/{round}/voltar-para-edicao` | só rodada em `in_review`, `changes_requested` ou `approved`; registra no histórico |
+| Publicar | `POST …/documentos/revisao/{round}/publicar` | exige step-up de MFA; recusa se há pendências no checklist; não depende de `requires_passeg_review` nem de aprovação externa; grava `published_at` da campanha e publica aviso |
 | Baixar versão | `GET …/documentos/versoes/{version}/download` | registrado no log de acesso |
 
-Ações do revisor (em `/revisao`): comentar, aprovar, solicitar alteração (texto obrigatório). Ações da empresa: registrar ciência (`POST /client/surveys/{s}/documentos/ciencia`) e confirmar integração ao PGR com evidência (arquivo obrigatório até 20 MB, nota opcional) (`…/integracao-pgr`), ambas com `relatorios:validate`. Eventos da rodada (`psychosocial_review_events`, imutáveis): Revisão iniciada, Documentos gerados, Enviado à revisão da PASSEG, Alteração solicitada pela PASSEG, Aprovado pela PASSEG, Publicado para a empresa, Ciência da empresa registrada, Integração ao PGR confirmada.
+Ações da empresa: registrar ciência (`POST /client/surveys/{s}/documentos/ciencia`) e confirmar integração ao PGR com evidência (arquivo obrigatório até 20 MB, nota opcional) (`…/integracao-pgr`), ambas com `relatorios:validate`. Eventos da rodada (`psychosocial_review_events`, imutáveis): Revisão iniciada, Documentos gerados, Voltou para edição, Publicado para a empresa, Ciência da empresa registrada, Integração ao PGR confirmada. Os eventos `sent`, `change_requested` e `approved` só aparecem no histórico das rodadas antigas (rótulos «Enviado à revisão externa», «Alteração solicitada na revisão externa», «Aprovado na revisão externa»).
 
-«Aprovado pela PASSEG» significa revisão documental; «Integração ao PGR confirmada» é um registro separado que só existe com evidência de SST.
+«Integração ao PGR confirmada» é um registro separado da publicação e só existe com evidência de SST.
 
 #### 8.11.4 Documentos do legado: liberação e publicação
 
@@ -2002,7 +1993,6 @@ Ações do revisor (em `/revisao`): comentar, aprovar, solicitar alteração (te
 | Prévia do documento | `GET …/documentos/{type}/previa` | mesma regra para subsídio AEP/PGR e demais tipos do modal |
 | Liberar resumo executivo | `POST …/resumo-executivo/liberar` | congela versão (V11 / API); UI do parecer legado não usa mais este botão |
 | Liberar subsídio AEP/PGR | `POST …/subsidio-pgr/liberar` | bloqueado com auditoria pendente (ex.: instrumento HSE-IT) ou polaridade não homologada |
-| Compartilhar com revisor | `POST …/documentos/{type}/compartilhar` | revisor e expiração (máx. 90 dias) |
 | Download | `GET …/documentos/{type}/download` e `/client/surveys/{s}/documentos/{type}/download` | versão congelada; `?inline=1` para visualizar no navegador; registrado no log de acesso |
 | Download do resumo | `GET …/resumo-executivo/download` | mesma regra; o modal do parecer usa a prévia, não este download |
 
@@ -2028,8 +2018,8 @@ Vão para o sino e, com SMTP configurado, por e-mail (`Nr1NoticeMail`); sempre s
 |----|---------|
 | T01 | Uma empresa não vê campanhas nem documentos de outra |
 | T02 | Cliente não acessa resultados/documentos oficiais antes de «Publicado» |
-| T03 | PASSEG só aprova a versão submetida; mudança exige nova versão |
-| T04 | «Solicitar alteração» exige justificativa e mantém histórico |
+| T03 | ~~PASSEG só aprova a versão submetida~~: encerrado com a remoção da revisão externa (04/12/2026) |
+| T04 | ~~«Solicitar alteração» exige justificativa~~: encerrado com a remoção da revisão externa (04/12/2026) |
 | T05 | Trilha Time não recebe treinamento contratado só para Líderes (e vice-versa) |
 | T06 | Orientação NR-1 é exibida para ambos os públicos |
 | T07 | Empresa solicita proposta para Online Time; surge lead no CRM sem duplicação |
@@ -2446,35 +2436,30 @@ O token do canal é da empresa (`companies.complaints_public_token`), exibido no
 
 ---
 
-## 11. Revisão externa (`/revisao`)
+## 11. Revisão externa (removida em 04/12/2026)
 
-### 11.1 Objetivo
+### 11.1 Decisão
 
-Permitir que a organização aprovadora (PASSEG) leia, comente e aprove os documentos da V11 que a Talents compartilhar, sem acesso a mais nada do sistema.
+O fluxo de revisão externa da PASSEG deixou de existir no sistema em 04/12/2026. Saíram: a área `/revisao` (lista, documento, comentários, aprovar, solicitar alteração e download), o cadastro e o convite de revisores (`/admin/revisores-externos`, item do menu Equipe, `ExternalReviewerInvitationMail`), o compartilhamento de versões com revisor (`…/documentos/{type}/compartilhar`, `DELETE …/document-shares/{share}`), a opção «Exigir/Dispensar revisão PASSEG» e o «Enviar à PASSEG» do Parecer, o middleware `EnsureExternalReviewer`, a policy `PsychosocialDocumentVersionPolicy` e a variável `NR1_EXTERNAL_REVIEW_MFA_REQUIRED`. O Parecer da V11 fica: Iniciar revisão → Gerar documentos → Publicar (step-up de MFA do Admin Talents), sem depender de `requires_passeg_review`.
 
-### 11.2 Estado atual
+### 11.2 Contas de revisor
 
-Ativa, com MFA obrigatório (`NR1_EXTERNAL_REVIEW_MFA_REQUIRED=true`). O revisor define a senha pelo convite e, no primeiro acesso, cadastra o autenticador (TOTP); nos acessos seguintes passa pelo desafio. Ele só vê as versões compartilhadas com ele e dentro da validade. O antigo interruptor `NR1_EXTERNAL_REVIEW_ENABLED` foi removido.
+As contas `external_reviewer` e os vínculos `external_review` ficam no banco, sem alteração. O login com a senha certa é recusado antes de autenticar, com a mensagem «Acesso não disponível: a revisão externa de documentos foi encerrada. Em caso de dúvida, fale com a Talents.» (sem erro 500, sem gravar nada na conta e sem cair em outra área); senha errada recebe a mensagem genérica. O portal `/entrar/{slug}` recusa como qualquer conta sem vínculo com a empresa. Uma sessão antiga de revisor não abre nenhuma área com login. Quem tem também um vínculo de empresa ou Talents entra só por ele.
 
-### 11.3 Telas e ações
+### 11.3 Estruturas obsoletas no banco (sem leitura nem escrita)
 
-| Rota | Página | Ação |
-|------|--------|------|
-| `GET /revisao` | `ExternalReview/Index` («Documentos para revisão») | lista de versões compartilhadas com o revisor e ainda válidas |
-| `GET /revisao/documentos/{version}` | `ExternalReview/Show` | parecer técnico da Talents, documento e comentários |
-| `GET …/download` | — | PDF da versão |
-| `POST …/comentarios` | — | comentário |
-| `POST …/aprovar` | — | aprova a versão submetida (só a versão enviada) |
-| `POST …/solicitar-alteracao` | — | pede alteração com texto obrigatório; a rodada volta à Talents |
+| Estrutura | Situação |
+|-----------|----------|
+| `approver_organizations` | `id`, `name`, `is_active`, `created_at/updated_at` (**obsoleta desde 04/12/2026**, sem uso) |
+| `document_shares`, `document_share_reviews` | tabelas mantidas, sem uso; só `app:wipe-company-data` as limpa junto com a empresa que está apagando (FK para as versões) |
+| `psychosocial_passeg_option_changes` | tabela mantida (auditoria antiga da exigência), sem uso |
+| `surveys.requires_passeg_review` | coluna mantida, sem leitura nem gravação |
+| `user_workspaces.approver_organization_id` | coluna mantida, sem uso |
+| `psychosocial_review_rounds.sent_at`, `sent_by`, `approved_at`, `approved_by` | colunas mantidas; só o histórico das rodadas antigas tem valor |
+| Estados `in_review`, `changes_requested`, `approved` e eventos `sent`, `change_requested`, `approved` | só em rodadas antigas (8.11.3) |
+| `UserRole::ExternalReviewer`, `WorkspaceType::ExternalReview` | enums mantidos para ler as contas antigas |
 
-### 11.4 Regras
-
-- Acesso só a versões compartilhadas explicitamente (`document_shares`), com expiração (máximo 90 dias).
-- MFA sempre exigido na sessão do revisor (`EnsureExternalReviewer`); sem MFA, vai para desafio ou inscrição.
-- Revisões gravadas em `document_share_reviews` (`comment`, `approval`, `change_request`).
-- A Talents revoga compartilhamentos no detalhe da empresa.
-- O revisor não vê respostas, painéis nem outras empresas.
-
+Nenhuma migration foi criada: nada foi apagado nem alterado no banco.
 
 ---
 
@@ -2515,7 +2500,6 @@ Regras: cada aviso tem destino ao clicar (`NoticeDestinationUrl`); a visibilidad
 |--------|--------|
 | `UserInvitationMail` | convite de usuário (equipe Talents ou usuário da empresa) |
 | `CompanyAdminInvitationMail` | convite do primeiro administrador da empresa |
-| `ExternalReviewerInvitationMail` | convite do revisor externo |
 | `LandingInterestMail` | novo lead da landing |
 | `ClientEvaluationInvitationMail` | avaliação de cliente |
 | `ComplaintReporterNotificationMail` | nova mensagem ou status para denunciante identificado |
@@ -2634,7 +2618,6 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 
 | Variável | Padrão | Efeito |
 |----------|--------|--------|
-| `NR1_EXTERNAL_REVIEW_MFA_REQUIRED` | `true` | exige MFA do revisor |
 | `NR1_SOLUTIONS_REQUIRE_REVIEW` | `true` | empresa só vê regra de Soluções revisada |
 | `NR1_DUPLICATE_POLICY` | `none` | política de envio duplicado |
 | `NR1_CLIENT_DRAFT` | `false` | rascunho no navegador do respondente |
@@ -2664,8 +2647,8 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 
 | Pasta | Papel |
 |-------|-------|
-| `Http/Controllers/{Admin,Client,Auth,Nr1,ExternalReview,Survey,Complaint,…}` | Controllers finos por superfície. Concerns `Resolves*Routes` reaproveitam controllers do portal no admin |
-| `Http/Middleware` | `EnsureSuperAdmin`, `EnsureAdminPermission`, `EnsureModulePermission`, `EnsureCompanyAdmin`, `EnsureCompanyAccess`, `Ensure*CompanySelected`, `EnsureSurveyPublished`, `EnsureMfa`, `EnsureExternalReviewer`, `EnsureStrategicCalendarAccess`, `HandleInertiaRequests` |
+| `Http/Controllers/{Admin,Client,Auth,Nr1,Survey,Complaint,…}` | Controllers finos por superfície. Concerns `Resolves*Routes` reaproveitam controllers do portal no admin |
+| `Http/Middleware` | `EnsureSuperAdmin`, `EnsureAdminPermission`, `EnsureModulePermission`, `EnsureCompanyAdmin`, `EnsureCompanyAccess`, `Ensure*CompanySelected`, `EnsureSurveyPublished`, `EnsureMfa`, `EnsureStrategicCalendarAccess`, `HandleInertiaRequests` |
 | `Actions/` | uma operação por classe (`Notices/Publish*`, `Tasks/*`, `Commercial/*Commission*`, `Finance/*`, `Hiring/*`, `Leads/*`, `Surveys/ArchiveAndDeleteSurvey`) |
 | `Services/` | regras por domínio (`Psychosocial`, `Nr1`, `Commercial`, `Rhid`, `Solides`, `Interview`, `Meeting`, `Feedback`, `Offboarding`, `ClientEvaluation`, `Mfa`, `News`) e serviços NR-1 de cálculo e painel |
 | `Support/` | helpers puros e políticas (`Nr1Scoring`, `Nr1GroupPrivacy`, `Nr1BandLabels`, `SurveyPublicationGate`, `WorkspaceManager`, `CompanyPortal`, `Finance/*`, `Commercial/*`, `Nr1Shell/*`) |
@@ -2808,7 +2791,7 @@ Critério de pronto para qualquer entrega: testes verdes, build do frontend sem 
 2. **Criação de campanha a partir do painel NR-1:** o menu leva ao painel, que não tem atalho para «Nova campanha»; a criação só é alcançável por `/client/surveys/create`. Definir a entrada definitiva.
 3. **Homologação técnica do instrumento V11** (redação, polaridade, faixas, pesos) pela responsável técnica, seguida de `nr1:accept-polarity`.
 4. **Textos de Soluções** (3 serviços e 6 regras) aguardando aprovação da gestora.
-5. **Aprovar/solicitar alteração no painel** ou só em `/revisao`; identificação definitiva da PASSEG (decisão D11).
+5. ~~**Aprovar/solicitar alteração no painel** ou só em `/revisao`; identificação definitiva da PASSEG (decisão D11).~~ Encerrado: a revisão externa foi removida em 04/12/2026.
 6. **Privacidade do legado:** confirmar a aplicação do piso de 5 e da supressão em todas as campanhas antigas exibidas no painel, com base jurídica/LGPD registrada.
 7. **Teste com leitor de tela** (NVDA/VoiceOver) nas telas do painel NR-1.
 8. **Políticas NR-1 configuráveis** (grupo mínimo, retenção, envio duplicado etc.): direção decidida de transformar decisões abertas em políticas com padrão conservador numa tela «Políticas NR-1»; ainda não implementada.
@@ -3042,7 +3025,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/admin/companies/{company}/contatos/{contact}/restaurar` | `admin.companies.contacts.restore` | auth · admin.can:companies,edit · scopeBindings | — |
 | PUT/PATCH | `/admin/companies/{company}` | `admin.companies.update` | auth · admin.can:companies | — |
 | DELETE | `/admin/companies/{company}` | `admin.companies.destroy` | auth · admin.can:companies | — |
-| DELETE | `/admin/companies/{company}/document-shares/{share}` | `admin.companies.document-shares.revoke` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/edit` | `admin.companies.edit` | auth · admin.can:companies | `Admin/Companies/Edit` |
 | POST | `/admin/companies/{company}/methodology-templates/{template}` | `admin.companies.methodology-templates.attach` | auth · admin.can:companies | — |
 | DELETE | `/admin/companies/{company}/methodology-templates/{template}` | `admin.companies.methodology-templates.detach` | auth · admin.can:companies | — |
@@ -3078,13 +3060,11 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/admin/companies/{company}/surveys/{survey}/campanha-nr1/videos` | `admin.companies.surveys.campaign.videos` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/dados-brutos/csv` | `admin.companies.surveys.raw-export.csv` | auth · admin.can:companies · admin.can:nr1_dados_brutos,view | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos` | `admin.companies.surveys.documents.index` | auth · admin.can:companies | — (redireciona para o Parecer da campanha) |
-| POST | `/admin/companies/{company}/surveys/{survey}/documentos/exigir-revisao` | `admin.companies.surveys.documents.review-requirement` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao` | `admin.companies.surveys.documents.start` | auth · admin.can:companies | — |
-| POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao/{round}/enviar` | `admin.companies.surveys.documents.send` | auth · admin.can:companies | — |
+| POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao/{round}/voltar-para-edicao` | `admin.companies.surveys.documents.reopen` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao/{round}/gerar` | `admin.companies.surveys.documents.regenerate` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/surveys/{survey}/documentos/revisao/{round}/publicar` | `admin.companies.surveys.documents.publish` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos/versoes/{version}/download` | `admin.companies.surveys.documents.download` | auth · admin.can:companies | — |
-| POST | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/compartilhar` | `admin.companies.surveys.psychosocial-documents.share` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/download` | `admin.companies.surveys.psychosocial-documents.download` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/documentos/{type}/previa` | `admin.companies.surveys.psychosocial-documents.preview` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/medidas` | `admin.companies.surveys.measures.edit` | auth · admin.can:companies | `Admin/Measures/Edit` |
@@ -3436,15 +3416,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | PATCH | `/admin/reunioes/{meeting}/ata` | `admin.reunioes.minutes.update` | auth · admin.can:entrevistas_reunioes | — |
 | POST | `/admin/reunioes/{meeting}/audio` | `admin.reunioes.audio.store` | auth · admin.can:entrevistas_reunioes | — |
 | POST | `/admin/reunioes/{meeting}/reprocessar` | `admin.reunioes.reprocess` | auth · admin.can:entrevistas_reunioes | — |
-
-#### `/admin/revisores-externos`
-
-| Método | URI | Nome | Proteção | Tela |
-|--------|-----|------|----------|------|
-| GET | `/admin/revisores-externos` | `admin.external-reviewers.index` | auth · admin.can:equipe | `Admin/ExternalReviewers/Index` |
-| POST | `/admin/revisores-externos` | `admin.external-reviewers.store` | auth · admin.can:equipe | — |
-| POST | `/admin/revisores-externos/{user}/ativo` | `admin.external-reviewers.toggle` | auth · admin.can:equipe | — |
-| POST | `/admin/revisores-externos/{user}/reenviar-convite` | `admin.external-reviewers.resend` | auth · admin.can:equipe | — |
 
 #### `/admin/rhid`
 
@@ -3923,17 +3894,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/nr1/solucoes` | `nr1.solucoes` | auth | — (Talents: `/nr1/visao-geral#solucoes-talents`; demais: `/nr1/plano-de-acao#servicos-contrataveis`; mantém `empresa`/`campanha`) |
 | GET | `/nr1/visao-geral` | `nr1.visao-geral` | auth | `Nr1/Section` |
 
-#### `/revisao`
-
-| Método | URI | Nome | Proteção | Tela |
-|--------|-----|------|----------|------|
-| GET | `/revisao` | `external-review.index` | auth · external_reviewer | `ExternalReview/Index` |
-| GET | `/revisao/documentos/{version}` | `external-review.show` | auth · external_reviewer | `ExternalReview/Show` |
-| POST | `/revisao/documentos/{version}/aprovar` | `external-review.approve` | auth · external_reviewer | — |
-| POST | `/revisao/documentos/{version}/comentarios` | `external-review.comment` | auth · external_reviewer | — |
-| GET | `/revisao/documentos/{version}/download` | `external-review.download` | auth · external_reviewer | — |
-| POST | `/revisao/documentos/{version}/solicitar-alteracao` | `external-review.request-changes` | auth · external_reviewer | — |
-
 #### `/`
 
 | Método | URI | Nome | Proteção | Tela |
@@ -4198,7 +4158,7 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `password_reset_tokens` | `email`, `token`, `created_at` |
 | `sessions` | `id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity` |
 | `user_permissions` | `id`, `module`, `action`, `user_workspace_id`, `created_at/updated_at` |
-| `user_workspaces` | `id`, `user_id`, `workspace_type`, `company_id`, `role`, `is_owner` (legado, não decide acesso), `is_active`, `approver_organization_id`, `created_at/updated_at` |
+| `user_workspaces` | `id`, `user_id`, `workspace_type`, `company_id`, `role`, `is_owner` (legado, não decide acesso), `is_active`, `approver_organization_id` (obsoleta desde 04/12/2026), `created_at/updated_at` |
 | `admin_user_permissions` | `id`, `user_workspace_id`, `module`, `action`, `created_at/updated_at` |
 | `approver_organizations` | `id`, `name`, `is_active`, `created_at/updated_at` |
 | `user_mfa_credentials` | `id`, `user_id`, `secret`, `confirmed_at`, `last_used_timestamp`, `created_at/updated_at` |
@@ -4242,7 +4202,7 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `survey_template_sections` | `id`, `survey_template_id`, `title`, `description`, `sort_order`, `created_at/updated_at` |
 | `survey_template_questions` | `id`, `survey_template_section_id`, `body`, `reverse_score`, `sort_order`, `weight`, `response_scale`, `created_at/updated_at` |
 | `company_survey_template` | `id`, `company_id`, `survey_template_id`, `created_at/updated_at` |
-| `surveys` | `id`, `company_id`, `survey_template_id`, `title`, `public_token`, `starts_at`, `ends_at`, `status`, `min_responses_for_breakdown`, `answers_reconstructed_at`, `deleted_by`, `archive_path`, `method_version_id`, `instrument_version_id`, `min_group_size`, `commercial_released_at`, `commercial_released_by`, `show_others_composition`, `requires_publication`, `published_at`, `published_by`, `requires_passeg_review`, `uses_invitations`, `intro_video_required`, `closing_video_required`, `intro_video_id`, `closing_video_id`, `created_at/updated_at`, `deleted_at` |
+| `surveys` | `id`, `company_id`, `survey_template_id`, `title`, `public_token`, `starts_at`, `ends_at`, `status`, `min_responses_for_breakdown`, `answers_reconstructed_at`, `deleted_by`, `archive_path`, `method_version_id`, `instrument_version_id`, `min_group_size`, `commercial_released_at`, `commercial_released_by`, `show_others_composition`, `requires_publication`, `published_at`, `published_by`, `requires_passeg_review` (obsoleta desde 04/12/2026), `uses_invitations`, `intro_video_required`, `closing_video_required`, `intro_video_id`, `closing_video_id`, `created_at/updated_at`, `deleted_at` |
 | `nr1_orientation_videos` | `id`, `title`, `role` (`intro`\|`closing`), `disk`, `path`, `original_name`, `mime`, `size_bytes`, `duration_seconds`, `is_active`, `created_at/updated_at` |
 | `survey_responses` | `id`, `survey_id`, `session_token`, `department_id`, `age_range`, `tenure_range`, `completed_at`, `audience`, `created_at/updated_at` |
 | `survey_answers` | `id`, `survey_response_id`, `survey_template_question_id`, `value`, `created_at/updated_at` |
@@ -4270,14 +4230,14 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `psychosocial_document_validations` (só histórico: a etapa de validação foi removida, 8.11.2) | `id`, `version_id`, `path`, `user_id`, `validated_at`, `declaration_text`, `declaration_accepted`, `informed_name`, `informed_role`, `informed_registry`, `informed_date`, `proof_file_path`, `proof_file_name`, `proof_sha256`, `recorded_by`, `recorded_at` |
 | `psychosocial_document_attachments` (só histórico do dossiê removido, 8.11.1) | `id`, `version_id`, `kind`, `file_path`, `file_name`, `sha256`, `uploaded_by`, `created_at` |
 | `psychosocial_access_logs` | `id`, `user_id`, `company_id`, `survey_id`, `resource`, `document_version_id`, `ip`, `created_at` |
-| `document_shares` | `id`, `company_id`, `survey_id`, `document_version_id`, `reviewer_id`, `approver_organization_id`, `shared_by`, `shared_at`, `expires_at`, `revoked_at`, `created_at/updated_at` |
-| `document_share_reviews` | `id`, `document_share_id`, `user_id`, `kind`, `body`, `created_at` |
+| `document_shares` | `id`, `company_id`, `survey_id`, `document_version_id`, `reviewer_id`, `approver_organization_id`, `shared_by`, `shared_at`, `expires_at`, `revoked_at`, `created_at/updated_at` (**obsoleta desde 04/12/2026**, sem uso) |
+| `document_share_reviews` | `id`, `document_share_id`, `user_id`, `kind`, `body`, `created_at` (**obsoleta desde 04/12/2026**, sem uso) |
 | `psychosocial_measure_evidences` | `id`, `measure_id`, `user_id`, `kind`, `description`, `file_path`, `file_name`, `file_sha256`, `created_at` |
 | `psychosocial_review_rounds` | `id`, `survey_id`, `company_id`, `round_number`, `status`, `executive_version_id`, `technical_version_id`, `created_by`, `sent_at`, `sent_by`, `approved_at`, `approved_by`, `published_at`, `published_by`, `protocol`, `published_without_review`, `created_at/updated_at` |
 | `psychosocial_review_events` | `id`, `round_id`, `user_id`, `action`, `from_status`, `to_status`, `body`, `created_at` |
 | `psychosocial_review_acknowledgements` | `id`, `round_id`, `user_id`, `protocol`, `acknowledged_at` |
 | `psychosocial_pgr_integrations` | `id`, `round_id`, `user_id`, `note`, `evidence_path`, `evidence_name`, `evidence_sha256`, `confirmed_at` |
-| `psychosocial_passeg_option_changes` | `id`, `survey_id`, `user_id`, `previous_value`, `new_value`, `changed_at` |
+| `psychosocial_passeg_option_changes` | `id`, `survey_id`, `user_id`, `previous_value`, `new_value`, `changed_at` (**obsoleta desde 04/12/2026**, sem uso) |
 | `psychosocial_internal_reviews` | `id`, `survey_id`, `user_id`, `decision`, `note`, `checked_items`, `created_at` |
 | `nr1_trainings` | `id`, `survey_id`, `modality`, `audience`, `contracted_at`, `contracted_by`, `price_cents`, `scope`, `starts_on`, `ends_on`, `link_url`, `material_path`, `material_name`, `responsible`, `location`, `event_at`, `facilitator`, `capacity`, `attendance`, `released_at`, `created_at/updated_at` |
 | `nr1_opportunities` | `id`, `company_id`, `survey_id`, `origin`, `modality`, `audience`, `service_key`, `need`, `requested_by`, `status`, `assigned_to`, `last_activity_at`, `next_action`, `next_action_at`, `lost_reason`, `open_key`, `created_at/updated_at` |
@@ -4498,8 +4458,8 @@ Valores gravados no banco e rótulos exibidos (`label()`), extraídos de `app/En
 | `TaskCardRecurrence` | `daily` (Diariamente) · `weekly` (Semanalmente) · `monthly` (Mensalmente) · `annual` (Anualmente) |
 | `TaskCardVisibility` | `internal` (Interno) · `company` (Visível à empresa) · `inherit` (Seguir a lista) |
 | `TaskListVisibility` | `internal` (Interno (só Talents)) · `company` (Visível à empresa) |
-| `UserRole` | `super_admin` (Admin Talents) · `company_admin` (Administrador da empresa) · `company_user` (Usuário) · `external_reviewer` (Revisor externo) |
-| `WorkspaceType` | `talents` (Equipe Talents) · `company` (Empresa) · `external_review` (Revisão externa) |
+| `UserRole` | `super_admin` (Admin Talents) · `company_admin` (Administrador da empresa) · `company_user` (Usuário) · `external_reviewer` (Revisor externo; obsoleto desde 04/12/2026, login recusado) |
+| `WorkspaceType` | `talents` (Equipe Talents) · `company` (Empresa) · `external_review` (Revisão externa; obsoleto desde 04/12/2026, vínculo ignorado) |
 
 ---
 
@@ -4532,8 +4492,6 @@ Extraído das validações inline dos controllers (`$request->validate`). «obri
 | `Admin/ComplaintCompanySelectController.php::store` | company_id (obrig.; integer) |
 | `Admin/DashboardController.php::updateMonthlyGoal` | goal_reais (obrig.; numeric; mín 0) |
 | `Admin/DesligamentoCompanySelectController.php::store` | company_id (obrig.; integer) |
-| `Admin/DocumentShareAdminController.php::store` | reviewer_id (obrig.; integer); expires_at (obrig.; date) |
-| `Admin/ExternalReviewerAdminController.php::store` | name (obrig.; string; máx 255); email (obrig.; email; máx 255); organization_id (opc.; integer); new_organization (opc.; string; máx 255) |
 | `Admin/FeedbackCompanySelectController.php::store` | company_id (obrig.; integer) |
 | `Admin/FeriasCompanySelectController.php::store` | company_id (obrig.; integer) |
 | `Admin/HiringProcessController.php::store` | company_id (obrig.); title (obrig.; string; máx 255); current_stage (opc.; lista fixa); notes (opc.; string; máx 2000); candidates_count (opc.; integer; máx 100000; mín 0) |
@@ -4566,7 +4524,6 @@ Extraído das validações inline dos controllers (`$request->validate`). «obri
 | `Admin/PsychosocialMeasureAdminController.php::store` | factor_label (obrig.; string; máx 255); measure_description (obrig.; string; máx 5000); evidence_basis (obrig.; string); responsible_text (opc.; string; máx 255); suggested_due_date (opc.; date); objective (opc.; string; máx 5000); expected_result (opc.; string; máx 5000); indicator (opc.; string; máx 255) |
 | `Admin/PsychosocialMeasureAdminController.php::updateStatus` | status (obrig.; string) |
 | `Admin/PsychosocialResultsAdminController.php::storeInternalReview` | decision (obrig.; lista fixa); note (opc.; string; máx 5000); checked_items (opc.; lista); checked_items.* (opc.; string; máx 60) |
-| `Admin/ReviewRoundAdminController.php::send` | reviewer_id (obrig.; integer); share_days (opc.; integer; máx 90; mín 1) |
 | `Admin/ServiceMatchAdminController.php::update` | service_name (obrig.; string; máx 255); eligible_services (obrig.; string; máx 500); consultative_text (obrig.; string; máx 2000); confidence (obrig.; lista fixa); active (obrig.; boolean); commercial_owner_id (opc.; integer) |
 | `Admin/SolidesCurriculumController.php::index` | page (opc.; integer; mín 1); data_inicial (opc.; string); data_final (opc.; string); view (opc.; ∈ {list,grouped}); origem_contains (opc.; string; máx 120); grupo_contains (opc.; string; máx 120) |
 | `Admin/SolidesSettingsController.php::update` | base_url (obrig.; máx 255); locale (obrig.); api_token (opc.; string; máx 4000); is_enabled (opc.; boolean) |

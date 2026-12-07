@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Exceptions\MfaException;
 use App\Mail\MfaResetMail;
 use App\Mail\MfaSecurityMail;
-use App\Models\ApproverOrganization;
 use App\Models\Company;
 use App\Models\MfaAuditEvent;
 use App\Models\User;
@@ -30,7 +29,7 @@ use Tests\TestCase;
 
 /**
  * Verificação em duas etapas (TOTP): inscrição, código, recuperação, bloqueio por tentativas, falha ao decifrar, step-up
- * nas ações sensíveis do NR-1, obrigatoriedade para o revisor externo e reset (por proprietário e por comando).
+ * nas ações sensíveis do NR-1, e reset (por proprietário e por comando).
  */
 class MfaTest extends TestCase
 {
@@ -437,22 +436,13 @@ class MfaTest extends TestCase
         $this->assertSame(1, MfaAuditEvent::query()->count());
     }
 
-    public function test_the_user_disables_optional_mfa_but_not_when_it_is_the_reviewers(): void
+    public function test_the_user_disables_optional_mfa(): void
     {
         $admin = User::factory()->talentsOwner()->create();
         $this->enroll($admin);
         $request = $this->request();
         $this->service()->disable($admin, $request);
         $this->assertSame('none', $this->service()->status($admin));
-
-        $reviewer = User::factory()->externalReviewer(ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true])->id)->create();
-        $this->enroll($reviewer);
-        try {
-            $this->service()->disable($reviewer, $this->request());
-            $this->fail('O revisor desativou o MFA.');
-        } catch (MfaException) {
-        }
-        $this->assertSame('active', $this->service()->status($reviewer));
     }
 
     public function test_sensitive_nr1_actions_need_a_recent_mfa_and_the_rest_of_the_platform_does_not(): void
@@ -517,42 +507,6 @@ class MfaTest extends TestCase
         $enrolled = User::factory()->talentsOwner()->mfaVerified()->create();
         $this->actingAs($enrolled)->get(route('admin.companies.index'))->assertRedirect(route('mfa.challenge'));
         $this->actingAsMfa($enrolled)->get(route('admin.companies.index'))->assertOk();
-    }
-
-    public function test_external_reviewer_needs_mfa_in_the_review_area_and_logs_in_through_it(): void
-    {
-        config(['nr1.external_review.mfa_required' => true]);
-        $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->create(['password' => bcrypt('Senha-Forte-123')]);
-
-        // Login: o revisor cai direto na inscrição (ainda sem MFA).
-        $this->post(route('login'), ['email' => $reviewer->email, 'password' => 'Senha-Forte-123'])->assertRedirect(route('mfa.enroll'));
-        $this->get(route('external-review.index'))->assertRedirect(route('mfa.enroll'));
-
-        // Inscreveu e verificou: entra.
-        $this->enroll($reviewer);
-        $this->actingAsMfa($reviewer)->get(route('external-review.index'))->assertOk();
-
-        // Nova sessão: o desafio vem antes da área.
-        $this->post(route('logout'));
-        $this->post(route('login'), ['email' => $reviewer->email, 'password' => 'Senha-Forte-123'])->assertRedirect(route('mfa.challenge'));
-        $this->get(route('external-review.index'))->assertRedirect(route('mfa.challenge'));
-        $this->post(route('mfa.verify'), ['code' => $this->otp($reviewer, 1)])->assertRedirect(route('external-review.index'));
-        $this->get(route('external-review.index'))->assertOk();
-    }
-
-    public function test_reviewer_mfa_is_required_by_default_and_without_the_flag_it_does_not_ask(): void
-    {
-        $organization = ApproverOrganization::query()->create(['name' => 'Org', 'is_active' => true]);
-        $reviewer = User::factory()->externalReviewer($organization->id)->create();
-
-        // Padrão: MFA exigido; sem inscrição, vai para a inscrição.
-        $this->assertTrue(config('nr1.external_review.mfa_required'));
-        $this->actingAs($reviewer)->get(route('external-review.index'))->assertRedirect(route('mfa.enroll'));
-
-        // Com a exigência de MFA desligada por configuração: não pede.
-        config(['nr1.external_review.mfa_required' => false]);
-        $this->actingAs($reviewer)->get(route('external-review.index'))->assertOk();
     }
 
     public function test_guests_and_other_profiles_cannot_use_the_reset_or_the_pages(): void

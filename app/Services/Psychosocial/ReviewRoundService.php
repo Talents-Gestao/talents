@@ -6,18 +6,14 @@ namespace App\Services\Psychosocial;
 
 use App\Actions\Notices\PublishNr1Notice;
 use App\Exceptions\PsychosocialDocumentException;
-use App\Models\DocumentShare;
-use App\Models\DocumentShareReview;
 use App\Models\PsychosocialDocument;
 use App\Models\PsychosocialDocumentVersion;
-use App\Models\PsychosocialPassegOptionChange;
 use App\Models\PsychosocialPgrIntegration;
 use App\Models\PsychosocialReviewAcknowledgement;
 use App\Models\PsychosocialReviewEvent;
 use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\User;
-use App\Policies\PsychosocialDocumentVersionPolicy;
 use App\Services\Nr1\Nr1SolutionService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -28,19 +24,17 @@ use Illuminate\Support\Str;
  * Fluxo de documentos da campanha V11 (Caderno §12 e §13): dois documentos finais (relatório executivo e relatório
  * técnico + plano de ação) revisados e publicados JUNTOS, numa rodada.
  *
- * Em edição → Em revisão PASSEG → Alteração solicitada | Aprovado pela PASSEG → Publicado.
- * Talents: iniciar nova revisão, enviar à PASSEG, publicar. Revisor externo: aprovar, solicitar alteração (texto obrigatório).
+ * Em edição → Publicado. Talents: iniciar nova revisão, gerar os documentos e publicar (com o step-up de MFA na rota).
+ * A revisão externa (PASSEG) foi removida em 04/12/2026: rodadas paradas em «Em revisão», «Alteração solicitada» ou
+ * «Aprovado» podem ser publicadas ou voltar para edição. As tabelas e colunas daquele fluxo ficam no banco, sem uso.
  * Publicar define o "Publicado" que o SurveyPublicationGate já usa. A rodada publicada é imutável (T20).
  */
 class ReviewRoundService
 {
     public const MIN_CHANGE_REQUEST_LENGTH = 8;
 
-    public const APPROVAL_MEANING = '«Aprovado pela PASSEG» significa revisão documental. A integração ao PGR é um campo separado e só é confirmada com evidência de SST.';
-
     public function __construct(
         private readonly PsychosocialDocumentService $documents,
-        private readonly DocumentShareService $shares,
         private readonly DocumentPublicationChecklist $checklist,
     ) {}
 
@@ -111,6 +105,11 @@ class ReviewRoundService
         $survey = $round->survey;
         $this->assertReviewFlow($survey);
 
+        // Rodada parada no fluxo de revisão externa encerrado: gerar novas versões a traz de volta para edição.
+        if ($round->isLegacyReviewState()) {
+            $round = $this->reopen($round, $actor);
+        }
+
         $executive = $this->documents->release($survey, PsychosocialDocument::TYPE_EXECUTIVE_BRIEF);
         $technical = $this->documents->release($survey, PsychosocialDocument::TYPE_TECHNICAL_REPORT);
 
@@ -150,99 +149,23 @@ class ReviewRoundService
         return $this->checklist->pendingForVersions([$round->executiveVersion, $round->technicalVersion]);
     }
 
-    /** "Enviar à PASSEG": congela os dois documentos para o revisor externo. */
-    public function send(PsychosocialReviewRound $round, User $actor, User $reviewer, int $shareDays = 30): PsychosocialReviewRound
+    /**
+     * «Voltar para edição»: rodada parada no fluxo de revisão externa encerrado (Em revisão, Alteração solicitada ou
+     * Aprovado) volta a «Em edição», com os documentos que já tem. Fica registrado no histórico.
+     */
+    public function reopen(PsychosocialReviewRound $round, User $actor): PsychosocialReviewRound
     {
         $this->assertTalents($actor);
 
-        if (! $round->survey->requires_passeg_review) {
-            throw new PsychosocialDocumentException('Esta campanha não exige revisão PASSEG: a Talents publica diretamente.');
+        if (! $round->isLegacyReviewState()) {
+            throw new PsychosocialDocumentException('Só uma rodada parada na antiga revisão externa volta para edição.');
         }
 
-        if (! in_array($round->status, [PsychosocialReviewRound::STATUS_DRAFT, PsychosocialReviewRound::STATUS_CHANGES_REQUESTED], true)) {
-            $this->assertTransition($round, PsychosocialReviewRound::STATUS_IN_REVIEW);
-        }
-
-        $pending = $this->pending($round);
-        if ($pending !== []) {
-            throw new PsychosocialDocumentException('Pendências antes de enviar: '.$this->describe($pending).'.');
-        }
-
-        if ($round->status === PsychosocialReviewRound::STATUS_CHANGES_REQUESTED) {
-            $lastRequest = (int) $round->events()->where('action', 'change_requested')->max('id');
-            $lastRegeneration = (int) $round->events()->where('action', 'regenerated')->max('id');
-            if ($lastRegeneration < $lastRequest) {
-                throw new PsychosocialDocumentException('Gere novas versões dos documentos antes de reenviar: a mudança exige nova versão.');
-            }
-        }
-
-        return DB::transaction(function () use ($round, $actor, $reviewer, $shareDays): PsychosocialReviewRound {
+        return DB::transaction(function () use ($round, $actor): PsychosocialReviewRound {
             $round = PsychosocialReviewRound::query()->lockForUpdate()->findOrFail($round->id);
-
-            foreach ([$round->executiveVersion, $round->technicalVersion] as $version) {
-                $this->shareWith($version, $reviewer, $actor, $shareDays);
-            }
-
             $from = $round->status;
-            $round->fill([
-                'status' => PsychosocialReviewRound::STATUS_IN_REVIEW,
-                'sent_at' => now(),
-                'sent_by' => $actor->id,
-            ])->save();
-
-            $this->event($round, $actor, 'sent', $from, $round->status, 'Enviado a '.$reviewer->name.'.');
-
-            return $round;
-        });
-    }
-
-    /** Revisor externo: devolve à Talents. O texto é obrigatório e fica no histórico (T04). */
-    public function requestChanges(PsychosocialReviewRound $round, User $reviewer, string $text): PsychosocialReviewRound
-    {
-        $share = $this->reviewerShare($round, $reviewer);
-        $this->assertTransition($round, PsychosocialReviewRound::STATUS_CHANGES_REQUESTED);
-
-        $text = trim($text);
-        if (mb_strlen($text) < self::MIN_CHANGE_REQUEST_LENGTH) {
-            throw new PsychosocialDocumentException('Descreva a alteração solicitada (mínimo de '.self::MIN_CHANGE_REQUEST_LENGTH.' caracteres).');
-        }
-
-        return DB::transaction(function () use ($round, $reviewer, $share, $text): PsychosocialReviewRound {
-            $round = PsychosocialReviewRound::query()->lockForUpdate()->findOrFail($round->id);
-
-            DocumentShareReview::query()->create([
-                'document_share_id' => $share->id,
-                'user_id' => $reviewer->id,
-                'kind' => DocumentShareReview::KIND_CHANGE_REQUEST,
-                'body' => $text,
-            ]);
-
-            $from = $round->status;
-            $round->fill(['status' => PsychosocialReviewRound::STATUS_CHANGES_REQUESTED])->save();
-            $this->event($round, $reviewer, 'change_requested', $from, $round->status, $text);
-
-            return $round;
-        });
-    }
-
-    /** Revisor externo: aprova a versão enviada (revisão documental). Mudança depois disso exige nova rodada. */
-    public function approve(PsychosocialReviewRound $round, User $reviewer): PsychosocialReviewRound
-    {
-        $share = $this->reviewerShare($round, $reviewer);
-        $this->assertTransition($round, PsychosocialReviewRound::STATUS_APPROVED);
-
-        return DB::transaction(function () use ($round, $reviewer, $share): PsychosocialReviewRound {
-            $round = PsychosocialReviewRound::query()->lockForUpdate()->findOrFail($round->id);
-
-            $this->shares->approve($share, $reviewer);
-
-            $from = $round->status;
-            $round->fill([
-                'status' => PsychosocialReviewRound::STATUS_APPROVED,
-                'approved_at' => now(),
-                'approved_by' => $reviewer->id,
-            ])->save();
-            $this->event($round, $reviewer, 'approved', $from, $round->status, self::APPROVAL_MEANING);
+            $round->fill(['status' => PsychosocialReviewRound::STATUS_DRAFT])->save();
+            $this->event($round, $actor, 'returned_to_draft', $from, $round->status, 'A revisão externa foi encerrada no sistema.');
 
             return $round;
         });
@@ -257,11 +180,9 @@ class ReviewRoundService
         $this->assertTalents($actor);
         $this->assertTransition($round, PsychosocialReviewRound::STATUS_PUBLISHED);
 
-        // Publicação direta (sem PASSEG) só quando a campanha não exige a revisão; com a revisão exigida só sai de «Aprovado».
-        $direct = $round->status === PsychosocialReviewRound::STATUS_DRAFT;
-        if ($direct && $round->survey->requires_passeg_review) {
-            throw new PsychosocialDocumentException('Esta campanha exige revisão PASSEG: envie à PASSEG e publique depois da aprovação.');
-        }
+        // Publica de «Em edição» ou de um estado da revisão externa encerrada. Só a rodada já aprovada naquele fluxo conta
+        // como publicada com revisão; requires_passeg_review não é mais lido.
+        $direct = $round->status !== PsychosocialReviewRound::STATUS_APPROVED;
 
         $pending = $this->pending($round);
         if ($pending !== []) {
@@ -293,7 +214,7 @@ class ReviewRoundService
                 'published',
                 $from,
                 $round->status,
-                ($direct ? 'Publicação direta pela Talents, sem revisão PASSEG (não exigida nesta campanha). ' : '')."Protocolo de encaminhamento {$protocol}.",
+                "Protocolo de encaminhamento {$protocol}.",
             );
 
             return $round;
@@ -311,40 +232,6 @@ class ReviewRoundService
         app(PublishNr1Notice::class)->reportPublished($published);
 
         return $published;
-    }
-
-    /**
-     * "Exigir revisão PASSEG" da campanha. Só muda sem revisão em andamento com a PASSEG (enviada, com alteração
-     * solicitada ou aprovada), para não trocar o caminho no meio de uma revisão. Vale para as próximas publicações.
-     */
-    public function setPassegReviewRequired(Survey $survey, User $actor, bool $required): Survey
-    {
-        $this->assertTalents($actor);
-        $this->assertReviewFlow($survey);
-
-        $current = $this->currentRound($survey);
-        if ($current !== null && ! in_array($current->status, [PsychosocialReviewRound::STATUS_DRAFT, PsychosocialReviewRound::STATUS_PUBLISHED], true)) {
-            throw new PsychosocialDocumentException('Há uma revisão em andamento com a PASSEG: conclua a publicação antes de mudar essa configuração.');
-        }
-
-        $previous = (bool) $survey->requires_passeg_review;
-        if ($previous === $required) {
-            return $survey;
-        }
-
-        DB::transaction(function () use ($survey, $actor, $previous, $required): void {
-            $survey->forceFill(['requires_passeg_review' => $required])->save();
-
-            PsychosocialPassegOptionChange::query()->create([
-                'survey_id' => $survey->id,
-                'user_id' => $actor->id,
-                'previous_value' => $previous,
-                'new_value' => $required,
-                'changed_at' => now(),
-            ]);
-        });
-
-        return $survey;
     }
 
     /** Ciência da empresa (Caderno §13): uma por publicação, os dois documentos juntos. */
@@ -374,7 +261,7 @@ class ReviewRoundService
         });
     }
 
-    /** "Integração ao PGR confirmada": campo separado da aprovação da PASSEG, só com a evidência (documento de SST). */
+    /** "Integração ao PGR confirmada": campo separado da publicação, só com a evidência (documento de SST). */
     public function confirmPgrIntegration(PsychosocialReviewRound $round, User $actor, ?string $note, ?UploadedFile $evidence): PsychosocialPgrIntegration
     {
         $this->assertCompanyActor($round, $actor);
@@ -460,8 +347,8 @@ class ReviewRoundService
 
     private function assertEditable(PsychosocialReviewRound $round): void
     {
-        if (! in_array($round->status, [PsychosocialReviewRound::STATUS_DRAFT, PsychosocialReviewRound::STATUS_CHANGES_REQUESTED], true)) {
-            throw new PsychosocialDocumentException('Os documentos só são gerados com a revisão «Em edição» ou «Alteração solicitada». Para mudar uma versão publicada, inicie uma nova revisão.');
+        if ($round->isPublished()) {
+            throw new PsychosocialDocumentException('Os documentos só são gerados antes da publicação. Para mudar uma versão publicada, inicie uma nova revisão.');
         }
     }
 
@@ -473,37 +360,6 @@ class ReviewRoundService
                 PsychosocialReviewRound::STATUS_LABELS[$round->status] ?? $round->status,
                 PsychosocialReviewRound::STATUS_LABELS[$to] ?? $to,
             ));
-        }
-    }
-
-    /**
-     * O revisor só age sobre o que foi explicitamente compartilhado com ele e ainda está dentro da validade.
-     */
-    private function reviewerShare(PsychosocialReviewRound $round, User $reviewer): DocumentShare
-    {
-        $share = $round->technical_version_id === null
-            ? null
-            : app(PsychosocialDocumentVersionPolicy::class)->activeShare($reviewer, $round->technicalVersion);
-
-        if ($share === null) {
-            throw new PsychosocialDocumentException('Esta revisão não foi compartilhada com você.');
-        }
-
-        return $share;
-    }
-
-    private function shareWith(PsychosocialDocumentVersion $version, User $reviewer, User $actor, int $days): void
-    {
-        $existing = DocumentShare::query()->where('document_version_id', $version->id)->where('reviewer_id', $reviewer->id)->first();
-
-        if ($existing === null) {
-            $this->shares->share($version, $reviewer, $actor, now()->addDays($days));
-
-            return;
-        }
-
-        if (! $existing->isActive()) {
-            throw new PsychosocialDocumentException('O acesso deste revisor a uma das versões foi encerrado: gere uma nova versão antes de reenviar.');
         }
     }
 

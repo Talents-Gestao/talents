@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\WorkspaceType;
 use App\Http\Controllers\Controller;
 use App\Models\UserWorkspace;
 use App\Support\WorkspaceManager;
@@ -55,6 +56,8 @@ class WorkspaceSelectionController extends Controller
         $workspace = $user->workspaces()
             ->where('id', $validated['workspace_id'])
             ->where('is_active', true)
+            // Revisão externa (removida em 04/12/2026): o vínculo fica no banco, mas não é escolhido.
+            ->where('workspace_type', '!=', WorkspaceType::ExternalReview)
             ->with('company:id,name')
             ->first();
 

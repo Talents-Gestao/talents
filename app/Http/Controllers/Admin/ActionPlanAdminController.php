@@ -484,7 +484,7 @@ class ActionPlanAdminController extends Controller
 
         return redirect(Nr1Shell::parecerUrl($survey))
             ->with('success', $hasPublishableContent
-                ? ($survey->usesReviewFlow() ? 'Parecer técnico salvo. Ele fica visível só para a Talents e a PASSEG.' : 'Parecer técnico salvo e disponibilizado para a empresa.')
+                ? ($survey->usesReviewFlow() ? 'Parecer técnico salvo. Ele fica visível só para a Talents.' : 'Parecer técnico salvo e disponibilizado para a empresa.')
                 : 'Conteúdo removido — a empresa não verá o parecer até você publicar novamente.');
     }
 

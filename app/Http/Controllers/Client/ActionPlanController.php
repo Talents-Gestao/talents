@@ -42,7 +42,7 @@ class ActionPlanController extends Controller
 
         $hasOpinionFile = $plan !== null && filled($plan->technical_opinion_file_path);
 
-        // V11: o parecer fica com a Talents e a PASSEG até a decisão da responsável técnica.
+        // V11: o parecer fica com a Talents até a decisão da responsável técnica.
         $visible = ! $survey->usesReviewFlow()
             && $plan !== null
             && $plan->admin_published_at !== null

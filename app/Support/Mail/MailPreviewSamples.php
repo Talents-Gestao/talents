@@ -7,7 +7,6 @@ namespace App\Support\Mail;
 use App\Mail\ClientEvaluationInvitationMail;
 use App\Mail\CompanyAdminInvitationMail;
 use App\Mail\ComplaintReporterNotificationMail;
-use App\Mail\ExternalReviewerInvitationMail;
 use App\Mail\FeedbackSignatureInvitationMail;
 use App\Mail\HiringCommunicationMail;
 use App\Mail\HiringFollowupInvitationMail;
@@ -79,7 +78,6 @@ class MailPreviewSamples
 
                 return new ComplaintReporterNotificationMail($complaint, 'status', ['status' => 'under_review']);
             }],
-            'external-reviewer-invitation' => ['label' => 'Convite de revisor externo (ExternalReviewerInvitationMail)', 'make' => fn () => new ExternalReviewerInvitationMail($user(), url('/reset-password/exemplo'))],
             'feedback-signature-invitation' => ['label' => 'Assinatura de feedback (FeedbackSignatureInvitationMail)', 'make' => function () {
                 $session = new FeedbackSession;
                 $session->setRelation('employee', (new CompanyEmployee)->forceFill(['name' => 'Bruno Lima']));

@@ -12,21 +12,17 @@
 .nr1-shell .n1-docinfo strong { font-size: var(--n1-text-card); }
 .nr1-shell .n1-docinfo p { margin: 3px 0 0; font-size: var(--n1-text-support); line-height: 1.55; color: var(--n1-support); }
 .nr1-shell .n1-doc-approval { background: linear-gradient(120deg, #f3ebfa, #fff); border: 1px solid #e9d9f1; border-radius: 13px; padding: 17px; margin-top: 14px; }
-.nr1-shell .n1-docmeta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.nr1-shell .n1-docmeta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 6px; }
 .nr1-shell .n1-docmeta dd { margin: 3px 0 0; font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); word-break: break-word; }
 .nr1-shell .n1-docactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: flex-start; }
 .nr1-shell .n1-sendbox { margin-top: 14px; }
-.nr1-shell .n1-passeg-requirement { margin-bottom: 14px; }
-.nr1-shell .n1-passeg-requirement .n1-docactions { margin-top: 8px; }
-.nr1-shell .n1-passeg-note { margin: 12px 0 0; padding: 9px 12px; border-radius: 10px; background: #f4f1f8; line-height: 1.55; }
-.nr1-shell .n1-passeg-note code { background: #e9e1f1; padding: 1px 5px; border-radius: 5px; }
 .nr1-shell .n1-switch { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); color: #5b2a73; }
 .nr1-shell .n1-switch input { width: 17px; height: 17px; accent-color: #8642a1; color: #8642a1; }
 .nr1-shell .n1-switch.off { opacity: 0.7; }
 .nr1-shell .n1-status.ok .n1-dot { color: #135c47; }
 
 /* Stepper do fluxo de revisão */
-.nr1-shell .n1-stepper { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 4px 0 6px; padding: 0; position: relative; }
+.nr1-shell .n1-stepper { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 4px 0 6px; padding: 0; position: relative; }
 .nr1-shell .n1-stepper li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; position: relative; padding: 0 6px; }
 .nr1-shell .n1-stepper li::before { content: ''; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: #e5ddec; z-index: 0; }
 .nr1-shell .n1-stepper li:first-child::before { display: none; }
@@ -35,7 +31,6 @@
 .nr1-shell .n1-stepper li.done .n1-step-dot { background: #168a80; color: #fff; }
 .nr1-shell .n1-stepper li.current .n1-step-dot { background: linear-gradient(135deg, #5a2d75, #9455ae); color: #fff; transform: scale(1.12); box-shadow: 0 0 0 4px #e9d6f4; }
 .nr1-shell .n1-stepper li.current.warn .n1-step-dot { background: linear-gradient(135deg, #b97a14, #e3a53a); }
-.nr1-shell .n1-stepper li.skipped { opacity: 0.55; }
 .nr1-shell .n1-step-check { width: 16px; height: 16px; }
 .nr1-shell .n1-step-text { display: flex; flex-direction: column; gap: 2px; }
 .nr1-shell .n1-step-text b { font-size: var(--n1-text-action); color: var(--n1-ink); }
@@ -118,9 +113,6 @@
 .nr1-shell .n1-variant small,
 .nr1-shell .n1-setting p,
 .nr1-shell .n1-variant.optional,
-.nr1-shell .n1-passeg-note,
-.nr1-shell .n1-passeg-note .n1-tiny { color: #6b6178; }
-.nr1-shell .n1-passeg-note code { color: #4a3d57; }
 .nr1-shell .n1-svc-num { color: #a283b5; }
 .nr1-shell .n1-stepper li.done .n1-step-dot { background: #11766d; }
 .nr1-shell input.n1-field:focus-visible,

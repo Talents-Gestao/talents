@@ -44,7 +44,7 @@ class Nr1ShellHeaderTest extends TestCase
         $c->survey->forceFill(['requires_publication' => true, 'published_at' => null])->save();
         $this->assertSame(['label' => 'Em edição', 'tone' => 'gray'], $this->badge($owner, $q));
 
-        // Rodada enviada à PASSEG: Em revisão (âmbar).
+        // Rodada parada na antiga revisão externa (encerrada): Em revisão (âmbar).
         $round = PsychosocialReviewRound::query()->create(['survey_id' => $c->survey->id, 'company_id' => $c->company->id, 'round_number' => 1, 'status' => PsychosocialReviewRound::STATUS_DRAFT]);
         // O model protege as transições; o teste só precisa do estado, então grava direto.
         DB::table('psychosocial_review_rounds')->where('id', $round->id)->update(['status' => PsychosocialReviewRound::STATUS_IN_REVIEW]);
