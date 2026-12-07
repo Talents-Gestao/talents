@@ -289,15 +289,13 @@ class Nr1V11PublicationGateTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('surveys.data.0.results_available', true));
     }
 
-    public function test_company_cannot_publish_and_admin_talents_needs_the_mfa_step_up(): void
+    public function test_company_and_plain_admin_cannot_publish(): void
     {
         $campaign = $this->unpublished();
         $url = route('admin.companies.surveys.publication.store', [$campaign->company->id, $campaign->survey->id]);
 
         $this->actingAs(User::factory()->companyAdmin($campaign->company->id)->create())->post($url)->assertForbidden();
-        $this->actingAs(User::factory()->companyUser($campaign->company->id)->create())->post($url)->assertForbidden();
-        // Admin Talents passa pelo acesso, mas publicar segue exigindo o step-up de MFA (redireciona, não publica).
-        $this->actingAs(User::factory()->superAdmin()->create())->post($url)->assertRedirect();
+        $this->actingAs(User::factory()->superAdmin()->create())->post($url)->assertForbidden();
         $this->assertNull($campaign->survey->fresh()->published_at);
     }
 

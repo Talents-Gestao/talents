@@ -25,8 +25,10 @@ const remove = async (user) => {
     }
 };
 
-// Toda conta da Equipe é Admin Talents (acesso total).
-const profileBadge = { text: 'Admin Talents', class: 'bg-talents-100 text-talents-800' };
+// Admin Talents (Owner): acesso total. Usuário: acesso pelas permissões marcadas na Equipe.
+const profileBadge = (user) => (user.is_owner
+    ? { text: 'Admin Talents', class: 'bg-violet-100 text-violet-800' }
+    : { text: 'Usuário', class: 'bg-talents-100 text-talents-800' });
 
 const resendInvitation = async (user) => {
     if (resendingId.value) {
@@ -49,17 +51,17 @@ const resendInvitation = async (user) => {
 </script>
 
 <template>
-    <Head title="Equipe — Admin Talents" />
+    <Head title="Equipe Talents" />
 
     <AdminLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900">Equipe Talents</h2>
-                    <p class="text-sm text-gray-600">Admin Talents: acesso total ao sistema, em todas as empresas</p>
+                    <p class="text-sm text-gray-600">Admin Talents (acesso total) e Usuários (acesso pelas permissões marcadas)</p>
                 </div>
                 <Link v-if="canAdmin('equipe', 'create')" :href="route('admin.users.create')">
-                    <PrimaryButton>Novo Admin Talents</PrimaryButton>
+                    <PrimaryButton>Novo membro</PrimaryButton>
                 </Link>
             </div>
         </template>
@@ -84,9 +86,9 @@ const resendInvitation = async (user) => {
                             <td class="px-4 py-2 text-slate-700">
                                 <span
                                     class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
-                                    :class="profileBadge.class"
+                                    :class="profileBadge(u).class"
                                 >
-                                    {{ profileBadge.text }}
+                                    {{ profileBadge(u).text }}
                                 </span>
                             </td>
                             <td class="px-4 py-2 text-slate-700">
@@ -132,7 +134,7 @@ const resendInvitation = async (user) => {
                                 </button>
                             </td>
                         </tr>
-                        <TableEmptyRow v-if="!users.length" :colspan="6" message="Nenhum Admin Talents encontrado." />
+                        <TableEmptyRow v-if="!users.length" :colspan="6" message="Nenhum membro da Equipe encontrado." />
                     </tbody>
                 </table>
             </div>

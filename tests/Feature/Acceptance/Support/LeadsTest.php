@@ -97,7 +97,7 @@ class LeadsTest extends TestCase
         $this->assertSame(1, Company::query()->where('name', 'Empresa Lead')->count());
     }
 
-    public function test_conversion_is_for_admin_talents_only_and_needs_a_free_email(): void
+    public function test_conversion_needs_both_leads_and_companies_permissions_and_a_free_email(): void
     {
         $owner = User::factory()->superAdmin()->create(['is_owner' => true]);
         $lead = $this->manualLead($owner);
@@ -112,9 +112,11 @@ class LeadsTest extends TestCase
             return User::query()->findOrFail($user->id);
         };
 
-        // Perfil da empresa: fora do /admin, mesmo o administrador dela.
-        $client = Company::query()->create(['name' => 'Empresa Cliente', 'is_active' => true]);
-        $this->actingAs(User::factory()->companyAdmin($client->id)->create())->post(route('admin.landing-interest.convert', $lead))->assertForbidden();
+        $onlyLeads = $grant([['landing_interest', 'view'], ['landing_interest', 'create']]);
+        $this->actingAs($onlyLeads)->post(route('admin.landing-interest.convert', $lead))->assertForbidden();
+
+        $onlyCompanies = $grant([['companies', 'view'], ['companies', 'create']]);
+        $this->actingAs($onlyCompanies)->post(route('admin.landing-interest.convert', $lead))->assertForbidden();
         $this->assertDatabaseMissing('companies', ['name' => 'Empresa Lead']);
 
         // E-mail do lead já pertence a um usuário: não converte e explica.
@@ -125,8 +127,7 @@ class LeadsTest extends TestCase
         $this->assertDatabaseMissing('companies', ['name' => 'Empresa Lead']);
         $this->assertNull($lead->fresh()->converted_at);
 
-        // Admin Talents só com «ver» em Leads na matriz: converte (acesso total).
-        $both = $grant([['landing_interest', 'view']]);
+        $both = $grant([['landing_interest', 'view'], ['landing_interest', 'create'], ['companies', 'view'], ['companies', 'create']]);
         $other = LandingInterestSubmission::query()->create([
             'name' => 'João Outro',
             'email' => 'joao@outro-lead.test',

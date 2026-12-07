@@ -11,8 +11,8 @@ use App\Models\UserWorkspace;
 class SyncAdminUserPermissions
 {
     /**
-     * Grava a matriz de permissões do /admin de um vínculo Talents. O Admin Talents não depende dela (acesso total):
-     * as linhas existentes ficam preservadas e só mudam quando a tela da Equipe envia a matriz.
+     * Grava a matriz de permissões do /admin de um vínculo Talents (Usuário). Admin Talents (Owner): acesso total, não
+     * grava linhas e apaga as que houver. Módulos só do Owner (Equipe) nunca são gravados.
      *
      * @param  array<int, array{module: string, action: string}>  $permissions
      */
@@ -22,9 +22,15 @@ class SyncAdminUserPermissions
             return;
         }
 
+        if ($workspace->isOwner()) {
+            $workspace->adminPermissions()->delete();
+
+            return;
+        }
+
         $allowedModules = array_map(
             static fn (AdminPermissionModule $m) => $m->value,
-            AdminPermissionModule::all(),
+            AdminPermissionModule::grantable(),
         );
         $allowedActions = array_map(
             static fn (PermissionAction $a) => $a->value,
@@ -72,7 +78,7 @@ class SyncAdminUserPermissions
     public static function allGrants(): array
     {
         $rows = [];
-        foreach (AdminPermissionModule::all() as $module) {
+        foreach (AdminPermissionModule::grantable() as $module) {
             foreach (AdminPermissionModule::matrixActions() as $action) {
                 if (! $module->allowsAction($action)) {
                     continue;

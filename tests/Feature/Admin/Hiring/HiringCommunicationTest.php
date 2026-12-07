@@ -12,7 +12,6 @@ use App\Models\CompanyContact;
 use App\Models\HiringCommunication;
 use App\Models\HiringVacancy;
 use App\Models\HiringVacancyStage;
-use App\Models\User;
 use App\Services\Hiring\HiringCommunicationService;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
@@ -246,21 +245,22 @@ class HiringCommunicationTest extends CommunicationTestCase
         Mail::assertNothingSent();
     }
 
-    public function test_stage_communication_is_for_admin_talents_and_refuses_the_company(): void
+    public function test_stage_communication_needs_vacancies_edit_and_board_payload(): void
     {
         Mail::fake();
         $this->enableSmtp();
         [$vacancy, $stage, $contact] = $this->setUpVacancy();
         $this->contact($vacancy->company_id, ['name' => 'Desabilitado', 'is_enabled' => false]);
 
-        $companyAdmin = User::factory()->companyAdmin($vacancy->company_id)->create();
-        $this->actingAs($companyAdmin)
+        $viewer = $this->adminWith(['contratacao_vagas' => ['view']]);
+        $this->actingAs($viewer)
             ->post(route('admin.contratacao.vagas.communications.store', $vacancy), $this->payload($vacancy, $stage, [$contact->id]))
             ->assertForbidden();
-        $this->actingAs($companyAdmin)->get(route('admin.contratacao.vagas.show', $vacancy))->assertForbidden();
+        $this->actingAs($viewer)
+            ->get(route('admin.contratacao.vagas.show', $vacancy))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('communication', null)->has('communications', 0));
 
-        // Admin Talents só com view na matriz: recebe o bloco de comunicação (acesso total).
-        $editor = $this->adminWith(['contratacao_vagas' => ['view']]);
+        $editor = $this->adminWith(['contratacao_vagas' => ['view', 'edit']]);
         $this->actingAs($editor)
             ->get(route('admin.contratacao.vagas.show', $vacancy))
             ->assertInertia(fn (AssertableInertia $page) => $page

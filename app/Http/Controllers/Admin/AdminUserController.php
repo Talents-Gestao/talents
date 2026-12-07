@@ -27,6 +27,12 @@ use Inertia\Response;
 
 class AdminUserController extends Controller
 {
+    /** Perfil «Admin Talents (acesso total)»: Owner, ignora a matriz. */
+    public const PROFILE_ADMIN = 'admin_talents';
+
+    /** Perfil «Usuário (acesso por permissões)»: não-Owner, só o que a matriz liberar. Padrão (menor privilégio). */
+    public const PROFILE_USER = 'usuario';
+
     public function __construct(
         private ResendUserInvitation $resendUserInvitation,
         private WorkspaceManager $workspaceManager,
@@ -48,6 +54,8 @@ class AdminUserController extends Controller
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
+                    'is_owner' => $workspace?->isOwner() ?? false,
+                    'profile_label' => $workspace?->isOwner() ? 'Admin Talents' : 'Usuário',
                     'is_active' => $workspace ? (bool) $workspace->is_active : $u->isActive(),
                     'is_commercial' => (bool) $u->is_commercial,
                     'commission_percent' => (float) ($u->commission_percent ?? 0),
@@ -67,9 +75,9 @@ class AdminUserController extends Controller
             'user' => null,
             'permissionModules' => $this->permissionModulesPayload(),
             'permissionActions' => $this->permissionActionsPayload(),
+            // Sugestão pré-marcada para o perfil Usuário (o Owner desmarca o que não quiser); nada é concedido sem envio.
             'defaultPermissions' => SyncAdminUserPermissions::defaultNewCollaboratorGrants(),
-            // Quem entra pela Equipe é Admin Talents: acesso total, a matriz não aparece.
-            'fullAccess' => true,
+            'profiles' => self::profileOptions(),
         ]);
     }
 
@@ -77,6 +85,7 @@ class AdminUserController extends Controller
     {
         $validated = $this->validatedPayload($request, null);
 
+        $isOwner = $validated['profile'] === self::PROFILE_ADMIN;
         $existingUser = User::query()->where('email', $validated['email'])->first();
 
         if ($existingUser) {
@@ -94,6 +103,7 @@ class AdminUserController extends Controller
 
             $workspace = $this->workspaceManager->createTalentsWorkspace(
                 $existingUser,
+                isOwner: $isOwner,
                 isActive: $validated['is_active'] ?? true,
             );
 
@@ -114,16 +124,15 @@ class AdminUserController extends Controller
 
             $workspace = $this->workspaceManager->createTalentsWorkspace(
                 $user,
+                isOwner: $isOwner,
                 isActive: $validated['is_active'] ?? true,
             );
 
             $mailMessage = 'Usuário criado.';
         }
 
-        // Admin Talents ignora a matriz: só grava linhas quando a tela as envia (perfis sem acesso total).
-        if (array_key_exists('permissions', $validated)) {
-            $this->syncAdminUserPermissions->execute($workspace, $validated['permissions'] ?? []);
-        }
+        // Usuário: só os grants marcados (sem concessão automática). Admin Talents: a matriz não é gravada.
+        $this->syncAdminUserPermissions->execute($workspace, $isOwner ? [] : ($validated['permissions'] ?? []));
 
         if (! $user->hasCompletedRegistration()) {
             try {
@@ -148,14 +157,16 @@ class AdminUserController extends Controller
         $user->setActiveWorkspace($workspace);
         $workspace->load('adminPermissions');
 
-        $permissions = $workspace->adminPermissions->map(fn ($p) => [
+        // Só os módulos que a Equipe concede (grants antigos de «Equipe» não valem mais: a Equipe é só do Owner).
+        $grantable = array_map(static fn (AdminPermissionModule $m) => $m->value, AdminPermissionModule::grantable());
+        $permissions = $workspace->isOwner() ? [] : $workspace->adminPermissions->map(fn ($p) => [
             'module' => $p->module instanceof AdminPermissionModule
                 ? $p->module->value
                 : (string) $p->module,
             'action' => $p->action instanceof PermissionAction
                 ? $p->action->value
                 : (string) $p->action,
-        ])->values()->all();
+        ])->filter(fn (array $row) => in_array($row['module'], $grantable, true))->values()->all();
 
         return Inertia::render('Admin/Users/Form', [
             'mode' => 'edit',
@@ -163,12 +174,14 @@ class AdminUserController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'profile' => $workspace->isOwner() ? self::PROFILE_ADMIN : self::PROFILE_USER,
+                'is_owner' => $workspace->isOwner(),
                 'is_active' => (bool) $workspace->is_active,
                 'is_commercial' => (bool) $user->is_commercial,
                 'commission_percent' => (float) ($user->commission_percent ?? 0),
                 'permissions' => $permissions,
             ],
-            // Reset da verificação em duas etapas: qualquer Admin Talents, e não sobre si mesmo.
+            // Reset da verificação em duas etapas: só o Admin Talents (Owner), e não sobre si mesmo.
             'mfa' => [
                 'active' => app(MfaService::class)->isActive($user),
                 'can_reset' => (bool) (auth()->user()?->isTalentsAdmin() && auth()->id() !== $user->id),
@@ -176,7 +189,7 @@ class AdminUserController extends Controller
             'permissionModules' => $this->permissionModulesPayload(),
             'permissionActions' => $this->permissionActionsPayload(),
             'defaultPermissions' => SyncAdminUserPermissions::defaultNewCollaboratorGrants(),
-            'fullAccess' => true,
+            'profiles' => self::profileOptions(),
         ]);
     }
 
@@ -193,7 +206,8 @@ class AdminUserController extends Controller
             ]);
         }
 
-        $this->assertKeepsAtLeastOneActiveSuperAdmin($workspace, $validated);
+        $isOwner = $validated['profile'] === self::PROFILE_ADMIN;
+        $this->assertKeepsAnActiveOwner($workspace, $validated, $isOwner);
 
         $user->update([
             'name' => $validated['name'],
@@ -205,12 +219,11 @@ class AdminUserController extends Controller
 
         $workspace->update([
             'is_active' => $validated['is_active'] ?? $workspace->is_active,
+            'is_owner' => $isOwner,
         ]);
 
-        // Admin Talents ignora a matriz: as linhas já gravadas só mudam quando a tela as envia.
-        if (array_key_exists('permissions', $validated)) {
-            $this->syncAdminUserPermissions->execute($workspace, $validated['permissions'] ?? []);
-        }
+        // Usuário: a matriz enviada (vazia se nada marcado). Admin Talents: acesso total, as linhas são apagadas.
+        $this->syncAdminUserPermissions->execute($workspace, $isOwner ? [] : ($validated['permissions'] ?? []));
 
         $this->workspaceManager->syncLegacyUserColumns($user);
 
@@ -225,7 +238,7 @@ class AdminUserController extends Controller
             return redirect()->route('admin.users.index')->with('error', 'Não pode remover a sua própria conta.');
         }
 
-        if (! $this->otherActiveSuperAdminsExist($workspace)) {
+        if ($workspace->isOwner() && ! $this->otherActiveOwnersExist($workspace)) {
             return redirect()->route('admin.users.index')->with('error', 'Tem de existir pelo menos um Admin Talents ativo.');
         }
 
@@ -277,7 +290,7 @@ class AdminUserController extends Controller
     {
         $moduleValues = array_map(
             static fn (AdminPermissionModule $m) => $m->value,
-            AdminPermissionModule::all(),
+            AdminPermissionModule::grantable(),
         );
         $actionValues = array_map(
             static fn (PermissionAction $a) => $a->value,
@@ -310,6 +323,7 @@ class AdminUserController extends Controller
             'is_active' => ['boolean'],
             'is_commercial' => ['boolean'],
             'commission_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'profile' => ['required', Rule::in([self::PROFILE_ADMIN, self::PROFILE_USER])],
             'permissions' => ['nullable', 'array'],
             'permissions.*.module' => ['required_with:permissions', 'string', Rule::in($moduleValues)],
             'permissions.*.action' => ['required_with:permissions', 'string', Rule::in($actionValues)],
@@ -326,7 +340,7 @@ class AdminUserController extends Controller
                 'value' => $m->value,
                 'label' => $m->label(),
             ],
-            AdminPermissionModule::all(),
+            AdminPermissionModule::grantable(),
         );
     }
 
@@ -354,29 +368,46 @@ class AdminUserController extends Controller
     /**
      * @param  array<string, mixed>  $validated
      */
-    private function assertKeepsAtLeastOneActiveSuperAdmin(UserWorkspace $workspace, array $validated): void
+    /**
+     * O último Admin Talents (Owner) ativo não é desativado nem rebaixado para Usuário.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertKeepsAnActiveOwner(UserWorkspace $workspace, array $validated, bool $staysOwner): void
     {
-        $newActive = (bool) ($validated['is_active'] ?? $workspace->is_active);
-
-        if ($newActive) {
+        if (! $workspace->isOwner() || ! $workspace->is_active) {
             return;
         }
 
-        if ($this->otherActiveSuperAdminsExist($workspace)) {
+        $staysActive = (bool) ($validated['is_active'] ?? $workspace->is_active);
+        if (($staysActive && $staysOwner) || $this->otherActiveOwnersExist($workspace)) {
             return;
         }
 
         throw ValidationException::withMessages([
-            'is_active' => 'Tem de existir pelo menos um Admin Talents ativo.',
+            $staysActive ? 'profile' : 'is_active' => 'Tem de existir pelo menos um Admin Talents ativo.',
         ]);
     }
 
-    private function otherActiveSuperAdminsExist(UserWorkspace $excluding): bool
+    private function otherActiveOwnersExist(UserWorkspace $excluding): bool
     {
         return UserWorkspace::query()
             ->where('workspace_type', WorkspaceType::Talents)
             ->where('id', '!=', $excluding->id)
+            ->where('is_owner', true)
             ->where('is_active', true)
+            ->whereHas('user', fn ($q) => $q->where('is_active', true))
             ->exists();
+    }
+
+    /**
+     * @return list<array{value: string, label: string, hint: string}>
+     */
+    private static function profileOptions(): array
+    {
+        return [
+            ['value' => self::PROFILE_USER, 'label' => 'Usuário (acesso por permissões)', 'hint' => 'Vê e faz só o que for marcado abaixo. O Painel é sempre liberado.'],
+            ['value' => self::PROFILE_ADMIN, 'label' => 'Admin Talents (acesso total)', 'hint' => 'Vê e faz tudo, em todas as empresas, e é o único que acessa a Equipe e concede permissões.'],
+        ];
     }
 }

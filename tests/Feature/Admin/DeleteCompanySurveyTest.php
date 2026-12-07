@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Actions\SyncAdminUserPermissions;
+use App\Enums\AdminPermissionModule;
+use App\Enums\PermissionAction;
 use App\Models\Survey;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,12 +80,21 @@ class DeleteCompanySurveyTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_company_admin_cannot_delete_through_the_admin(): void
+    public function test_admin_without_delete_permission_is_forbidden(): void
     {
         $fx = $this->createSurveyFixture();
-        $companyAdmin = User::factory()->companyAdmin($fx->company->id)->create();
+        $collaborator = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $workspace = $collaborator->talentsWorkspace();
+        $this->assertNotNull($workspace);
 
-        $this->actingAs($companyAdmin)
+        app(SyncAdminUserPermissions::class)->execute($workspace, [
+            [
+                'module' => AdminPermissionModule::Companies->value,
+                'action' => PermissionAction::View->value,
+            ],
+        ]);
+
+        $this->actingAs($collaborator)
             ->delete(route('admin.companies.surveys.destroy', [$fx->company->id, $fx->survey->id]))
             ->assertForbidden();
 

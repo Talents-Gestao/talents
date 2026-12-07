@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Reset da verificação em duas etapas de outro usuário: qualquer Admin Talents (nunca o próprio); registra a auditoria e avisa o
+ * Reset da verificação em duas etapas de outro usuário: só o Admin Talents (Owner), nunca o próprio; registra a auditoria e avisa o
  * usuário por e-mail.
  */
 class MfaResetController extends Controller
@@ -22,7 +22,7 @@ class MfaResetController extends Controller
     public function store(Request $request, User $user): RedirectResponse
     {
         try {
-            $this->mfa->resetByTalentsAdmin($request->user(), $user, $request->ip());
+            $this->mfa->resetByOwner($request->user(), $user, $request->ip());
         } catch (MfaException $exception) {
             return back()->with('error', $exception->getMessage());
         }

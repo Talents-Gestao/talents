@@ -46,17 +46,6 @@ abstract class HiringVacancyTestCase extends TestCase
         return $admin->fresh();
     }
 
-    /**
-     * Administrador da empresa: com os três perfis, é quem continua fora de todo o /admin (403), qualquer que seja a
-     * permissão do portal. Todo Admin Talents passa (acesso total), com ou sem grant na matriz.
-     */
-    protected function companyAdmin(?Company $company = null): User
-    {
-        $company ??= Company::query()->create(['name' => 'Empresa Cliente', 'is_active' => true]);
-
-        return User::factory()->companyAdmin($company->id)->create();
-    }
-
     protected function process(
         HiringProcessStage $stage = HiringProcessStage::AnaliseCurriculo,
         ?Company $company = null,

@@ -12,7 +12,6 @@ use App\Models\CommercialCommissionPayment;
 use App\Models\CommercialProposal;
 use App\Models\CommercialSale;
 use App\Models\CommercialSaleInstallment;
-use App\Models\Company;
 use App\Models\CompanyNotice;
 use App\Models\FinanceBankAccount;
 use App\Models\User;
@@ -99,10 +98,9 @@ class CommissionIndexTest extends TestCase
         $this->assertSame('Repasse PIX', $commission->notes);
     }
 
-    public function test_admin_talents_without_the_advance_grant_pays_above_releasable_when_confirming(): void
+    public function test_user_without_advance_permission_is_limited_to_releasable(): void
     {
-        // Venda de R$ 200,00 em 2x, 10%: teto R$ 20,00. Recebida 1 parcela: liberável R$ 10,00. O grant
-        // «Pagar antes do recebimento» não limita mais: todo Admin Talents adianta, com a confirmação.
+        // Venda de R$ 200,00 em 2x, 10%: teto R$ 20,00. Recebida 1 parcela: liberável R$ 10,00.
         $sale = $this->sale([10_000, 10_000]);
         $commission = $sale->commission;
         $this->receive($sale, 1);
@@ -110,11 +108,29 @@ class CommissionIndexTest extends TestCase
         $payer = User::factory()->superAdmin()->create(['is_owner' => false]);
         $this->grant($payer, [PermissionAction::View, PermissionAction::Create]);
 
-        $this->pay($commission, '10.01', actor: $payer, confirmAdvance: true)->assertSessionHasNoErrors();
+        $this->pay($commission, '10.01', actor: $payer, confirmAdvance: true)->assertSessionHasErrors([
+            'amount' => 'O valor liberável agora é R$ 10,00; o restante depende do recebimento da venda.',
+        ]);
+        $this->assertSame(0, (int) $commission->fresh()->paid_cents);
+
+        $this->pay($commission, '10.00', actor: $payer)->assertSessionHasNoErrors()->assertSessionHas('success');
 
         $fresh = $commission->fresh();
-        $this->assertSame(1_001, (int) $fresh->paid_cents);
-        $this->assertSame(1, (int) $fresh->payments()->sole()->advance_cents);
+        $this->assertSame(1_000, (int) $fresh->paid_cents);
+        $this->assertSame(CommercialCommission::STATUS_PARCIAL, $fresh->status);
+        $this->assertSame(0, $this->releasable($fresh));
+    }
+
+    public function test_payment_without_advance_permission_is_refused_when_nothing_was_received(): void
+    {
+        $commission = $this->sale([10_000])->commission;
+        $payer = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $this->grant($payer, [PermissionAction::View, PermissionAction::Create]);
+
+        $this->pay($commission, '1.00', actor: $payer)->assertSessionHasErrors([
+            'amount' => 'O valor liberável agora é R$ 0,00; o restante depende do recebimento da venda.',
+        ]);
+        $this->assertFalse(CommercialCommissionPayment::query()->exists());
     }
 
     public function test_payment_rejects_zero_and_future_date(): void
@@ -321,7 +337,7 @@ class CommissionIndexTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_register_and_delete_follow_the_profile_not_the_matrix(): void
+    public function test_register_and_delete_require_matrix_permissions(): void
     {
         $sale = $this->sale([10_000]);
         $commission = $sale->commission;
@@ -329,16 +345,6 @@ class CommissionIndexTest extends TestCase
         $this->pay($commission, '1.00')->assertSessionHasNoErrors();
         $payment = $commission->payments()->firstOrFail();
 
-        $company = Company::query()->create(['name' => 'Empresa Cliente', 'is_active' => true]);
-        $companyAdmin = User::factory()->companyAdmin($company->id)->create();
-        $this->actingAs($companyAdmin)->post(route('admin.financeiro.comissoes.pagamentos.store', $commission), [
-            'amount' => '1.00', 'paid_at' => now()->toDateString(), 'bank_account_id' => $this->account->id,
-        ])->assertForbidden();
-        $this->actingAs($companyAdmin)
-            ->delete(route('admin.financeiro.comissoes.pagamentos.destroy', [$commission, $payment]))
-            ->assertForbidden();
-
-        // Só view na matriz: o Admin Talents registra e desfaz (acesso total).
         $viewer = User::factory()->superAdmin()->create(['is_owner' => false]);
         $this->grant($viewer, [PermissionAction::View]);
 
@@ -346,15 +352,29 @@ class CommissionIndexTest extends TestCase
             ->get(route('admin.financeiro.comissoes.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('can.register_payment', true)
-                ->where('can.delete_payment', true)
-                ->where('commissions.data.0.payments.0.can_delete', true));
+                ->where('can.register_payment', false)
+                ->where('can.delete_payment', false)
+                ->where('commissions.data.0.payments.0.can_delete', false));
         $this->actingAs($viewer)->post(route('admin.financeiro.comissoes.pagamentos.store', $commission), [
             'amount' => '1.00', 'paid_at' => now()->toDateString(), 'bank_account_id' => $this->account->id,
-        ])->assertSessionHasNoErrors();
-        $this->assertSame($viewer->id, (int) $commission->payments()->latest('id')->value('paid_by'));
-
+        ])->assertForbidden();
         $this->actingAs($viewer)
+            ->delete(route('admin.financeiro.comissoes.pagamentos.destroy', [$commission, $payment]))
+            ->assertForbidden();
+
+        $payer = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $this->grant($payer, [PermissionAction::View, PermissionAction::Create]);
+        $this->actingAs($payer)->post(route('admin.financeiro.comissoes.pagamentos.store', $commission), [
+            'amount' => '1.00', 'paid_at' => now()->toDateString(), 'bank_account_id' => $this->account->id,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($payer->id, (int) $commission->payments()->latest('id')->value('paid_by'));
+        $this->actingAs($payer)
+            ->delete(route('admin.financeiro.comissoes.pagamentos.destroy', [$commission, $commission->payments()->latest('id')->first()]))
+            ->assertForbidden();
+
+        $deleter = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $this->grant($deleter, [PermissionAction::View, PermissionAction::Delete]);
+        $this->actingAs($deleter)
             ->delete(route('admin.financeiro.comissoes.pagamentos.destroy', [$commission, $commission->payments()->latest('id')->first()]))
             ->assertSessionHasNoErrors();
         $this->assertSame(100, (int) $commission->fresh()->paid_cents);

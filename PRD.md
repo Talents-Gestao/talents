@@ -139,13 +139,14 @@ Inclui todas as superfícies acima. Exclui: conteúdo editorial da landing (text
 
 | Papel | Valor | Onde entra | Descrição |
 |-------|-------|------------|-----------|
-| Admin Talents | `super_admin` | `/admin` | Equipe Talents. Acesso total: todas as telas, menus, rotas e ações, de todas as empresas, inclusive módulos novos. Não depende da matriz de permissões nem de `is_owner` (2.3). Gerencia a Equipe, concede e revoga o que os perfis da empresa veem e reseta MFA |
-| Administrador da empresa | `company_admin` | `/client` | Tudo da própria empresa nos módulos habilitados nela; gerencia os usuários da empresa e atribui o que o Usuário vê; exclusivo em Férias, Avaliações e Usuários |
-| Usuário | `company_user` | `/client` | Básico da empresa (painel, Feedbacks e Acompanhamento, como hoje) + o par módulo × ação atribuído na matriz do portal (2.4) |
+| Admin Talents | `super_admin` + Owner (`is_owner` no vínculo Talents) | `/admin` | Equipe Talents, Owner. Acesso total: todas as telas, menus, rotas e ações, de todas as empresas, inclusive módulos novos; ignora a matriz de permissões (2.3). Único que acessa a Equipe, concede e revoga permissões (da Equipe e dos perfis da empresa) e reseta MFA |
+| Usuário (Talents) | `super_admin` sem Owner | `/admin` | Equipe Talents, não-Owner. Só o que a matriz de permissões (2.3) permite; o Painel é sempre liberado. Sem nada marcado, vê só o Painel. Nunca acessa a Equipe |
+| Administrador da empresa | `company_admin` | `/client` | Tudo da própria empresa nos módulos habilitados nela; gerencia os usuários da empresa e atribui o que o Usuário da empresa vê; exclusivo em Férias, Avaliações e Usuários |
+| Usuário (da empresa) | `company_user` | `/client` | Básico da empresa (painel, Feedbacks e Acompanhamento, como hoje) + o par módulo × ação atribuído na matriz do portal (2.4) |
 | Revisor externo (obsoleto) | `external_reviewer` | — | Fluxo removido em 04/12/2026. As contas antigas ficam no banco, sem acesso: o login é recusado com «Acesso não disponível» |
 | Colaborador | (sem conta) | links públicos | Não é um usuário do sistema; acessa por token e permanece anônimo nas pesquisas |
 
-**Três perfis internos.** O sistema tem só três perfis: **Admin Talents**, **Administrador da empresa** e **Usuário** (rótulos de `UserRole::label()`, usados em listas, formulários e no cabeçalho do painel NR-1). Admin Talents é todo `super_admin` com conta ativa e vínculo Talents ativo (`User::isTalentsAdmin()`); só ele entra no `/admin`. Administrador da empresa e Usuário nunca entram no `/admin` nem veem dados de outra empresa, nem com permissão concedida, e nenhuma permissão fura as regras de privacidade do NR-1 (anonimato, grupo mínimo, sem dado bruto individual). A revisão externa foi removida em 04/12/2026: as contas antigas de revisor ficam no banco, sem acesso (capítulo 11). A coluna `is_owner` (em `users` e `user_workspaces`) continua no banco, mas não decide mais nada: todo Admin Talents tem o acesso que antes era só do Owner.
+**Perfis.** Os perfis são rótulos sobre o mecanismo `is_owner` + matriz. Na Equipe Talents (`super_admin` com conta ativa e vínculo Talents ativo, `User::isTalentsMember()`): **Admin Talents** é o Owner (`is_owner` no vínculo Talents, `User::isTalentsAdmin()`), com acesso total; **Usuário** é o não-Owner, com o que a matriz do admin permitir (o Painel sempre). Na empresa: **Administrador da empresa** e **Usuário** (rótulos de `UserRole::label()`). O cabeçalho do painel NR-1 mostra «Admin Talents», «Talents · Usuário» ou «Talents · Comercial» do lado Talents. Administrador da empresa e Usuário da empresa nunca entram no `/admin` nem veem dados de outra empresa, nem com permissão concedida, e nenhuma permissão fura as regras de privacidade do NR-1 (anonimato, grupo mínimo, sem dado bruto individual). A revisão externa foi removida em 04/12/2026: as contas antigas de revisor ficam no banco, sem acesso (capítulo 11). `is_owner` é gravado no vínculo Talents e espelhado em `users.is_owner` (`WorkspaceManager::syncLegacyUserColumns`).
 
 Atributos complementares do usuário (`users`): `is_active` (inativo não entra), `is_commercial` (aparece como vendedor), `commission_percent` (percentual fixo de comissão), `password_set_at` (marca a definição de senha pelo convite), `company_id` (legado; o vínculo real é por workspace).
 
@@ -169,9 +170,9 @@ Regras (`App\Support\WorkspaceManager`):
 
 ### 2.3 Matriz de permissões do Admin
 
-O acesso a cada rota de `/admin` passa por `EnsureSuperAdmin` e por `EnsureAdminPermission` (`admin.can:{módulo}[,ação]`). Os dois deixam passar só o **Admin Talents** (`User::isTalentsAdmin()`: `super_admin`, conta ativa, vínculo Talents ativo), e ele passa em **qualquer** módulo e ação, sem consultar a matriz nem `is_owner`; módulo novo já aparece para todo Admin Talents, sem backfill. Administrador da empresa e Usuário recebem 403 em todo o `/admin`. O módulo e a ação continuam declarados nas rotas (documentam a área; módulo inexistente recusa). Ações possíveis (`PermissionAction`): `view`, `create`, `edit`, `delete`, `validate`. Rotas com `|` aceitam qualquer um dos módulos (OR).
+O acesso a cada rota de `/admin` passa por `EnsureSuperAdmin` (membro ativo da Equipe Talents) e por `EnsureAdminPermission` (`admin.can:{módulo}[,ação]` → `User::canAccessAdmin`). O **Admin Talents** (Owner) passa em **qualquer** módulo e ação, sem consultar a matriz; módulo novo já aparece para ele, sem backfill. O **Usuário** Talents passa no Painel (`dashboard:view`, sempre) e no que estiver marcado na matriz; grants legados continuam valendo pelos filhos (`legacyParents`/`legacyExpansionMap`). Módulo novo sem backfill só aparece para o Owner até ser concedido em Configuração → Equipe. Administrador da empresa e Usuário da empresa recebem 403 em todo o `/admin`. Ações possíveis (`PermissionAction`): `view`, `create`, `edit`, `delete`, `validate`. Rotas com `|` aceitam qualquer um dos módulos (OR).
 
-A tabela `admin_user_permissions` e o componente da matriz continuam existindo, sem apagar dados. Em **Configuração → Equipe** toda conta é Admin Talents: a tela mostra «Acesso total» no lugar da matriz e salvar a conta não altera as linhas já gravadas (7.11.2). O que os perfis da empresa veem é concedido em outra matriz, a do portal (`user_permissions`, 2.4). A lista abaixo é o catálogo de módulos do `/admin`.
+A matriz (`admin_user_permissions`, por vínculo Talents) é editada em **Configuração → Equipe**, por usuário, com o componente `PermissionsMatrix`, só para o perfil Usuário; o Owner não tem linhas (`SyncAdminUserPermissions` apaga as dele). O módulo `equipe` é exclusivo do Owner (`AdminPermissionModule::isOwnerOnly()`): não aparece na matriz, não é concedível (`grantable()`) e qualquer não-Owner recebe 403 na Equipe. O que os perfis da empresa veem é concedido em outra matriz, a do portal (`user_permissions`, 2.4). A lista abaixo é o catálogo de módulos do `/admin`.
 
 | Módulo (`AdminPermissionModule`) | Rótulo na matriz | O que libera |
 |----------------------------------|------------------|--------------|
@@ -214,11 +215,11 @@ A tabela `admin_user_permissions` e o componente da matriz continuam existindo, 
 | `nr1_dados_brutos` | Pesquisas NR-1 · Dados brutos (interno) | Exportação CSV linha a linha, sempre auditada |
 | `nr1_oportunidades` | Comercial · Oportunidades NR-1 (agregado) | Fila comercial NR-1 e seção Oportunidades do painel NR-1 |
 | `settings` | Configuração · Geral | IA (Mia), SMTP, Sólides |
-| `equipe` | Configuração · Equipe | Usuários admin, matriz, reset de MFA |
+| `equipe` | Configuração · Equipe (só o Owner) | Usuários admin, matriz, reset de MFA. Não é concedível: só o Admin Talents (Owner) acessa |
 | `empresa_talents` | Configuração · Empresa Talents | Dados da própria consultoria |
 | `ferias` | Férias | Férias por empresa selecionada |
 
-**Módulos legados** (não aparecem na matriz e não decidem mais acesso; continuam no enum para ler as linhas antigas, e `AdminPermissionModule::legacyExpansionMap()` só é usado pelas migrations de backfill já executadas):
+**Módulos legados** (não aparecem na matriz, mas grants antigos continuam valendo e se expandem para os filhos, via `AdminPermissionModule::legacyExpansionMap()`/`legacyParents()`):
 
 | Legado | Expande para |
 |--------|--------------|
@@ -275,11 +276,12 @@ A checagem de rota é `EnsureModulePermission` (`can.module:{módulo}[,ação]`)
 
 ### 2.6 Lados do painel NR-1
 
-O painel NR-1 (`/nr1`) decide o lado pelo perfil, sem consultar a matriz do admin (`App\Support\Nr1Shell\Nr1Shell::viewerFor`):
+O painel NR-1 (`/nr1`) tem perfis próprios, derivados do papel, do Owner e da matriz do admin (`App\Support\Nr1Shell\Nr1Shell::viewerFor`):
 
 | Lado | Quem | Seções que pode ver | Abre em |
 |------|------|---------------------|---------|
-| Talents | Admin Talents | Todas: Visão geral (com «Soluções Talents» no fim), Resultados, Parecer, Plano de ação (com o bloco «Serviços que a empresa pode contratar»), Oportunidades, de qualquer empresa (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão) | Visão geral |
+| Talents | Admin Talents (Owner) ou Usuário Talents com `companies:view` | Visão geral (com «Soluções Talents» no fim, se tiver `methodology:view`), Resultados, Parecer, Plano de ação (com o bloco «Serviços que a empresa pode contratar», se tiver `methodology:view`), Oportunidades (se tiver `nr1_oportunidades:view`), de qualquer empresa (Campanha NR-1 fora do menu; rota `/nr1/campanha` permanece para gestão). O Owner vê tudo | Visão geral |
+| Comercial | Usuário Talents sem `companies:view`, com `nr1_oportunidades:view` | Oportunidades | Oportunidades |
 | Empresa | Administrador da empresa ou Usuário, só da própria empresa | Visão geral, Resultados, Parecer (com `relatorios`), Plano de ação (com `planos_acao`; bloco «Serviços que a empresa pode contratar» se tiver `pesquisas`) (Campanha NR-1 fora do menu). Oportunidades nunca | Visão geral |
 | Colaborador | sem login, pelo link | Campanha NR-1 e Minha jornada | Minha jornada |
 
@@ -342,7 +344,7 @@ O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas n
 | MFA no login de todo `super_admin` | Desligado por padrão (`MFA_REQUIRED_AT_LOGIN=false`); a inscrição é opcional |
 | Step-up | Ligado (`MFA_STEP_UP_REQUIRED=true`): ações sensíveis do NR-1 exigem MFA verificado nos últimos 15 min (`MFA_STEP_UP_MINUTES`) |
 | Ações com step-up | Publicar documentos NR-1, exportar dado bruto, gravar a Revisão interna |
-| Reset por Admin Talents | `POST /admin/users/{user}/mfa/reset` (Equipe); qualquer Admin Talents, nunca sobre a própria conta; auditado (evento `reset_by_owner`, nome histórico) e envia `MfaResetMail` |
+| Reset pelo Owner | `POST /admin/users/{user}/mfa/reset` (Equipe); só o Admin Talents (Owner), nunca sobre a própria conta (`MfaService::resetByOwner`); auditado (evento `reset_by_owner`) e envia `MfaResetMail` |
 | Reset de emergência | `php artisan mfa:reset` (sem ator humano, auditado, avisa por e-mail) |
 | Auditoria | `mfa_audit_events`; e-mail de segurança ao usuário (`MfaSecurityMail`) |
 | Dependência | Redis em pé: o MFA falha fechado sem cache |
@@ -397,7 +399,7 @@ A sidebar só mostra o que o usuário pode abrir. Um grupo aparece se houver ao 
 | ↳ Avaliações | `admin.client-evaluations.index` | `companies` |
 | ↳ Diagnóstico empresarial | `admin.diagnostico-empresarial.index` | `companies_diagnostico` |
 | ↳ Contratos fechados | `admin.contratos-fechados.index` | `companies_contratos_fechados` |
-| **NR-1** | `/nr1` (painel NR-1 no próprio layout do Admin; ativo em qualquer `/nr1/*`) | Admin Talents (`Nr1Shell::adminMenuUrl`) |
+| **NR-1** | `/nr1` (painel NR-1 no próprio layout do Admin; ativo em qualquer `/nr1/*`) | perfil Talents do painel (Owner ou `companies:view`, `Nr1Shell::adminMenuUrl`); o perfil só-Comercial não vê e entra por «Oportunidades NR-1» |
 | **Contratação** (grupo) | — | algum item abaixo |
 | ↳ Banco de talentos | `admin.solides.curriculos.index` | `solides_banco_talentos` |
 | ↳ Acompanhamento | `admin.acompanhamento.index` | `solides_acompanhamento` |
@@ -847,7 +849,7 @@ Preço mensal e máximo de colaboradores saíram da tela (colunas podem continua
 
 #### 7.2.5 Oportunidades NR-1
 
-Sem item na sidebar do Admin. Acesso pela navegação do painel NR-1 (`Nr1Frame`/`Nr1SubNav`) ou pela URL `/nr1/oportunidades`, para todo Admin Talents; a empresa recebe 403. As rotas antigas `/admin/oportunidades-nr1/*` continuam para as ações (assumir, estado, próxima ação). Ver 8.13.
+Sem item na sidebar do Admin. Acesso pela navegação do painel NR-1 (`Nr1Frame`/`Nr1SubNav`) ou pela URL `/nr1/oportunidades` (perfil Comercial ou Talents; permissão `nr1_oportunidades:view`, o Owner sempre); a empresa e o Usuário Talents sem a permissão recebem 403. As rotas antigas `/admin/oportunidades-nr1/*` continuam para as ações (assumir, estado, próxima ação; `nr1_oportunidades:edit`). Ver 8.13.
 
 #### 7.2.6 Processos comerciais (Configuração → Processos)
 
@@ -865,7 +867,7 @@ Sem item na sidebar do Admin. Acesso pela navegação do painel NR-1 (`Nr1Frame`
 | Incluir manualmente | Mesmos campos do formulário público + responsável (`assigned_to`) |
 | Qualificar e anotar | `PATCH`: `is_qualified`, `admin_notes` (até 10.000) |
 | Excluir | `DELETE` |
-| Orçamentos solicitados (NR-1) | Botão «Orçamentos solicitados» com o contador de pedidos em aberto no cabeçalho, ao lado de «Novo Lead», para o Admin Talents. Abre o **mesmo modal** do Plano de ação do NR-1 (`ActionPlanQuotesDialog`, dados de `App\Support\Nr1ActionPlanQuotes`), com os pedidos de **todas as empresas**, do mais recente ao mais antigo. Clicar na empresa abre os detalhes: empresa (razão social, CNPJ e contato principal, se houver), quem pediu (nome, e-mail, telefone quando há contato da empresa com o mesmo e-mail; nada inventado) e data/hora, campanha (link para o Plano de ação no painel NR-1), medidas do plano (fator + faixa gravada) e a situação editável (mesma rota `admin.companies.surveys.action-plan-quotes.status`, `companies:edit`). Rodapé: «Cancelar» fecha; «Abrir lead» abre o formulário de **Novo Lead** já preenchido (empresa, nome, e-mail e telefone de quem pediu, mensagem «Orçamento das medidas do plano de ação — campanha «[nome]»»), com a origem em branco para o admin escolher; nada é criado até ele salvar. Sem migration e sem mudança na criação de leads |
+| Orçamentos solicitados (NR-1) | Botão «Orçamentos solicitados» com o contador de pedidos em aberto no cabeçalho, ao lado de «Novo Lead», para quem tem `companies:view` (o Owner sempre; sem ela, a prop `actionPlanQuotes` nem chega). Abre o **mesmo modal** do Plano de ação do NR-1 (`ActionPlanQuotesDialog`, dados de `App\Support\Nr1ActionPlanQuotes`), com os pedidos de **todas as empresas**, do mais recente ao mais antigo. Clicar na empresa abre os detalhes: empresa (razão social, CNPJ e contato principal, se houver), quem pediu (nome, e-mail, telefone quando há contato da empresa com o mesmo e-mail; nada inventado) e data/hora, campanha (link para o Plano de ação no painel NR-1), medidas do plano (fator + faixa gravada) e a situação editável (mesma rota `admin.companies.surveys.action-plan-quotes.status`, `companies:edit`). Rodapé: «Cancelar» fecha; «Abrir lead» abre o formulário de **Novo Lead** já preenchido (empresa, nome, e-mail e telefone de quem pediu, mensagem «Orçamento das medidas do plano de ação — campanha «[nome]»»), com a origem em branco para o admin escolher; nada é criado até ele salvar. Sem migration e sem mudança na criação de leads |
 | Converter em cliente | `POST …/{submission}/converter` (exige também `companies` com criar). Cria a empresa pelo mesmo fluxo do cadastro (`CreateCompanyWithAdmin`): nome = empresa do lead (ou o nome do lead), e-mail de contato = e-mail do lead, primeiro `company_admin` com o nome do lead e convite de acesso. Grava `converted_company_id` e `converted_at`; a lista mostra o selo «Cliente» com link para a empresa. Lead já convertido, ou e-mail já usado por um usuário, é recusado com mensagem |
 
 Lead incluído manualmente também gera aviso «novo lead».
@@ -1299,7 +1301,7 @@ Feed externo por categoria (`NewsCategory`: RH, Empreendedorismo, Contabilidade,
 
 #### 7.10.3 Comissões (`/admin/financeiro/comissoes`)
 
-**Acesso:** `financeiro_comissoes`. Pagar antes do recebimento e assumir devolução como perda exigem também `financeiro_comissoes_adiantamento` (ação Criar; «Financeiro · Comissões · Pagar antes do recebimento»), que todo Admin Talents tem (acesso total). **Página:** `Admin/Finance/Commissions/Index`.
+**Acesso:** `financeiro_comissoes`. Pagar antes do recebimento e assumir devolução como perda exigem também `financeiro_comissoes_adiantamento` (ação Criar; «Financeiro · Comissões · Pagar antes do recebimento»), que o Owner tem por padrão e os demais só quando concedido na Equipe. **Página:** `Admin/Finance/Commissions/Index`.
 
 | Regra | Detalhe (fonte única: `CommissionPayoutCalculator`) |
 |-------|-------------------------------------------------------|
@@ -1373,16 +1375,17 @@ Regras: segredos são criptografados com `APP_KEY` (`SafelyDecryptsAttributes` e
 
 #### 7.11.2 Equipe (`/admin/users`)
 
-**Acesso:** só o Admin Talents (`equipe`; os perfis da empresa recebem 403). **Páginas:** `Admin/Users/Index` («Equipe Talents», perfil «Admin Talents» em toda linha) e `Form` («Novo Admin Talents» / «Editar Admin Talents»).
+**Acesso:** só o Admin Talents (Owner; `equipe` não é concedível, o Usuário Talents e os perfis da empresa recebem 403). **Páginas:** `Admin/Users/Index` («Equipe Talents», com o perfil «Admin Talents» ou «Usuário» em cada linha e a coluna Comercial) e `Form` («Novo membro da Equipe» / «Editar membro da Equipe»).
 
 | Campo | Regra |
 |-------|-------|
 | Nome, e-mail | obrigatórios; e-mail recebe convite |
-| Ativo | sim/não; ninguém desativa a própria conta e sempre fica pelo menos um Admin Talents ativo |
+| Perfil | «Usuário (acesso por permissões)» (padrão) ou «Admin Talents (acesso total)»; grava `is_owner` no vínculo Talents e em `users`. O último Admin Talents ativo não pode ser rebaixado |
+| Ativo | sim/não; ninguém desativa a própria conta e o último Admin Talents ativo não pode ser desativado |
 | Comercial | `is_commercial` (aparece como vendedor) |
 | Comissão | com/sem comissão e percentual fixo (`OptionalCommissionFields`) |
-| Permissões | toda conta da Equipe é Admin Talents: o formulário mostra «Acesso total» no lugar da matriz (prop `fullAccess`) e não envia a matriz; as linhas já gravadas em `admin_user_permissions` ficam como estão. A matriz continua no componente para perfis sem acesso total. O que a empresa vê se concede em Clientes → empresa → Acessos (7.3.3) |
-| Ações | reenviar convite, reset de MFA (qualquer Admin Talents, nunca a própria conta), excluir (qualquer Admin Talents, menos a própria conta e o último ativo). Não há mais «Proprietário» protegido |
+| Permissões | Usuário: matriz módulo × ação (2.3), sem o módulo Equipe; no cadastro vem pré-marcada uma sugestão (`defaultNewCollaboratorGrants`), que só é gravada se o Admin Talents salvar com ela marcada. Admin Talents: o formulário mostra «Acesso total» no lugar da matriz e não a envia; o servidor não grava linhas para o Owner. O que a empresa vê se concede em Clientes → empresa → Acessos (7.3.3) |
+| Ações | reenviar convite, reset de MFA (só o Admin Talents, nunca a própria conta), excluir (ninguém exclui a própria conta; o último Admin Talents ativo nunca é excluído) |
 
 #### 7.11.3 Revisores externos (removido em 04/12/2026)
 
@@ -1651,7 +1654,7 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 
 ### 8.8 Painel NR-1 (`/nr1`) — estrutura comum
 
-**Entrada:** Talents pelo item «NR-1» da sidebar do Admin ou pela empresa («Pesquisas e parecer» → «Abrir painel NR-1», já com `?empresa=&campanha=`); a seção Oportunidades pela navegação do painel NR-1 ou pela URL `/nr1/oportunidades` (7.2.5); Empresa pelo menu Voz do Time → Pesquisas NR1 (sem item novo); colaborador pelo link da jornada. `GET /nr1` redireciona para a seção inicial do perfil (403 se não houver nenhuma), repassando a query. Talents sem empresa em foco (nem na URL nem lembrada na sessão) e com mais de uma empresa com campanha vai antes para **`/nr1/empresas`**: faixa de destaque no estilo do banner do painel («NR-1 · Escolha a empresa»), busca por nome sem acento (com destaque do trecho e contador «N empresas», atalho «/»), filtros rápidos (Todas / Com campanha ativa / Em revisão / Publicadas; sem filtro por modelo, que é da campanha e aparece no chip do cartão) e cartões em grade (3/2/1 colunas) com monograma na cor da marca da empresa, chip de estado da campanha mais recente (os mesmos do cabeçalho), chip do método, «N campanhas NR-1», nome e período da campanha mais recente e «Outras campanhas» quando houver mais de uma. «Abertas recentemente» (empresas abertas no painel nesta sessão) vem primeiro; depois, ordem alfabética. Os cartões chegam como prop adiada (skeleton, estado de erro com «Tentar de novo», vazio e sem resultado). Payload só com identificação (nome, marca, estado, método, quantidade, título e período das campanhas), em consultas fixas (`Nr1ShellCompanyPicker`, sem N+1); nenhum resultado, índice, resposta, setor ou dado de colaborador. O cartão inteiro abre a Visão geral da campanha mais recente. Só o Admin Talents abre (`Nr1Shell::canPickCompany`); a empresa recebe 403.
+**Entrada:** Talents pelo item «NR-1» da sidebar do Admin ou pela empresa («Pesquisas e parecer» → «Abrir painel NR-1», já com `?empresa=&campanha=`); Comercial pela navegação do painel NR-1 (perfil Comercial) ou pela URL `/nr1/oportunidades` (7.2.5); Empresa pelo menu Voz do Time → Pesquisas NR1 (sem item novo); colaborador pelo link da jornada. `GET /nr1` redireciona para a seção inicial do perfil (403 se não houver nenhuma), repassando a query. Talents sem empresa em foco (nem na URL nem lembrada na sessão) e com mais de uma empresa com campanha vai antes para **`/nr1/empresas`**: faixa de destaque no estilo do banner do painel («NR-1 · Escolha a empresa»), busca por nome sem acento (com destaque do trecho e contador «N empresas», atalho «/»), filtros rápidos (Todas / Com campanha ativa / Em revisão / Publicadas; sem filtro por modelo, que é da campanha e aparece no chip do cartão) e cartões em grade (3/2/1 colunas) com monograma na cor da marca da empresa, chip de estado da campanha mais recente (os mesmos do cabeçalho), chip do método, «N campanhas NR-1», nome e período da campanha mais recente e «Outras campanhas» quando houver mais de uma. «Abertas recentemente» (empresas abertas no painel nesta sessão) vem primeiro; depois, ordem alfabética. Os cartões chegam como prop adiada (skeleton, estado de erro com «Tentar de novo», vazio e sem resultado). Payload só com identificação (nome, marca, estado, método, quantidade, título e período das campanhas), em consultas fixas (`Nr1ShellCompanyPicker`, sem N+1); nenhum resultado, índice, resposta, setor ou dado de colaborador. O cartão inteiro abre a Visão geral da campanha mais recente. Só o Admin Talents abre (`Nr1Shell::canPickCompany`); a empresa recebe 403.
 
 **Contexto (`Nr1ShellContext`):**
 
@@ -1697,7 +1700,7 @@ URLs antigas (`/admin/companies/{c}/surveys/{s}/action-plan`, `/client/surveys/{
 | Participação por grupo | rosca (`GroupDonut`) ordenada por tamanho, com Outros Setores agregado |
 | Ações | «Acompanhar ações →» (Plano), «Imprimir panorama ↓» (registrado no log de acesso) |
 | «(exemplo)» | nunca aparece: não existe elegível estimado |
-| Soluções Talents | último bloco da página, só o Admin Talents (`SolutionsBlock`, âncora `#solucoes-talents`), nos dois modelos: título com ícone e ajuda e os três serviços numerados (8.9.8). O resto das Soluções fica no Plano de ação |
+| Soluções Talents | último bloco da página, só Talents com `methodology:view`, o Owner sempre (`SolutionsBlock`, âncora `#solucoes-talents`), nos dois modelos: título com ícone e ajuda e os três serviços numerados (8.9.8). O resto das Soluções fica no Plano de ação |
 
 #### 8.9.2 Campanha NR-1
 
@@ -1859,14 +1862,14 @@ Rotas de ação do legado (admin): `PUT …/action-plan` (parecer e anexos), `PO
 #### 8.9.8 Soluções Talents (Visão geral e Plano de ação)
 
 Não é mais uma seção do painel, e fica em dois lugares (nos dois modelos):
-- **Visão geral, último bloco** (8.9.1, `SolutionsBlock`, âncora `#solucoes-talents`): o título «Soluções Talents» (ícone e ajuda) e os três serviços numerados. Só o Admin Talents (o servidor não envia à empresa, nem na prévia «Ver como o cliente»).
+- **Visão geral, último bloco** (8.9.1, `SolutionsBlock`, âncora `#solucoes-talents`): o título «Soluções Talents» (ícone e ajuda) e os três serviços numerados. Só Talents com `methodology:view`, o Owner sempre (o servidor não envia à empresa, nem na prévia «Ver como o cliente»).
 - **Plano de ação, logo depois de «Medidas preventivas e acompanhamento»** (8.9.5, `ServicesBlock`, âncora `#servicos-contrataveis`): título de seção «Serviços que a empresa pode contratar» (na empresa, «Serviços indicados para a sua empresa») com ícone de maleta, ajuda, subtítulo curto e «Gerado em …» (Talents) como texto de apoio; depois os serviços do catálogo (texto editável, «Salvar texto», «Liberar para a empresa»), «Recomendações relacionadas aos resultados» (com o estado vazio), «Seus pedidos à Talents» e o link das regras (Talents), em cartão único com subseções separadas por linha (`Nr1Button`).
 
 O item saiu da sidebar (empresa e admin); `/nr1/solucoes` redireciona a Talents para `/nr1/visao-geral#solucoes-talents` e os demais para `/nr1/plano-de-acao#servicos-contrataveis` (mantém `empresa`/`campanha`); `/client/surveys/{s}/solucoes` vai para `/nr1/plano-de-acao#servicos-contrataveis` (mesmas checagens de empresa, campanha V11 e publicação de antes). A página `Client/Surveys/Solutions` foi apagada. Os dados vêm de `Nr1ShellStageD::solutions`/`solutionsForLegacy` e `Client\SolutionsController::panelProps`.
 
 | Elemento | Regra |
 |----------|-------|
-| Quem vê os blocos | as mesmas permissões da antiga seção (`Nr1Shell::canSeeSolutions`): Admin Talents sempre; empresa com `pesquisas:view` (e, para abrir o plano, `planos_acao:view`). Empresa sem nada a mostrar (sem recomendação revisada, sem serviço do catálogo liberado e sem pedido): o bloco do Plano de ação não vem, sem estado vazio. A Talents sempre vê os dois (no Plano, com o aviso de bloqueado antes da publicação) |
+| Quem vê os blocos | as mesmas permissões da antiga seção (`Nr1Shell::canSeeSolutions`): Talents com `methodology:view` (o Owner sempre); empresa com `pesquisas:view` (e, para abrir o plano, `planos_acao:view`). Empresa sem nada a mostrar (sem recomendação revisada, sem serviço do catálogo liberado e sem pedido): o bloco do Plano de ação não vem, sem estado vazio. A Talents sempre vê os dois (no Plano, com o aviso de bloqueado antes da publicação) |
 | 3 serviços fixos (`Nr1ServiceCards`) | Só na Talents: 01 Pesquisa Psicossocial (Serviço realizado) · 02 Avaliação Complementar (Sob proposta) · 03 Intervenção Organizacional (Sob proposta). A empresa não vê esses cards; ficam no fim da Visão geral |
 | Recomendações | uma por dimensão em atenção, a partir das regras configuráveis (`Nr1ServiceMatch`). No modelo anterior a seção do questionário entra na regra correspondente (Demandas → Demandas e Sobrecarga, Apoio da gestão → Liderança e Gestão, e as demais seções HSE nas regras de clima ou percepção). A Talents vê essas recomendações na campanha antiga; a empresa, depois da publicação |
 | Serviços do catálogo | ao gravar o status da pesquisa como encerrada (`closed`), e já havendo resultado, a própria campanha enfileira **uma** geração a partir dos produtos ativos (`commercial_products`); nasce «Aguardando aprovação»; a Talents edita ou dispensa e «Liberar para a empresa» é o que o cliente vê em «Serviços que a empresa pode contratar»; «Solicitar conversa» cria o lead. O comando `nr1:generate-service-suggestions` só reprocessa campanhas antigas que ficaram sem essa geração |
@@ -2021,8 +2024,8 @@ Cada regra (`nr1_service_matches`): fator (dimensão), serviço, serviços eleg�
 
 | Evento | Quem recebe |
 |--------|-------------|
-| Nova oportunidade NR-1 | todo Admin Talents |
-| Nova solicitação de proposta (treinamento ou orçamento do plano de ação) ou conversa | todo Admin Talents |
+| Nova oportunidade NR-1 | Comercial (`nr1_oportunidades`) e o Admin Talents (Owner) |
+| Nova solicitação de proposta (treinamento ou orçamento do plano de ação) ou conversa | Equipe Talents com `companies:view` e o Admin Talents (Owner) |
 | Relatório publicado | Empresa da campanha |
 
 Vão para o sino e, com SMTP configurado, por e-mail (`Nr1NoticeMail`); sempre só a quem pode abrir a área.
@@ -2594,7 +2597,7 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 - Respostas NR-1 com data reduzida ao mês; V11 não coleta idade nem tempo de casa.
 - Dados reais de clientes não devem ir para logs de desenvolvimento nem ambientes de teste.
 - Pesquisa pós-contratação: o comentário e o pedido de apoio do colaborador ficam só para a Talents; nunca vão ao gestor, ao portal da empresa nem ao aviso interno. Cada convite registra o destinatário do momento; links revogados ou expirados não aceitam resposta.
-- Anexos internos de candidatos (`talent_candidate_attachments`, 7.4.6) são restritos a `contratacao_anexos` (só o Admin Talents; a empresa nunca), ficam no disco privado com nome gerado, só são baixados pelo controller e nunca entram em exportação, relatório, IA, dossiê nem portal da empresa, nem são analisados automaticamente. Quem não tem o módulo não recebe anexos no payload da ficha nem os detalhes de anexo na auditoria.
+- Anexos internos de candidatos (`talent_candidate_attachments`, 7.4.6) são restritos a `contratacao_anexos` (sem backfill: só o Owner até ser concedido; a empresa nunca), ficam no disco privado com nome gerado, só são baixados pelo controller e nunca entram em exportação, relatório, IA, dossiê nem portal da empresa, nem são analisados automaticamente. Quem não tem o módulo não recebe anexos no payload da ficha nem os detalhes de anexo na auditoria.
 
 ### 14.3 Limites de upload
 
@@ -2741,7 +2744,7 @@ Coolify com `docker-compose.prod.yml`; volume `talents_storage` guarda áudios, 
 3. `migrate --force`; comandos de saneamento quando o PR pedir (ex.: `commercial:recalculate-sale-statuses` sem `--apply`, conferir, depois com `--apply`; `nr1:import-instrument-v11` quando aplicável).
 4. `optimize:clear` e recache.
 5. Smoke test (`SMOKE_CHECKLIST.md`).
-6. Módulos novos do admin não precisam de backfill: todo Admin Talents já os vê.
+6. Conceder na Equipe as permissões novas que não têm backfill (ex.: `nr1_oportunidades` para o Comercial); só o Admin Talents (Owner) já as vê. Depois do deploy da restauração do Owner, conferir quem é Admin Talents e marcar a matriz de cada Usuário (7.11.2).
 
 ### 16.5 Dados de demonstração
 
@@ -2828,7 +2831,7 @@ Critério de pronto para qualquer entrega: testes verdes, build do frontend sem 
 
 | # | Documento | Afirma | Código |
 |---|-----------|--------|--------|
-| 20.1 | `README.md` (linha 125) e `.cursor/rules/Talents-Structure.mdc` | matriz granular de permissões do admin foi removida | o catálogo `AdminPermissionModule` e o `admin.can` estão em uso; desde os três perfis, todo Admin Talents tem acesso total e a matriz do admin não decide acesso |
+| 20.1 | `README.md` (linha 125) e `.cursor/rules/Talents-Structure.mdc` | matriz granular de permissões do admin foi removida | a matriz está em uso (`AdminPermissionModule`, `admin.can`, tela Equipe), com bypass do Owner (Admin Talents) |
 | 20.2 | `.cursor/rules/Talents-Structure.mdc` | contas bancárias e a receber «em breve» | ambas implementadas |
 | 20.3 | `CLAUDE.md` anterior | flags `NR1_SHELL_ENABLED` e revisão externa como exceções vigentes; PRD em `PRD.md` com alterações não commitadas | `NR1_SHELL_ENABLED` não existe mais; só a revisão externa e o MFA mantêm interruptores |
 | 20.4 | `ClientLayout.vue` | item «Direcionamento Estratégico» aponta para `client.metodologia.index` | a rota está comentada; o item só aparece com `metodologia:view`, que depende do módulo `metodologia` no plano. Com o módulo ativo no plano, o link quebraria. Remover o item ou reativar as rotas juntos |
@@ -4172,11 +4175,11 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 
 | Tabela | Colunas |
 |--------|---------|
-| `users` | `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `role`, `company_id`, `is_active`, `is_commercial`, `is_owner` (legado, não decide acesso), `password_set_at`, `commission_percent`, `created_at/updated_at` |
+| `users` | `id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `role`, `company_id`, `is_active`, `is_commercial`, `is_owner` (espelho do Owner do vínculo Talents), `password_set_at`, `commission_percent`, `created_at/updated_at` |
 | `password_reset_tokens` | `email`, `token`, `created_at` |
 | `sessions` | `id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity` |
 | `user_permissions` | `id`, `module`, `action`, `user_workspace_id`, `created_at/updated_at` |
-| `user_workspaces` | `id`, `user_id`, `workspace_type`, `company_id`, `role`, `is_owner` (legado, não decide acesso), `is_active`, `approver_organization_id` (obsoleta desde 04/12/2026), `created_at/updated_at` |
+| `user_workspaces` | `id`, `user_id`, `workspace_type`, `company_id`, `role`, `is_owner` (Owner = Admin Talents; só no vínculo Talents), `is_active`, `approver_organization_id` (obsoleta desde 04/12/2026), `created_at/updated_at` |
 | `admin_user_permissions` | `id`, `user_workspace_id`, `module`, `action`, `created_at/updated_at` |
 | `approver_organizations` | `id`, `name`, `is_active`, `created_at/updated_at` |
 | `user_mfa_credentials` | `id`, `user_id`, `secret`, `confirmed_at`, `last_used_timestamp`, `created_at/updated_at` |
@@ -4476,7 +4479,7 @@ Valores gravados no banco e rótulos exibidos (`label()`), extraídos de `app/En
 | `TaskCardRecurrence` | `daily` (Diariamente) · `weekly` (Semanalmente) · `monthly` (Mensalmente) · `annual` (Anualmente) |
 | `TaskCardVisibility` | `internal` (Interno) · `company` (Visível à empresa) · `inherit` (Seguir a lista) |
 | `TaskListVisibility` | `internal` (Interno (só Talents)) · `company` (Visível à empresa) |
-| `UserRole` | `super_admin` (Admin Talents) · `company_admin` (Administrador da empresa) · `company_user` (Usuário) · `external_reviewer` (Revisor externo; obsoleto desde 04/12/2026, login recusado) |
+| `UserRole` | `super_admin` (Equipe Talents: Admin Talents se Owner, senão Usuário) · `company_admin` (Administrador da empresa) · `company_user` (Usuário) · `external_reviewer` (Revisor externo; obsoleto desde 04/12/2026, login recusado) |
 | `WorkspaceType` | `talents` (Equipe Talents) · `company` (Empresa) · `external_review` (Revisão externa; obsoleto desde 04/12/2026, vínculo ignorado) |
 
 ---
