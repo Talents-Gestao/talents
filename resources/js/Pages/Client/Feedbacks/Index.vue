@@ -17,13 +17,14 @@ import {
     PlusIcon,
 } from '@heroicons/vue/24/outline';
 import { computed } from 'vue';
-import { brandChartHex, brandChartSoftHex } from '@/utils/brandTheme';
+import { brandChartHex, brandChartSecondaryHex } from '@/utils/brandTheme';
 import { usePage as useBrandPage } from '@inertiajs/vue3';
 
 /** Cor da marca no portal da empresa (white-label); roxo Talents fora dele. */
 const brandPortalHex = useBrandPage().props.portal?.primary_color ?? null;
 const brandHex = brandChartHex(brandPortalHex);
-const brandSoftHex = brandChartSoftHex(brandPortalHex);
+// Segunda série: a cor secundária da marca, se houver; senão o tom claro da principal.
+const brandSecondHex = brandChartSecondaryHex(brandPortalHex, useBrandPage().props.portal?.secondary_color ?? null);
 
 const props = defineProps({
     recentSessions: { type: Array, default: () => [] },
@@ -82,7 +83,7 @@ const perceptionOptions = computed(() => ({
     chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif' },
     plotOptions: { bar: { borderRadius: 6, columnWidth: '45%' } },
     xaxis: { categories: props.analytics.perceptions?.labels ?? [] },
-    colors: [brandHex, brandSoftHex],
+    colors: [brandHex, brandSecondHex],
     legend: { position: 'top' },
     grid: { borderColor: '#f1f5f9' },
 }));

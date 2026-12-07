@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { useBrandSecondary } from '@/composables/useBrandSecondary';
 
 const props = defineProps({
     href: {
@@ -107,12 +108,19 @@ const linkClasses = computed(() => {
 });
 
 const iconClasses = computed(() =>
-    props.active ? 'text-talents-700' : 'text-slate-400 group-hover:text-talents-600',
+    props.active ? 'text-secondary-700' : 'text-slate-400 group-hover:text-talents-600',
 );
 
-const indicatorClasses = computed(() =>
-    props.active ? 'bg-slate-900' : 'bg-slate-200 group-hover:bg-slate-400',
-);
+// Cor secundária da marca (portal white-label): barra do item ativo. Sem ela, tudo como antes.
+const hasBrandSecondary = useBrandSecondary();
+
+const indicatorClasses = computed(() => {
+    if (props.active) {
+        return hasBrandSecondary.value ? 'bg-secondary' : 'bg-slate-900';
+    }
+
+    return 'bg-slate-200 group-hover:bg-slate-400';
+});
 
 const onNavigate = () => {
     if (typeof closeMobileSidebar === 'function') {
@@ -135,6 +143,11 @@ const onNavigate = () => {
         @click="onNavigate"
     >
         <span
+            v-if="props.active && hasBrandSecondary && !isMinimal && !isNested"
+            class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-secondary"
+            aria-hidden="true"
+        />
+        <span
             v-if="isMinimal"
             class="flex h-10 w-[2.7rem] shrink-0 items-center justify-center"
             aria-hidden="true"
@@ -151,7 +164,7 @@ const onNavigate = () => {
         >
             <span
                 class="h-1.5 w-1.5 rounded-full transition-colors duration-200"
-                :class="props.active ? 'bg-talents-600' : 'bg-slate-300 group-hover:bg-talents-400'"
+                :class="props.active ? 'bg-secondary' : 'bg-slate-300 group-hover:bg-talents-400'"
             />
         </span>
         <span
@@ -166,7 +179,7 @@ const onNavigate = () => {
             />
             <span
                 v-if="showCollapsedUnreadDot"
-                class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-talents-600 ring-2 ring-white"
+                class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-secondary ring-2 ring-white"
                 aria-hidden="true"
             />
         </span>
@@ -179,7 +192,7 @@ const onNavigate = () => {
                 <span class="truncate">{{ label }}</span>
                 <span
                     v-if="numericBadge"
-                    class="ml-2 inline-flex min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-talents-600 px-1.5 py-0.5 text-[10px] font-bold normal-case tracking-normal text-white"
+                    class="ml-2 inline-flex min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-bold normal-case tracking-normal text-secondary-on"
                 >
                     {{ numericBadge > 99 ? '99+' : numericBadge }}
                 </span>

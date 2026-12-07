@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+{{-- Portal da empresa (white-label): só quando o workspace ativo é uma empresa com portal ativo, ou no login
+     /entrar/{slug}; o /admin e a Equipe Talents nunca recebem (CompanyPortal::shareForRequest). --}}
+@php($brandPortal = str_starts_with((string) ($page['component'] ?? ''), 'Admin/') ? [] : ($page['props']['portal'] ?? []))
+@php($brandHex = $brandPortal['primary_color'] ?? null)
+@php($brandSecondaryHex = $brandPortal['secondary_color'] ?? null)
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (\App\Support\BrandTheme::secondaryVars($brandSecondaryHex) !== null) data-brand-secondary @endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        {{-- Portal da empresa (white-label): só quando o workspace ativo é uma empresa com portal ativo, ou no login
-             /entrar/{slug}; o /admin e a Equipe Talents nunca recebem (CompanyPortal::shareForRequest). --}}
-        @php($brandHex = str_starts_with((string) ($page['component'] ?? ''), 'Admin/') ? null : ($page['props']['portal']['primary_color'] ?? null))
         <meta name="theme-color" content="{{ \App\Support\BrandTheme::themeColor($brandHex) ?? '#632a7e' }}">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,7 +40,7 @@
         <!-- Scripts -->
         @routes
         @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
-        @if ($brandCss = \App\Support\BrandTheme::rootCss($brandHex))
+        @if ($brandCss = \App\Support\BrandTheme::rootCss($brandHex, $brandSecondaryHex))
             <style id="brand-theme">{!! $brandCss !!}</style>
         @endif
 

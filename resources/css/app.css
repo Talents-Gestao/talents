@@ -530,3 +530,22 @@ dialog[open] {
     max-height: 100dvh;
 }
 
+
+/*
+ * Portal white-label com cor secundária (html[data-brand-secondary]: só no portal da empresa e no /entrar/{slug};
+ * nunca no /admin). Anel de foco dos campos e hover dos links de texto na secundária, em tons com contraste sobre
+ * branco (500 para o anel, 700 para o texto). Links com fundo (botões, menu), links claros sobre fundo escuro e os
+ * cartões escuros do Painel ficam como estão. Navegador sem :is()/:not() em lista ignora a regra (fica o padrão).
+ */
+html[data-brand-secondary]
+    :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):focus {
+    --tw-ring-color: rgb(var(--brand-secondary-500));
+    border-color: rgb(var(--brand-secondary-500));
+}
+
+html[data-brand-secondary]
+    a:is([class*='hover:underline'], [class*='hover:text-']):not([class*='bg-'], [class*='hover:text-white']):not(
+        :where(.dashboard-hero, .dashboard-panel-dark, .dashboard-accent-dark) *
+    ):hover {
+    color: rgb(var(--brand-secondary-700));
+}

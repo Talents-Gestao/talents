@@ -310,6 +310,7 @@ class CompanyController extends Controller
             'portal_enabled' => ['sometimes', 'boolean'],
             'brand_name' => ['nullable', 'string', 'max:255'],
             'brand_primary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'brand_secondary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ], [
             'logo.mimes' => 'O logo deve ser JPG, PNG ou WebP.',
             'logo.max' => 'O logo deve ter no máximo 2 MB.',
@@ -317,6 +318,7 @@ class CompanyController extends Controller
             'portal_slug.regex' => 'Use apenas letras minúsculas, números e hífens.',
             'portal_slug.required' => 'Informe o identificador para ativar o portal.',
             'brand_primary_color.regex' => 'A cor deve estar no formato #RRGGBB.',
+            'brand_secondary_color.regex' => 'A cor deve estar no formato #RRGGBB.',
         ]);
 
         $logo = $request->file('logo');
@@ -502,9 +504,11 @@ class CompanyController extends Controller
             $data['brand_name'] = $name === '' ? null : $name;
         }
 
-        if (array_key_exists('brand_primary_color', $data)) {
-            $color = is_string($data['brand_primary_color']) ? trim($data['brand_primary_color']) : $data['brand_primary_color'];
-            $data['brand_primary_color'] = $color === '' ? null : $color;
+        foreach (['brand_primary_color', 'brand_secondary_color'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $color = is_string($data[$key]) ? trim($data[$key]) : $data[$key];
+                $data[$key] = $color === '' ? null : $color;
+            }
         }
 
         return $data;

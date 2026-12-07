@@ -30,7 +30,7 @@ class CompanyPortal
     /**
      * Marca do workspace ativo e URL de retorno quando a entrada foi pelo portal.
      *
-     * @return array{slug: string, name: string|null, logo_url: string|null, primary_color: string|null, login_url: string|null}|null
+     * @return array{slug: string, name: string|null, logo_url: string|null, primary_color: string|null, secondary_color: string|null, login_url: string|null}|null
      */
     public static function shareForRequest(Request $request, ?User $user): ?array
     {
@@ -55,6 +55,7 @@ class CompanyPortal
             'name' => $showBrand ? $company->portalBrandName() : null,
             'logo_url' => $showBrand ? $company->logo_url : null,
             'primary_color' => $showBrand ? $company->brand_primary_color : null,
+            'secondary_color' => $showBrand ? $company->brand_secondary_color : null,
             'login_url' => $sessionSlug !== null
                 ? route('portal.login', ['slug' => $sessionSlug], absolute: false)
                 : null,

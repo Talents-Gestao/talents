@@ -6,8 +6,9 @@ namespace App\Support;
 
 /**
  * Tema por empresa no servidor: as mesmas variáveis CSS de resources/js/utils/brandTheme.js (escala --talents-*,
- * --talents-accent e --primary*), para o <head> já sair com a cor da marca (sem o piscar roxo e cobrindo os modais
- * teleportados para o <body>). Cor inválida ou vazia → null (fica o roxo Talents).
+ * --talents-accent e --primary*; da cor secundária, --brand-secondary-*, --brand-secondary e --on-secondary), para o
+ * <head> já sair com a cor da marca (sem o piscar roxo e cobrindo os modais teleportados para o <body>).
+ * Cor inválida ou vazia → null (fica o roxo Talents; sem secundária, --brand-secondary* cai na escala principal).
  */
 final class BrandTheme
 {
@@ -16,6 +17,9 @@ final class BrandTheme
     private const INK = [15, 23, 42];
 
     private const BLACK = [0, 0, 0];
+
+    /** 900 da escala Talents padrão (tokens.css): texto escuro quando a empresa não tem principal. */
+    private const TALENTS_900 = [42, 16, 66];
 
     /**
      * @return array<string, string>|null variável CSS → canais "R G B"
@@ -34,19 +38,7 @@ final class BrandTheme
         $ring = self::nudgeUntil($primary, self::BLACK, self::WHITE, 3.0);
         $hover = self::mix($primary, $whiteText ? self::BLACK : self::WHITE, 0.12);
 
-        $anchor = $primaryText;
-        $scale = [
-            50 => self::mix($anchor, self::WHITE, 0.95),
-            100 => self::mix($anchor, self::WHITE, 0.88),
-            200 => self::mix($anchor, self::WHITE, 0.74),
-            300 => self::mix($anchor, self::WHITE, 0.55),
-            400 => self::mix($anchor, self::WHITE, 0.38),
-            500 => self::mix($anchor, self::WHITE, 0.18),
-            600 => $anchor,
-            700 => self::mix($anchor, self::BLACK, 0.18),
-            800 => self::mix($anchor, self::BLACK, 0.34),
-            900 => self::mix($anchor, self::BLACK, 0.5),
-        ];
+        $scale = self::scale($primaryText);
 
         $vars = [];
         foreach ($scale as $step => $rgb) {
@@ -65,11 +57,51 @@ final class BrandTheme
         ];
     }
 
-    /** Regra `:root{…}` pronta para o <style> do layout, ou null. */
-    public static function rootCss(?string $hex): ?string
+    /**
+     * Cor secundária: escala --brand-secondary-50…900 (600 = secundária escurecida até ≥ 4,5:1 com branco),
+     * --brand-secondary (a cor como cadastrada) e --on-secondary (branco se ≥ 4,5:1; senão o 900 da principal,
+     * a tinta escura ou o preto, o primeiro com ≥ 4,5:1).
+     *
+     * @return array<string, string>|null variável CSS → canais "R G B"
+     */
+    public static function secondaryVars(?string $hex, ?string $primaryHex = null): ?array
     {
-        $vars = self::vars($hex);
-        if ($vars === null) {
+        $base = self::parseHex($hex);
+        if ($base === null) {
+            return null;
+        }
+
+        $scale = self::scale(self::nudgeUntil($base, self::BLACK, self::WHITE, 4.5));
+        $primary = self::vars($primaryHex);
+        $primaryDark = $primary !== null
+            ? array_map('intval', explode(' ', $primary['--talents-900']))
+            : self::TALENTS_900;
+
+        $onSecondary = null;
+        foreach ([self::WHITE, $primaryDark, self::INK, self::BLACK] as $candidate) {
+            if (self::contrast($base, $candidate) >= 4.5) {
+                $onSecondary = $candidate;
+                break;
+            }
+        }
+        $onSecondary ??= self::contrast($base, self::WHITE) >= self::contrast($base, self::BLACK) ? self::WHITE : self::BLACK;
+
+        $vars = [];
+        foreach ($scale as $step => $rgb) {
+            $vars["--brand-secondary-{$step}"] = self::channels($rgb);
+        }
+
+        return $vars + [
+            '--brand-secondary' => self::channels($base),
+            '--on-secondary' => self::channels($onSecondary),
+        ];
+    }
+
+    /** Regra `:root{…}` pronta para o <style> do layout (principal e, se houver, secundária), ou null. */
+    public static function rootCss(?string $hex, ?string $secondaryHex = null): ?string
+    {
+        $vars = (self::vars($hex) ?? []) + (self::secondaryVars($secondaryHex, $hex) ?? []);
+        if ($vars === []) {
             return null;
         }
 
@@ -88,6 +120,28 @@ final class BrandTheme
         }
 
         return '#'.implode('', array_map(static fn (string $c) => sprintf('%02x', (int) $c), explode(' ', $vars['--talents-600'])));
+    }
+
+    /**
+     * Escala 50…900 com o 600 = $anchor (clareia até o 50, escurece até o 900).
+     *
+     * @param  list<int>  $anchor
+     * @return array<int, list<int>>
+     */
+    private static function scale(array $anchor): array
+    {
+        return [
+            50 => self::mix($anchor, self::WHITE, 0.95),
+            100 => self::mix($anchor, self::WHITE, 0.88),
+            200 => self::mix($anchor, self::WHITE, 0.74),
+            300 => self::mix($anchor, self::WHITE, 0.55),
+            400 => self::mix($anchor, self::WHITE, 0.38),
+            500 => self::mix($anchor, self::WHITE, 0.18),
+            600 => $anchor,
+            700 => self::mix($anchor, self::BLACK, 0.18),
+            800 => self::mix($anchor, self::BLACK, 0.34),
+            900 => self::mix($anchor, self::BLACK, 0.5),
+        ];
     }
 
     /** @return list<int>|null */
