@@ -2,13 +2,19 @@
 
 namespace Tests\Feature\Tenancy;
 
+use App\Enums\FinanceBankAccountType;
+use App\Enums\FinanceReceivableStatus;
 use App\Mail\UserInvitationMail;
 use App\Models\CommercialProposal;
 use App\Models\Company;
+use App\Models\CompanyEmployee;
+use App\Models\FinanceBankAccount;
+use App\Models\FinanceReceivable;
 use App\Models\Module;
 use App\Models\SurveyMethodVersion;
 use App\Models\User;
 use App\Tenancy\Concerns\BelongsToTenant;
+use App\Tenancy\TenantConsistency;
 use App\Tenancy\TenantDb;
 use App\Tenancy\TenantManager;
 use App\Tenancy\TenantMismatchException;
@@ -33,6 +39,7 @@ use Illuminate\Support\Reflector;
 use Illuminate\Validation\Rule;
 use Symfony\Component\Finder\Finder;
 use Tests\Concerns\UsesPassegTenant;
+use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
 
 /**
@@ -42,6 +49,7 @@ use Tests\TestCase;
  */
 class TenantDataRulesTest extends TestCase
 {
+    use CreatesSurveyFixtures;
     use RefreshDatabase;
     use UsesPassegTenant;
 
@@ -111,6 +119,8 @@ class TenantDataRulesTest extends TestCase
         $allowed = [
             'app/Tenancy/TenantDb.php',
             'app/Tenancy/Concerns/BelongsToTenant.php',
+            // Só leitura, olha os dois inquilinos de propósito (tenants:check-consistency).
+            'app/Tenancy/TenantConsistency.php',
             // Grava linhas do inquilino de destino com tenant_key explícito.
             'app/Console/Commands/Tenants/TenantsCopyCatalogsCommand.php',
         ];
@@ -159,6 +169,38 @@ class TenantDataRulesTest extends TestCase
 
         $this->expectException(TenantMismatchException::class);
         $company->forceFill(['tenant_key' => 'passeg'])->save();
+    }
+
+    public function test_every_child_has_the_same_tenant_as_its_parent(): void
+    {
+        // Os dois lados com dados encadeados (empresa → campanha → template, colaborador, usuário, conta → receita).
+        $build = function (string $label): void {
+            $fixture = $this->createSurveyFixture(['title' => "Campanha {$label}"]);
+            $owner = User::factory()->talentsOwner()->create();
+            User::factory()->companyAdmin($fixture->company->id)->create(['company_id' => $fixture->company->id]);
+            CompanyEmployee::query()->create(['company_id' => $fixture->company->id, 'name' => "Colaborador {$label}", 'email' => strtolower($label).'@iso.test', 'is_active' => true]);
+            $account = FinanceBankAccount::query()->create(['name' => "Conta {$label}", 'type' => FinanceBankAccountType::Checking, 'initial_balance_cents' => 0, 'is_active' => true]);
+            FinanceReceivable::query()->create([
+                'title' => "Receita {$label}", 'amount_cents' => 100, 'due_date' => now()->toDateString(),
+                'status' => FinanceReceivableStatus::Pending, 'bank_account_id' => $account->id, 'created_by' => $owner->id,
+            ]);
+        };
+        $build('Talents');
+        $this->inPasseg(fn () => $build('PASSEG'));
+
+        $this->assertGreaterThan(100, count(TenantConsistency::relations()));
+        $this->assertSame([], TenantConsistency::mismatches());
+        $this->artisan('tenants:check-consistency')->assertSuccessful();
+
+        // Um filho pendurado no pai do outro lado é apontado.
+        $passegCompany = (int) DB::table('companies')->where('tenant_key', 'passeg')->value('id');
+        DB::table('company_employees')->where('tenant_key', 'talents')->update(['company_id' => $passegCompany]);
+
+        $this->assertContains(
+            ['table' => 'company_employees', 'column' => 'company_id', 'parent' => 'companies', 'rows' => 1],
+            TenantConsistency::mismatches(),
+        );
+        $this->artisan('tenants:check-consistency')->assertFailed();
     }
 
     public function test_tenant_db_filters_raw_queries(): void

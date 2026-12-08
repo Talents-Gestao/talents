@@ -102,6 +102,12 @@ final class TenantCatalogs
             'task_template_cards' => ['parents' => ['template_list_id' => 'task_template_lists']],
 
             'nr1_orientation_videos' => ['files' => ['path' => 'column:disk']],
+            // Fator NR-1 → serviço: casado pelo fator; dono comercial e revisão da Talents não valem no inquilino
+            // (sem revisão, a regra só aparece em Soluções depois que o inquilino revisar).
+            'nr1_service_matches' => [
+                'match_by' => 'factor_label',
+                'nullify' => ['commercial_owner_id', 'reviewed_by', 'reviewed_at'],
+            ],
             'finance_payment_methods' => ['match_by' => 'slug'],
             'daily_quotes' => ['match_by' => 'number'],
         ];

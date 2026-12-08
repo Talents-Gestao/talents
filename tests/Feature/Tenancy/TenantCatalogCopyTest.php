@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\DailyQuote;
 use App\Models\User;
 use App\Support\MetamorfoseDailyQuote;
+use App\Tenancy\TenantConsistency;
 use App\Tenancy\TenantDb;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,13 +95,19 @@ class TenantCatalogCopyTest extends TestCase
             'created_at' => $now, 'updated_at' => $now,
         ]);
 
+        DB::table('nr1_service_matches')->insert([
+            'factor_label' => 'Sobrecarga de trabalho', 'service_name' => 'Programa de gestão de carga', 'eligible_services' => 'Consultoria',
+            'consultative_text' => 'Texto consultivo.', 'confidence' => 'alta', 'active' => true, 'sort_order' => 1,
+            'commercial_owner_id' => $author->id, 'reviewed_at' => $now, 'reviewed_by' => $author->id, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
         return compact('author', 'company', 'plan', 'tasksModule', 'template', 'fork', 'feedback', 'version');
     }
 
     /** @return array<string, int> linhas do inquilino corrente */
     private function counts(): array
     {
-        return collect(['plans', 'survey_templates', 'survey_template_questions', 'feedback_templates', 'strategic_calendar_items', 'commercial_contract_templates', 'finance_payment_methods', 'daily_quotes'])
+        return collect(['plans', 'nr1_service_matches', 'survey_templates', 'survey_template_questions', 'feedback_templates', 'strategic_calendar_items', 'commercial_contract_templates', 'finance_payment_methods', 'daily_quotes'])
             ->mapWithKeys(fn (string $table) => [$table => TenantDb::table($table)->count()])
             ->put('module_plan', DB::table('module_plan')->whereIn('plan_id', TenantDb::table('plans')->pluck('id'))->count())
             ->all();
@@ -148,7 +155,17 @@ class TenantCatalogCopyTest extends TestCase
 
             $this->assertSame(1, TenantDb::table('finance_payment_methods')->where('slug', 'cartao-corporativo-teste')->count());
             $this->assertSame(52, TenantDb::table('daily_quotes')->count());
+
+            // Fator → serviço copiado pelo fator, sem dono comercial nem revisão da Talents (o inquilino revisa).
+            $match = TenantDb::table('nr1_service_matches')->where('factor_label', 'Sobrecarga de trabalho')->first();
+            $this->assertNotNull($match);
+            $this->assertSame('Programa de gestão de carga', $match->service_name);
+            $this->assertNull($match->commercial_owner_id);
+            $this->assertNull($match->reviewed_by);
+            $this->assertNull($match->reviewed_at);
         });
+
+        $this->assertSame([], TenantConsistency::mismatches());
     }
 
     public function test_second_run_does_not_duplicate_anything(): void

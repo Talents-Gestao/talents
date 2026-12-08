@@ -371,8 +371,8 @@ class TenantManager
 
     /**
      * Remetente do inquilino corrente. Na Talents, só o SMTP do painel, como sempre. No inquilino, depois do SMTP
-     * gravado no banco dele: nome do remetente da marca (Configuração → Marca) > nome do SMTP do painel > nome da
-     * marca; e o e-mail de resposta da marca, quando preenchido.
+     * gravado para ele: nome do remetente da marca (Configuração → Marca) > nome do SMTP do painel > nome da
+     * marca; e o e-mail de resposta da marca, quando preenchido. Sem SMTP próprio, ver {@see useEnvSmtpForTenant()}.
      */
     public function applyMailSettings(): void
     {
@@ -385,6 +385,10 @@ class TenantManager
             return;
         }
 
+        if (! MailSetting::smtpConfigured()) {
+            $this->useEnvSmtpForTenant();
+        }
+
         $identity = TenantBrand::mailIdentity();
         if ($identity['from_name'] !== null) {
             $config->set('mail.from.name', $identity['from_name']);
@@ -395,6 +399,17 @@ class TenantManager
         if ($identity['reply_to'] !== null) {
             $config->set('mail.reply_to', ['address' => $identity['reply_to'], 'name' => $config->get('mail.from.name')]);
         }
+    }
+
+    /**
+     * PENDENTE DE DECISÃO DA GESTÃO (docs/passeg-inquilino/progresso.md): inquilino sem SMTP próprio envia pelo SMTP
+     * do .env (o da Talents), com o nome da marca dele como remetente (aplicado logo depois, em applyMailSettings).
+     * Único ponto desse comportamento: quando a gestão decidir (SMTP próprio obrigatório, bloqueio de envio etc.),
+     * a mudança é só aqui.
+     */
+    private function useEnvSmtpForTenant(): void
+    {
+        // Mantém o mailer e o endereço de envio do .env, como já configurados para o processo.
     }
 
     private function shareLogContext(Tenant $tenant): void

@@ -100,9 +100,14 @@ A PASSEG passa a usar o **mesmo banco** da Talents, com `tenant_key` em cada reg
 - **Job despachado dentro de `run()`/`each()`:** `Job::dispatch()` só enfileira ao destruir o `PendingDispatch`; devolvido por arrow function, saía depois de o contexto voltar ao inquilino anterior (o lembrete diário de tarefas ia duas vezes para a Talents e nunca para a PASSEG). `run()` destrói o `PendingDispatch` ainda no contexto, e o agendamento usa closure com instrução.
 - **Teste de anonimato NR-1:** a lista de colunas de `survey_invitation_tokens` inclui `tenant_key` (igual para todo o inquilino; não liga convite a resposta).
 
+### Antes do push (pedido de 08/12/2026)
+
+- **Consistência filho → pai:** `App\Tenancy\TenantConsistency` confere, em toda tabela de dados, que o `tenant_key` do registro é igual ao do pai (cada chave estrangeira para outra tabela de dados e `company_id`). Comando `tenants:check-consistency` (só leitura, falha se achar inconsistência). Teste em `TenantDataRulesTest` (dois lados com dados encadeados e um caso forçado). Banco local conferido: 342 vínculos, consistente, também depois de copiar os catálogos para a PASSEG.
+- **`nr1_service_matches` em `tenants:copy-catalogs`:** casado pelo `factor_label` (não há ids de fator ou produto na tabela; os serviços são texto); dono comercial e revisão (`commercial_owner_id`, `reviewed_by`, `reviewed_at`) ficam nulos, então a regra só aparece em Soluções depois que a PASSEG revisar. Rodar de novo não duplica (conferido no banco local).
+
 ### Pendente da gestão
 
-- **SMTP da PASSEG:** até o Owner dela configurar em `/passeg/admin/settings` (aba E-mail), os e-mails da PASSEG saem pelo SMTP do `.env` (o da Talents), com o nome «PASSEG» como remetente.
+- **SMTP da PASSEG — pendente de decisão da gestão:** por enquanto, sem SMTP próprio configurado em `/passeg/admin/settings` (aba E-mail), os e-mails da PASSEG saem pelo SMTP do `.env` (o da Talents), com o nome «PASSEG» como remetente. Comportamento isolado num único ponto, `TenantManager::useEnvSmtpForTenant()`, chamado por `applyMailSettings()` quando o inquilino não tem SMTP: a decisão da gestão (SMTP próprio obrigatório, bloquear envio etc.) muda só ali.
 - **IA (Mia) e Whisper da PASSEG:** sem chave cadastrada do lado dela, recursos de IA ficam indisponíveis na PASSEG (não usam a chave da Talents). Decidir se a PASSEG terá conta própria ou se a Talents fornece.
 - **Sólides:** idem, sem integração até configurar.
 - **Logo da PASSEG** em alta (o Owner envia pela aba «Marca»).
