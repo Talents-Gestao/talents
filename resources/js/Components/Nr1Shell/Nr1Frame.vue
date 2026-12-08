@@ -1,15 +1,5 @@
 <script setup>
-import '../../../css/nr1-shell.css';
-import '../../../css/nr1-shell-pages.css';
-import '../../../css/nr1-shell-buttons.css';
-import '../../../css/nr1-shell-results.css';
-import '../../../css/nr1-theme.css';
-import '../../../css/nr1-shell-motion.css';
-import '../../../css/nr1-shell-header.css';
-import '../../../css/nr1-shell-d.css';
-import '../../../css/nr1-shell-container.css';
-import '../../../css/nr1-frame-scroll.css';
-import '../../../css/nr1-shell-preview.css';
+import '../../../css/nr1-shell-all.css';
 import Nr1SubNav from './Nr1SubNav.vue';
 import { subNavBadges } from './nr1SubNav';
 import ShellHeader from './ShellHeader.vue';

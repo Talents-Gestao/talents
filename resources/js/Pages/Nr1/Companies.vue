@@ -1,6 +1,5 @@
 <script setup>
-import '../../../css/nr1-shell.css';
-import '../../../css/nr1-shell-header.css';
+import '../../../css/nr1-shell-all.css';
 import CompanyPickerCard from '@/Components/Nr1Shell/CompanyPickerCard.vue';
 import { FILTERS, countLabel, filterCompanies, splitRecent } from '@/Components/Nr1Shell/nr1CompanyPicker';
 import AdminLayout from '@/Layouts/AdminLayout.vue';

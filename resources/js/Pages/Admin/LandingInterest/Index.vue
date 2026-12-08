@@ -4,11 +4,8 @@ import LandingInterestSourceField from '@/Components/Landing/LandingInterestSour
 import ActionPlanQuotesDialog from '@/Components/Nr1Shell/ActionPlanQuotesDialog.vue';
 import ToastHost from '@/Components/Nr1Shell/ToastHost.vue';
 // Tema do modal «Orçamentos solicitados» (o mesmo do Plano de ação do NR-1), escopado em .nr1-shell.
-import '../../../../css/nr1-shell.css';
-import '../../../../css/nr1-shell-pages.css';
-import '../../../../css/nr1-shell-buttons.css';
-import '../../../../css/nr1-shell-results.css';
-import '../../../../css/nr1-shell-motion.css';
+// Só a entrada única: partes soltas mudam a ordem de carga dos CSS do NR-1 nas outras páginas.
+import '../../../../css/nr1-shell-all.css';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { TrashIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
