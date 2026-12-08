@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin\Tasks;
 
 use App\Http\Controllers\Controller;
 use App\Models\TaskBoard;
+use App\Tenancy\TenantDb;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class TaskBoardFavoriteController extends Controller
@@ -19,7 +19,7 @@ class TaskBoardFavoriteController extends Controller
             return back()->with('error', 'Recurso de favoritos indisponível: execute as migrations.');
         }
 
-        DB::table('task_board_user_favorites')->updateOrInsert(
+        TenantDb::table('task_board_user_favorites')->updateOrInsert(
             ['board_id' => $board->id, 'user_id' => $request->user()->id],
             ['updated_at' => now(), 'created_at' => now()],
         );
@@ -35,7 +35,7 @@ class TaskBoardFavoriteController extends Controller
             return back();
         }
 
-        DB::table('task_board_user_favorites')
+        TenantDb::table('task_board_user_favorites')
             ->where('board_id', $board->id)
             ->where('user_id', $request->user()->id)
             ->delete();

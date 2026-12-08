@@ -7,6 +7,7 @@ namespace App\Support\Finance;
 use App\Enums\FinanceReceivableStatus;
 use App\Models\CommercialSaleInstallment;
 use App\Models\FinanceReceivable;
+use App\Tenancy\TenantDb;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -168,7 +169,7 @@ class FinanceReceivableLedger
      */
     private function manualQuery(array $filters): Builder
     {
-        $query = DB::table('finance_receivables')
+        $query = TenantDb::table('finance_receivables')
             ->selectRaw("'manual' AS source, id AS entry_id, CAST(NULL AS INTEGER) AS sale_id, due_date, paid_at");
 
         if (($filters['status'] ?? '') !== '') {
@@ -191,7 +192,7 @@ class FinanceReceivableLedger
      */
     private function saleQuery(array $filters): ?Builder
     {
-        $query = DB::table('commercial_sale_installments as i')
+        $query = TenantDb::table('commercial_sale_installments as i')
             ->selectRaw("'sale' AS source, i.id AS entry_id, i.sale_id AS sale_id, i.due_date AS due_date, i.paid_at AS paid_at");
 
         $status = $filters['status'] ?? '';

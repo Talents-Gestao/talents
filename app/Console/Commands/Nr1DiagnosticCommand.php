@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Tenancy\TenantDb;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class Nr1DiagnosticCommand extends Command
 {
@@ -14,10 +14,10 @@ class Nr1DiagnosticCommand extends Command
     public function handle(): int
     {
         $this->info('=== TEMPLATES DE PESQUISA ===');
-        $templates = DB::table('survey_templates')->get(['id', 'title']);
+        $templates = TenantDb::table('survey_templates')->get(['id', 'title']);
         foreach ($templates as $t) {
-            $qtdSecoes = DB::table('survey_template_sections')->where('survey_template_id', $t->id)->count();
-            $qtdPerguntas = DB::table('survey_template_questions')
+            $qtdSecoes = TenantDb::table('survey_template_sections')->where('survey_template_id', $t->id)->count();
+            $qtdPerguntas = TenantDb::table('survey_template_questions')
                 ->join('survey_template_sections', 'survey_template_sections.id', '=', 'survey_template_questions.survey_template_section_id')
                 ->where('survey_template_sections.survey_template_id', $t->id)
                 ->count();
@@ -26,18 +26,18 @@ class Nr1DiagnosticCommand extends Command
 
         $this->newLine();
         $this->info('=== PESQUISAS (SURVEYS) ===');
-        $surveys = DB::table('surveys')
+        $surveys = TenantDb::table('surveys')
             ->join('companies', 'companies.id', '=', 'surveys.company_id')
             ->get(['surveys.id', 'surveys.title', 'companies.name as empresa', 'surveys.survey_template_id', 'surveys.status']);
         foreach ($surveys as $s) {
-            $reconstructed = DB::table('surveys')->where('id', $s->id)->value('answers_reconstructed_at');
+            $reconstructed = TenantDb::table('surveys')->where('id', $s->id)->value('answers_reconstructed_at');
             $flag = $reconstructed ? ' | RESPOSTAS RECONSTRUÍDAS' : '';
             $this->line("  [{$s->id}] {$s->title} | Empresa: {$s->empresa} | template_id={$s->survey_template_id} | status={$s->status}{$flag}");
         }
 
         $this->newLine();
         $this->info('=== RESPOSTAS POR PESQUISA ===');
-        $respostas = DB::table('survey_responses')
+        $respostas = TenantDb::table('survey_responses')
             ->selectRaw('survey_id, COUNT(*) as total, SUM(CASE WHEN completed_at IS NOT NULL THEN 1 ELSE 0 END) as completas')
             ->groupBy('survey_id')
             ->get();
@@ -52,7 +52,7 @@ class Nr1DiagnosticCommand extends Command
 
         $this->newLine();
         $this->info('=== RESPOSTAS INDIVIDUAIS (survey_answers) ===');
-        $totalAnswers = DB::table('survey_answers')->count();
+        $totalAnswers = TenantDb::table('survey_answers')->count();
 
         if ($totalAnswers === 0) {
             $this->error('  NENHUMA resposta individual (survey_answers) encontrada no banco!');
@@ -61,7 +61,7 @@ class Nr1DiagnosticCommand extends Command
         } else {
             $this->info("  {$totalAnswers} respostas individuais encontradas.");
 
-            $answersBySurvey = DB::table('survey_answers')
+            $answersBySurvey = TenantDb::table('survey_answers')
                 ->join('survey_responses', 'survey_responses.id', '=', 'survey_answers.survey_response_id')
                 ->selectRaw('survey_responses.survey_id, COUNT(*) as total_answers, COUNT(DISTINCT survey_responses.id) as respondentes')
                 ->groupBy('survey_responses.survey_id')
@@ -74,7 +74,7 @@ class Nr1DiagnosticCommand extends Command
 
         $this->newLine();
         $this->info('=== RESULTADOS CALCULADOS (survey_results) ===');
-        $results = DB::table('survey_results')
+        $results = TenantDb::table('survey_results')
             ->selectRaw('survey_id, COUNT(*) as total')
             ->groupBy('survey_id')
             ->get();
@@ -88,7 +88,7 @@ class Nr1DiagnosticCommand extends Command
 
         $this->newLine();
         $this->info('=== VERIFICAÇÃO DE ORPHANED ANSWERS ===');
-        $orphaned = DB::table('survey_answers')
+        $orphaned = TenantDb::table('survey_answers')
             ->leftJoin('survey_template_questions', 'survey_template_questions.id', '=', 'survey_answers.survey_template_question_id')
             ->whereNull('survey_template_questions.id')
             ->count();

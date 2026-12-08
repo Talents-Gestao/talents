@@ -7,7 +7,7 @@ namespace App\Support;
 use App\Exceptions\SurveyTemplateLockedException;
 use App\Models\Survey;
 use App\Models\SurveyInstrumentVersion;
-use Illuminate\Support\Facades\DB;
+use App\Tenancy\TenantDb;
 
 /**
  * Bloqueio de edição destrutiva: depois que a campanha começa a coletar (ou, no instrumento V11,
@@ -47,7 +47,7 @@ final class SurveyTemplateLock
 
     public static function templateIdForSection(int $sectionId): ?int
     {
-        $id = DB::table('survey_template_sections')->where('id', $sectionId)->value('survey_template_id');
+        $id = TenantDb::table('survey_template_sections')->where('id', $sectionId)->value('survey_template_id');
 
         return $id === null ? null : (int) $id;
     }

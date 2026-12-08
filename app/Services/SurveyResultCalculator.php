@@ -10,6 +10,7 @@ use App\Models\SurveyTemplateQuestion;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\Nr1PooledItemScore;
 use App\Support\Nr1Scoring;
+use App\Tenancy\TenantDb;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -115,7 +116,7 @@ class SurveyResultCalculator
             $questions[(int) $id] = ['question' => $question, 'weight' => max(0.01, (float) ($question->weight ?? 1.0)), 'effective' => []];
         }
 
-        $rows = DB::table('survey_answers as a')
+        $rows = TenantDb::table('survey_answers as a')
             ->join('survey_responses as r', 'r.id', '=', 'a.survey_response_id')
             ->where('r.survey_id', $survey->id)
             ->whereNotNull('r.completed_at')

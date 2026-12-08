@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\DB;
+use App\Tenancy\TenantDb;
 
 /**
  * Matriz congelada de itens de um template NR-1 (ordem, seção, polaridade, peso e escala).
@@ -65,7 +65,7 @@ final class Nr1InstrumentMatrix
      */
     public static function forTemplate(int $templateId): array
     {
-        $rows = DB::table('survey_template_questions as q')
+        $rows = TenantDb::table('survey_template_questions as q')
             ->join('survey_template_sections as s', 's.id', '=', 'q.survey_template_section_id')
             ->where('s.survey_template_id', $templateId)
             ->orderBy('s.sort_order')
