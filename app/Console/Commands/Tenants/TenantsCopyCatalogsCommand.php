@@ -6,18 +6,21 @@ namespace App\Console\Commands\Tenants;
 
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantCatalogs;
+use App\Tenancy\TenantDb;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantTables;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Copia os catálogos da Talents (inquilino padrão) para um inquilino novo, na ordem de {@see TenantCatalogs}.
- * Tabela vazia no destino recebe as linhas com os mesmos ids; tabela semeada pelas migrations (`match_by`) é
- * casada pela chave natural; tabela que já tem linhas no destino é pulada, com os filhos dela. Autoria e
- * vínculos com empresa/usuário da Talents ficam nulos; os arquivos dos catálogos vão para o disco do inquilino.
+ * Copia os catálogos da Talents (inquilino padrão) para outro inquilino no banco único, na ordem de
+ * {@see TenantCatalogs}. Cada linha vira uma linha nova com o `tenant_key` do destino e id novo (os filhos recebem
+ * os ids traduzidos). Tabela que já tem linhas no destino é pulada, com os filhos dela; tabela com `match_by` é
+ * casada pela chave natural. Rodar de novo não duplica. Autoria e vínculos com empresa/usuário da Talents ficam
+ * nulos; os arquivos dos catálogos vão para o disco do inquilino.
  *
- * Só LÊ o banco e o disco da Talents; só ESCREVE no inquilino.
+ * Só LÊ linhas da Talents; só ESCREVE linhas do inquilino de destino.
  */
 class TenantsCopyCatalogsCommand extends Command
 {
@@ -43,28 +46,23 @@ class TenantsCopyCatalogsCommand extends Command
         }
         $source = $tenants->default();
 
-        if (! $tenants->isAvailable($target)) {
-            $this->error("O banco do inquilino {$target->key} não está pronto (tenants:create-database e tenants:migrate).");
-
-            return self::FAILURE;
-        }
-
         $dryRun = (bool) $this->option('dry-run');
         $summary = [];
 
-        foreach (TenantCatalogs::tables() as $table => $spec) {
-            $records = $tenants->run($source, fn () => $this->sourceRows($table, $spec));
-            $summary[] = isset($spec['match_by'])
-                ? $this->copyMatching($tenants, $source, $target, $table, $spec, $records, $dryRun)
-                : $this->copyIntoEmpty($tenants, $source, $target, $table, $spec, $records, $dryRun);
-        }
+        $run = function () use ($tenants, $source, $target, $dryRun, &$summary): void {
+            foreach (TenantCatalogs::tables() as $table => $spec) {
+                $records = $tenants->run($source, fn () => $this->sourceRows($table, $spec));
+                $summary[] = isset($spec['match_by'])
+                    ? $this->copyMatching($tenants, $source, $target, $table, $spec, $records, $dryRun)
+                    : $this->copyIntoEmpty($tenants, $source, $target, $table, $spec, $records, $dryRun);
+            }
 
-        if (! $dryRun) {
-            $tenants->run($target, function () {
-                $this->restoreDeferred();
-                $this->resetSequences(array_keys(TenantCatalogs::tables()));
-            });
-        }
+            if (! $dryRun) {
+                $tenants->run($target, fn () => $this->restoreDeferred());
+            }
+        };
+
+        $dryRun ? $run() : DB::transaction($run);
 
         $this->table(['Tabela', 'Linhas', 'Situação'], $summary);
         $this->info($dryRun ? 'Simulação concluída; nada foi gravado.' : "Catálogos copiados para {$target->name()}.");
@@ -79,22 +77,25 @@ class TenantsCopyCatalogsCommand extends Command
      */
     private function copyIntoEmpty(TenantManager $tenants, Tenant $source, Tenant $target, string $table, array $spec, array $records, bool $dryRun): array
     {
-        $existing = (int) $tenants->run($target, fn () => DB::table($table)->count());
+        $existing = TenantTables::has($table)
+            ? (int) $tenants->run($target, fn () => TenantDb::table($table)->count())
+            : 0;
         if ($existing > 0) {
             $this->idMap[$table] = [];
 
             return [$table, 0, "pulada ({$existing} já no destino)"];
         }
 
-        $ids = array_map(fn (array $row) => (int) $row['id'], $records);
-        $this->idMap[$table] = array_combine($ids, $ids);
-
-        if (! $dryRun && $records !== []) {
-            $rows = array_map(fn (array $row) => $this->prepare($table, $spec, $row), $records);
+        $this->idMap[$table] = [];
+        if ($dryRun) {
+            foreach ($records as $row) {
+                $this->idMap[$table][(int) $row['id']] = (int) $row['id'];
+            }
+        } elseif ($records !== []) {
             $files = $this->readFiles($tenants, $source, $spec, $records);
-            $tenants->run($target, function () use ($table, $rows, $files) {
-                foreach (array_chunk($rows, 200) as $chunk) {
-                    DB::table($table)->insert($chunk);
+            $tenants->run($target, function () use ($table, $spec, $records, $files, $target) {
+                foreach ($records as $row) {
+                    $this->idMap[$table][(int) $row['id']] = $this->insert($table, $spec, $row, $target);
                 }
                 $this->writeFiles($files);
             });
@@ -112,7 +113,7 @@ class TenantsCopyCatalogsCommand extends Command
     {
         $key = (string) $spec['match_by'];
         /** @var array<string, int> $existing */
-        $existing = $tenants->run($target, fn () => DB::table($table)->pluck('id', $key)
+        $existing = $tenants->run($target, fn () => TenantDb::table($table)->pluck('id', $key)
             ->mapWithKeys(fn ($id, $value) => [(string) $value => (int) $id])->all());
 
         $this->idMap[$table] = [];
@@ -128,11 +129,9 @@ class TenantsCopyCatalogsCommand extends Command
 
         if (! $dryRun && $missing !== []) {
             $files = $this->readFiles($tenants, $source, $spec, $missing);
-            $tenants->run($target, function () use ($table, $spec, $missing, $files) {
+            $tenants->run($target, function () use ($table, $spec, $missing, $files, $target) {
                 foreach ($missing as $row) {
-                    $prepared = $this->prepare($table, $spec, $row);
-                    unset($prepared['id']);
-                    $this->idMap[$table][(int) $row['id']] = (int) DB::table($table)->insertGetId($prepared);
+                    $this->idMap[$table][(int) $row['id']] = $this->insert($table, $spec, $row, $target);
                 }
                 $this->writeFiles($files);
             });
@@ -144,12 +143,14 @@ class TenantsCopyCatalogsCommand extends Command
     }
 
     /**
+     * Linhas da Talents (TenantDb no contexto da Talents filtra por tenant_key; pontes seguem pelos pais).
+     *
      * @param  array<string, mixed>  $spec
      * @return list<array<string, mixed>>
      */
     private function sourceRows(string $table, array $spec): array
     {
-        $query = DB::table($table)->orderBy('id');
+        $query = TenantDb::table($table)->orderBy('id');
         foreach ($spec['where_null'] ?? [] as $column) {
             $query->whereNull($column);
         }
@@ -164,15 +165,20 @@ class TenantsCopyCatalogsCommand extends Command
     }
 
     /**
-     * Linha pronta para o destino: ids dos pais traduzidos, vínculos com a Talents nulos e referências
-     * adiadas guardadas para depois.
+     * Grava a linha no destino: id novo, tenant_key do destino, ids dos pais traduzidos, vínculos com a Talents
+     * nulos e referências adiadas guardadas para depois.
      *
      * @param  array<string, mixed>  $spec
      * @param  array<string, mixed>  $row
-     * @return array<string, mixed>
      */
-    private function prepare(string $table, array $spec, array $row): array
+    private function insert(string $table, array $spec, array $row, Tenant $target): int
     {
+        $sourceId = (int) $row['id'];
+        unset($row['id']);
+
+        if (array_key_exists('tenant_key', $row)) {
+            $row['tenant_key'] = $target->key;
+        }
         foreach (array_merge($spec['parents'] ?? [], $spec['optional_parents'] ?? []) as $column => $parent) {
             if ($row[$column] !== null) {
                 $row[$column] = $this->idMap[$parent][(int) $row[$column]] ?? null;
@@ -183,12 +189,12 @@ class TenantsCopyCatalogsCommand extends Command
         }
         foreach ($spec['deferred'] ?? [] as $column => $targetTable) {
             if ($row[$column] !== null) {
-                $this->deferred[] = ['table' => $table, 'id' => (int) $row['id'], 'column' => $column, 'target' => $targetTable, 'value' => (int) $row[$column]];
+                $this->deferred[] = ['table' => $table, 'id' => $sourceId, 'column' => $column, 'target' => $targetTable, 'value' => (int) $row[$column]];
             }
             $row[$column] = null;
         }
 
-        return $row;
+        return (int) DB::table($table)->insertGetId($row);
     }
 
     /** Grava as referências adiadas cujo alvo também foi copiado. */
@@ -198,7 +204,7 @@ class TenantsCopyCatalogsCommand extends Command
             $rowId = $this->idMap[$reference['table']][$reference['id']] ?? null;
             $targetId = $this->idMap[$reference['target']][$reference['value']] ?? null;
             if ($rowId !== null && $targetId !== null) {
-                DB::table($reference['table'])->where('id', $rowId)->update([$reference['column'] => $targetId]);
+                TenantDb::table($reference['table'])->where('id', $rowId)->update([$reference['column'] => $targetId]);
             }
         }
     }
@@ -235,19 +241,6 @@ class TenantsCopyCatalogsCommand extends Command
     {
         foreach ($files as $file) {
             Storage::disk($file['disk'])->put($file['path'], $file['contents']);
-        }
-    }
-
-    /**
-     * @param  list<string>  $tables
-     */
-    private function resetSequences(array $tables): void
-    {
-        if (DB::connection()->getDriverName() !== 'pgsql') {
-            return;
-        }
-        foreach ($tables as $table) {
-            DB::statement("select setval(pg_get_serial_sequence('\"{$table}\"', 'id'), coalesce((select max(id) from \"{$table}\"), 0) + 1, false)");
         }
     }
 }

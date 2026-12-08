@@ -6,14 +6,16 @@ namespace App\Tenancy;
 
 /**
  * Catálogos que um inquilino novo recebe como cópia dos da Talents (`tenants:copy-catalogs`), na ordem
- * de gravação (pais antes dos filhos). Depois da cópia, cada inquilino edita os seus.
+ * de gravação (pais antes dos filhos). No banco único a cópia são linhas novas com o `tenant_key` do destino e ids
+ * novos; depois da cópia, cada inquilino edita os seus. Tabelas globais (modules, survey_method_versions) não
+ * são copiadas.
  *
  * Chaves de cada tabela:
  * - `where_null`: só linhas globais (ex.: modelo de feedback sem empresa).
  * - `parents`: coluna → tabela pai obrigatória; só entram linhas cujo pai foi copiado, com o id traduzido.
  * - `optional_parents`: idem, mas o pai pode ser nulo.
- * - `match_by`: chave natural de tabelas que as migrations já semeiam em todo banco novo; a linha que já existe
- *   no destino é reaproveitada (só o id é mapeado) e as que faltam são incluídas.
+ * - `match_by`: chave natural; a linha que já existe no destino é reaproveitada (só o id é mapeado) e as que
+ *   faltam são incluídas.
  * - `nullify`: autoria e vínculos com empresa/usuário da Talents, que não existem no inquilino.
  * - `deferred`: auto-referência ou ciclo (coluna → tabela alvo), gravada depois que todas as linhas existem.
  * - `files`: coluna do caminho → disco (`column:<coluna>` quando o disco está na própria linha).
@@ -35,10 +37,9 @@ final class TenantCatalogs
     {
         return [
             'plans' => [],
-            'modules' => ['match_by' => 'key'],
-            'module_plan' => ['parents' => ['plan_id' => 'plans', 'module_id' => 'modules']],
+            // modules e survey_method_versions são globais (sem tenant_key): o module_id segue o mesmo.
+            'module_plan' => ['parents' => ['plan_id' => 'plans']],
 
-            'survey_method_versions' => ['match_by' => 'code'],
             'survey_templates' => [
                 'nullify' => ['created_by'],
                 'deferred' => ['forked_from_id' => 'survey_templates'],
