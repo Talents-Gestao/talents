@@ -269,7 +269,7 @@ const applyFilters = () => {
                                                     type="button"
                                                     :class="importButtonClass"
                                                     :disabled="importingId === String(c.solides_id)"
-                                                    :aria-label="`Cadastrar ${c.name || 'candidato'} no Talents`"
+                                                    :aria-label="`Cadastrar ${c.name || 'candidato'} no ${$org}`"
                                                     @click="importCandidate(c.solides_id, c.name, c.email, null)"
                                                 >
                                                     Cadastrar no {{ $org }}
@@ -344,7 +344,7 @@ const applyFilters = () => {
                                             type="button"
                                             :class="importButtonClass"
                                             :disabled="importingId === String(c.id)"
-                                            :aria-label="`Cadastrar ${c.fullName || 'candidato'} no Talents`"
+                                            :aria-label="`Cadastrar ${c.fullName || 'candidato'} no ${$org}`"
                                             @click="importCandidate(c.id, c.fullName, c.mainEmail, c.mobile || c.phone)"
                                         >
                                             Cadastrar no {{ $org }}

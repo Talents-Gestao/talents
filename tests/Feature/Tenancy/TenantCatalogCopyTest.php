@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Tenancy;
+
+use App\Models\Company;
+use App\Models\DailyQuote;
+use App\Models\User;
+use App\Support\MetamorfoseDailyQuote;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\UsesPassegTenant;
+use Tests\TestCase;
+
+/**
+ * Fase D: `tenants:copy-catalogs` leva os catálogos da Talents para a PASSEG (só lê a Talents, só grava na PASSEG),
+ * e daí em diante cada lado edita os seus sem afetar o outro.
+ */
+class TenantCatalogCopyTest extends TestCase
+{
+    use RefreshDatabase;
+    use UsesPassegTenant;
+
+    private const DOCX_PATH = 'contract-templates/990001/modelo-teste-inquilino.docx';
+
+    protected function tearDown(): void
+    {
+        Storage::disk('local')->delete(self::DOCX_PATH);
+        $this->inPasseg(fn () => Storage::disk('local')->delete(self::DOCX_PATH));
+
+        parent::tearDown();
+    }
+
+    /**
+     * @return array{author: User, company: Company, plan: int, tasksModule: int, template: int, fork: int, feedback: int, version: int}
+     */
+    private function seedTalentsCatalogs(): array
+    {
+        $now = now();
+        $author = User::factory()->talentsOwner()->create();
+        $company = Company::query()->create(['name' => 'Cliente da Talents', 'is_active' => true]);
+
+        $plan = DB::table('plans')->insertGetId([
+            'name' => 'Plano NR-1', 'slug' => 'plano-nr1-teste', 'price_monthly_cents' => 0, 'is_active' => true,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $tasksModule = (int) DB::table('modules')->where('key', 'tarefas')->value('id');
+        DB::table('module_plan')->insert(['plan_id' => $plan, 'module_id' => $tasksModule, 'created_at' => $now, 'updated_at' => $now]);
+
+        $template = DB::table('survey_templates')->insertGetId([
+            'title' => 'Instrumento base', 'is_active' => true, 'created_by' => $author->id, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $fork = DB::table('survey_templates')->insertGetId([
+            'title' => 'Instrumento derivado', 'is_active' => true, 'forked_from_id' => $template, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $section = DB::table('survey_template_sections')->insertGetId([
+            'survey_template_id' => $template, 'title' => 'Demandas', 'sort_order' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('survey_template_questions')->insert([
+            'survey_template_section_id' => $section, 'body' => 'Tenho tempo para minhas tarefas.', 'reverse_score' => false,
+            'sort_order' => 1, 'weight' => 1, 'response_scale' => 'likert_5', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        $feedback = DB::table('feedback_templates')->insertGetId([
+            'title' => 'Feedback padrão', 'is_default' => true, 'is_active' => true, 'version' => 1,
+            'created_by' => $author->id, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $version = DB::table('feedback_template_versions')->insertGetId([
+            'feedback_template_id' => $feedback, 'number' => 1, 'title' => 'Feedback padrão', 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        DB::table('feedback_templates')->where('id', $feedback)->update(['current_version_id' => $version]);
+        DB::table('feedback_templates')->insert([
+            'company_id' => $company->id, 'title' => 'Modelo só da empresa', 'is_default' => false, 'is_active' => true,
+            'version' => 1, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        DB::table('strategic_calendar_items')->insert([
+            ['title' => 'Dia do RH', 'kind' => 'date', 'occurs_on' => '2026-06-03', 'company_id' => null, 'source' => 'talents', 'created_by' => $author->id, 'created_at' => $now, 'updated_at' => $now],
+            ['title' => 'Evento da empresa', 'kind' => 'date', 'occurs_on' => '2026-06-04', 'company_id' => $company->id, 'source' => 'company', 'created_by' => null, 'created_at' => $now, 'updated_at' => $now],
+        ]);
+
+        Storage::disk('local')->put(self::DOCX_PATH, 'conteudo-do-modelo');
+        DB::table('commercial_contract_templates')->insert([
+            'name' => 'Contrato padrão', 'source_type' => 'docx', 'docx_path' => self::DOCX_PATH, 'is_active' => true,
+            'created_by' => $author->id, 'updated_by' => $author->id, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        DB::table('finance_payment_methods')->insert([
+            'name' => 'Cartão corporativo', 'slug' => 'cartao-corporativo-teste', 'is_active' => true, 'sort_order' => 9,
+            'created_at' => $now, 'updated_at' => $now,
+        ]);
+
+        return compact('author', 'company', 'plan', 'tasksModule', 'template', 'fork', 'feedback', 'version');
+    }
+
+    /** @return array<string, int> */
+    private function counts(): array
+    {
+        return collect(['plans', 'module_plan', 'survey_templates', 'feedback_templates', 'strategic_calendar_items', 'commercial_contract_templates', 'finance_payment_methods', 'daily_quotes'])
+            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])
+            ->all();
+    }
+
+    public function test_copies_catalogs_into_passeg_without_touching_talents(): void
+    {
+        $seeded = $this->seedTalentsCatalogs();
+        $talentsBefore = $this->counts();
+        // Mesmo módulo com outro id na PASSEG: o vínculo do plano tem de seguir a chave, não o id da Talents.
+        $this->inPasseg(function () {
+            $module = (array) DB::table('modules')->where('key', 'tarefas')->first();
+            DB::table('modules')->where('id', $module['id'])->delete();
+            unset($module['id']);
+            DB::table('modules')->insert($module);
+        });
+
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'passeg'])->assertSuccessful();
+
+        $this->assertSame($talentsBefore, $this->counts(), 'A cópia alterou o banco da Talents.');
+        $this->assertSame('conteudo-do-modelo', Storage::disk('local')->get(self::DOCX_PATH));
+
+        $this->inPasseg(function () use ($seeded) {
+            $this->assertSame(0, DB::table('users')->count());
+            $this->assertSame(0, DB::table('companies')->count());
+
+            $passegTasksModule = (int) DB::table('modules')->where('key', 'tarefas')->value('id');
+            $this->assertNotSame($seeded['tasksModule'], $passegTasksModule);
+            $this->assertTrue(DB::table('module_plan')->where('plan_id', $seeded['plan'])->where('module_id', $passegTasksModule)->exists());
+
+            $template = DB::table('survey_templates')->find($seeded['template']);
+            $this->assertNull($template->created_by);
+            $this->assertSame($seeded['template'], (int) DB::table('survey_templates')->find($seeded['fork'])->forked_from_id);
+            $this->assertSame(1, DB::table('survey_template_questions')->count());
+
+            $this->assertSame(['Feedback padrão'], DB::table('feedback_templates')->pluck('title')->all());
+            $this->assertSame($seeded['version'], (int) DB::table('feedback_templates')->find($seeded['feedback'])->current_version_id);
+
+            $this->assertSame(['Dia do RH'], DB::table('strategic_calendar_items')->pluck('title')->all());
+            $this->assertNull(DB::table('strategic_calendar_items')->value('created_by'));
+
+            $contract = DB::table('commercial_contract_templates')->first();
+            $this->assertNull($contract->created_by);
+            $this->assertSame('conteudo-do-modelo', Storage::disk('local')->get(self::DOCX_PATH));
+
+            $this->assertSame(1, DB::table('finance_payment_methods')->where('slug', 'cartao-corporativo-teste')->count());
+            $this->assertSame(52, DB::table('daily_quotes')->count());
+        });
+    }
+
+    public function test_second_run_does_not_duplicate_anything(): void
+    {
+        $this->seedTalentsCatalogs();
+
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'passeg'])->assertSuccessful();
+        $afterFirst = $this->inPasseg(fn () => $this->counts());
+
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'passeg'])->assertSuccessful();
+        $this->assertSame($afterFirst, $this->inPasseg(fn () => $this->counts()));
+    }
+
+    public function test_dry_run_writes_nothing(): void
+    {
+        $this->seedTalentsCatalogs();
+        $passegBefore = $this->inPasseg(fn () => $this->counts());
+
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'passeg', '--dry-run' => true])->assertSuccessful();
+
+        $this->assertSame($passegBefore, $this->inPasseg(fn () => $this->counts()));
+        $this->assertFalse($this->inPasseg(fn () => Storage::disk('local')->exists(self::DOCX_PATH)));
+    }
+
+    public function test_talents_never_receives_the_copy(): void
+    {
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'talents'])->assertExitCode(2);
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'inexistente'])->assertExitCode(2);
+    }
+
+    public function test_daily_quotes_are_edited_independently_on_each_side(): void
+    {
+        $firstDay = Carbon::create(2026, 1, 1);
+
+        $this->inPasseg(function () use ($firstDay) {
+            DailyQuote::query()->where('number', 1)->firstOrFail()->update(['word' => 'Segurança']);
+            $this->assertSame('Segurança', app(MetamorfoseDailyQuote::class)->forDate($firstDay)['word']);
+        });
+
+        $this->assertSame('Propósito', app(MetamorfoseDailyQuote::class)->forDate($firstDay)['word']);
+        $this->assertSame('Propósito', DailyQuote::query()->where('number', 1)->value('word'));
+    }
+}

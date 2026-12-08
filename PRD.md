@@ -214,7 +214,7 @@ A matriz (`admin_user_permissions`, por vínculo Talents) é editada em **Config
 | `financeiro_formas_pagamento` | Financeiro · Formas de pagamento | Cadastro de formas |
 | `nr1_dados_brutos` | Pesquisas NR-1 · Dados brutos (interno) | Exportação CSV linha a linha, sempre auditada |
 | `nr1_oportunidades` | Comercial · Oportunidades NR-1 (agregado) | Fila comercial NR-1 e seção Oportunidades do painel NR-1 |
-| `settings` | Configuração · Geral | IA (Mia), SMTP, Sólides, IA de Feedbacks. **Só do Owner**, não concedível |
+| `settings` | Configuração · Geral e Frases do dia | IA (Mia), SMTP, Sólides, IA de Feedbacks; cartas da frase do dia (`/admin/frases-do-dia`). **Só do Owner**, não concedível |
 | `equipe` | Configuração · Equipe (só o Owner) | Usuários admin, matriz, reset de MFA. Não é concedível: só o Admin Talents (Owner) acessa |
 | `empresa_talents` | Configuração · Empresa Talents | Dados da própria consultoria |
 | `ferias` | Férias | Férias por empresa selecionada |
@@ -300,7 +300,7 @@ Decisão da gestão de 07/12/2026: a **PASSEG** (PASSEG Segurança e Medicina do
 - **A PASSEG continua cliente da Talents.** O cadastro da PASSEG como empresa cliente da Talents (`/entrar/passeg`, NR-1 dela) fica intacto e não se mistura com o inquilino.
 - **Configurações próprias.** SMTP e remetente, chaves de IA e Whisper e Sólides ficam no banco do inquilino (Configuração · Geral do Owner dele).
 - **Marca.** Nome PASSEG, cores `#1B2A4A` (principal) e `#93C983` (secundária) em todas as telas do inquilino; e-mails e documentos com a marca dele (fase E).
-- **Catálogos** (metodologia, templates NR-1, frases do dia, calendário estratégico, planos e preços, modelos de proposta): nascem como cópia dos da Talents e depois são independentes (fase D).
+- **Catálogos** (planos e módulos, templates NR-1 e versões de instrumento, formulários de metodologia, modelos de feedback e de entrevista, calendário estratégico global, produtos, modelos de contrato e processos comerciais, modelos de tarefas, vídeos de orientação NR-1, formas de pagamento e frases do dia): nascem como cópia dos da Talents pelo comando `tenants:copy-catalogs passeg` (lista e ordem em `App\Tenancy\TenantCatalogs`) e depois são independentes. A cópia só lê a Talents e só grava no inquilino; tabela vazia recebe as linhas com os mesmos ids, tabela que as migrations já semeiam (módulos, versões de método, formas de pagamento, frases do dia) é casada pela chave natural, e tabela que já tem dados no destino é pulada com os filhos (rodar de novo não duplica). Autoria e vínculos com empresa/usuário da Talents ficam nulos; modelos de empresa (feedback, eventos de calendário da empresa) não são copiados; os arquivos (modelo de contrato, processos, anexos, vídeos) vão para o disco do inquilino. `--dry-run` só mostra o que seria copiado.
 
 ---
 
@@ -738,7 +738,7 @@ Todas as rotas do capítulo exigem login, workspace Talents e `super_admin` ativ
 
 | Bloco | Conteúdo |
 |-------|----------|
-| Cabeçalho «Painel operacional» | Saudação, Frase do dia (`AdminQuoteBanner`, catálogo `resources/data/metamorfose-quotes.json`), CTAs para tarefas ADM abertas e **Pendências** (`alertsCount`) |
+| Cabeçalho «Painel operacional» | Saudação, Frase do dia (`AdminQuoteBanner`, cartas ativas da tabela `daily_quotes`, editáveis pelo Owner em Configuração → Frases do dia), CTAs para tarefas ADM abertas e **Pendências** (`alertsCount`) |
 | Abas | «Operação de hoje», «Indicadores», «Leitura do mês» |
 | Cartões do topo | **Financeiro** (com links para Contas a pagar e Contas a receber), **Tarefas · hoje**, **Calendário · hoje**. «Tarefas · hoje» (quadros Admin, data de hoje em America/Sao_Paulo, até 6 cartões): cartões abertos (não arquivados, não concluídos) com vencimento hoje ou atrasado em que o usuário é membro ou criador, e etapas de checklist não concluídas com vencimento hoje ou atrasado em que ele é o responsável ou membro do cartão. Cada cartão aparece uma vez, com as etapas do dia abaixo; o clique abre o cartão no quadro (`/admin/tarefas/quadros/{board}?cartao={id}`). Sem vencimento não entra |
 | Indicadores (grade de 3 colunas) | Clientes ativos, Novos clientes (mês), MRR (mensal), Faturamento (mês), Contratações abertas, Tempo médio de contratação, Direcionamento ativo |
@@ -1400,6 +1400,19 @@ Saldo atual (`FinanceBankAccountBalance`) = saldo inicial + recebimentos manuais
 | Sólides (Integração) | URL base, locale (`pt`), token, habilitado | `POST …/solides/test` |
 
 Regras: segredos são criptografados com `APP_KEY` (`SafelyDecryptsAttributes` evita quebra se a chave mudar; `php artisan app:check-encryption` diagnostica). Com SMTP habilitado, os valores do banco substituem `MAIL_*` após o boot (`MailSetting::applyToRuntimeConfig`). A antiga `/admin/ai-settings` continua respondendo e leva ao mesmo conteúdo.
+
+#### 7.11.1.1 Frases do dia (`/admin/frases-do-dia`)
+
+**Acesso:** só o Admin Talents (Owner), pelo mesmo `admin.can:settings`; item «Frases do dia» no grupo Configuração. **Páginas:** `Admin/DailyQuotes/Index` (lista com carta, palavra, frase e status; «Nova frase», «Editar», «Excluir» com confirmação) e `Form`.
+
+| Campo | Regra |
+|-------|-------|
+| Número da carta | obrigatório, inteiro ≥ 1, único («Já existe uma carta com este número.»); define a ordem do rodízio |
+| Palavra | obrigatória, até 60 caracteres |
+| Frase | obrigatória, até 500 caracteres |
+| Ativa | padrão sim; só as ativas entram no rodízio |
+
+Regras: a frase do dia (`MetamorfoseDailyQuote`, prop `dailyQuote`) é a carta ativa de posição `(dia do ano − 1) mod total de ativas`, em ordem de número, com o rótulo «Carta N de total». Sem cartas ativas, o bloco não aparece. A lista fica em cache até a próxima edição (cache separado por inquilino). A tabela nasce com as 52 cartas do Baralho da Metamorfose 2026 em cada banco; cada inquilino edita as suas (2.7).
 
 #### 7.11.2 Equipe (`/admin/users`)
 
@@ -3488,6 +3501,12 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | PUT | `/admin/settings/feedbacks-ia/aprovacao` | `admin.settings.feedback-ai.approve` | auth · admin.can:settings | — (exige `confirmed`) |
 | DELETE | `/admin/settings/feedbacks-ia/aprovacao` | `admin.settings.feedback-ai.revoke` | auth · admin.can:settings | — |
 | PUT | `/admin/settings/feedbacks-ia/limites/{company}` | `admin.settings.feedback-ai.limit` | auth · admin.can:settings | — (`limit_cents`, nulo = padrão) |
+| GET | `/admin/frases-do-dia` | `admin.frases-do-dia.index` | auth · admin.can:settings | `Admin/DailyQuotes/Index` |
+| GET | `/admin/frases-do-dia/create` | `admin.frases-do-dia.create` | auth · admin.can:settings | `Admin/DailyQuotes/Form` |
+| POST | `/admin/frases-do-dia` | `admin.frases-do-dia.store` | auth · admin.can:settings | — |
+| GET | `/admin/frases-do-dia/{daily_quote}/edit` | `admin.frases-do-dia.edit` | auth · admin.can:settings | `Admin/DailyQuotes/Form` |
+| PUT/PATCH | `/admin/frases-do-dia/{daily_quote}` | `admin.frases-do-dia.update` | auth · admin.can:settings | — |
+| DELETE | `/admin/frases-do-dia/{daily_quote}` | `admin.frases-do-dia.destroy` | auth · admin.can:settings | — |
 
 #### `/admin/solides`
 
@@ -4450,6 +4469,7 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `mail_settings` | `id`, `host`, `port`, `encryption`, `username`, `password`, `from_address`, `from_name`, `is_enabled`, `updated_by`, `created_at/updated_at` |
 | `solides_settings` | `id`, `base_url`, `locale`, `api_token`, `is_enabled`, `last_tested_at`, `last_test_status`, `last_test_message`, `updated_by`, `created_at/updated_at` |
 | `ai_settings` | `id`, `provider`, `api_key`, `model`, `is_enabled`, `max_tokens`, `temperature`, `updated_by`, `openai_transcription_api_key`, `feedback_approved_provider` (`openai`/`anthropic`/`demo`, nulo = não liberado), `feedback_approved_by`, `feedback_approved_at`, `created_at/updated_at` |
+| `daily_quotes` | `id`, `number` (único, ordem do rodízio), `word`, `phrase`, `is_active`, `created_at/updated_at` |
 
 
 ---

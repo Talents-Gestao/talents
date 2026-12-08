@@ -77,10 +77,19 @@ const onNavigate = () => {
             aria-hidden="true"
         >
             <img
+                v-if="iconSrc"
                 :src="iconSrc"
                 alt=""
                 :class="isolatedIcon ? 'block h-10 w-10 object-contain' : 'block h-10 w-[6.375rem]'"
             />
+            <!-- Inquilino sem logo cadastrada: a inicial do nome no lugar do ícone. -->
+            <span
+                v-else
+                class="flex h-10 w-10 items-center justify-center rounded-xl bg-talents-700 text-base font-bold text-white"
+                :style="accentColor ? { backgroundColor: accentColor } : undefined"
+            >
+                {{ brandTitle.charAt(0).toUpperCase() }}
+            </span>
         </span>
 
         <Transition name="fade">

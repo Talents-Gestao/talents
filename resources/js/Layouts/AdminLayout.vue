@@ -268,6 +268,7 @@ const configuracaoActive = computed(
     () =>
         route().current('admin.settings.edit') ||
         route().current('admin.ai-settings.edit') ||
+        route().current('admin.frases-do-dia.*') ||
         route().current('admin.users.*') ||
         route().current('admin.empresa-talents.*') ||
         route().current('admin.comercial.processos.*'),
@@ -697,6 +698,15 @@ const isComercialSettingsTab = (tab) => {
                         route().current('admin.ai-settings.edit')
                     "
                     label="Geral"
+                    variant="nested"
+                    :collapsed="collapsed"
+                    :compact="compact"
+                />
+                <SidebarNavItem
+                    v-if="canAdmin('settings')"
+                    :href="route('admin.frases-do-dia.index')"
+                    :active="route().current('admin.frases-do-dia.*')"
+                    label="Frases do dia"
                     variant="nested"
                     :collapsed="collapsed"
                     :compact="compact"
