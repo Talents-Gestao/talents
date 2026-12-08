@@ -25,7 +25,7 @@ defineProps({
                 <small v-if="meta" class="n1-tiny">{{ meta }}</small>
                 <p v-if="!url" class="n1-tiny">{{ pending }}</p>
             </div>
-            <Nr1Button v-if="url" size="sm" :href="url" external>{{ buttonLabel }}</Nr1Button>
+            <Nr1Button v-if="url" size="sm" :href="url" external class="no-print">{{ buttonLabel }}</Nr1Button>
             <span v-else class="n1-pill gray">Indisponível</span>
         </div>
         <slot />

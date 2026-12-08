@@ -175,21 +175,23 @@
     .app-shell:has(.nr1-shell) .app-shell-main-scroll { overflow: visible !important; padding: 0 !important; }
     .nr1-frame { display: block !important; }
 
-    /* Sem o cabeçalho e o rodapé do navegador (data, título e URL da página): a página impressa não tem margem, então
-       o Chrome não tem onde desenhá-los, e as margens passam para o conteúdo. O `clone` repete o espaçamento no topo e
-       na base de cada página, não só na primeira e na última. Página nomeada: o CSS do painel continua carregado depois
-       de navegar para outras telas, e a impressão delas mantém a margem padrão. */
-    .app-shell:has(.nr1-shell),
-    .nr1-frame { page: nr1-print; }
+    /* Sem o cabeçalho e o rodapé do navegador (data, título e URL da página): a página impressa não tem margem
+       (`@page { margin: 0 }`, colocado pelo Nr1Frame só enquanto o painel está na tela), então o Chrome não tem onde
+       desenhá-los, e as margens passam para o conteúdo. O `clone` repete o espaçamento no topo e na base de cada
+       página, não só na primeira e na última. */
     .nr1-frame {
         padding: 14mm 12mm 16mm !important;
         -webkit-box-decoration-break: clone;
         box-decoration-break: clone;
     }
-}
 
-@page nr1-print {
-    margin: 0;
+    /* O card do Inventário não se parte entre páginas e o título não fica sozinho no pé da página (cards grandes, como
+       o das medidas, continuam quebrando: segurá-los inteiros deixaria a página anterior quase vazia). As seções
+       recolhidas abrem na impressão (Nr1Frame, evento beforeprint). */
+    .nr1-shell [data-inventory-block] { break-inside: avoid; }
+    .nr1-shell h2,
+    .nr1-shell h3,
+    .nr1-shell summary { break-after: avoid; }
 }
 
 /*

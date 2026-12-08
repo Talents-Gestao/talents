@@ -58,14 +58,14 @@ watch(() => props.measuresAi?.pending, watchRefresh);
             </p>
             <button
                 type="button"
-                class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                class="no-print rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
                 :disabled="measuresAi.pending"
                 @click="refreshMeasures"
             >
                 {{ measuresAi.pending ? 'Atualizando…' : 'Atualizar medidas' }}
             </button>
         </div>
-        <p v-if="measuresAi.pending" class="text-sm text-sky-800">
+        <p v-if="measuresAi.pending" class="no-print text-sm text-sky-800">
             Geração em andamento. A lista atualiza sozinha em alguns segundos.
         </p>
 

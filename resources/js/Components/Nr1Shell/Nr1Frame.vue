@@ -5,7 +5,61 @@ import { subNavBadges } from './nr1SubNav';
 import ShellHeader from './ShellHeader.vue';
 import ToastHost from './ToastHost.vue';
 import { router } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
+/*
+ * Impressão sem o cabeçalho e o rodapé do navegador (data, título e URL): enquanto o painel está na tela, a página
+ * impressa não tem margem (`@page { margin: 0 }`), então o Chrome não oferece nem desenha cabeçalhos e rodapés; as
+ * margens ficam no conteúdo (.nr1-frame, nr1-shell-pages.css). A regra entra ao montar e sai ao desmontar: as outras
+ * telas, abertas depois na mesma navegação, imprimem com a margem padrão.
+ */
+const PRINT_PAGE_STYLE_ID = 'nr1-print-page';
+onMounted(() => {
+    let style = document.getElementById(PRINT_PAGE_STYLE_ID);
+    if (!style) {
+        style = document.createElement('style');
+        style.id = PRINT_PAGE_STYLE_ID;
+        style.textContent = '@media print { @page { margin: 0; } }';
+        document.head.appendChild(style);
+    }
+    // Contagem de molduras montadas: na troca de seção a nova pode montar antes de a antiga desmontar.
+    style.dataset.frames = String(Number(style.dataset.frames || 0) + 1);
+});
+// Na impressão, as seções recolhidas (<details>) saem abertas; depois, as que estavam fechadas voltam a fechar.
+let openedForPrint = [];
+const openSectionsForPrint = () => {
+    openedForPrint = [...document.querySelectorAll('.nr1-shell details:not([open])')];
+    openedForPrint.forEach((item) => {
+        item.open = true;
+    });
+};
+const restoreSectionsAfterPrint = () => {
+    openedForPrint.forEach((item) => {
+        item.open = false;
+    });
+    openedForPrint = [];
+};
+onMounted(() => {
+    window.addEventListener('beforeprint', openSectionsForPrint);
+    window.addEventListener('afterprint', restoreSectionsAfterPrint);
+});
+onBeforeUnmount(() => {
+    window.removeEventListener('beforeprint', openSectionsForPrint);
+    window.removeEventListener('afterprint', restoreSectionsAfterPrint);
+});
+
+onBeforeUnmount(() => {
+    const style = document.getElementById(PRINT_PAGE_STYLE_ID);
+    if (!style) {
+        return;
+    }
+    const frames = Number(style.dataset.frames || 1) - 1;
+    if (frames > 0) {
+        style.dataset.frames = String(frames);
+    } else {
+        style.remove();
+    }
+});
 
 /**
  * Moldura do painel NR-1 dentro do layout padrão (AdminLayout / ClientLayout): sub-sidebar à esquerda e, à direita, o
