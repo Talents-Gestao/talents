@@ -13,6 +13,7 @@ import { computed, watch } from 'vue';
 const props = defineProps({
     mode: String,
     company: Object,
+    linkedTenantName: { type: String, default: null },
     user: { type: Object, default: null },
     permissionModules: Array,
     permissionActions: Array,
@@ -60,6 +61,15 @@ const submit = () => {
         </template>
 
         <form class="max-w-3xl space-y-6 surface-card p-6" @submit.prevent="submit">
+            <p
+                v-if="linkedTenantName"
+                class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200"
+                data-testid="linked-tenant-notice"
+            >
+                <strong>Também dá acesso ao sistema {{ linkedTenantName }}.</strong>
+                Ao salvar, a pessoa recebe um login lá, com o mesmo nome e e-mail e senha própria (convite por e-mail).
+                Desativar ou remover este acesso desativa o login no {{ linkedTenantName }}.
+            </p>
             <div>
                 <InputLabel for="name" value="Nome" />
                 <TextInput id="name" v-model="form.name" type="text" class="mt-1 block w-full" required />

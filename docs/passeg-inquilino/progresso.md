@@ -105,9 +105,22 @@ A PASSEG passa a usar o **mesmo banco** da Talents, com `tenant_key` em cada reg
 - **Consistência filho → pai:** `App\Tenancy\TenantConsistency` confere, em toda tabela de dados, que o `tenant_key` do registro é igual ao do pai (cada chave estrangeira para outra tabela de dados e `company_id`). Comando `tenants:check-consistency` (só leitura, falha se achar inconsistência). Teste em `TenantDataRulesTest` (dois lados com dados encadeados e um caso forçado). Banco local conferido: 342 vínculos, consistente, também depois de copiar os catálogos para a PASSEG.
 - **`nr1_service_matches` em `tenants:copy-catalogs`:** casado pelo `factor_label` (não há ids de fator ou produto na tabela; os serviços são texto); dono comercial e revisão (`commercial_owner_id`, `reviewed_by`, `reviewed_at`) ficam nulos, então a regra só aparece em Soluções depois que a PASSEG revisar. Rodar de novo não duplica (conferido no banco local).
 
+### Acesso da empresa PASSEG vira login no /passeg (pedido de 08/12/2026, não commitado até autorização)
+
+- **Serviço único:** `App\Tenancy\TenantAccessProvisioner`, chamado pelo `Admin\CompanyUserController` (criar, editar, excluir), dentro da transação do Acesso. Vínculo `users.provisioned_from_user_id` (sem chave estrangeira; único por inquilino). Auditoria `tenant_access_audit_logs` no lado da Talents (origem guardada sem chave estrangeira, para a trilha sobreviver à exclusão da conta).
+- **Empresa vinculada:** pelo CNPJ em `config/tenants.php` (`passeg.client_company_cnpj`). **Está nulo:** o CNPJ real da PASSEG precisa ser informado (o do banco local, `12.345.678/0001-90`, é de demonstração). Sem ele, nada é provisionado.
+- **Decisões (opção mais segura):**
+  - e-mail já usado por conta criada direto no `/passeg` recusa o Acesso (erro no campo e-mail), em vez de assumir a conta de lá;
+  - excluir ou desativar o Acesso desativa o login mesmo que seja o último Owner ativo da PASSEG (remover acesso prevalece; o Owner pode ser reposto por outro Acesso ou pelo `tenants:create-owner`);
+  - reativar o Acesso reativa a conta e o vínculo da PASSEG, mesmo que o Owner da PASSEG a tenha desativado pela Equipe de lá;
+  - só o `/admin` provisiona: usuário criado pelo Administrador da empresa PASSEG no portal (`/client/users`) não vira login no `/passeg`;
+  - Acesso anterior à funcionalidade ganha o login na próxima edição (o `sync` cria quando não existe).
+- **Testes:** `TenantAccessProvisioningTest` (Owner no primeiro e membro sem permissões nos demais, convite com a marca e o link `/passeg`, outra empresa não cria nada, CNPJ não configurado não cria nada, desativar/reativar/editar/excluir sincronizam com auditoria, senha da Talents recusada no `/passeg` antes e depois do convite, conta criada direto no `/passeg` intocada e Acesso recusado, aviso nas telas); `TenantDataRulesTest` garante que só o provisionador troca de inquilino fora dos pontos de sistema.
+
 ### Pendente da gestão
 
 - **SMTP da PASSEG — pendente de decisão da gestão:** por enquanto, sem SMTP próprio configurado em `/passeg/admin/settings` (aba E-mail), os e-mails da PASSEG saem pelo SMTP do `.env` (o da Talents), com o nome «PASSEG» como remetente. Comportamento isolado num único ponto, `TenantManager::useEnvSmtpForTenant()`, chamado por `applyMailSettings()` quando o inquilino não tem SMTP: a decisão da gestão (SMTP próprio obrigatório, bloquear envio etc.) muda só ali.
 - **IA (Mia) e Whisper da PASSEG:** sem chave cadastrada do lado dela, recursos de IA ficam indisponíveis na PASSEG (não usam a chave da Talents). Decidir se a PASSEG terá conta própria ou se a Talents fornece.
 - **Sólides:** idem, sem integração até configurar.
 - **Logo da PASSEG** em alta (o Owner envia pela aba «Marca»).
+- **CNPJ real da PASSEG** para `config/tenants.php` (`passeg.client_company_cnpj`), que liga os Acessos da empresa PASSEG ao `/passeg`.

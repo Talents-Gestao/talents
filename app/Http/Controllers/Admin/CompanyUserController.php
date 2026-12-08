@@ -15,8 +15,12 @@ use App\Models\User;
 use App\Models\UserWorkspace;
 use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
+use App\Tenancy\Tenant;
+use App\Tenancy\TenantAccessProvisioner;
+use App\Tenancy\TenantAccessProvisioningException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -31,6 +35,7 @@ class CompanyUserController extends Controller
         private SyncUserPermissions $syncUserPermissions,
         private ResendUserInvitation $resendUserInvitation,
         private WorkspaceManager $workspaceManager,
+        private TenantAccessProvisioner $tenantAccess,
     ) {}
 
     public function index(Company $company): Response
@@ -41,6 +46,7 @@ class CompanyUserController extends Controller
 
         return Inertia::render('Admin/Companies/Users/Index', [
             'company' => $company->only('id', 'name'),
+            'linkedTenantName' => $this->tenantAccess->linkedTenantFor($company)?->name(),
             'users' => $users->map(function (User $u) use ($activeIds) {
                 $workspace = $u->workspaces->first();
 
@@ -61,6 +67,7 @@ class CompanyUserController extends Controller
         return Inertia::render('Admin/Companies/Users/Form', [
             'mode' => 'create',
             'company' => $company->only('id', 'name'),
+            'linkedTenantName' => $this->tenantAccess->linkedTenantFor($company)?->name(),
             'user' => null,
             ...$this->sharedFormProps($company),
         ]);
@@ -69,51 +76,58 @@ class CompanyUserController extends Controller
     public function store(Request $request, Company $company): RedirectResponse
     {
         $validated = $this->validatedUserPayload($request, null, $company);
-
-        $existingUser = User::query()->where('email', $validated['email'])->first();
         $role = UserRole::from($validated['role']);
+        $active = $validated['is_active'] ?? true;
 
-        if ($existingUser) {
-            if ($this->workspaceManager->companyWorkspaceFor($existingUser, $company->id)) {
-                throw ValidationException::withMessages([
-                    'email' => 'Este e-mail já está vinculado a esta empresa.',
-                ]);
-            }
+        // Acesso e login no inquilino vinculado (empresa PASSEG) nascem juntos: se o provisionamento falhar, nada fica.
+        try {
+            [$user, $mailMessage, $provisioned] = DB::transaction(function () use ($request, $validated, $company, $role, $active) {
+                $existingUser = User::query()->where('email', $validated['email'])->first();
 
-            $existingUser->update(['name' => $validated['name']]);
+                if ($existingUser) {
+                    if ($this->workspaceManager->companyWorkspaceFor($existingUser, $company->id)) {
+                        throw ValidationException::withMessages([
+                            'email' => 'Este e-mail já está vinculado a esta empresa.',
+                        ]);
+                    }
 
-            $workspace = $this->workspaceManager->createCompanyWorkspace(
-                $existingUser,
-                $company->id,
-                $role,
-                $validated['is_active'] ?? true,
-            );
+                    $existingUser->update(['name' => $validated['name']]);
+                    $workspace = $this->workspaceManager->createCompanyWorkspace($existingUser, $company->id, $role, $active);
+                    $user = $existingUser;
+                    $mailMessage = ' Acesso vinculado à empresa (conta existente reutilizada).';
+                } else {
+                    $user = User::create([
+                        'name' => $validated['name'],
+                        'email' => $validated['email'],
+                        'password' => Hash::make(Str::password(32)),
+                        'role' => $role,
+                        'company_id' => $company->id,
+                        'email_verified_at' => now(),
+                        'is_active' => $active,
+                    ]);
+                    $workspace = $this->workspaceManager->createCompanyWorkspace($user, $company->id, $role, $active);
+                    $mailMessage = ' Acesso criado.';
+                }
 
-            $user = $existingUser;
-            $mailMessage = ' Acesso vinculado à empresa (conta existente reutilizada).';
-        } else {
-            $user = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make(Str::password(32)),
-                'role' => $role,
-                'company_id' => $company->id,
-                'email_verified_at' => now(),
-                'is_active' => $validated['is_active'] ?? true,
-            ]);
+                if ($workspace->isCompanyUser()) {
+                    $this->syncUserPermissions->execute($workspace, $company, $validated['permissions'] ?? []);
+                }
 
-            $workspace = $this->workspaceManager->createCompanyWorkspace(
-                $user,
-                $company->id,
-                $role,
-                $validated['is_active'] ?? true,
-            );
+                $this->workspaceManager->syncLegacyUserColumns($user);
 
-            $mailMessage = ' Acesso criado.';
-        }
+                $provisioned = $this->tenantAccess->provision($user, $company, $active, $request->user());
 
-        if ($workspace->isCompanyUser()) {
-            $this->syncUserPermissions->execute($workspace, $company, $validated['permissions'] ?? []);
+                return [$user, $mailMessage, $provisioned];
+            });
+        } catch (TenantAccessProvisioningException $e) {
+            throw ValidationException::withMessages(['email' => $e->getMessage()]);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->back()->withInput()
+                ->with('error', 'O acesso não foi criado: não foi possível criar o login no sistema vinculado. Erro: '.$e->getMessage());
         }
 
         if (! $user->hasCompletedRegistration()) {
@@ -128,7 +142,7 @@ class CompanyUserController extends Controller
             }
         }
 
-        $this->workspaceManager->syncLegacyUserColumns($user);
+        $mailMessage .= $this->tenantInvitationMessage($provisioned);
 
         return redirect()
             ->route('admin.companies.users.index', $company)
@@ -148,6 +162,7 @@ class CompanyUserController extends Controller
         return Inertia::render('Admin/Companies/Users/Form', [
             'mode' => 'edit',
             'company' => $company->only('id', 'name'),
+            'linkedTenantName' => $this->tenantAccess->linkedTenantFor($company)?->name(),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -168,27 +183,40 @@ class CompanyUserController extends Controller
 
         $this->assertKeepsAtLeastOneActiveAdmin($company, $workspace, $validated);
 
-        $user->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-        ]);
+        try {
+            $provisioned = DB::transaction(function () use ($request, $company, $user, $workspace, $validated) {
+                $user->update([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                ]);
 
-        $workspace->update([
-            'role' => UserRole::from($validated['role']),
-            'is_active' => $validated['is_active'] ?? $workspace->is_active,
-        ]);
+                $workspace->update([
+                    'role' => UserRole::from($validated['role']),
+                    'is_active' => $validated['is_active'] ?? $workspace->is_active,
+                ]);
 
-        if ($workspace->isCompanyUser()) {
-            $this->syncUserPermissions->execute($workspace, $company, $validated['permissions'] ?? []);
-        } else {
-            $workspace->permissions()->delete();
+                if ($workspace->isCompanyUser()) {
+                    $this->syncUserPermissions->execute($workspace, $company, $validated['permissions'] ?? []);
+                } else {
+                    $workspace->permissions()->delete();
+                }
+
+                $this->workspaceManager->syncLegacyUserColumns($user);
+
+                return $this->tenantAccess->sync($user->fresh(), $company, (bool) $workspace->is_active, $request->user());
+            });
+        } catch (TenantAccessProvisioningException $e) {
+            throw ValidationException::withMessages(['email' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->back()->withInput()
+                ->with('error', 'O acesso não foi atualizado: não foi possível atualizar o login no sistema vinculado. Erro: '.$e->getMessage());
         }
-
-        $this->workspaceManager->syncLegacyUserColumns($user);
 
         return redirect()
             ->route('admin.companies.users.index', $company)
-            ->with('success', 'Acesso atualizado.');
+            ->with('success', 'Acesso atualizado.'.($provisioned['created'] ?? false ? $this->tenantInvitationMessage($provisioned) : ''));
     }
 
     public function destroy(Company $company, User $user): RedirectResponse
@@ -201,14 +229,19 @@ class CompanyUserController extends Controller
                 ->with('error', 'Não é possível remover o único administrador da empresa.');
         }
 
-        $workspace->permissions()->delete();
-        $workspace->delete();
+        DB::transaction(function () use ($company, $user, $workspace): void {
+            // Antes de apagar: o login no inquilino vinculado é desativado (os dados de lá ficam).
+            $this->tenantAccess->deactivate($user, $company, request()->user());
 
-        if ($user->workspaces()->doesntExist()) {
-            $user->delete();
-        } else {
-            $this->workspaceManager->syncLegacyUserColumns($user);
-        }
+            $workspace->permissions()->delete();
+            $workspace->delete();
+
+            if ($user->workspaces()->doesntExist()) {
+                $user->delete();
+            } else {
+                $this->workspaceManager->syncLegacyUserColumns($user);
+            }
+        });
 
         return redirect()
             ->route('admin.companies.users.index', $company)
@@ -236,6 +269,31 @@ class CompanyUserController extends Controller
         return redirect()
             ->back(fallback: route('admin.companies.users.index', $company))
             ->with('success', $message);
+    }
+
+    /**
+     * Envia o convite do inquilino vinculado (marca e link dele) para o login recém-criado.
+     *
+     * @param  array{tenant: Tenant, user: User, created: bool, owner: bool}|null  $provisioned
+     */
+    private function tenantInvitationMessage(?array $provisioned): string
+    {
+        if ($provisioned === null || ! $provisioned['created']) {
+            return '';
+        }
+
+        $name = $provisioned['tenant']->name();
+        $profile = $provisioned['owner'] ? 'Owner' : 'membro da equipe, sem permissões';
+
+        try {
+            $this->tenantAccess->sendInvitation($provisioned);
+
+            return " Login no sistema {$name} criado ({$profile}); convite enviado para definir a senha.";
+        } catch (\Throwable $e) {
+            report($e);
+
+            return " Login no sistema {$name} criado ({$profile}), mas o convite não pôde ser enviado. Erro: ".$e->getMessage();
+        }
     }
 
     private function companyUsersQuery(Company $company)
