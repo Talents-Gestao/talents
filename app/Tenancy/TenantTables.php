@@ -12,6 +12,8 @@ final class TenantTables
 {
     /** @var list<string> */
     public const ALL = [
+        // Sem modelo: tokens de senha (migration 2026_12_09_110000, chave tenant_key + email).
+        'password_reset_tokens',
         'action_plan_items',
         'action_plans',
         'admin_dashboard_settings',

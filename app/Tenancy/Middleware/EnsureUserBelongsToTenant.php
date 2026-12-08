@@ -2,15 +2,16 @@
 
 namespace App\Tenancy\Middleware;
 
+use App\Tenancy\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Defesa em profundidade: o usuário autenticado precisa ter vindo do banco do inquilino da
- * requisição. Se não veio (sessão ou cookie de outro inquilino), a requisição segue como visitante.
+ * Defesa em profundidade (banco único): o usuário autenticado precisa ser do inquilino da requisição
+ * (`users.tenant_key`). O provedor de autenticação já consulta sob o filtro do inquilino; se mesmo assim chegar um
+ * usuário de outro inquilino (sessão, lembrar-me), a sessão é invalidada e a requisição segue como visitante.
  */
 class EnsureUserBelongsToTenant
 {
@@ -19,13 +20,10 @@ class EnsureUserBelongsToTenant
         $guard = Auth::guard();
         $user = $guard->hasUser() || $request->hasSession() ? $guard->user() : null;
 
-        if ($user !== null && method_exists($user, 'getConnectionName')) {
-            $connection = $user->getConnectionName() ?? DB::getDefaultConnection();
-            if ($connection !== DB::getDefaultConnection()) {
-                $guard->forgetUser();
-                if ($request->hasSession()) {
-                    $request->session()->invalidate();
-                }
+        if ($user !== null && $user->getAttribute('tenant_key') !== TenantManager::currentKey()) {
+            $guard->forgetUser();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
             }
         }
 
