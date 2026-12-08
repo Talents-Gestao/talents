@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\DailyQuote;
 use App\Models\User;
 use App\Support\MetamorfoseDailyQuote;
+use App\Tenancy\TenantDb;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,8 @@ use Tests\Concerns\UsesPassegTenant;
 use Tests\TestCase;
 
 /**
- * Fase D: `tenants:copy-catalogs` leva os catálogos da Talents para a PASSEG (só lê a Talents, só grava na PASSEG),
- * e daí em diante cada lado edita os seus sem afetar o outro.
+ * `tenants:copy-catalogs` no banco único: copia os catálogos da Talents como linhas novas da PASSEG (só lê linhas
+ * da Talents, só grava linhas da PASSEG), e daí em diante cada lado edita os seus sem afetar o outro.
  */
 class TenantCatalogCopyTest extends TestCase
 {
@@ -96,11 +97,12 @@ class TenantCatalogCopyTest extends TestCase
         return compact('author', 'company', 'plan', 'tasksModule', 'template', 'fork', 'feedback', 'version');
     }
 
-    /** @return array<string, int> */
+    /** @return array<string, int> linhas do inquilino corrente */
     private function counts(): array
     {
-        return collect(['plans', 'module_plan', 'survey_templates', 'feedback_templates', 'strategic_calendar_items', 'commercial_contract_templates', 'finance_payment_methods', 'daily_quotes'])
-            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->count()])
+        return collect(['plans', 'survey_templates', 'survey_template_questions', 'feedback_templates', 'strategic_calendar_items', 'commercial_contract_templates', 'finance_payment_methods', 'daily_quotes'])
+            ->mapWithKeys(fn (string $table) => [$table => TenantDb::table($table)->count()])
+            ->put('module_plan', DB::table('module_plan')->whereIn('plan_id', TenantDb::table('plans')->pluck('id'))->count())
             ->all();
     }
 
@@ -108,44 +110,44 @@ class TenantCatalogCopyTest extends TestCase
     {
         $seeded = $this->seedTalentsCatalogs();
         $talentsBefore = $this->counts();
-        // Mesmo módulo com outro id na PASSEG: o vínculo do plano tem de seguir a chave, não o id da Talents.
-        $this->inPasseg(function () {
-            $module = (array) DB::table('modules')->where('key', 'tarefas')->first();
-            DB::table('modules')->where('id', $module['id'])->delete();
-            unset($module['id']);
-            DB::table('modules')->insert($module);
-        });
 
         $this->artisan('tenants:copy-catalogs', ['tenant' => 'passeg'])->assertSuccessful();
 
-        $this->assertSame($talentsBefore, $this->counts(), 'A cópia alterou o banco da Talents.');
+        $this->assertSame($talentsBefore, $this->counts(), 'A cópia alterou as linhas da Talents.');
         $this->assertSame('conteudo-do-modelo', Storage::disk('local')->get(self::DOCX_PATH));
 
         $this->inPasseg(function () use ($seeded) {
-            $this->assertSame(0, DB::table('users')->count());
-            $this->assertSame(0, DB::table('companies')->count());
+            $this->assertSame(0, TenantDb::table('users')->count());
+            $this->assertSame(0, TenantDb::table('companies')->count());
 
-            $passegTasksModule = (int) DB::table('modules')->where('key', 'tarefas')->value('id');
-            $this->assertNotSame($seeded['tasksModule'], $passegTasksModule);
-            $this->assertTrue(DB::table('module_plan')->where('plan_id', $seeded['plan'])->where('module_id', $passegTasksModule)->exists());
+            // Linhas novas, com ids novos; modules é global e o vínculo segue o mesmo módulo.
+            $plan = (int) TenantDb::table('plans')->where('slug', 'plano-nr1-teste')->value('id');
+            $this->assertNotSame($seeded['plan'], $plan);
+            $this->assertTrue(DB::table('module_plan')->where('plan_id', $plan)->where('module_id', $seeded['tasksModule'])->exists());
 
-            $template = DB::table('survey_templates')->find($seeded['template']);
+            $template = TenantDb::table('survey_templates')->where('title', 'Instrumento base')->first();
+            $this->assertNotSame($seeded['template'], (int) $template->id);
             $this->assertNull($template->created_by);
-            $this->assertSame($seeded['template'], (int) DB::table('survey_templates')->find($seeded['fork'])->forked_from_id);
-            $this->assertSame(1, DB::table('survey_template_questions')->count());
+            $this->assertSame((int) $template->id, (int) TenantDb::table('survey_templates')->where('title', 'Instrumento derivado')->value('forked_from_id'));
+            $this->assertSame(1, TenantDb::table('survey_template_questions')->count());
 
-            $this->assertSame(['Feedback padrão'], DB::table('feedback_templates')->pluck('title')->all());
-            $this->assertSame($seeded['version'], (int) DB::table('feedback_templates')->find($seeded['feedback'])->current_version_id);
+            $this->assertSame(['Feedback padrão'], TenantDb::table('feedback_templates')->pluck('title')->all());
+            $feedback = TenantDb::table('feedback_templates')->first();
+            $this->assertSame(
+                (int) TenantDb::table('feedback_template_versions')->where('feedback_template_id', $feedback->id)->value('id'),
+                (int) $feedback->current_version_id,
+            );
+            $this->assertNotSame($seeded['version'], (int) $feedback->current_version_id);
 
-            $this->assertSame(['Dia do RH'], DB::table('strategic_calendar_items')->pluck('title')->all());
-            $this->assertNull(DB::table('strategic_calendar_items')->value('created_by'));
+            $this->assertSame(['Dia do RH'], TenantDb::table('strategic_calendar_items')->pluck('title')->all());
+            $this->assertNull(TenantDb::table('strategic_calendar_items')->value('created_by'));
 
-            $contract = DB::table('commercial_contract_templates')->first();
+            $contract = TenantDb::table('commercial_contract_templates')->first();
             $this->assertNull($contract->created_by);
             $this->assertSame('conteudo-do-modelo', Storage::disk('local')->get(self::DOCX_PATH));
 
-            $this->assertSame(1, DB::table('finance_payment_methods')->where('slug', 'cartao-corporativo-teste')->count());
-            $this->assertSame(52, DB::table('daily_quotes')->count());
+            $this->assertSame(1, TenantDb::table('finance_payment_methods')->where('slug', 'cartao-corporativo-teste')->count());
+            $this->assertSame(52, TenantDb::table('daily_quotes')->count());
         });
     }
 
@@ -180,6 +182,7 @@ class TenantCatalogCopyTest extends TestCase
     public function test_daily_quotes_are_edited_independently_on_each_side(): void
     {
         $firstDay = Carbon::create(2026, 1, 1);
+        $this->artisan('tenants:copy-catalogs', ['tenant' => 'passeg'])->assertSuccessful();
 
         $this->inPasseg(function () use ($firstDay) {
             DailyQuote::query()->where('number', 1)->firstOrFail()->update(['word' => 'Segurança']);
