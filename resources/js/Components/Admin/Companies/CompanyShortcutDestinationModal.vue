@@ -8,6 +8,7 @@ import { formatCnpj } from '@/utils/formatCnpj';
 import { ChevronRightIcon } from '@heroicons/vue/24/outline';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     show: { type: Boolean, default: false },
@@ -72,7 +73,7 @@ const roleLabel = (role) => {
     const map = {
         company_admin: 'Administrador da empresa',
         company_user: 'Usuário',
-        super_admin: 'Admin Talents',
+        super_admin: `Admin ${orgName()}`,
     };
     return map[String(role || '').toLowerCase()] ?? role ?? '—';
 };

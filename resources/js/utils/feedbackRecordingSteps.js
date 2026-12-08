@@ -1,3 +1,4 @@
+import { orgName } from './orgName.js';
 /**
  * Etapas visíveis da seção «Gravação e relatório» (só apresentação): Enviar → Confirmar falantes → Processar →
  * Revisar relatório. Lê o que o servidor já manda (recording e recordingAi); não decide permissão nem regra.
@@ -62,7 +63,7 @@ export function rewindOptions(steps, recording, ai, access = {}) {
         if (step.status !== 'done' || !allowedBy[step.key]) return { clickable: false, reason: '' };
         if (blocked) return { clickable: false, reason: blocked };
         if (step.key === 'process') {
-            if (ai?.gate?.allowed !== true) return { clickable: false, reason: 'A IA ainda não foi liberada pela Talents para Feedbacks.' };
+            if (ai?.gate?.allowed !== true) return { clickable: false, reason: `A IA ainda não foi liberada pela ${orgName()} para Feedbacks.` };
             if (ai?.limit_reached) return { clickable: false, reason: 'O limite mensal de IA da empresa foi atingido.' };
         }
 

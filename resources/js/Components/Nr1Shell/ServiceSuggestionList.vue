@@ -4,6 +4,7 @@ import { router } from '@inertiajs/vue3';
 import { computed, reactive } from 'vue';
 import Nr1Button from './Nr1Button.vue';
 import { useNr1Toast } from './useNr1Toast';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     suggestions: {
@@ -48,7 +49,7 @@ const release = () => {
 const request = (item) => {
     router.post(item.request_url, {}, {
         preserveScroll: true,
-        onSuccess: () => push('Conversa solicitada. A Talents entrará em contato.'),
+        onSuccess: () => push(`Conversa solicitada. A ${orgName()} entrará em contato.`),
     });
 };
 </script>
@@ -60,7 +61,7 @@ const request = (item) => {
             <h2 id="catalog-suggestions-title">
                 {{ suggestions.can_moderate ? 'Serviços que a empresa pode contratar' : 'Serviços indicados para a sua empresa' }}<Nr1HelpTip
                     label="os serviços"
-                    :text="suggestions.can_moderate ? 'A Mia olha o catálogo de produtos e os resultados quando a pesquisa encerra. A Talents revisa o texto e só então a empresa vê a sugestão.' : 'Indicações da Talents para apoiar o que a pesquisa mostrou na sua empresa.'"
+                    :text="suggestions.can_moderate ? ('A Mia olha o catálogo de produtos e os resultados quando a pesquisa encerra. A ' + $org + ' revisa o texto e só então a empresa vê a sugestão.') : ('Indicações da ' + $org + ' para apoiar o que a pesquisa mostrou na sua empresa.')"
                 />
             </h2>
             <Nr1Button v-if="canRelease" size="sm" variant="primary" @click="release">Liberar para a empresa</Nr1Button>

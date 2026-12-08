@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import CampaignStatus from './CampaignStatus.vue';
 import EmptyState from './EmptyState.vue';
 import { useNr1Toast } from './useNr1Toast';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     campaign: { type: Object, required: true },
@@ -16,7 +17,7 @@ const props = defineProps({
 
 const MODALITY = {
     online: { icon: '▣', sub: 'Conteúdo gravado • Time e Líderes', desc: 'Aprendizado flexível, com conteúdos específicos para o time e para as lideranças.' },
-    presencial: { icon: '♧', sub: 'Encontro ao vivo • Time e Líderes', desc: 'Treinamentos com especialistas da Talents, troca de experiências e espaço para dúvidas.' },
+    presencial: { icon: '♧', sub: 'Encontro ao vivo • Time e Líderes', desc: `Treinamentos com especialistas da ${orgName()}, troca de experiências e espaço para dúvidas.` },
 };
 
 const { push } = useNr1Toast();
@@ -44,7 +45,7 @@ const showTraining = (card, row) => {
     content.value = { title: `${card.label} · ${row.audience_label}`, paragraphs: lines.filter(Boolean) };
 };
 
-const request = (row) => router.post(row.request_url, {}, { preserveScroll: true, onSuccess: () => push('Proposta solicitada. A Talents entrará em contato.') });
+const request = (row) => router.post(row.request_url, {}, { preserveScroll: true, onSuccess: () => push(`Proposta solicitada. A ${orgName()} entrará em contato.`) });
 
 // Talents: marcar contratado (escopo obrigatório) e remover.
 const contractTarget = ref(null);
@@ -221,7 +222,7 @@ const copy = async (url) => {
             <div v-if="isTalents" id="campaignSettings" class="n1-card c12">
                 <Nr1SectionHeader :title="companyName ? `Serviços contratados · ${companyName}` : 'Serviços contratados'" :icon="BriefcaseIcon">
                     <template #title><Nr1HelpTip label="os serviços contratados" text="Defina os públicos atendidos por cada modalidade. A orientação é incluída em todas as campanhas." /></template>
-                    <template #actions><span class="n1-pill blue">Gestão Talents</span></template>
+                    <template #actions><span class="n1-pill blue">Gestão {{ $org }}</span></template>
                 </Nr1SectionHeader>
                 <div class="n1-g12">
                     <div v-for="card in campaign.trainings" :key="card.modality" class="n1-setting c6">

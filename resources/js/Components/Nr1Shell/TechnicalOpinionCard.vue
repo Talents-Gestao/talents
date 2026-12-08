@@ -63,7 +63,7 @@ onUnmounted(stopPoll);
 <template>
     <section class="n1-card c12" aria-labelledby="opinion-title">
         <Nr1SectionHeader id="opinion-title" title="Parecer técnico" :icon="DocumentTextIcon">
-            <template #actions><span class="n1-pill gray">Só Talents</span></template>
+            <template #actions><span class="n1-pill gray">Só {{ $org }}</span></template>
         </Nr1SectionHeader>
 
             <p class="n1-tiny">A empresa não vê este texto. Ele não muda os PDFs já emitidos.</p>

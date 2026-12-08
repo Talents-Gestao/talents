@@ -23,7 +23,7 @@ onMounted(() => {
 
 <template>
     <section :id="solutions.anchor" class="n1-card c12 n1-solutions" aria-labelledby="solutions-title" data-solutions-block>
-        <Nr1SectionHeader id="solutions-title" title="Soluções Talents" :icon="SparklesIcon">
+        <Nr1SectionHeader id="solutions-title" :title="`Soluções ${$org}`" :icon="SparklesIcon">
             <template #title>
                 <Nr1HelpTip label="as soluções" text="Serviços que podem apoiar o plano de ação, a partir dos fatores sinalizados na pesquisa." />
             </template>

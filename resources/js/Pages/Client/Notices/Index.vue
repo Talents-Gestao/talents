@@ -41,7 +41,7 @@ function formatPublished(iso) {
                 <div>
                     <h2 class="text-xl font-semibold leading-tight text-talents-900">Avisos e novidades</h2>
                     <p class="mt-1 text-sm text-slate-500">
-                        Atualizações do calendário estratégico e comunicados da Talents.
+                        Atualizações do calendário estratégico e comunicados da {{ $org }}.
                     </p>
                 </div>
                 <div v-if="notices.data?.length" class="flex flex-wrap gap-2">

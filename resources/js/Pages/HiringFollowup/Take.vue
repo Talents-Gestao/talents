@@ -1,4 +1,5 @@
 <script setup>
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import InputError from '@/Components/InputError.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -28,12 +29,12 @@ const submit = () => {
 </script>
 
 <template>
-    <Head title="Acompanhamento Talents" />
+    <Head :title="`Acompanhamento ${$org}`" />
 
     <div class="app-shell min-h-screen text-slate-900">
         <header class="border-b border-white/40 bg-white/80 px-4 py-4 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-2xl items-center gap-3">
-                <img src="/images/logo.png" alt="Talents" class="h-10 w-auto" />
+                <ApplicationLogo class="h-10 w-auto" />
                 <div>
                     <p class="text-xs uppercase tracking-widest text-talents-600">Acompanhamento {{ survey.moment_label }}</p>
                     <p class="text-lg font-semibold text-slate-900">{{ survey.company_name }}</p>
@@ -48,9 +49,9 @@ const submit = () => {
                         {{ survey.greeting_name ? `Olá, ${survey.greeting_name}!` : 'Olá!' }}
                     </p>
                     <p class="mt-1 text-sm text-slate-600">
-                        <template v-if="isManager">A Talents quer saber como está a chegada da pessoa contratada. Leva menos de um minuto.</template>
+                        <template v-if="isManager">A {{ $org }} quer saber como está a chegada da pessoa contratada. Leva menos de um minuto.</template>
                         <template v-else>
-                            A Talents quer saber como você está. Leva menos de um minuto e a sua resposta é confidencial: não é
+                            A {{ $org }} quer saber como você está. Leva menos de um minuto e a sua resposta é confidencial: não é
                             compartilhada com o seu gestor nem com a empresa.
                         </template>
                     </p>
@@ -92,7 +93,7 @@ const submit = () => {
                 <div class="rounded-xl border border-slate-200 bg-white/70 p-4">
                     <label class="flex items-start gap-2 text-sm font-semibold text-slate-800">
                         <input v-model="form.support_requested" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-talents-600" />
-                        Preciso de apoio da Talents
+                        Preciso de apoio da {{ $org }}
                     </label>
                     <div v-if="form.support_requested" class="mt-3">
                         <label for="support_note" class="text-xs font-semibold text-slate-700">Conte, se quiser, em que podemos ajudar (opcional)</label>

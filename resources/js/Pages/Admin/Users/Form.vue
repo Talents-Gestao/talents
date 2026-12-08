@@ -173,7 +173,7 @@ const submit = () => {
             <div v-if="fullAccess" class="rounded-xl border border-talents-200 bg-talents-50 px-4 py-3 text-sm text-talents-950">
                 <p class="font-semibold">Acesso total</p>
                 <p class="mt-1 text-talents-900/90">
-                    Admin Talents vê e faz tudo no sistema, em todas as empresas, inclusive módulos novos, e é o único que
+                    Admin {{ $org }} vê e faz tudo no sistema, em todas as empresas, inclusive módulos novos, e é o único que
                     acessa a Equipe e concede ou revoga permissões. As ações sensíveis do NR-1 continuam pedindo a
                     verificação em duas etapas. O que o Administrador da empresa e o Usuário da empresa veem é definido em
                     Clientes → empresa → Usuários.
@@ -219,7 +219,7 @@ const submit = () => {
                 <p class="text-sm font-semibold text-gray-900">Verificação em duas etapas</p>
                 <p class="mt-1 text-xs text-gray-600">
                     {{ mfa.active ? 'Ativa neste usuário.' : 'Este usuário não tem verificação em duas etapas ativa.' }}
-                    Só o Admin Talents reseta (nunca a própria conta); o reset é registrado e o usuário é avisado por e-mail.
+                    Só o Admin {{ $org }} reseta (nunca a própria conta); o reset é registrado e o usuário é avisado por e-mail.
                 </p>
                 <button v-if="mfa.active" type="button" class="mt-2 rounded-md border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-800" @click="resetMfa">Resetar verificação em duas etapas</button>
             </div>

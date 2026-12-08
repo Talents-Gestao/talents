@@ -7,6 +7,7 @@ import LevelPill from './LevelPill.vue';
 import MeasureDetails from './MeasureDetails.vue';
 import Nr1Button from './Nr1Button.vue';
 import { useNr1Toast } from './useNr1Toast';
+import { orgName } from '@/utils/orgName';
 
 /**
  * Cartão de medida do plano de ação: sugestão completa editável in-card (Talents),
@@ -19,7 +20,7 @@ const props = defineProps({
     dueOrigins: {
         type: Object,
         default: () => ({
-            talents: 'Sugerido pela Talents',
+            talents: `Sugerido pela ${orgName()}`,
             legal: 'Prazo legal ou contratual',
             company: 'Pedido da empresa',
         }),
@@ -149,7 +150,7 @@ const dateBr = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
             </div>
             <div class="n1-action-chips">
                 <LevelPill v-if="measure.risk_level" :risk="measure.risk_level" :label="measure.band_label" />
-                <span class="n1-chip" :class="{ done: confirmed }">{{ confirmed ? '✓ Confirmada pela empresa' : 'Sugestão Talents' }}</span>
+                <span class="n1-chip" :class="{ done: confirmed }">{{ confirmed ? '✓ Confirmada pela empresa' : ('Sugestão ' + $org + '') }}</span>
                 <span class="n1-chip n1-chip-status" :data-status="measure.status">{{ measure.status_label }}</span>
             </div>
         </div>
@@ -230,7 +231,7 @@ const dateBr = (iso) => (iso ? iso.split('-').reverse().join('/') : '—');
                     <label class="n1-label" :for="'owner-' + measure.id">Responsável {{ confirmed ? 'confirmado' : 'sugerido' }}</label>
                     <template v-if="confirmed">
                         <div class="n1-readonly">{{ measure.confirmed.responsible }}</div>
-                        <p class="n1-tiny">Sugerido pela Talents: {{ measure.suggested.responsible ?? '—' }}</p>
+                        <p class="n1-tiny">Sugerido pela {{ $org }}: {{ measure.suggested.responsible ?? '—' }}</p>
                     </template>
                     <template v-else-if="canConfirm">
                         <select :id="'owner-' + measure.id" v-model="confirmForm.responsible_user_id" class="n1-field">

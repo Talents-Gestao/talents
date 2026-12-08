@@ -29,7 +29,7 @@ const laudo = computed(() => props.documents.laudo ?? null);
             </div>
             <div v-else>
                 <div class="n1-eyebrow">Parecer</div>
-                <h1>Parecer da sua empresa.<Nr1HelpTip label="o parecer" text="O parecer técnico e os documentos publicados pela Talents aparecem aqui, para consulta da sua empresa." /></h1>
+                <h1>Parecer da sua empresa.<Nr1HelpTip label="o parecer" :text="`O parecer técnico e os documentos publicados pela ${$org} aparecem aqui, para consulta da sua empresa.`" /></h1>
             </div>
         </div>
 

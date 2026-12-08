@@ -41,7 +41,7 @@ const showTraining = (training) => {
 <template>
     <div>
         <div v-if="mode === 'minha-jornada'" class="n1-view-intro">
-            <div class="n1-eyebrow">Talents • Sua participação faz diferença</div>
+            <div class="n1-eyebrow">{{ $org }} • Sua participação faz diferença</div>
             <h1>Bem-vindo à Campanha NR-1</h1>
             <p>Conheça as orientações da pesquisa, acesse seus treinamentos e responda com tranquilidade. Sua participação ajuda a compreender as condições de trabalho da equipe.</p>
             <span v-if="audienceBadge" class="n1-pill" style="background: #ffffff25; color: #fff">{{ audienceBadge }}</span>

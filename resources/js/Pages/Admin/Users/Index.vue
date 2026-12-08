@@ -6,6 +6,7 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     users: Array,
@@ -27,7 +28,7 @@ const remove = async (user) => {
 
 // Admin Talents (Owner): acesso total. Usuário: acesso pelas permissões marcadas na Equipe.
 const profileBadge = (user) => (user.is_owner
-    ? { text: 'Admin Talents', class: 'bg-violet-100 text-violet-800' }
+    ? { text: `Admin ${orgName()}`, class: 'bg-violet-100 text-violet-800' }
     : { text: 'Usuário', class: 'bg-talents-100 text-talents-800' });
 
 const resendInvitation = async (user) => {
@@ -51,14 +52,14 @@ const resendInvitation = async (user) => {
 </script>
 
 <template>
-    <Head title="Equipe Talents" />
+    <Head :title="`Equipe ${$org}`" />
 
     <AdminLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900">Equipe Talents</h2>
-                    <p class="text-sm text-gray-600">Admin Talents (acesso total) e Usuários (acesso pelas permissões marcadas)</p>
+                    <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900">Equipe {{ $org }}</h2>
+                    <p class="text-sm text-gray-600">Admin {{ $org }} (acesso total) e Usuários (acesso pelas permissões marcadas)</p>
                 </div>
                 <Link v-if="canAdmin('equipe', 'create')" :href="route('admin.users.create')">
                     <PrimaryButton>Novo membro</PrimaryButton>

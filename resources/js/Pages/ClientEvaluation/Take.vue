@@ -1,6 +1,8 @@
 <script setup>
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import InputError from '@/Components/InputError.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     evaluation: { type: Object, required: true },
@@ -20,7 +22,7 @@ const dimensions = [
     {
         key: 'service_score',
         label: 'Atendimento',
-        hint: 'Como foi o contato com o time Talents?',
+        hint: `Como foi o contato com o time ${orgName()}?`,
     },
     {
         key: 'delivery_score',
@@ -48,12 +50,12 @@ const scoreButtonClass = (active) =>
 </script>
 
 <template>
-    <Head title="Avaliação Talents" />
+    <Head :title="`Avaliação ${$org}`" />
 
     <div class="app-shell min-h-screen text-slate-900">
         <header class="border-b border-white/40 bg-white/80 px-4 py-4 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-2xl items-center gap-3">
-                <img src="/images/logo.png" alt="Talents" class="h-10 w-auto" />
+                <ApplicationLogo class="h-10 w-auto" />
                 <div>
                     <p class="text-xs uppercase tracking-widest text-talents-600">Avaliação</p>
                     <p class="text-lg font-semibold text-slate-900">{{ evaluation.company_name }}</p>
@@ -63,14 +65,14 @@ const scoreButtonClass = (active) =>
 
         <form class="mx-auto max-w-2xl space-y-6 px-4 py-8" @submit.prevent="submit">
             <p class="text-sm text-slate-600">
-                Sua opinião sobre o trabalho da Talents no ciclo
+                Sua opinião sobre o trabalho da {{ $org }} no ciclo
                 <span class="font-semibold text-slate-900">{{ evaluation.cycle_label }}</span>.
                 Leva cerca de 2 minutos e este link aceita uma resposta.
             </p>
 
             <fieldset class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <legend class="px-1 text-sm font-semibold text-slate-900">
-                    De 0 a 10, o quanto você recomendaria a Talents?
+                    De 0 a 10, o quanto você recomendaria a {{ $org }}?
                 </legend>
                 <div class="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-11" role="group" aria-label="Nota de recomendação">
                     <button

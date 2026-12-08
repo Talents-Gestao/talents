@@ -43,10 +43,10 @@ describe('ícone de ajuda do painel NR-1 (tooltip)', () => {
             'LegacyOverviewView.vue': 'Panorama da campanha com os resultados já calculados no modelo anterior.',
             'ParecerView.vue': 'revisão e publicação dos documentos e, por último, o Inventário de Riscos Psicossocial.',
             'LegacyDocumentsView.vue': 'A publicação do parecer exige o inventário psicossocial no painel da empresa.',
-            'PlanView.vue': 'Para executá-las com o apoio da Talents, solicite um orçamento.',
+            'PlanView.vue': 'Para executá-las com o apoio da ${$org}, solicite um orçamento.',
             'LegacyPlanView.vue': 'Medidas do plano registrado no parecer técnico desta campanha, com responsáveis e prazos.',
             'SolutionsBlock.vue': 'Serviços que podem apoiar o plano de ação, a partir dos fatores sinalizados na pesquisa.',
-            'ServiceSuggestionList.vue': 'A Talents revisa o texto e só então a empresa vê a sugestão.',
+            'ServiceSuggestionList.vue': "' + $org + ' revisa o texto e só então a empresa vê a sugestão.",
         };
         for (const [file, text] of Object.entries(converted)) {
             const src = read(`${shellDir}/${file}`);

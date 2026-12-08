@@ -272,7 +272,7 @@ const applyFilters = () => {
                                                     :aria-label="`Cadastrar ${c.name || 'candidato'} no Talents`"
                                                     @click="importCandidate(c.solides_id, c.name, c.email, null)"
                                                 >
-                                                    Cadastrar no Talents
+                                                    Cadastrar no {{ $org }}
                                                 </button>
                                             </td>
                                         </tr>
@@ -347,7 +347,7 @@ const applyFilters = () => {
                                             :aria-label="`Cadastrar ${c.fullName || 'candidato'} no Talents`"
                                             @click="importCandidate(c.id, c.fullName, c.mainEmail, c.mobile || c.phone)"
                                         >
-                                            Cadastrar no Talents
+                                            Cadastrar no {{ $org }}
                                         </button>
                                     </td>
                                 </tr>

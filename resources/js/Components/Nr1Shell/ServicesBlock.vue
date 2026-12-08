@@ -11,6 +11,7 @@ import Nr1HelpTip from './Nr1HelpTip.vue';
 import Nr1SectionHeader from './Nr1SectionHeader.vue';
 import ServiceSuggestionList from './ServiceSuggestionList.vue';
 import { useNr1Toast } from './useNr1Toast';
+import { orgName } from '@/utils/orgName';
 
 /**
  * Bloco «Serviços que a empresa pode contratar» do Plano de ação, logo depois de «Medidas preventivas e
@@ -29,7 +30,7 @@ const suggestions = computed(() => props.solutions.serviceSuggestions ?? { items
 const canModerate = computed(() => Boolean(suggestions.value.can_moderate));
 const request = (item) => {
     const url = props.solutions.requestUrlBase.replace('__MATCH__', item.id);
-    router.post(url, {}, { preserveScroll: true, onSuccess: () => push('Conversa solicitada. A Talents entrará em contato.') });
+    router.post(url, {}, { preserveScroll: true, onSuccess: () => push(`Conversa solicitada. A ${orgName()} entrará em contato.`) });
 };
 
 // /client/surveys/{s}/solucoes (empresa) leva para cá com a âncora do bloco: rola até ele ao abrir.
@@ -45,11 +46,11 @@ onMounted(() => {
             <template #title>
                 <Nr1HelpTip
                     label="os serviços"
-                    :text="canModerate ? 'A Mia olha o catálogo de produtos e os resultados quando a pesquisa encerra. A Talents revisa o texto e só então a empresa vê a sugestão.' : 'Indicações da Talents para apoiar o que a pesquisa mostrou na sua empresa.'"
+                    :text="canModerate ? ('A Mia olha o catálogo de produtos e os resultados quando a pesquisa encerra. A ' + $org + ' revisa o texto e só então a empresa vê a sugestão.') : ('Indicações da ' + $org + ' para apoiar o que a pesquisa mostrou na sua empresa.')"
                 />
             </template>
             <template #subtitle>
-                {{ isCompany ? 'Serviços indicados pela Talents para apoiar o plano de ação.' : 'Serviços liberados pela Talents para apoiar o plano de ação.' }}
+                {{ isCompany ? ('Serviços indicados pela ' + $org + ' para apoiar o plano de ação.') : ('Serviços liberados pela ' + $org + ' para apoiar o plano de ação.') }}
                 <span v-if="canModerate && suggestions.generated_at" class="n1-section-note">Gerado em {{ suggestions.generated_at }}.</span>
             </template>
             <template v-if="solutions.recommendations.length" #actions>
@@ -70,7 +71,7 @@ onMounted(() => {
             <h3>Recomendações relacionadas aos resultados</h3>
             <template v-if="!isCompany">
                 <EmptyState v-if="solutions.locked" title="Recomendações ainda bloqueadas" text="Elas aparecem para a empresa e para a consultoria quando o relatório da campanha for publicado." />
-                <EmptyState v-else-if="!solutions.recommendations.length" title="Ainda não há recomendações para esta campanha" text="Elas aparecem quando uma dimensão fica em atenção e a Talents libera o serviço correspondente." />
+                <EmptyState v-else-if="!solutions.recommendations.length" title="Ainda não há recomendações para esta campanha" :text="`Elas aparecem quando uma dimensão fica em atenção e a ${$org} libera o serviço correspondente.`" />
             </template>
 
             <div v-if="solutions.recommendations.length" class="n1-g12">
@@ -93,7 +94,7 @@ onMounted(() => {
         </div>
 
         <div v-if="solutions.requests?.length" class="n1-solutions-part">
-            <h3>Seus pedidos à Talents</h3>
+            <h3>Seus pedidos à {{ $org }}</h3>
             <ul class="n1-reqlist">
                 <li v-for="row in solutions.requests" :key="row.id">
                     <div><b>{{ row.subject }}</b><small>{{ row.kind }} · pedido em {{ row.requested_at }}</small></div>

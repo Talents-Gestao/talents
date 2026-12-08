@@ -158,7 +158,7 @@ const saveAudienceLink = (link) =>
                 </div>
             </div>
             <p v-if="!resultsAvailable" class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                Resultados, plano de ação e documentos ficam disponíveis depois que a Talents publicar a campanha.
+                Resultados, plano de ação e documentos ficam disponíveis depois que a {{ $org }} publicar a campanha.
             </p>
             <div v-else class="mt-6 flex flex-wrap gap-3">
                 <Link

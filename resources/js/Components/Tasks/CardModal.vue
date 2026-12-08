@@ -1134,8 +1134,8 @@ function itemDueClass(item) {
                 </p>
                 <p v-if="isReadOnly" class="mt-1 text-xs text-slate-500">
                     {{ canComment
-                        ? 'Pode visualizar e comentar. Edições ao conteúdo são feitas pela equipe Talents.'
-                        : 'Somente leitura. Edições e comentários são feitos pela equipe Talents.' }}
+                        ? ('Pode visualizar e comentar. Edições ao conteúdo são feitas pela equipe ' + $org + '.')
+                        : ('Somente leitura. Edições e comentários são feitos pela equipe ' + $org + '.') }}
                 </p>
                 <div class="mt-4 flex items-center gap-5 text-xs">
                     <button
@@ -1689,7 +1689,7 @@ function itemDueClass(item) {
                             <div class="mt-1 max-h-52 space-y-3 overflow-y-auto rounded-md border border-slate-200 bg-slate-50/60 p-2 text-sm">
                                 <div v-if="assignableTeamUsers.length">
                                     <p class="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                                        Equipe Talents
+                                        Equipe {{ $org }}
                                     </p>
                                     <label
                                         v-for="u in assignableTeamUsers"
@@ -1726,13 +1726,13 @@ function itemDueClass(item) {
                                     v-else-if="!assignableTeamUsers.length"
                                     class="text-xs text-slate-500"
                                 >
-                                    Selecione uma empresa para responsáveis do cliente ou atribua a equipe Talents.
+                                    Selecione uma empresa para responsáveis do cliente ou atribua a equipe {{ $org }}.
                                 </p>
                                 <p
                                     v-else-if="!cardUpdate.company_id"
                                     class="text-xs text-slate-500"
                                 >
-                                    Selecione a empresa acima (ou marque um usuário do cliente na Equipe Talents) para incluir responsáveis do portal.
+                                    Selecione a empresa acima (ou marque um usuário do cliente na Equipe {{ $org }}) para incluir responsáveis do portal.
                                 </p>
                             </div>
                         </div>

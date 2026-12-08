@@ -376,7 +376,7 @@ onMounted(async () => {
                 v-if="detail"
                 class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
             >
-                <h3 class="mb-2 text-sm font-semibold text-slate-800">Aderência (Talents)</h3>
+                <h3 class="mb-2 text-sm font-semibold text-slate-800">Aderência ({{ $org }})</h3>
                 <p class="mb-3 text-xs text-slate-600">
                     Na análise de aderência (Compliance &gt; Marcações &gt; Aderência), as batidas SAI.1 / ENT.2 são
                     comparadas ao horário de almoço esperado. Marque abaixo se este colaborador usa o

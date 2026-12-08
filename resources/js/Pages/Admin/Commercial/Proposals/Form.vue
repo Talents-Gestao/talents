@@ -1587,7 +1587,7 @@ watch(suggestUpdatedContract, (on) => {
                     <header class="-mx-5 -mt-5 mb-5 border-b border-talents-100 bg-talents-50/80 px-5 py-3.5">
                         <h3 class="text-base font-bold tracking-tight text-talents-900">Palestra — dados do evento (contrato)</h3>
                         <p class="mt-1 text-xs leading-relaxed text-slate-600">
-                            Alimentam os placeholders do modelo &quot;Palestra — Padrão Talents&quot; (tema, data, local, formato, etc.).
+                            Alimentam os placeholders do modelo &quot;Palestra — Padrão {{ $org }}&quot; (tema, data, local, formato, etc.).
                         </p>
                     </header>
                     <div class="mt-4 grid gap-4 sm:grid-cols-2">

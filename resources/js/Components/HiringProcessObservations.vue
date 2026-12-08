@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { ChatBubbleLeftRightIcon, ChevronDownIcon } from '@heroicons/vue/24/outline';
 import { computed, ref } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     processId: { type: Number, required: true },
@@ -35,7 +36,7 @@ const formatDate = (iso) => {
     }
 };
 
-const roleLabel = (role) => (role === 'talents' ? 'Talents' : 'Cliente');
+const roleLabel = (role) => (role === 'talents' ? `${orgName()}` : 'Cliente');
 
 const submit = () => {
     form.post(props.storeUrl, {

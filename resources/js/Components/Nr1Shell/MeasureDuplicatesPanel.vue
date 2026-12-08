@@ -53,7 +53,7 @@ const apply = () => {
 <template>
     <div class="n1-card c12 no-print" role="region" aria-labelledby="nr1-duplicates-title">
         <Nr1SectionHeader id="nr1-duplicates-title" title="Sugestões duplicadas" :icon="DocumentDuplicateIcon">
-            <template #actions><span class="n1-pill warn">Só Talents</span></template>
+            <template #actions><span class="n1-pill warn">Só {{ $org }}</span></template>
         </Nr1SectionHeader>
         <p>{{ duplicatesHeadline(duplicates.groups) }} Só sai sugestão da Mia sem alteração; medidas manuais, editadas, confirmadas ou com evidência são sempre mantidas.</p>
         <Nr1Button v-if="!open" variant="primary" @click="open = true">Unificar sugestões duplicadas</Nr1Button>

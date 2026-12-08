@@ -588,7 +588,7 @@ const menuItem =
                                     <option :value="null">Selecione…</option>
                                     <optgroup
                                         v-if="availableTeamToInvite.length"
-                                        label="Equipe Talents"
+                                        :label="`Equipe ${$org}`"
                                     >
                                         <option
                                             v-for="u in availableTeamToInvite"

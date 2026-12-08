@@ -761,7 +761,7 @@ const removeRegulation = async (id) => {
                     accent="talents"
                     eyebrow="Comunicação"
                     title="Contatos"
-                    description="Pessoas da empresa que recebem comunicações da Talents sobre vagas, pós-contratação e pesquisas."
+                    :description="`Pessoas da empresa que recebem comunicações da ${$org} sobre vagas, pós-contratação e pesquisas.`"
                 >
                     <template #icon>
                         <EnvelopeIcon class="h-6 w-6" aria-hidden="true" />

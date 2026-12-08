@@ -1,4 +1,5 @@
 <script setup>
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Nr1VideoGate from '@/Components/Nr1/Nr1VideoGate.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { buildSteps, firstStepOfSection, unansweredIn as unansweredInStep } from '@/utils/nr1Journey';
@@ -211,7 +212,7 @@ const submit = () => {
     <div class="app-shell min-h-screen text-slate-900">
         <header class="sticky top-0 z-10 border-b border-white/40 bg-white/80 px-4 py-4 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-3xl items-center gap-3">
-                <img src="/images/logo.png" alt="Talents" class="h-10 w-auto" />
+                <ApplicationLogo class="h-10 w-auto" />
                 <div>
                     <p class="text-xs uppercase tracking-widest text-talents-600">Pesquisa anônima NR-1</p>
                     <p class="text-lg font-semibold text-slate-900">{{ survey.title }}</p>

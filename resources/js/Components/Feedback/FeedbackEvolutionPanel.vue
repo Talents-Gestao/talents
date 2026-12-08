@@ -173,10 +173,10 @@ const chip = 'inline-flex items-center rounded-full px-2.5 py-1 text-[13px] font
 
                 <FeedbackNotice v-if="errors.ai" tone="danger" title="Não foi possível continuar">{{ errors.ai }}</FeedbackNotice>
                 <FeedbackNotice v-if="ai.can_generate && !ai.allowed" tone="locked" title="Processamento por IA ainda não liberado">
-                    A linha do tempo acima continua disponível. O resumo por IA fica disponível quando a Talents aprovar o provedor de IA para dados de Feedbacks.
+                    A linha do tempo acima continua disponível. O resumo por IA fica disponível quando a {{ $org }} aprovar o provedor de IA para dados de Feedbacks.
                 </FeedbackNotice>
                 <FeedbackNotice v-else-if="ai.can_generate && ai.limit_reached" tone="warning" title="Limite mensal de IA atingido">
-                    O limite mensal de IA de Feedbacks desta empresa foi atingido. A Talents foi avisada.
+                    O limite mensal de IA de Feedbacks desta empresa foi atingido. A {{ $org }} foi avisada.
                 </FeedbackNotice>
                 <FeedbackNotice v-else-if="canRequest && !narrative" tone="info">
                     Os relatórios estruturados dos feedbacks acima (sem transcrição e sem a «Reflexão do líder») serão enviados a

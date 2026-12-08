@@ -72,7 +72,7 @@ const remove = async (item) => {
                 :back-href="route('admin.companies.index')"
                 back-label="Clientes"
                 title="Avaliações de clientes"
-                subtitle="Avaliações com link único para o cliente avaliar o trabalho da Talents"
+                :subtitle="`Avaliações com link único para o cliente avaliar o trabalho da ${$org}`"
             >
                 <template #trailing>
                     <Link :href="route('admin.client-evaluations.create')">

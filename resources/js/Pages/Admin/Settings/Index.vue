@@ -374,7 +374,7 @@ const setTab = (name) => {
                 <h4 class="text-sm font-semibold text-gray-900">Limite mensal de IA por empresa</h4>
                 <p class="mt-1 text-xs text-gray-600">
                     Custo estimado no mês (calendário de São Paulo). Em branco, vale o padrão de {{ formatCents(feedbackAi.default_limit_cents) }}; zero bloqueia.
-                    Ao atingir, novos processamentos são recusados e a Talents recebe um aviso.
+                    Ao atingir, novos processamentos são recusados e a {{ $org }} recebe um aviso.
                 </p>
                 <p v-if="!feedbackAi.companies.length" class="mt-2 text-sm text-gray-500">Nenhuma empresa ativa com Feedbacks.</p>
                 <ul v-else class="mt-3 divide-y divide-gray-100">

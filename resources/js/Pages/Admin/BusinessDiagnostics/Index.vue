@@ -40,7 +40,7 @@ const remove = async (id) => {
                 :back-href="route('admin.companies.index')"
                 back-label="Clientes"
                 title="Diagnóstico empresarial"
-                subtitle="Diagnósticos de maturidade em gestão de pessoas registrados pela equipe Talents"
+                :subtitle="`Diagnósticos de maturidade em gestão de pessoas registrados pela equipe ${$org}`"
             >
                 <template #trailing>
                     <Link :href="route('admin.diagnostico-empresarial.create')">

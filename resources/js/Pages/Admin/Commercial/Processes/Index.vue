@@ -56,7 +56,7 @@ const remove = async (id) => {
                 :back-href="route('admin.settings.edit')"
                 back-label="Configuração"
                 title="Processos"
-                subtitle="Documentos oficiais do processo comercial da Talents"
+                :subtitle="`Documentos oficiais do processo comercial da ${$org}`"
             >
                 <template #trailing>
                     <div class="flex flex-wrap items-center gap-2">

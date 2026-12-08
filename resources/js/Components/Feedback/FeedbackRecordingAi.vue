@@ -461,10 +461,10 @@ const btnLink =
 
             <!-- Aguardando liberação da IA / limite mensal -->
             <FeedbackNotice v-if="state === 'waiting'" tone="locked" data-feedback-ai-locked>
-                Transcrição guardada. O relatório fica disponível quando a Talents liberar a IA para Feedbacks.
+                Transcrição guardada. O relatório fica disponível quando a {{ $org }} liberar a IA para Feedbacks.
             </FeedbackNotice>
             <FeedbackNotice v-else-if="state === 'limit'" tone="warning" data-feedback-ai-limit>
-                Transcrição guardada. O limite mensal de IA da empresa foi atingido; a Talents já foi avisada.
+                Transcrição guardada. O limite mensal de IA da empresa foi atingido; a {{ $org }} já foi avisada.
             </FeedbackNotice>
 
             <!-- Pronto para processar -->

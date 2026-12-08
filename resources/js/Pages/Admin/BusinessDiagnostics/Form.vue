@@ -154,7 +154,7 @@ const submit = () => {
                 :back-href="route('admin.diagnostico-empresarial.index')"
                 back-label="Diagnósticos"
                 :title="mode === 'create' ? 'Novo diagnóstico empresarial' : 'Editar diagnóstico'"
-                subtitle="Diagnóstico Talents de maturidade em gestão de pessoas"
+                :subtitle="`Diagnóstico ${$org} de maturidade em gestão de pessoas`"
             />
         </template>
 
@@ -168,9 +168,9 @@ const submit = () => {
                         aria-hidden="true"
                     />
                     <div>
-                        <h2 class="text-xl font-bold text-slate-900">Diagnóstico Gestão de Pessoas Talents</h2>
+                        <h2 class="text-xl font-bold text-slate-900">Diagnóstico Gestão de Pessoas {{ $org }}</h2>
                         <p class="mt-2 text-sm leading-relaxed text-slate-600">
-                            O Diagnóstico Talents é uma ferramenta estratégica para identificar o grau de maturidade da
+                            O Diagnóstico {{ $org }} é uma ferramenta estratégica para identificar o grau de maturidade da
                             sua empresa em Gestão de Pessoas. Nosso objetivo é mapear pontos fortes, vulnerabilidades e
                             oportunidades de desenvolvimento para que sua organização possa crescer de forma
                             sustentável. Ao final deste processo, você terá um retrato claro da sua realidade e um

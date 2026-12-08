@@ -1,6 +1,7 @@
 <script setup>
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     codes: { type: Array, required: true },
@@ -8,7 +9,7 @@ const props = defineProps({
 });
 
 const download = () => {
-    const blob = new Blob([`Códigos de recuperação — Talents\n\n${props.codes.join('\n')}\n`], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([`Códigos de recuperação — ${orgName()}\n\n${props.codes.join('\n')}\n`], { type: 'text/plain;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'codigos-de-recuperacao.txt';
