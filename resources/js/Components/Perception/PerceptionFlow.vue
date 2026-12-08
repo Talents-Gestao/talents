@@ -34,6 +34,7 @@ const emit = defineEmits(['submit']);
 const uid = `perception-${Math.random().toString(36).slice(2, 9)}`;
 const dialogRef = ref(null);
 const videoRef = ref(null);
+const backdropRef = ref(null);
 const optionRefs = ref({});
 
 const reducedMotion = ref(false);
@@ -90,6 +91,24 @@ function onTimeUpdate() {
         maxWatched = Math.max(maxWatched, video.currentTime);
     }
     videoProgress.value = video.duration ? Math.min(1, video.currentTime / video.duration) : 0;
+    const backdrop = backdropRef.value;
+    if (backdrop && Math.abs(backdrop.currentTime - video.currentTime) > 0.35) {
+        backdrop.currentTime = video.currentTime;
+    }
+}
+
+/** O fundo desfocado acompanha o vídeo principal (mudo; falha dele não afeta o fluxo). */
+function syncBackdrop(playing) {
+    const backdrop = backdropRef.value;
+    if (!backdrop) {
+        return;
+    }
+    if (playing) {
+        backdrop.currentTime = videoRef.value?.currentTime ?? 0;
+        backdrop.play()?.catch?.(() => {});
+    } else {
+        backdrop.pause();
+    }
 }
 
 function onSeeking() {
@@ -247,10 +266,24 @@ onBeforeUnmount(() => {
                 :class="{ 'is-leaving': stage === 'questions' }"
                 :aria-hidden="stage === 'questions'"
             >
+                <!-- Laterais: o próprio vídeo ampliado, desfocado e escurecido (vídeo vertical no desktop). Sem ele com movimento reduzido. -->
+                <video
+                    v-if="flow.video?.src && !videoFailed && !reducedMotion"
+                    ref="backdropRef"
+                    class="perception-backdrop pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    :poster="flow.video.poster || undefined"
+                    :src="flow.video.src"
+                    muted
+                    playsinline
+                    preload="metadata"
+                    disablepictureinpicture
+                    tabindex="-1"
+                    aria-hidden="true"
+                />
                 <video
                     v-if="flow.video?.src && !videoFailed"
                     ref="videoRef"
-                    class="h-full w-full bg-black object-contain"
+                    class="perception-video relative h-full w-full object-contain"
                     :poster="flow.video.poster || undefined"
                     playsinline
                     preload="metadata"
@@ -259,6 +292,8 @@ onBeforeUnmount(() => {
                     tabindex="-1"
                     @timeupdate="onTimeUpdate"
                     @seeking="onSeeking"
+                    @play="syncBackdrop(true)"
+                    @pause="syncBackdrop(false)"
                     @ended="onEnded"
                     @error="videoFailed = true"
                     @contextmenu.prevent
@@ -447,6 +482,20 @@ onBeforeUnmount(() => {
 .perception-stage {
     transition: opacity 600ms ease;
 }
+/* Vídeo vertical no desktop: o vídeo inteiro no centro e as laterais com ele mesmo desfocado e escurecido. */
+.perception-backdrop {
+    filter: blur(40px) brightness(0.4);
+    transform: scale(1.15);
+}
+/* Celular em retrato: o vídeo ocupa a tela toda, sem fundo. */
+@media (orientation: portrait) and (max-width: 767px) {
+    .perception-video {
+        object-fit: cover;
+    }
+    .perception-backdrop {
+        display: none;
+    }
+}
 .perception-stage.is-leaving {
     opacity: 0;
     pointer-events: none;
@@ -490,6 +539,9 @@ onBeforeUnmount(() => {
     }
     .perception-questions {
         animation: none;
+    }
+    .perception-backdrop {
+        display: none;
     }
     .perception-play {
         transform: none !important;
