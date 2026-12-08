@@ -141,6 +141,34 @@ class TenantDataRulesTest extends TestCase
         $this->assertSame([], $found);
     }
 
+    public function test_only_the_access_provisioner_crosses_tenants_in_application_code(): void
+    {
+        // Troca de inquilino só nos pontos de sistema (contexto da requisição, fila, comandos tenants:*) e no
+        // provisionamento de Acessos, o único lugar que escreve de um inquilino no outro.
+        $allowed = [
+            'app/Tenancy/TenantManager.php',
+            'app/Tenancy/Middleware/IdentifyTenant.php',
+            'app/Tenancy/TenantAccessProvisioner.php',
+            'app/Providers/AppServiceProvider.php',
+            'app/Console/Commands/Tenants/TenantsCopyCatalogsCommand.php',
+            'app/Console/Commands/Tenants/TenantsCreateOwnerCommand.php',
+            'app/Console/Commands/Tenants/TenantsRunCommand.php',
+        ];
+        $found = [];
+        foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
+            $relative = str_replace('\\', '/', 'app/'.$file->getRelativePathname());
+            $code = (string) file_get_contents($file->getPathname());
+            if (in_array($relative, $allowed, true) || ! str_contains($code, 'TenantManager')) {
+                continue;
+            }
+            if (preg_match('/->(run|switchTo|each)\(/', $code) === 1) {
+                $found[] = $relative;
+            }
+        }
+
+        $this->assertSame([], $found);
+    }
+
     public function test_records_are_written_with_the_current_tenant_and_never_moved(): void
     {
         $talents = Company::query()->create(['name' => 'Da Talents', 'is_active' => true]);

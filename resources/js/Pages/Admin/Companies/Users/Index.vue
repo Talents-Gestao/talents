@@ -9,6 +9,7 @@ import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     company: Object,
+    linkedTenantName: { type: String, default: null },
     users: Array,
 });
 
@@ -64,6 +65,13 @@ const resendInvitation = async (user) => {
                     <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900">Acessos</h2>
                     <p class="text-sm text-gray-600">{{ company.name }}</p>
                     <p class="mt-1 text-sm text-gray-500">Pessoas que entram no sistema. Para quem recebe feedback, use a aba Colaboradores.</p>
+                    <p
+                        v-if="linkedTenantName"
+                        class="mt-2 inline-flex rounded-md bg-amber-50 px-2.5 py-1 text-sm font-medium text-amber-800 ring-1 ring-amber-200"
+                        data-testid="linked-tenant-notice"
+                    >
+                        Também dá acesso ao sistema {{ linkedTenantName }}: cada acesso desta empresa vira um login lá, com senha própria definida pelo convite.
+                    </p>
                 </div>
                 <Link :href="route('admin.companies.users.create', company.id)">
                     <PrimaryButton>Novo acesso</PrimaryButton>

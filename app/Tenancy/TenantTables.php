@@ -166,6 +166,7 @@ final class TenantTables
         'task_template_lists',
         'team_suggestions',
         'tenant_brand_settings',
+        'tenant_access_audit_logs',
         'user_mfa_credentials',
         'user_mfa_recovery_codes',
         'user_permissions',
