@@ -28,6 +28,7 @@ import {
     UsersIcon,
 } from '@heroicons/vue/24/outline';
 import { usePage } from '@inertiajs/vue3';
+import WelcomeModal from '@/Components/Perception/WelcomeModal.vue';
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { brandThemeStyle } from '@/utils/brandTheme';
 
@@ -311,5 +312,8 @@ const mapaPropositoActive = computed(() => currentPath.value.startsWith('/client
 
         <DailyQuoteCard v-if="showDailyQuote" :quote="dailyQuote" class="mb-8" />
         <slot />
+
+        <!-- Boas-vindas do empresário (PRD 7.14) -->
+        <WelcomeModal />
     </SidebarLayout>
 </template>

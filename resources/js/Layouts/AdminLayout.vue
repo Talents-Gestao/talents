@@ -8,6 +8,7 @@ import { isNr1Path } from '@/Components/Nr1Shell/nr1SubNav';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { useTenant } from '@/composables/useTenant';
 import { usePage } from '@inertiajs/vue3';
+import WelcomeModal from '@/Components/Perception/WelcomeModal.vue';
 import { computed } from 'vue';
 import {
     ArrowRightOnRectangleIcon,
@@ -299,6 +300,7 @@ const isComercialSettingsTab = (tab) => {
             <SidebarBrandMark
                 v-if="isDefaultTenant"
                 :href="route('landing.home')"
+                full-reload
                 :collapsed="collapsed"
                 isolated-icon
                 icon-src="/images/logo-icon.png"
@@ -784,5 +786,8 @@ const isComercialSettingsTab = (tab) => {
         </template>
 
         <slot />
+
+        <!-- Boas-vindas do empresário (PRD 7.14) -->
+        <WelcomeModal />
     </SidebarLayout>
 </template>

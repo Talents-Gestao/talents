@@ -46,17 +46,9 @@
             <style id="brand-theme">{!! $brandCss !!}</style>
         @endif
 
-        {{-- Google Analytics 4: só com GA_MEASUREMENT_ID e só nas páginas públicas (nunca na área logada).
-             O page_view sai do app.js a cada navegação Inertia (inclusive a primeira). --}}
-        @php($gaMeasurementId = config('services.google_analytics.measurement_id'))
-        @if ($gaMeasurementId && in_array($page['component'] ?? null, \App\Support\Landing\PublicPages::ssrComponents(), true))
-            <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($gaMeasurementId) }}"></script>
-            <script>
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', @json($gaMeasurementId), { send_page_view: false });
-            </script>
+        {{-- Google Analytics 4 só nas páginas públicas (nunca na área logada). --}}
+        @if (in_array($page['component'] ?? null, \App\Support\Landing\PublicPages::ssrComponents(), true))
+            @include('partials.ga4', ['autoPageView' => false])
         @endif
     </head>
     <body class="font-sans antialiased">

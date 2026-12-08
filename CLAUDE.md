@@ -66,9 +66,9 @@ docker compose --profile tools run --rm node npm run test:js  # node --test em t
 | Admin Talents | `/admin/*` | `super_admin` | `AdminLayout` |
 | Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (identidade Talents) |
 | Painel NR-1 | `/nr1/*` | Talents, Empresa, Comercial; colaborador em `/nr1/jornada/{token}` | `AdminLayout`/`ClientLayout` + moldura `Nr1Frame` (jornada: só a moldura mínima) |
-| Públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | sem login | páginas públicas |
+| Públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/colaboradores`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | sem login | páginas públicas |
 
-Arquivos de rota carregados em `bootstrap/app.php`: `web.php` (+ `auth.php`), `admin.php`, `client.php`, `nr1.php`, `survey.php`, `purpose-map.php`, `complaint.php`, `suggestion.php`, `methodology.php`, `feedback.php`, `offboarding.php`, `client-evaluation.php`.
+Arquivos de rota carregados em `bootstrap/app.php`: `web.php` (+ `auth.php`), `admin.php`, `client.php`, `nr1.php`, `survey.php`, `purpose-map.php`, `complaint.php`, `suggestion.php`, `perception.php`, `methodology.php`, `feedback.php`, `offboarding.php`, `client-evaluation.php`.
 
 **Workspaces** (`App\Support\WorkspaceManager`): a sessão roda num workspace `talents` ou `company` (vínculos `external_review` antigos ficam no banco, mas `activeWorkspacesFor` os ignora); com mais de um, o usuário escolhe em `/workspaces/selecionar`. Portal em `/entrar/{slug}` (`CompanyPortal`) seleciona direto o workspace da empresa. A marca por cliente está desativada: `CompanyPortal::brandFor` devolve nome, logo e cores nulos, e o portal usa a identidade da Talents. As colunas `brand_*`/`logo_path` ficam no banco sem leitura, e `BrandTheme`/`brandTheme.js` ficam para a marca do inquilino. Acesso por convite (link sem expiração até o primeiro uso); cadastro público desligado.
 

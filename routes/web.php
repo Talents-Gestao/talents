@@ -6,12 +6,14 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SitemapController;
 use App\Support\Landing\PublicPages;
 use App\Support\WorkspaceManager;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Landing e leads são só da Talents: no inquilino com prefixo (/passeg) a raiz leva ao login e o resto é 404.
 Route::middleware('tenant.landing')->group(function () {
 
-    Route::get('/', fn () => PublicPages::render('Welcome'))->name('landing.home');
+    // Home: página estática (resources/views/landing/home.blade.php), fora do Inertia.
+    Route::get('/', fn (Request $request) => PublicPages::home($request))->name('landing.home');
 
     Route::get('/para-empresas', fn () => PublicPages::render('ParaEmpresas'))->name('landing.empresas');
 

@@ -59,11 +59,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
     <div class="app-shell min-h-screen scroll-smooth text-slate-900">
         <header class="landing-header">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
-                <Link href="/" class="inline-flex items-center gap-3">
+                <a href="/" class="inline-flex items-center gap-3">
                     <img src="/images/logo.png" alt="Talents" class="h-16 w-auto md:h-20" />
-                </Link>
+                </a>
                 <nav class="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
-                    <Link href="/" class="landing-nav-link"> Início </Link>
+                    <a href="/" class="landing-nav-link"> Início </a>
                     <Link :href="route('landing.diagnostico')" class="landing-nav-link">
                         Diagnóstico Comportamental
                     </Link>
@@ -214,7 +214,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
         </main>
 
         <footer class="border-t border-white/30 py-8 text-center text-xs text-slate-500 backdrop-blur-sm">
-            <Link href="/" class="text-talents-700 hover:underline">Voltar à página inicial</Link>
+            <a href="/" class="text-talents-700 hover:underline">Voltar à página inicial</a>
             <span class="mx-2 text-slate-300">·</span>
             Talents &mdash; Gestão de Pessoas
             <LandingLegalFooter />

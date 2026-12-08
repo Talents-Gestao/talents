@@ -104,6 +104,9 @@ class PublicPagesSsrTest extends TestCase
         config(['inertia.ssr.enabled' => false]);
 
         foreach (PublicPages::all() as $page) {
+            if ($page['component'] === null) {
+                continue; // Home estática (Blade), fora do Inertia.
+            }
             $this->get($page['path'])->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
                 ->component($page['component'])
                 ->where('seo.siteUrl', 'https://talentsgestao.com')

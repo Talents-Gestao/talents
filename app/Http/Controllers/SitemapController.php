@@ -23,7 +23,7 @@ class SitemapController extends Controller
         foreach (PublicPages::all() as $page) {
             $lines[] = '  <url>';
             $lines[] = '    <loc>'.e(PublicPages::absoluteUrl($page['path'])).'</loc>';
-            $lines[] = '    <lastmod>'.PublicPages::lastModified($page['component']).'</lastmod>';
+            $lines[] = '    <lastmod>'.PublicPages::lastModified($page).'</lastmod>';
             $lines[] = '    <changefreq>'.$page['changefreq'].'</changefreq>';
             $lines[] = '    <priority>'.$page['priority'].'</priority>';
             $lines[] = '  </url>';

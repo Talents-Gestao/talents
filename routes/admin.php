@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\CompanyContactController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\CompanyEmployeeController;
 use App\Http\Controllers\Admin\CompanyNoticeController as AdminCompanyNoticeController;
+use App\Http\Controllers\Admin\CompanyPerceptionController;
 use App\Http\Controllers\Admin\CompanySurveyController;
 use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\ComplaintCompanySelectController;
@@ -319,6 +320,12 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
             ->name('mapa-proposito.dashboard');
         Route::post('mapa-proposito/analisar', [PurposeMapCampaignController::class, 'analyze'])
             ->name('mapa-proposito.analyze');
+        Route::get('companies/{company}/boas-vindas', [CompanyPerceptionController::class, 'show'])->name('companies.perception.show');
+        Route::get('companies/{company}/boas-vindas/qr', [CompanyPerceptionController::class, 'qr'])->name('companies.perception.qr');
+        Route::post('companies/{company}/boas-vindas/desativar', [CompanyPerceptionController::class, 'deactivate'])
+            ->middleware('admin.can:companies,edit')->name('companies.perception.deactivate');
+        Route::post('companies/{company}/boas-vindas/regerar', [CompanyPerceptionController::class, 'regenerate'])
+            ->middleware('admin.can:companies,edit')->name('companies.perception.regenerate');
         Route::get('companies/{company}/users', [CompanyUserController::class, 'index'])->name('companies.users.index');
         Route::get('companies/{company}/users/create', [CompanyUserController::class, 'create'])->name('companies.users.create');
         Route::post('companies/{company}/users', [CompanyUserController::class, 'store'])->name('companies.users.store');

@@ -11,6 +11,7 @@ use App\Support\Hiring\ActiveHiringProcessCounter;
 use App\Support\MetamorfoseDailyQuote;
 use App\Support\Notices\UnreadNoticeCounter;
 use App\Support\Nr1Shell\Nr1Shell;
+use App\Support\Perception\PerceptionWelcome;
 use App\Support\WorkspaceManager;
 use App\Tenancy\TenantBrand;
 use Illuminate\Http\Request;
@@ -117,6 +118,8 @@ class HandleInertiaRequests extends Middleware
             'portal' => CompanyPortal::shareForRequest($request, $user),
             // Inquilino (Talents na raiz ou parceiro white-label sob prefixo): nome e marca para as telas.
             'tenant' => TenantBrand::current(),
+            // Boas-vindas do empresário (PRD 7.14): vídeo + questionário até o usuário salvar as respostas; null quando não precisa.
+            'welcome' => fn () => app(PerceptionWelcome::class)->sharedPayload($user),
             'nav' => [
                 'unread_notices_count' => fn () => $user
                     ? app(UnreadNoticeCounter::class)->forUser($user)

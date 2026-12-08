@@ -3,7 +3,6 @@ import { Bars3Icon, XMarkIcon } from '@heroicons/vue/24/outline';
 import { Link } from '@inertiajs/vue3';
 import { onMounted, onUnmounted, ref } from 'vue';
 import ContactForm from './ContactForm.vue';
-import LandingHeaderGlass from './LandingHeaderGlass.vue';
 import LandingLegalFooter from './LandingLegalFooter.vue';
 import SeoHead from './SeoHead.vue';
 
@@ -15,15 +14,14 @@ defineProps({
     jsonLd: { type: [Object, Array], default: null },
     canLogin: Boolean,
     canRegister: Boolean,
-    /** Cabeçalho de vidro (Home); as demais páginas da landing seguem com o cabeçalho atual. */
-    glassHeader: Boolean,
 });
 
 const mobileOpen = ref(false);
 const showContactModal = ref(false);
 
 const navLinks = [
-    { label: 'Home', route: 'landing.home', href: '/' },
+    // A home é uma página estática (fora do Inertia): navegação completa.
+    { label: 'Home', route: 'landing.home', href: '/', fullReload: true },
     { label: 'Para Empresas', route: 'landing.empresas', href: null },
     { label: 'Para Pessoas', route: 'landing.pessoas', href: null },
     { label: 'Nossos Clientes', route: 'landing.clientes', href: null },
@@ -60,19 +58,11 @@ defineExpose({ openContact });
     </SeoHead>
 
     <div class="app-shell min-h-screen scroll-smooth text-slate-900">
-        <LandingHeaderGlass
-            v-if="glassHeader"
-            v-model:open="mobileOpen"
-            :nav-links="navLinks"
-            :can-login="canLogin"
-            :can-register="canRegister"
-            @contact="openContact"
-        />
-        <header v-else class="landing-header">
+        <header class="landing-header">
             <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4">
-                <Link href="/" class="inline-flex shrink-0 items-center">
+                <a href="/" class="inline-flex shrink-0 items-center">
                     <img src="/images/logo.png" alt="Talents — Gestão de Pessoas" width="483" height="190" class="h-14 w-auto md:h-16" />
-                </Link>
+                </a>
 
                 <nav class="hidden items-center gap-1 lg:flex">
                     <template v-for="item in navLinks" :key="item.label">
@@ -83,6 +73,9 @@ defineExpose({ openContact });
                             target="_blank"
                             rel="noopener noreferrer"
                         >
+                            {{ item.label }}
+                        </a>
+                        <a v-else-if="item.fullReload" :href="item.href" class="landing-nav-link">
                             {{ item.label }}
                         </a>
                         <Link
@@ -149,6 +142,9 @@ defineExpose({ openContact });
                             rel="noopener noreferrer"
                             @click="mobileOpen = false"
                         >
+                            {{ item.label }}
+                        </a>
+                        <a v-else-if="item.fullReload" :href="item.href" class="landing-nav-link block">
                             {{ item.label }}
                         </a>
                         <Link

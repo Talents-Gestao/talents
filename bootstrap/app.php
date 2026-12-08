@@ -39,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')->group(base_path('routes/purpose-map.php'));
             Route::middleware('web')->group(base_path('routes/complaint.php'));
             Route::middleware('web')->group(base_path('routes/suggestion.php'));
+            Route::middleware('web')->group(base_path('routes/perception.php'));
             Route::middleware('web')->group(base_path('routes/methodology.php'));
             Route::middleware('web')->group(base_path('routes/feedback.php'));
             Route::middleware('web')->group(base_path('routes/offboarding.php'));

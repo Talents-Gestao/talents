@@ -1,0 +1,386 @@
+<?php
+
+namespace Tests\Feature\Perception;
+
+use App\Models\Company;
+use App\Models\PerceptionEmployeeLink;
+use App\Models\PerceptionEmployeeResponse;
+use App\Models\PerceptionOnboardingResponse;
+use App\Models\User;
+use App\Support\Perception\PerceptionEmployeeLinks;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Concerns\UsesPassegTenant;
+use Tests\TestCase;
+
+/**
+ * Boas-vindas com vídeo + questionário de percepção (PRD 7.14): modal do empresário, link dos colaboradores,
+ * página pública anônima, grupo mínimo e isolamento entre empresas e inquilinos.
+ */
+class PerceptionWelcomeTest extends TestCase
+{
+    use RefreshDatabase;
+    use UsesPassegTenant;
+
+    private const DIMENSIONS = [
+        'demandas_sobrecarga',
+        'autonomia_organizacao',
+        'lideranca_gestao',
+        'seguranca_psicologica',
+        'relacionamentos_clima',
+        'esgotamento_saude_emocional',
+        'percepcao_organizacional',
+    ];
+
+    private Company $company;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->company = Company::query()->create(['name' => 'Empresa Alfa', 'is_active' => true]);
+    }
+
+    // ---- Modal do empresário -------------------------------------------------------------------------------------
+
+    public function test_admins_and_company_admin_see_the_modal_and_company_user_does_not(): void
+    {
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $teamMember = User::factory()->superAdmin()->mfaVerified()->create();
+        $companyAdmin = User::factory()->companyAdmin($this->company->id)->create();
+        $companyUser = User::factory()->companyUser($this->company->id)->create();
+
+        foreach ([$owner, $teamMember, $companyAdmin] as $user) {
+            $this->actingAsMfa($user)->get(route('profile.edit'))->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->where('welcome.audience', 'owner')
+                    ->has('welcome.questions', 7)
+                    ->where('welcome.questions.0.dimension', 'demandas_sobrecarga')
+                    ->where('welcome.intro', 'Considere os últimos meses e responda com base no que você percebeu na sua empresa.')
+                    ->has('welcome.scale', 4)
+                    ->where('welcome.scale.0.label', 'Nunca')
+                    ->where('welcome.scale.3.label', 'Sempre')
+                    ->where('welcome.video.src', asset('videos/empresario.mp4')));
+        }
+
+        $this->actingAs($companyUser)->get(route('client.dashboard'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('welcome', null)->where('teamInvite', null));
+    }
+
+    public function test_modal_reappears_until_answers_are_saved_and_never_after(): void
+    {
+        $companyAdmin = User::factory()->companyAdmin($this->company->id)->create();
+
+        $this->actingAs($companyAdmin)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page->whereNot('welcome', null));
+        // Saiu no meio (logout) e voltou: o modal continua.
+        $this->post(route('logout'));
+        $this->actingAs($companyAdmin)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page->whereNot('welcome', null));
+
+        $this->actingAs($companyAdmin)->post(route('welcome.store'), $this->ownerPayload())->assertSessionHasNoErrors();
+
+        $this->actingAs($companyAdmin)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page->where('welcome', null));
+        $this->post(route('logout'));
+        $this->actingAs($companyAdmin)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page->where('welcome', null));
+    }
+
+    public function test_validation_requires_seven_answers_between_one_and_four(): void
+    {
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+
+        $missing = $this->ownerPayload();
+        unset($missing['answers']['percepcao_organizacional']);
+        $this->actingAsMfa($owner)->post(route('welcome.store'), $missing)->assertSessionHasErrors();
+
+        foreach ([0, 5, 'x', null] as $invalid) {
+            $payload = $this->ownerPayload();
+            $payload['answers']['lideranca_gestao'] = $invalid;
+            $this->actingAsMfa($owner)->post(route('welcome.store'), $payload)->assertSessionHasErrors('answers.lideranca_gestao');
+        }
+
+        $extra = $this->ownerPayload();
+        $extra['answers']['outra'] = 2;
+        $this->actingAsMfa($owner)->post(route('welcome.store'), $extra)->assertSessionHasErrors('answers');
+
+        $this->assertSame(0, PerceptionOnboardingResponse::query()->count());
+    }
+
+    public function test_admin_answers_are_saved_without_company_and_release_no_link(): void
+    {
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+
+        $this->actingAsMfa($owner)->post(route('welcome.store'), $this->ownerPayload(3) + ['video_completed' => true])
+            ->assertSessionHasNoErrors();
+
+        $response = PerceptionOnboardingResponse::query()->sole();
+        $this->assertSame($owner->id, $response->user_id);
+        $this->assertNull($response->company_id);
+        $this->assertSame('owner', $response->audience);
+        $this->assertTrue($response->video_completed);
+        $this->assertCount(7, $response->answers);
+        $this->assertSame(['dimension' => 'demandas_sobrecarga', 'value' => 3], $response->answers[0]);
+        $this->assertSame(0, PerceptionEmployeeLink::query()->count());
+
+        // Segundo envio (duas abas) não duplica.
+        $this->actingAsMfa($owner)->post(route('welcome.store'), $this->ownerPayload(1));
+        $this->assertSame(1, PerceptionOnboardingResponse::query()->count());
+    }
+
+    public function test_first_company_admin_releases_the_link_and_others_still_answer_once(): void
+    {
+        $first = User::factory()->companyAdmin($this->company->id)->create();
+        $second = User::factory()->companyAdmin($this->company->id)->create();
+        $companyUser = User::factory()->companyUser($this->company->id)->create();
+
+        $this->actingAs($companyUser)->post(route('welcome.store'), $this->ownerPayload())->assertForbidden();
+
+        $this->actingAs($first)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page->where('teamInvite.released', false)->where('teamInvite.url', null)->where('teamInvite.can_release', false));
+        $this->actingAs($first)->get(route('client.team-invite.qr'))->assertNotFound();
+
+        $this->actingAs($first)->post(route('welcome.store'), $this->ownerPayload())->assertSessionHasNoErrors();
+        $link = PerceptionEmployeeLink::query()->sole();
+        $this->assertSame($this->company->id, $link->company_id);
+        $this->assertSame($first->id, $link->released_by);
+        $this->assertTrue($link->active);
+
+        $this->actingAs($second)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page
+                ->whereNot('welcome', null)
+                ->where('teamInvite.released', true)
+                ->where('teamInvite.active', true)
+                ->where('teamInvite.url', fn ($url) => str_contains((string) $url, '/colaboradores/')));
+        $this->actingAs($second)->post(route('welcome.store'), $this->ownerPayload(2))->assertSessionHasNoErrors();
+
+        $this->assertSame(1, PerceptionEmployeeLink::query()->count());
+        $this->assertSame(2, PerceptionOnboardingResponse::query()->where('company_id', $this->company->id)->count());
+        $this->actingAs($first)->get(route('client.team-invite.qr'))->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+        $this->actingAs($companyUser)->get(route('client.team-invite.qr'))->assertForbidden();
+    }
+
+    // ---- Link e página pública dos colaboradores --------------------------------------------------------------------
+
+    public function test_no_link_exists_before_the_owner_completes(): void
+    {
+        $this->get('/colaboradores/'.str_repeat('a', 48))->assertNotFound();
+        $this->assertSame(0, PerceptionEmployeeLink::query()->count());
+    }
+
+    public function test_employee_flow_saves_anonymous_answers_and_thanks(): void
+    {
+        $token = $this->releaseLinkFor($this->company);
+
+        $this->get("/colaboradores/{$token}")->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Perception/Employee')
+                ->where('company.name', 'Empresa Alfa')
+                ->where('flow.audience', 'employee')
+                ->has('flow.questions', 7)
+                ->where('flow.video.src', asset('videos/colaborador.mp4')));
+
+        $this->post("/colaboradores/{$token}", $this->employeePayload(4))
+            ->assertRedirect(route('perception.employee.thanks', ['token' => $token]));
+        $this->get("/colaboradores/{$token}/obrigado")->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Perception/Thanks')->where('company.name', 'Empresa Alfa'));
+
+        $response = PerceptionEmployeeResponse::query()->sole();
+        $this->assertSame($this->company->id, $response->company_id);
+        $this->assertSame(now()->format('Y-m'), $response->completed_month);
+        $this->assertSame(['dimension' => 'percepcao_organizacional', 'value' => 4], $response->answers[6]);
+
+        $this->post("/colaboradores/{$token}", ['answers' => ['demandas_sobrecarga' => 9]])->assertSessionHasErrors();
+        $this->assertSame(1, PerceptionEmployeeResponse::query()->count());
+    }
+
+    public function test_deactivated_and_regenerated_links(): void
+    {
+        $token = $this->releaseLinkFor($this->company);
+        $admin = User::query()->where('email', 'admin-alfa@exemplo.test')->firstOrFail();
+
+        $this->actingAs($admin)->post(route('client.team-invite.deactivate'))->assertRedirect();
+        $this->post('/logout');
+        $this->get("/colaboradores/{$token}")->assertNotFound();
+        $this->post("/colaboradores/{$token}", $this->employeePayload())->assertNotFound();
+
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->actingAsMfa($owner)->post(route('admin.companies.perception.regenerate', $this->company))->assertRedirect();
+        $link = PerceptionEmployeeLink::query()->sole();
+        $newToken = $link->token_encrypted;
+        $this->assertTrue($link->active);
+        $this->assertNotSame($token, $newToken);
+        $this->assertNotNull($link->regenerated_at);
+
+        $this->get("/colaboradores/{$token}")->assertNotFound();
+        $this->get("/colaboradores/{$newToken}")->assertOk();
+        $this->assertStringNotContainsString($newToken, (string) DB::table('perception_employee_links')->value('token_encrypted'), 'Token criptografado no banco.');
+        $this->assertSame(hash('sha256', $newToken), DB::table('perception_employee_links')->value('token_hash'));
+    }
+
+    public function test_token_of_one_tenant_is_not_found_under_the_other_prefix(): void
+    {
+        $talentsToken = $this->releaseLinkFor($this->company);
+        $passegToken = $this->inPasseg(function () {
+            $company = Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]);
+            $admin = User::factory()->companyAdmin($company->id)->create();
+
+            return app(PerceptionEmployeeLinks::class)->release($company, $admin)->token_encrypted;
+        });
+
+        $this->get("/passeg/colaboradores/{$talentsToken}")->assertNotFound();
+        $this->post("/passeg/colaboradores/{$talentsToken}", $this->employeePayload())->assertNotFound();
+        $this->get("/colaboradores/{$passegToken}")->assertNotFound();
+
+        $this->get("/passeg/colaboradores/{$passegToken}")->assertOk()
+            ->assertInertia(fn ($page) => $page->where('company.name', 'Cliente PASSEG')->where('tenant.key', 'passeg'));
+        $this->post("/passeg/colaboradores/{$passegToken}", $this->employeePayload())->assertRedirect();
+
+        $this->assertSame(0, PerceptionEmployeeResponse::query()->count(), 'Nada da PASSEG aparece na Talents.');
+        $this->assertSame(1, $this->inPasseg(fn () => PerceptionEmployeeResponse::query()->count()));
+        $this->assertSame('passeg', DB::table('perception_employee_responses')->value('tenant_key'));
+    }
+
+    public function test_employee_answers_carry_nothing_that_identifies_the_person(): void
+    {
+        $this->assertSame(
+            ['answers', 'company_id', 'completed_month', 'id', 'tenant_key'],
+            collect(Schema::getColumnListing('perception_employee_responses'))->sort()->values()->all(),
+        );
+
+        $token = $this->releaseLinkFor($this->company);
+        $marker = 'Agente-Unico-Rastreavel-42';
+        $this->withHeaders(['User-Agent' => $marker])
+            ->withServerVariables(['REMOTE_ADDR' => '203.0.113.77'])
+            ->post("/colaboradores/{$token}", $this->employeePayload() + ['name' => 'Fulano', 'email' => 'fulano@exemplo.test'])
+            ->assertRedirect();
+
+        $row = (array) DB::table('perception_employee_responses')->first();
+        $serialized = json_encode($row);
+        foreach ([$marker, '203.0.113.77', 'Fulano', 'fulano@exemplo.test', $token] as $identifier) {
+            $this->assertStringNotContainsString($identifier, $serialized);
+        }
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}$/', $row['completed_month']);
+
+        // Payload da página pública: só o necessário (sem ids de empresa ou link).
+        $this->get("/colaboradores/{$token}")->assertInertia(fn ($page) => $page
+            ->where('company', fn ($company) => array_keys($company->toArray()) === ['name'])
+            ->missing('company.id')
+            ->missing('link'));
+    }
+
+    // ---- Resultado e grupo mínimo -----------------------------------------------------------------------------------
+
+    public function test_results_respect_the_minimum_group(): void
+    {
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->releaseLinkFor($this->company);
+        $this->seedEmployeeResponses($this->company, 4, 2);
+
+        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Companies/Perception')
+                ->where('results.responses', 4)
+                ->where('results.minimum', 5)
+                ->where('results.sufficient', false)
+                ->where('results.dimensions', [])
+                ->where('link.responses_count', 4));
+
+        $this->seedEmployeeResponses($this->company, 1, 4);
+        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+            ->assertInertia(fn ($page) => $page
+                ->where('results.sufficient', true)
+                ->has('results.dimensions', 7)
+                ->where('results.dimensions.0.average', 2.4)
+                ->where('results.dimensions.0.label', 'Demandas e Sobrecarga'));
+
+        // A configuração só sobe o mínimo, nunca desce do piso de 5.
+        config(['perception.min_group_size' => 8]);
+        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+            ->assertInertia(fn ($page) => $page->where('results.minimum', 8)->where('results.sufficient', false)->where('results.dimensions', []));
+        config(['perception.min_group_size' => 2]);
+        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+            ->assertInertia(fn ($page) => $page->where('results.minimum', 5));
+    }
+
+    // ---- Isolamento (IDOR e inquilinos) -----------------------------------------------------------------------------
+
+    public function test_company_admin_only_sees_and_manages_the_own_company_link(): void
+    {
+        $other = Company::query()->create(['name' => 'Empresa Beta', 'is_active' => true]);
+        $this->releaseLinkFor($this->company);
+        $otherToken = $this->releaseLinkFor($other, 'admin-beta@exemplo.test');
+        $this->seedEmployeeResponses($other, 3, 1);
+
+        $alfaAdmin = User::query()->where('email', 'admin-alfa@exemplo.test')->firstOrFail();
+        $this->actingAs($alfaAdmin)->get(route('client.dashboard'))
+            ->assertInertia(fn ($page) => $page
+                ->where('teamInvite.company_name', 'Empresa Alfa')
+                ->where('teamInvite.responses_count', 0)
+                ->where('teamInvite.url', fn ($url) => ! str_contains((string) $url, $otherToken)));
+
+        // As ações não recebem empresa da requisição: só a do workspace ativo muda.
+        $this->actingAs($alfaAdmin)->post(route('client.team-invite.deactivate'), ['company_id' => $other->id]);
+        $this->assertTrue((bool) PerceptionEmployeeLink::query()->where('company_id', $other->id)->value('active'));
+        $this->assertFalse((bool) PerceptionEmployeeLink::query()->where('company_id', $this->company->id)->value('active'));
+
+        // Admin do portal não acessa a tela do admin.
+        $this->actingAs($alfaAdmin)->get(route('admin.companies.perception.show', $other))->assertForbidden();
+    }
+
+    public function test_admin_screens_and_counts_are_isolated_between_tenants(): void
+    {
+        $passegCompany = $this->inPasseg(function () {
+            $company = Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]);
+            $admin = User::factory()->companyAdmin($company->id)->create();
+            app(PerceptionEmployeeLinks::class)->release($company, $admin);
+            $this->seedEmployeeResponses($company, 6, 3);
+
+            return $company;
+        });
+
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $passegCompany->id))->assertNotFound();
+        $this->actingAsMfa($owner)->post(route('admin.companies.perception.deactivate', $passegCompany->id))->assertNotFound();
+        $this->assertTrue($this->inPasseg(fn () => (bool) PerceptionEmployeeLink::query()->value('active')));
+
+        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+            ->assertInertia(fn ($page) => $page->where('link.released', false)->where('link.responses_count', 0)->where('results.responses', 0));
+    }
+
+    // ---- Apoio ------------------------------------------------------------------------------------------------------
+
+    /** @return array{answers: array<string, int>} */
+    private function ownerPayload(int $value = 2): array
+    {
+        return ['answers' => array_fill_keys(self::DIMENSIONS, $value)];
+    }
+
+    /** @return array{answers: array<string, int>} */
+    private function employeePayload(int $value = 2): array
+    {
+        return ['answers' => array_fill_keys(self::DIMENSIONS, $value)];
+    }
+
+    /** Um company_admin conclui o questionário e libera o link; devolve o token. */
+    private function releaseLinkFor(Company $company, string $email = 'admin-alfa@exemplo.test'): string
+    {
+        $admin = User::factory()->companyAdmin($company->id)->create(['email' => $email]);
+        $this->actingAs($admin)->post(route('welcome.store'), $this->ownerPayload())->assertSessionHasNoErrors();
+        $this->post(route('logout'));
+
+        return PerceptionEmployeeLink::query()->where('company_id', $company->id)->firstOrFail()->token_encrypted;
+    }
+
+    private function seedEmployeeResponses(Company $company, int $count, int $value): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            PerceptionEmployeeResponse::query()->create([
+                'company_id' => $company->id,
+                'answers' => array_map(fn ($d) => ['dimension' => $d, 'value' => $value], self::DIMENSIONS),
+                'completed_month' => now()->format('Y-m'),
+            ]);
+        }
+    }
+}

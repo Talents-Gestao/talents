@@ -43,6 +43,7 @@ use App\Http\Controllers\Client\Tasks\CardChecklistItemController as ClientTasks
 use App\Http\Controllers\Client\Tasks\CardCommentController as ClientTasksCardCommentController;
 use App\Http\Controllers\Client\Tasks\CardController as ClientTasksCardController;
 use App\Http\Controllers\Client\Tasks\CardMoveController as ClientTasksCardMoveController;
+use App\Http\Controllers\Client\TeamInviteController;
 use App\Http\Controllers\Client\UserController;
 use App\Http\Controllers\Client\VozDoTimeController;
 use App\Http\Controllers\NewsFeedController;
@@ -51,6 +52,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('client.')->group(function () {
     Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
+
+    // Card «Convide sua equipe» (boas-vindas, PRD 7.14): só company_admin, sempre a empresa do workspace ativo.
+    Route::middleware('company_admin')->prefix('convide-sua-equipe')->name('team-invite.')->group(function () {
+        Route::get('qr', [TeamInviteController::class, 'qr'])->name('qr');
+        Route::post('liberar', [TeamInviteController::class, 'release'])->name('release');
+        Route::post('desativar', [TeamInviteController::class, 'deactivate'])->name('deactivate');
+        Route::post('regerar', [TeamInviteController::class, 'regenerate'])->name('regenerate');
+    });
 
     Route::get('avisos', [ClientCompanyNoticeController::class, 'index'])->name('notices.index');
     Route::get('avisos/recentes', [ClientCompanyNoticeController::class, 'recent'])->name('notices.recent');

@@ -13,7 +13,6 @@ import { renderToString } from 'vue/server-renderer';
  * mesma (o teste PublicPagesSsrTest confere). O resto do app segue renderizado no navegador.
  */
 const pages = import.meta.glob([
-    './Pages/Welcome.vue',
     './Pages/ParaEmpresas.vue',
     './Pages/ParaPessoas.vue',
     './Pages/Nr1.vue',

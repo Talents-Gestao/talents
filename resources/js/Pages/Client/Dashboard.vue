@@ -12,6 +12,7 @@ import { useDashboardGreeting } from '@/composables/useDashboardGreeting';
 import { usePermissions } from '@/composables/usePermissions';
 import { formatDateNumeric, formatRelativeDate } from '@/utils/dateOnly';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import TeamInviteCard from '@/Components/Perception/TeamInviteCard.vue';
 import { computed } from 'vue';
 
 const page = usePage();
@@ -24,6 +25,7 @@ const { can } = usePermissions();
 const greeting = useDashboardGreeting();
 
 const props = defineProps({
+    teamInvite: { type: Object, default: null },
     activeSurveys: Number,
     lastSurvey: Object,
     bandLabels: { type: Object, required: true },
@@ -226,6 +228,17 @@ const attentionHref = computed(() => {
                 </div>
             </div>
         </template>
+
+        <TeamInviteCard
+            v-if="teamInvite"
+            class="mb-6 mt-2"
+            :invite="teamInvite"
+            :company-name="teamInvite.company_name"
+            :qr-url="teamInvite.qr_url"
+            :release-url="teamInvite.can_release ? route('client.team-invite.release') : null"
+            :deactivate-url="route('client.team-invite.deactivate')"
+            :regenerate-url="route('client.team-invite.regenerate')"
+        />
 
         <!-- Destaque: calendário + NR-1 -->
         <div class="mt-2 grid gap-4 lg:grid-cols-3">

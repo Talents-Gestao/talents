@@ -45,7 +45,9 @@ class SitemapTest extends TestCase
         $this->withoutVite();
 
         foreach (PublicPages::all() as $page) {
-            $this->assertFileExists(resource_path("js/Pages/{$page['component']}.vue"));
+            $this->assertFileExists(isset($page['view'])
+                ? resource_path('views/'.str_replace('.', '/', $page['view']).'.blade.php')
+                : resource_path("js/Pages/{$page['component']}.vue"));
             $this->get($page['path'])->assertOk();
         }
     }
