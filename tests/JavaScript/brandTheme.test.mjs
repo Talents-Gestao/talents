@@ -95,10 +95,34 @@ describe('buildBrandTheme', () => {
             '--primary-ring',
             '--primary-soft',
             '--primary-text',
+            '--talents-100',
+            '--talents-200',
+            '--talents-300',
+            '--talents-400',
+            '--talents-50',
+            '--talents-500',
+            '--talents-600',
+            '--talents-700',
+            '--talents-800',
+            '--talents-900',
+            '--talents-accent',
         ]);
 
         for (const value of Object.values(vars)) {
             assert.match(value, /^\d{1,3} \d{1,3} \d{1,3}$/);
+        }
+    });
+
+    it('gera a escala --talents-50…900 com o 600 na cor de texto da marca, escurecendo passo a passo', () => {
+        const vars = brandThemeStyle('#0074d9');
+        const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900];
+
+        assert.equal(vars['--talents-600'], vars['--primary-text']);
+        assert.equal(vars['--talents-accent'], vars['--talents-300']);
+
+        const luminances = steps.map((step) => relativeLuminance(toRgb(vars[`--talents-${step}`])));
+        for (let i = 1; i < luminances.length; i += 1) {
+            assert.ok(luminances[i] < luminances[i - 1], `--talents-${steps[i]} mais escuro que --talents-${steps[i - 1]}`);
         }
     });
 });
