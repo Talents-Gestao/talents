@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1e293b; }
-        h1 { font-size: 16px; color: #632a7e; margin-bottom: 4px; }
-        h2 { font-size: 13px; color: #632a7e; margin-top: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+        h1 { font-size: 16px; color: {{ $tenantBrand['doc']['#632a7e'] }}; margin-bottom: 4px; }
+        h2 { font-size: 13px; color: {{ $tenantBrand['doc']['#632a7e'] }}; margin-top: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
         .meta { margin-bottom: 12px; }
         .meta td { padding: 2px 8px 2px 0; vertical-align: top; }
         .question { margin: 8px 0; }

@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Auth\NonExpiringDatabaseTokenRepository;
-use App\Models\MailSetting;
 use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\TaskComment;
@@ -12,6 +11,7 @@ use App\Policies\TaskCardPolicy;
 use App\Policies\TaskCommentPolicy;
 use App\Support\Landing\PublicPagesSsrGateway;
 use App\Tenancy\TenantAwareUrlGenerator;
+use App\Tenancy\TenantBrand;
 use App\Tenancy\TenantManager;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Ssr\Gateway as InertiaSsrGateway;
@@ -96,8 +97,19 @@ class AppServiceProvider extends ServiceProvider
 
         Vite::prefetch(concurrency: 3);
 
+        // Marca do inquilino corrente (nome, logo, cores, site) para e-mails e documentos. Composer, e não
+        // View::share: o valor é lido a cada renderização, no inquilino em que o e-mail ou PDF é gerado.
+        View::composer(
+            ['components.email.*', 'mail.*', 'reports.*', 'psychosocial.*', 'admin.contratacao.*', 'admin.entrevistas.*'],
+            fn ($view) => $view->with('tenantBrand', TenantBrand::current() + [
+                'palette' => TenantBrand::palette(),
+                'doc' => TenantBrand::documentColors(),
+            ]),
+        );
+
         try {
-            MailSetting::applyToRuntimeConfig();
+            // SMTP do painel e, no inquilino, o remetente com o nome da marca dele.
+            $this->app->make(TenantManager::class)->applyMailSettings();
         } catch (\Throwable) {
             // DB indisponível (ex.: artisan sem driver) ou migration ainda não rodou
         }

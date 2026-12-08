@@ -21,5 +21,5 @@ Olá,
 {!! $actionLabel !!}: {!! $actionUrl !!}
 
 --
-Talents Gestão de Pessoas
-Este é um e-mail automático enviado pelo sistema Talents.
+{{ $tenantBrand['legal_name'] }}
+Este é um e-mail automático enviado pelo sistema {{ $tenantBrand['name'] }}.

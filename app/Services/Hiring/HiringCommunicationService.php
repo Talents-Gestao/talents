@@ -18,6 +18,7 @@ use App\Models\HiringVacancyStage;
 use App\Models\MailSetting;
 use App\Models\TalentCandidate;
 use App\Support\Hiring\CompanyContactEligibility;
+use App\Tenancy\TenantBrand;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
@@ -53,7 +54,7 @@ final class HiringCommunicationService
             'body' => "Olá,\n\n"
                 ."A vaga {$vacancy->title} está na etapa «{$stage->name}», com {$candidates} nesta etapa.\n\n"
                 ."Seguimos à disposição para qualquer dúvida sobre o processo.\n\n"
-                .'Equipe Talents Gestão de Pessoas',
+                .'Equipe '.TenantBrand::legalName(),
         ];
     }
 
@@ -69,7 +70,7 @@ final class HiringCommunicationService
             'body' => "Olá,\n\n"
                 ."Segue em anexo o dossiê aprovado de uma candidatura da vaga {$vacancy->title}.\n\n"
                 ."O documento é de uso restrito da sua empresa no processo de contratação.\n\n"
-                .'Equipe Talents Gestão de Pessoas',
+                .'Equipe '.TenantBrand::legalName(),
         ];
     }
 

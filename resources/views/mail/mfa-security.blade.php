@@ -6,6 +6,6 @@
         ['label' => 'Quando', 'value' => $when],
         ['label' => 'Endereço IP', 'value' => $ip],
     ]" />
-    <x-email.notice tone="warning">Se foi você, não precisa fazer nada. Se não reconhece esta ação, avise a Talents imediatamente e peça o reset da verificação em duas etapas.</x-email.notice>
-    <x-email.button :href="url('/login')">Entrar no Talents</x-email.button>
+    <x-email.notice tone="warning">Se foi você, não precisa fazer nada. Se não reconhece esta ação, avise a {{ $tenantBrand['name'] }} imediatamente e peça o reset da verificação em duas etapas.</x-email.notice>
+    <x-email.button :href="url('/login')">{{ $tenantBrand['is_default'] ? 'Entrar no Talents' : 'Entrar na '.$tenantBrand['name'] }}</x-email.button>
 </x-email.layout>
