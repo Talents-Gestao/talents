@@ -7,7 +7,9 @@ Orientação para o Claude Code neste repositório. O contexto completo do produ
 - Nunca commitar, fazer push, merge, rebase ou abrir PR sem autorização explícita do usuário na conversa.
 - Ao pedir autorização, mostrar `git status` e a lista exata de arquivos que entrarão no commit.
 - Usar sempre `git add <caminhos explícitos>`; nunca `git add -A` nem `git add .`.
-- Trabalhar na branch atual. Não criar nem trocar de branch por conta própria: o usuário consolida o trabalho numa branch e abre um único PR para a `main`. Esta regra **prevalece** sobre `.cursor/rules/git-commit-push.mdc`, `git-pull-request.mdc` e `uma-branch-por-demanda.mdc`.
+- **Branch única: `develop`.** Todo trabalho (features, hotfixes, ajustes) é commitado na `develop`, em commits pequenos e com mensagem clara por assunto. Existe um único PR aberto, `develop` → `main`, mergeado quando o conteúdo está pronto e testado. Não criar outras branches nem PRs. Esta regra **prevalece** sobre `.cursor/rules/git-commit-push.mdc`, `git-pull-request.mdc` e `uma-branch-por-demanda.mdc`.
+- Depois de cada merge da `develop` na `main`, sincronizar a `develop` com a `main` antes de continuar.
+- Mais de uma sessão pode trabalhar na mesma pasta e na `develop`: commitar só os próprios arquivos, com caminhos explícitos, e conferir `git status`/`git log` antes de build, suíte ou push.
 - Não incluir em commits alterações em `docs/` que não fazem parte da tarefa, salvo pedido expresso.
 
 # 2. Regra de entrega (obrigatória)
