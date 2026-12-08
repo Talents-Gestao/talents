@@ -681,13 +681,13 @@ sequenceDiagram
 
 ### 6.1 Objetivo
 
-Apresentar a consultoria, gerar leads qualificados e dar acesso ao login. Todas as páginas são Inertia sem autenticação, com `LandingLayout`, cabeçalho de vidro e link «Entrar».
+Apresentar a consultoria, gerar leads qualificados e dar acesso ao login. A home (`/`) é uma página estática em Blade; as demais são Inertia sem autenticação, com `LandingLayout` e link «Entrar».
 
 ### 6.2 Páginas
 
 | Rota | Página | Conteúdo principal |
 |------|--------|--------------------|
-| `/` | `Welcome` | Hero em vidro claro (WebGL, `HeroGlass`) com o título «Contratar certo. Desenvolver de verdade. Proteger o time.», Frentes Empresas × Pessoas (`LandingFrentes`), Pilares em bento (`LandingPilaresBento`), Recrutamento em stepper (`LandingRecrutamento`), «Além de contratar» (`LandingAlem`) e CTA final |
+| `/` | view `landing.home` (Blade, fora do Inertia) | HTML do protótipo aprovado copiado sem alterações (só `assets/` → `/landing/`), com CSS e JS próprios: vídeo da CEO com «Ouvir a Suzane» (liga/desliga o som), logos de clientes rolando, menu mobile, calculadora e formulário que abre o WhatsApp. Assets em `public/landing/` (`video-ceo.webm`, `video-ceo.mp4`, `video-ceo-poster.jpg`, `logos/*.webp`). Visita Inertia a `/` recebe `Inertia::location` (navegação completa); links para a home vindos de páginas Inertia usam `<a href>`. A fonte do protótipo fica em `_prototipo/` (fora do Git) |
 | `/para-empresas` | `ParaEmpresas` | Metamorfose Empresarial™, pilares, benefícios, apoio à NR-1 |
 | `/para-pessoas` | `ParaPessoas` | Metamorfose Pessoal™, pilares e benefícios |
 | `/nossos-clientes` | `NossosClientes` | Empresas atendidas e cases |
@@ -698,10 +698,10 @@ Apresentar a consultoria, gerar leads qualificados e dar acesso ao login. Todas 
 | `/contratacao-de-talentos` | `ContratacaoTalentos` | Processo personalizado, benefícios e formulário |
 | `/direcionamento-estrategico` | `DirecionamentoEstrategico` | Decisões priorizadas, alinhamento e formulário |
 | `/politica-de-privacidade` | `PoliticaPrivacidade` | Política de privacidade (LGPD); texto provisório marcado com TODO até a versão definitiva |
-| `/sitemap.xml` | `SitemapController` | As 11 URLs públicas acima (lista `App\Support\Landing\PublicPages`) com `lastmod` (data da última alteração do componente da página), `changefreq` e `priority` |
+| `/sitemap.xml` | `SitemapController` | As 11 URLs públicas acima (lista `App\Support\Landing\PublicPages`) com `lastmod` (data da última alteração do arquivo da página: a view da home ou o componente Inertia), `changefreq` e `priority` |
 | `/robots.txt`, `/llms.txt` | arquivos em `public/` | `robots.txt` aponta para `https://talentsgestao.com/sitemap.xml`; `llms.txt` resume a Talents, os serviços e os links das páginas públicas para assistentes de IA |
 
-As páginas públicas são registradas por `PublicPages::render()`, que envia `canLogin`, `canRegister` e `seo` (`siteUrl` e `canonical`, absolutos a partir do `APP_URL`). O rodapé de todas elas traz o link da política de privacidade e a linha do CNPJ (`COMPANY_CNPJ` em `Components/Landing/seo.js`; vazia, a linha não aparece).
+As páginas públicas Inertia são registradas por `PublicPages::render()` (a home, por `PublicPages::home()`), que envia `canLogin`, `canRegister` e `seo` (`siteUrl` e `canonical`, absolutos a partir do `APP_URL`). O rodapé de todas elas traz o link da política de privacidade e a linha do CNPJ (`COMPANY_CNPJ` em `Components/Landing/seo.js`; vazia, a linha não aparece).
 
 ### 6.3 Formulário de interesse (lead)
 
@@ -716,12 +716,11 @@ As páginas públicas são registradas por `PublicPages::render()`, que envia `c
 
 ### 6.4 Requisitos não funcionais da landing
 
-- Hero com movimento: a primeira pintura já é a composição final; o canvas WebGL entra por fade. Sem WebGL ou com `prefers-reduced-motion`, cai para a versão estática (fallback técnico permitido pela regra de entrega).
-- Desempenho medido: CLS da Home no mobile reduzido para 0,006 (commit de 29/10/2026).
+- Home: animações, vídeo e interações são as do protótipo (CSS e JS inline); fontes do Google Fonts e links para `wa.me`. Não há CSP que bloqueie scripts inline ou essas origens (só `X-Frame-Options` no nginx).
 - PWA (`vite-plugin-pwa`) com ícones e manifesto.
-- SEO: `sitemap.xml` com as páginas públicas; `<head>` de cada página pelo `SeoHead` (título, descrição, canônica, Open Graph, Twitter e JSON-LD: organização e site na Home, trilha nas demais e serviço nas páginas de serviço).
+- SEO: `sitemap.xml` com as páginas públicas; a home traz o próprio `<head>` do protótipo; nas demais, `<head>` pelo `SeoHead` (título, descrição, canônica, Open Graph, Twitter e JSON-LD: trilha e serviço nas páginas de serviço).
 - SSR do Inertia só nas páginas de `PublicPages`: o HTML do servidor já traz H1, conteúdo e `<head>` completos para buscadores e bots sem JavaScript. O gateway `PublicPagesSsrGateway` envia ao processo Node (`resources/js/ssr.js`, bundle em `bootstrap/ssr/ssr.js`, `php artisan inertia:start-ssr`, porta 13714, endereço em `INERTIA_SSR_URL`) só esses componentes, com a lista de rotas do Ziggy fora do `data-page`. Área logada, Node fora do ar ou bundle ausente: a página sai renderizada no navegador, como antes. Componentes das páginas públicas não acessam `window`/`document` no setup; na hidratação, o primeiro render repete o do servidor (`utils/ssr.js`), e a Hero mede o leiaute e liga o WebGL no `onMounted`.
-- Google Analytics 4 só nas páginas públicas e só com `GA_MEASUREMENT_ID` (`services.google_analytics.measurement_id`); um `page_view` por navegação Inertia.
+- Google Analytics 4 só nas páginas públicas Inertia e só com `GA_MEASUREMENT_ID` (`services.google_analytics.measurement_id`); um `page_view` por navegação Inertia. A home estática não leva a tag (pendente de decisão).
 
 ---
 
@@ -3995,7 +3994,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 
 | Método | URI | Nome | Proteção | Tela |
 |--------|-----|------|----------|------|
-| GET | `//` | `landing.home` | — | — |
+| GET | `/` | `landing.home` | tenant.landing | — (view Blade `landing.home`) |
 
 #### `/avaliacao`
 
