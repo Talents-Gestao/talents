@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ActionPlanAdminController;
 use App\Http\Controllers\Admin\ActionPlanQuoteAdminController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AiSettingsController;
+use App\Http\Controllers\Admin\BrandSettingsController;
 use App\Http\Controllers\Admin\BusinessDiagnosticController;
 use App\Http\Controllers\Admin\CampaignAdminController;
 use App\Http\Controllers\Admin\ClientEvaluationController;
@@ -568,6 +569,8 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::put('settings/solides', [SolidesSettingsController::class, 'update'])->name('settings.solides.update');
         Route::post('settings/solides/test', [SolidesSettingsController::class, 'test'])->name('settings.solides.test');
         Route::put('settings/mail', [MailSettingsController::class, 'update'])->name('settings.mail.update');
+        // Marca do inquilino (fora da Talents): POST por causa do upload do logo.
+        Route::post('settings/marca', [BrandSettingsController::class, 'update'])->name('settings.brand.update');
         // Feedbacks: provedor aprovado para dados de Feedbacks (trava de conformidade) e limite mensal por empresa.
         Route::put('settings/feedbacks-ia/aprovacao', [FeedbackAiSettingsController::class, 'approve'])->name('settings.feedback-ai.approve');
         Route::delete('settings/feedbacks-ia/aprovacao', [FeedbackAiSettingsController::class, 'revoke'])->name('settings.feedback-ai.revoke');

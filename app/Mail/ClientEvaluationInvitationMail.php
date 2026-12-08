@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Models\ClientEvaluation;
+use App\Tenancy\TenantBrand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -22,7 +23,7 @@ class ClientEvaluationInvitationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Sua avaliação sobre a Talents',
+            subject: 'Sua avaliação sobre a '.TenantBrand::name(),
         );
     }
 

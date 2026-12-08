@@ -16,7 +16,46 @@ const props = defineProps({
     mailSettings: Object,
     solidesSettings: Object,
     feedbackAi: { type: Object, default: null },
+    // Marca do inquilino (só fora da Talents; null na Talents).
+    brandSettings: { type: Object, default: null },
 });
+
+// ── Marca do inquilino: nome, cores, logo e remetente dos e-mails e documentos ──
+const brandForm = useForm({
+    name: props.brandSettings?.name ?? '',
+    legal_name: props.brandSettings?.legal_name ?? '',
+    primary_color: props.brandSettings?.primary_color ?? '#1b2a4a',
+    secondary_color: props.brandSettings?.secondary_color ?? '',
+    website: props.brandSettings?.website ?? '',
+    contact_email: props.brandSettings?.contact_email ?? '',
+    mail_from_name: props.brandSettings?.mail_from_name ?? '',
+    reply_to_email: props.brandSettings?.reply_to_email ?? '',
+    logo: null,
+    remove_logo: false,
+});
+const brandLogoPreview = ref(null);
+const onBrandLogo = (event) => {
+    const file = event.target.files?.[0] ?? null;
+    brandForm.logo = file;
+    brandForm.remove_logo = false;
+    brandLogoPreview.value = file ? URL.createObjectURL(file) : null;
+};
+const brandShownLogo = computed(() => {
+    if (brandLogoPreview.value) return brandLogoPreview.value;
+    if (brandForm.remove_logo) return null;
+    return props.brandSettings?.logo_url ?? null;
+});
+const brandInitial = computed(() => (brandForm.name || '?').trim().charAt(0).toUpperCase());
+const submitBrand = () => {
+    brandForm.post(route('admin.settings.brand.update'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            brandForm.reset('logo', 'remove_logo');
+            brandLogoPreview.value = null;
+        },
+    });
+};
 
 // ── Feedbacks: provedor aprovado (trava de conformidade) e limite mensal por empresa ──
 const feedbackApproveForm = useForm({
@@ -46,7 +85,10 @@ const feedbackStatusTitle = computed(() =>
         : 'Processamento por IA ainda não liberado',
 );
 
-const tabQuery = computed(() => (['ia', 'mail', 'solides'].includes(props.tab) ? props.tab : 'ia'));
+const tabQuery = computed(() => {
+    const tabs = props.brandSettings ? ['ia', 'mail', 'solides', 'marca'] : ['ia', 'mail', 'solides'];
+    return tabs.includes(props.tab) ? props.tab : 'ia';
+});
 
 const aiForm = useForm({
     provider: props.aiSettings.provider,
@@ -226,7 +268,124 @@ const setTab = (name) => {
             >
                 Sólides
             </button>
+            <button
+                v-if="brandSettings"
+                type="button"
+                :class="
+                    tabQuery === 'marca'
+                        ? 'rounded-md bg-talents-100 px-4 py-2 text-sm font-medium text-talents-900'
+                        : 'rounded-md px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100'
+                "
+                @click="setTab('marca')"
+            >
+                Marca
+            </button>
         </div>
+
+        <form
+            v-if="brandSettings"
+            v-show="tabQuery === 'marca'"
+            class="surface-card max-w-2xl space-y-5 p-6 text-slate-900"
+            @submit.prevent="submitBrand"
+        >
+            <div>
+                <h3 class="text-lg font-semibold text-gray-900">Marca</h3>
+                <p class="text-sm text-gray-600">
+                    Nome, logo e cores usados nos e-mails, PDFs e documentos enviados aos clientes. Campos vazios usam o padrão.
+                </p>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div
+                    class="flex h-16 w-40 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white"
+                    aria-label="Prévia do logo"
+                >
+                    <img v-if="brandShownLogo" :src="brandShownLogo" alt="" class="max-h-14 max-w-[9rem] object-contain" />
+                    <span
+                        v-else
+                        class="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold text-white"
+                        :style="{ backgroundColor: brandForm.primary_color }"
+                    >
+                        {{ brandInitial }}
+                    </span>
+                </div>
+                <div class="space-y-2 text-sm">
+                    <InputLabel for="brand_logo" value="Logo (PNG ou JPG, até 2 MB, para fundo claro)" />
+                    <input id="brand_logo" type="file" accept="image/png,image/jpeg" class="block text-sm" @change="onBrandLogo" />
+                    <label v-if="brandSettings.has_uploaded_logo && !brandForm.logo" class="flex items-center gap-2">
+                        <input v-model="brandForm.remove_logo" type="checkbox" class="rounded border-gray-300 text-talents-600" />
+                        Remover o logo enviado
+                    </label>
+                    <p class="text-xs text-gray-500">Sem logo, os e-mails e PDFs mostram o nome em texto.</p>
+                    <p v-if="brandForm.errors.logo" class="text-xs text-red-600">{{ brandForm.errors.logo }}</p>
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <InputLabel for="brand_name" value="Nome" />
+                    <TextInput id="brand_name" v-model="brandForm.name" class="mt-1 block w-full" required maxlength="80" />
+                    <p v-if="brandForm.errors.name" class="mt-1 text-xs text-red-600">{{ brandForm.errors.name }}</p>
+                </div>
+                <div>
+                    <InputLabel for="brand_legal_name" value="Razão social" />
+                    <TextInput id="brand_legal_name" v-model="brandForm.legal_name" class="mt-1 block w-full" maxlength="160" />
+                </div>
+                <div>
+                    <InputLabel for="brand_primary" value="Cor principal" />
+                    <div class="mt-1 flex items-center gap-2">
+                        <input v-model="brandForm.primary_color" type="color" class="h-10 w-12 rounded border border-gray-300" aria-label="Escolher a cor principal" />
+                        <TextInput id="brand_primary" v-model="brandForm.primary_color" class="block w-full" placeholder="#1B2A4A" required />
+                    </div>
+                    <p v-if="brandForm.errors.primary_color" class="mt-1 text-xs text-red-600">{{ brandForm.errors.primary_color }}</p>
+                </div>
+                <div>
+                    <InputLabel for="brand_secondary" value="Cor secundária" />
+                    <div class="mt-1 flex items-center gap-2">
+                        <input
+                            :value="brandForm.secondary_color || '#ffffff'"
+                            type="color"
+                            class="h-10 w-12 rounded border border-gray-300"
+                            aria-label="Escolher a cor secundária"
+                            @input="brandForm.secondary_color = $event.target.value"
+                        />
+                        <TextInput id="brand_secondary" v-model="brandForm.secondary_color" class="block w-full" placeholder="#93C983" />
+                    </div>
+                    <p v-if="brandForm.errors.secondary_color" class="mt-1 text-xs text-red-600">{{ brandForm.errors.secondary_color }}</p>
+                </div>
+                <div>
+                    <InputLabel for="brand_website" value="Site" />
+                    <TextInput id="brand_website" v-model="brandForm.website" class="mt-1 block w-full" placeholder="www.exemplo.com.br" />
+                </div>
+                <div>
+                    <InputLabel for="brand_contact" value="E-mail de contato" />
+                    <TextInput id="brand_contact" v-model="brandForm.contact_email" type="email" class="mt-1 block w-full" />
+                    <p v-if="brandForm.errors.contact_email" class="mt-1 text-xs text-red-600">{{ brandForm.errors.contact_email }}</p>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-100 pt-4">
+                <h4 class="text-sm font-semibold text-gray-900">Remetente dos e-mails</h4>
+                <p class="mt-1 text-xs text-gray-500">
+                    O endereço de envio é o do SMTP (aba E-mail). Sem nome aqui, vale o nome do SMTP ou, sem ele, o nome da marca.
+                </p>
+                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <InputLabel for="brand_from_name" value="Nome do remetente" />
+                        <TextInput id="brand_from_name" v-model="brandForm.mail_from_name" class="mt-1 block w-full" maxlength="80" :placeholder="brandForm.name" />
+                    </div>
+                    <div>
+                        <InputLabel for="brand_reply_to" value="E-mail de resposta" />
+                        <TextInput id="brand_reply_to" v-model="brandForm.reply_to_email" type="email" class="mt-1 block w-full" />
+                        <p v-if="brandForm.errors.reply_to_email" class="mt-1 text-xs text-red-600">{{ brandForm.errors.reply_to_email }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <PrimaryButton :disabled="brandForm.processing">Salvar marca</PrimaryButton>
+            </div>
+        </form>
 
         <form
             v-show="tabQuery === 'ia'"

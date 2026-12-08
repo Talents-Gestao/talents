@@ -63,6 +63,9 @@ A partir de 08/12/2026 todo o trabalho vai na branch única **`develop`**, com u
 
 **Limpeza (depois do merge da `develop`):** apagar, locais e remotas, `chore/claude-guardrails`, `feat/passeg-inquilino-a`, `feat/passeg-inquilino-base`, `feat/passeg-inquilino-b-d`, `wip/passeg-fases-b-d` e `fix/teste-brand-theme`.
 
-## Próximo: fase E — marca em e-mails e documentos
+## Fase E — marca em e-mails e documentos (na `develop`, PR `develop` → `main`)
 
-Inventário de pontos fixos no `diagnostico.md` (seção 4): layout e componentes de e-mail, 11 e-mails, assinatura de contratação, logo dos PDFs (`TalentsLogoDataUri`), questionário e laudo NR-1, proposta e contrato, plano de ação, dossiê. Dependem da gestão: logo da PASSEG em alta e remetente/SMTP dela.
+- **Feito:** e-mails (layout, componentes e os 11 e-mails, inclusive assinatura da contratação), PDFs (`TalentsLogoDataUri` e `TalentsButterflyDataUri` pela marca do inquilino, questionário, laudo e documentos NR-1, panorama, resumo executivo, plano de ação, proposta, contrato, dossiê, desligamento, feedback, encaminhamento), remetente (`TenantManager::applyMailSettings`: nome e e-mail de resposta) e a tela de marca do Owner (Configuração · Geral → «Marca»).
+- **Banco:** `tenant_brand_settings` é criada pelas migrations em **todos** os bancos (Talents pelo `migrate`, PASSEG pelo `tenants:migrate`), mas só é lida fora do inquilino padrão. Migration aditiva (só `CREATE TABLE`).
+- **Talents sem mudança:** conferido renderizando, antes e depois da fase E, 9 e-mails e 96 HTMLs de PDF de 10 suítes de teste (questionário, laudo/documentos NR-1, plano de ação, proposta, dossiê), com relógio e aleatórios fixos: idênticos (só espaços em branco diferem).
+- **Pendente da gestão:** logo da PASSEG em alta (o Owner envia pela tela) e SMTP da PASSEG (aba E-mail). Até lá, e-mails e PDFs saem com o nome «PASSEG» em texto e pelo SMTP do `.env`.

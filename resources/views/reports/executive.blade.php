@@ -4,14 +4,14 @@
     <meta charset="utf-8">
     <title>Relatório executivo - {{ $survey->title }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #2a1042; }
-        h1 { font-size: 20px; color: #4a2070; }
-        h2 { font-size: 14px; margin-top: 16px; color: #4a2070; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: {{ $tenantBrand['doc']['#2a1042'] }}; }
+        h1 { font-size: 20px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        h2 { font-size: 14px; margin-top: 16px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
         .muted { color: #666; font-size: 11px; }
-        .scenario { margin: 12px 0; padding: 10px; border: 1px solid #ddd; background: #f9f6fc; }
+        .scenario { margin: 12px 0; padding: 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['#f9f6fc'] }}; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        th { background: #f5f0fa; }
+        th { background: {{ $tenantBrand['doc']['#f5f0fa'] }}; }
     </style>
 </head>
 <body>

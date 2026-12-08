@@ -25,7 +25,7 @@
         }
         .top-stripe {
             height: 3mm;
-            background: #4a2070;
+            background: {{ $tenantBrand['doc']['#4a2070'] }};
             margin: 0 0 8px;
             width: 100%;
         }
@@ -80,14 +80,14 @@
             text-align: center;
             font-size: 10px;
             font-weight: 700;
-            color: #510E62;
+            color: {{ $tenantBrand['doc']['#510e62'] }};
             margin: 0 0 10px;
             line-height: 1.5;
         }
         .footer-contacts {
             text-align: center;
             font-size: 7px;
-            color: #510E62;
+            color: {{ $tenantBrand['doc']['#510e62'] }};
             margin: 0 0 10px;
             line-height: 1.7;
             font-weight: 700;
@@ -101,7 +101,7 @@
         }
         .footer-band {
             width: 100%;
-            background: #4a2070;
+            background: {{ $tenantBrand['doc']['#4a2070'] }};
             color: #fff;
             font-size: 9px;
             padding: 8px 0;
@@ -116,7 +116,7 @@
     @php
         $footerAddress = filled($settings->company_address ?? null)
             ? trim((string) $settings->company_address)
-            : 'Av. Fernão Dias Paes Leme, 1300 – Centro – Várzea Paulista – SP';
+            : ($tenantBrand['is_default'] ? 'Av. Fernão Dias Paes Leme, 1300 – Centro – Várzea Paulista – SP' : '');
 
         if (filled($settings->company_city_state ?? null) && ! str_contains($footerAddress, (string) $settings->company_city_state)) {
             $footerAddress .= ' – '.$settings->company_city_state;
@@ -124,10 +124,11 @@
 
         $footerEmail = filled($settings->company_email ?? null)
             ? trim((string) $settings->company_email)
-            : 'contato@talentsgestao.com';
+            : (string) ($tenantBrand['contact_email'] ?? '');
 
-        $footerWebsite = 'www.talentsgestao.com';
-        $footerWhatsapp = '(11) 3109-6837';
+        $footerWebsite = (string) ($tenantBrand['website'] ?? '');
+        // WhatsApp da Talents; o inquilino ainda não tem telefone na marca.
+        $footerWhatsapp = $tenantBrand['is_default'] ? '(11) 3109-6837' : null;
     @endphp
 
     <div class="doc-main">
@@ -137,8 +138,8 @@
             <table>
                 <tr>
                     <td style="width: 48%;">
-                        @if($logoBase64)
-                            <img src="{{ $logoBase64 }}" alt="Talents">
+                        @if($logoBase64 || ! $tenantBrand['is_default'])
+                            @include('reports.partials.brand-logo', ['logo' => $logoBase64])
                         @endif
                     </td>
                     <td class="meta">
@@ -167,10 +168,11 @@
     @endif
 
     <div class="footer-wrap">
-        <p class="footer-tagline">Conectando Talentos e Transformando Negócios.</p>
+        @if ($tenantBrand['is_default'])
+            <p class="footer-tagline">Conectando Talentos e Transformando Negócios.</p>
+        @endif
         <p class="footer-contacts">
-            {{ $footerAddress }}
-            | {{ $footerWebsite }}
+            {{ implode(' | ', array_filter([$footerAddress, $footerWebsite], 'filled')) }}
         </p>
         <div class="footer-meta">
             Contrato {{ $code }} — gerado em {{ now()->format('d/m/Y H:i') }}
@@ -178,7 +180,7 @@
         <div class="footer-band">
             <table>
                 <tr>
-                    <td class="col-left">WhatsApp {{ $footerWhatsapp }}</td>
+                    <td class="col-left">{{ $footerWhatsapp ? 'WhatsApp '.$footerWhatsapp : '' }}</td>
                     <td class="col-right">{{ $footerEmail }}</td>
                 </tr>
             </table>

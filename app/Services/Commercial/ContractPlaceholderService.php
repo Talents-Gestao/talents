@@ -5,6 +5,7 @@ namespace App\Services\Commercial;
 use App\Models\CommercialProposal;
 use App\Models\CommercialSetting;
 use App\Support\BrlExtenso;
+use App\Tenancy\TenantBrand;
 use Illuminate\Support\Carbon;
 
 class ContractPlaceholderService
@@ -51,7 +52,8 @@ class ContractPlaceholderService
             $forum = trim((string) ($settings->company_city_state ?? ''));
         }
         if ($forum === '') {
-            $forum = 'Várzea Paulista – SP';
+            // Padrão da Talents; no inquilino sem cidade cadastrada, linha em branco para preencher.
+            $forum = TenantBrand::current()['is_default'] ? 'Várzea Paulista – SP' : '________';
         }
 
         $validadeDiasNum = max(1, (int) ($settings->pdf_validade_dias ?? 10));
@@ -305,12 +307,17 @@ class ContractPlaceholderService
     {
         $forum = trim($forum);
         if ($forum === '') {
-            return 'Várzea Paulista';
+            return $this->defaultSignatureCity();
         }
         $parts = preg_split('/\s*[–—\-]\s*/u', $forum, 2);
         $city = trim($parts[0] ?? '');
 
-        return $city !== '' ? $city : 'Várzea Paulista';
+        return $city !== '' ? $city : $this->defaultSignatureCity();
+    }
+
+    private function defaultSignatureCity(): string
+    {
+        return TenantBrand::current()['is_default'] ? 'Várzea Paulista' : '________';
     }
 
     private function dataHojePorExtenso(): string

@@ -6,13 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\AiSetting;
 use App\Models\MailSetting;
 use App\Models\SolidesSetting;
+use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantManager;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SettingsController extends Controller
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request, TenantManager $tenants): Response
     {
         $aiRow = AiSetting::query()->first();
         if (! $aiRow) {
@@ -81,6 +83,8 @@ class SettingsController extends Controller
                 'last_test_status' => $solidesRow->last_test_status,
                 'last_test_message' => $solidesRow->last_test_message,
             ],
+            // Marca: só no inquilino (a da Talents não se edita aqui).
+            'brandSettings' => $tenants->current()->isDefault ? null : TenantBrand::editable(),
         ]);
     }
 }

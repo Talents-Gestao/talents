@@ -21,7 +21,9 @@ describe('NR-1: scroll único', () => {
     });
 
     it('a moldura carrega o CSS do scroll único, limitado às páginas com a moldura de gestão e só na tela', () => {
-        assert.match(read('resources/js/Components/Nr1Shell/Nr1Frame.vue'), /import '\.\.\/\.\.\/\.\.\/css\/nr1-frame-scroll\.css';/);
+        // A moldura importa a entrada única dos CSS do NR-1, que traz o do scroll único.
+        assert.match(read('resources/js/Components/Nr1Shell/Nr1Frame.vue'), /import '\.\.\/\.\.\/\.\.\/css\/nr1-shell-all\.css';/);
+        assert.match(read('resources/css/nr1-shell-all.css'), /@import '\.\/nr1-frame-scroll\.css';/);
         const css = read('resources/css/nr1-frame-scroll.css');
         assert.match(css, /@media screen and \(min-width: 1280px\)/);
         assert.match(css, /\.app-shell:has\(\.nr1-frame:not\(\.nr1-frame--public\)\) \[data-shell-column\] \{[^}]*height: 100dvh/);

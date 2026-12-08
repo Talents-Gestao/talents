@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Tenancy\TenantManager;
+
 class TalentsButterflyDataUri
 {
     /**
@@ -9,6 +11,11 @@ class TalentsButterflyDataUri
      */
     public static function get(): ?string
     {
+        // Borboleta é marca da Talents: documento de outro inquilino sai sem ela.
+        if (! app(TenantManager::class)->current()->isDefault) {
+            return null;
+        }
+
         $official = public_path('images/timbrado-butterfly.png');
         if (is_file($official) && is_readable($official)) {
             $raw = @file_get_contents($official);

@@ -20,7 +20,22 @@ class DepartmentController extends Controller
 
         return Inertia::render('Client/Departments/Index', [
             'departments' => $departments,
+            'editingId' => $request->integer('editar') ?: null,
         ]);
+    }
+
+    /** O cadastro é feito na própria listagem: o endereço /create leva até ela. */
+    public function create(): RedirectResponse
+    {
+        return redirect()->route('client.departments.index');
+    }
+
+    /** A edição é feita na própria listagem: o endereço /edit abre a renomeação do item. */
+    public function edit(Request $request, Department $department): RedirectResponse
+    {
+        $this->authorizeCompany($request, $department);
+
+        return redirect()->route('client.departments.index', ['editar' => $department->id]);
     }
 
     public function store(Request $request): RedirectResponse

@@ -390,13 +390,41 @@ class TenantManager
 
         if ($app->isBooted()) {
             try {
-                MailSetting::applyToRuntimeConfig();
+                $this->applyMailSettings();
                 if ($app->resolved('mail.manager')) {
                     $app['mail.manager']->forgetMailers();
                 }
             } catch (\Throwable) {
                 // Banco do inquilino ainda não criado/migrado: fica o e-mail do .env.
             }
+        }
+    }
+
+    /**
+     * Remetente do inquilino corrente. Na Talents, só o SMTP do painel, como sempre. No inquilino, depois do SMTP
+     * gravado no banco dele: nome do remetente da marca (Configuração → Marca) > nome do SMTP do painel > nome da
+     * marca; e o e-mail de resposta da marca, quando preenchido.
+     */
+    public function applyMailSettings(): void
+    {
+        $config = $this->app['config'];
+        $baseName = $config->get('mail.from.name');
+
+        MailSetting::applyToRuntimeConfig();
+
+        if ($this->current()->isDefault) {
+            return;
+        }
+
+        $identity = TenantBrand::mailIdentity();
+        if ($identity['from_name'] !== null) {
+            $config->set('mail.from.name', $identity['from_name']);
+        } elseif ($config->get('mail.from.name') === $baseName) {
+            $config->set('mail.from.name', TenantBrand::name());
+        }
+
+        if ($identity['reply_to'] !== null) {
+            $config->set('mail.reply_to', ['address' => $identity['reply_to'], 'name' => $config->get('mail.from.name')]);
         }
     }
 

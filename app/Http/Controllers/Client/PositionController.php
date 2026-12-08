@@ -20,7 +20,22 @@ class PositionController extends Controller
 
         return Inertia::render('Client/Positions/Index', [
             'positions' => $positions,
+            'editingId' => $request->integer('editar') ?: null,
         ]);
+    }
+
+    /** O cadastro é feito na própria listagem: o endereço /create leva até ela. */
+    public function create(): RedirectResponse
+    {
+        return redirect()->route('client.positions.index');
+    }
+
+    /** A edição é feita na própria listagem: o endereço /edit abre a renomeação do item. */
+    public function edit(Request $request, Position $position): RedirectResponse
+    {
+        $this->authorizeCompany($request, $position);
+
+        return redirect()->route('client.positions.index', ['editar' => $position->id]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -39,7 +54,7 @@ class PositionController extends Controller
 
     public function update(Request $request, Position $position): RedirectResponse
     {
-        abort_unless($position->company_id === $request->user()->company_id, 403);
+        $this->authorizeCompany($request, $position);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -52,10 +67,15 @@ class PositionController extends Controller
 
     public function destroy(Request $request, Position $position): RedirectResponse
     {
-        abort_unless($position->company_id === $request->user()->company_id, 403);
+        $this->authorizeCompany($request, $position);
 
         $position->delete();
 
         return back()->with('success', 'Cargo removido.');
+    }
+
+    private function authorizeCompany(Request $request, Position $position): void
+    {
+        abort_unless($position->company_id === $request->user()->company_id, 403);
     }
 }

@@ -99,6 +99,6 @@
     <div class="decision">{{ $assessment?->decision?->label() ?? '—' }}</div>
 
     <div class="note">{{ $methodologyNote }}</div>
-    <p class="muted" style="margin-top: 8px; font-size: 9px;">Gerado em {{ $generatedAt }} · uso interno da Talents.</p>
+    <p class="muted" style="margin-top: 8px; font-size: 9px;">Gerado em {{ $generatedAt }} · uso interno da {{ $tenantBrand['name'] }}.</p>
 </body>
 </html>

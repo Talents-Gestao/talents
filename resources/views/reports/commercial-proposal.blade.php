@@ -37,7 +37,7 @@
             left: 5mm;
             right: 5mm;
             bottom: 5mm;
-            border: 1.5px solid #4a2070;
+            border: 1.5px solid {{ $tenantBrand['doc']['#4a2070'] }};
             z-index: 0;
         }
 
@@ -94,7 +94,7 @@
             text-align: center;
             font-size: 10.5px;
             font-weight: 700;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
             margin: 0 0 3px;
             letter-spacing: 0.01em;
         }
@@ -116,7 +116,7 @@
 
         .footer-band {
             width: 100%;
-            background: #4a2070;
+            background: {{ $tenantBrand['doc']['#4a2070'] }};
             color: #fff;
             font-size: 9px;
             padding: 6px 0;
@@ -156,7 +156,7 @@
         }
 
         .cover-title {
-            border-left: 3pt solid #4a2070;
+            border-left: 3pt solid {{ $tenantBrand['doc']['#4a2070'] }};
             padding: 1mm 0 1mm 5mm;
             margin: 0 0 7mm;
         }
@@ -165,7 +165,7 @@
             font-size: 20pt;
             line-height: 1.15;
             font-weight: bold;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
             margin: 0;
         }
 
@@ -200,8 +200,8 @@
         }
 
         .price-summary {
-            background: #f7f4fa;
-            border: 0.75pt solid #e4d8ef;
+            background: {{ $tenantBrand['doc']['#f7f4fa'] }};
+            border: 0.75pt solid {{ $tenantBrand['doc']['#e4d8ef'] }};
             padding: 4mm 5mm;
         }
 
@@ -210,7 +210,7 @@
             font-weight: bold;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
             margin: 0 0 1mm;
         }
 
@@ -218,13 +218,13 @@
             font-size: 26pt;
             line-height: 1.15;
             font-weight: bold;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
         }
 
         .price-main .price-unit {
             font-size: 12pt;
             font-weight: bold;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
         }
 
         .price-sub {
@@ -248,10 +248,10 @@
         h2.section-title {
             font-size: 11pt;
             font-weight: bold;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
             margin: 0 0 3mm;
             padding: 0 0 1.5mm;
-            border-bottom: 0.75pt solid #e4d8ef;
+            border-bottom: 0.75pt solid {{ $tenantBrand['doc']['#e4d8ef'] }};
             page-break-after: avoid;
         }
 
@@ -321,14 +321,14 @@
 
         table.service-heading td.service-num {
             width: 7mm;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
             white-space: nowrap;
         }
 
         table.service-heading td.service-value {
             text-align: right;
             white-space: nowrap;
-            color: #4a2070;
+            color: {{ $tenantBrand['doc']['#4a2070'] }};
             padding-left: 4mm;
         }
 
@@ -417,8 +417,8 @@
         }
 
         .price-card {
-            background: #f7f4fa;
-            border: 0.75pt solid #e4d8ef;
+            background: {{ $tenantBrand['doc']['#f7f4fa'] }};
+            border: 0.75pt solid {{ $tenantBrand['doc']['#e4d8ef'] }};
             padding: 5mm 6mm;
             page-break-inside: avoid;
         }
@@ -466,7 +466,7 @@
 
         $footerAddress = filled($settings->company_address)
             ? trim((string) $settings->company_address)
-            : 'Av. Fernão Dias Paes Leme, 1300 – Centro – Várzea Paulista – SP';
+            : ($tenantBrand['is_default'] ? 'Av. Fernão Dias Paes Leme, 1300 – Centro – Várzea Paulista – SP' : '');
 
         if (filled($settings->company_city_state) && ! str_contains($footerAddress, (string) $settings->company_city_state)) {
             $footerAddress .= ' – '.$settings->company_city_state;
@@ -474,9 +474,9 @@
 
         $footerEmail = filled($settings->company_email)
             ? trim((string) $settings->company_email)
-            : 'contato@talentsgestao.com';
+            : (string) ($tenantBrand['contact_email'] ?? '');
 
-        $footerWebsite = 'www.talentsgestao.com';
+        $footerWebsite = (string) ($tenantBrand['website'] ?? '');
 
         // Condições de pagamento numa lista só: forma de pagamento (pela regra de destaque) + método + permanência + validade.
         $paymentConditionItems = [];
@@ -517,8 +517,8 @@
     <div class="page-frame"></div>
 
     <div class="header-fixed">
-        @if($logoBase64)
-            <img src="{{ $logoBase64 }}" alt="Talents">
+        @if($logoBase64 || ! $tenantBrand['is_default'])
+            @include('reports.partials.brand-logo', ['logo' => $logoBase64])
         @endif
     </div>
 
@@ -734,11 +734,11 @@
 
     {{-- Rodapé do timbrado (igual ao anterior). «Página X de Y» é carimbado discreto na linha .footer-meta, à direita, pelo CommercialProposalPdfService. --}}
     <div class="footer-wrap">
-        <p class="footer-tagline">Conectando Talentos e Transformando Negócios.</p>
+        @if ($tenantBrand['is_default'])
+            <p class="footer-tagline">Conectando Talentos e Transformando Negócios.</p>
+        @endif
         <p class="footer-contacts">
-            {{ $footerAddress }}
-            | {{ $footerEmail }}
-            | {{ $footerWebsite }}
+            {{ implode(' | ', array_filter([$footerAddress, $footerEmail, $footerWebsite], 'filled')) }}
         </p>
         <div class="footer-meta">
             Proposta {{ $proposal->code }} — gerada em {{ now()->format('d/m/Y H:i') }}
@@ -746,7 +746,7 @@
         <div class="footer-band">
             <table>
                 <tr>
-                    <td class="col-left">WhatsApp (11) 3109-6837</td>
+                    <td class="col-left">{{ $tenantBrand['is_default'] ? 'WhatsApp (11) 3109-6837' : '' }}</td>
                     <td class="col-right">{{ $footerEmail }}</td>
                 </tr>
             </table>

@@ -2,9 +2,9 @@ Olá,
 
 @if ($user->hasCompletedRegistration())
 @if ($company)
-Foi solicitada a redefinição de senha do seu acesso ao portal Talents para a empresa {{ $company->name }}.
+Foi solicitada a redefinição de senha do seu acesso ao portal {{ $tenantBrand['name'] }} para a empresa {{ $company->name }}.
 @else
-Foi solicitada a redefinição de senha do seu acesso à equipe administrativa da plataforma Talents.
+Foi solicitada a redefinição de senha do seu acesso à equipe administrativa da plataforma {{ $tenantBrand['name'] }}.
 @endif
 
 Seu usuário é o e-mail: {{ $user->email }}
@@ -17,9 +17,9 @@ Login: {{ url('/login') }}
 Se você não solicitou esta redefinição, ignore este e-mail.
 @else
 @if ($company)
-Foi criado um acesso ao portal Talents para a empresa {{ $company->name }}.
+Foi criado um acesso ao portal {{ $tenantBrand['name'] }} para a empresa {{ $company->name }}.
 @else
-Foi criado um acesso à equipe administrativa da plataforma Talents.
+Foi criado um acesso à equipe administrativa da plataforma {{ $tenantBrand['name'] }}.
 @endif
 
 Seu usuário é o e-mail: {{ $user->email }}

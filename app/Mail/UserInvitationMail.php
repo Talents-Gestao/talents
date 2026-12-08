@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Tenancy\TenantBrand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -24,12 +25,12 @@ class UserInvitationMail extends Mailable
     {
         if ($this->user->hasCompletedRegistration()) {
             $subject = $this->company !== null
-                ? 'Redefinição de senha — portal Talents ('.$this->company->name.')'
-                : 'Redefinição de senha — equipe administrativa Talents';
+                ? 'Redefinição de senha — portal '.TenantBrand::name().' ('.$this->company->name.')'
+                : 'Redefinição de senha — equipe administrativa '.TenantBrand::name();
         } else {
             $subject = $this->company !== null
-                ? 'Convite — portal Talents ('.$this->company->name.')'
-                : 'Convite — equipe administrativa Talents';
+                ? 'Convite — portal '.TenantBrand::name().' ('.$this->company->name.')'
+                : 'Convite — equipe administrativa '.TenantBrand::name();
         }
 
         return new Envelope(

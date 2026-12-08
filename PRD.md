@@ -298,7 +298,8 @@ Decisão da gestão de 07/12/2026: a **PASSEG** (PASSEG Segurança e Medicina do
 - **Contas separadas.** Usuários, senhas, MFA e convites são do banco do inquilino: o mesmo e-mail pode ter uma conta em cada lado, com senhas diferentes. Perfis iguais aos da Talents: Owner do inquilino (acesso total e Equipe) e Usuários pela matriz; Administrador da empresa e Usuário no portal dos clientes dele. O primeiro Owner é criado pelo comando `tenants:create-owner`.
 - **A PASSEG continua cliente da Talents.** O cadastro da PASSEG como empresa cliente da Talents (`/entrar/passeg`, NR-1 dela) fica intacto e não se mistura com o inquilino.
 - **Configurações próprias.** SMTP e remetente, chaves de IA e Whisper e Sólides ficam no banco do inquilino (Configuração · Geral do Owner dele).
-- **Marca.** Nome PASSEG, cores `#1B2A4A` (principal) e `#93C983` (secundária) em todas as telas do inquilino; e-mails e documentos com a marca dele (fase E).
+- **Marca.** Nome PASSEG, cores `#1B2A4A` (principal) e `#93C983` (secundária) em todas as telas do inquilino, nos e-mails (layout, componentes e os e-mails de convite, MFA, avisos NR-1, avaliação, contratação e assinatura) e nos PDFs (questionário, laudo e documentos NR-1, panorama, resumo executivo, plano de ação, proposta, contrato, dossiê, desligamento, feedback, encaminhamento): nome, logo, cores derivadas da principal (`TenantBrand::palette`/`documentColors`, contraste AA), rodapé com a razão social e links `/passeg/...`; telefone/WhatsApp, endereço e slogan da Talents não saem no inquilino. Sem logo cadastrado, e-mails e PDFs mostram o nome em texto.
+- **Tela de marca** (Configuração · Geral → aba «Marca», só do Owner do inquilino; não existe na Talents, a rota `POST /admin/settings/marca` devolve 404 nela): nome, razão social, cores principal e secundária, logo (PNG/JPG até 2 MB, para fundo claro; enviar, trocar ou remover), site, e-mail de contato, **nome do remetente** e **e-mail de resposta**. Campo vazio usa o padrão de `config/tenants.php`. Grava em `tenant_brand_settings` (uma linha, no banco do inquilino); a Talents nunca lê essa tabela. Remetente no inquilino: nome da marca → nome do SMTP do painel → nome do remetente da marca (este prevalece); o endereço de envio é o do SMTP (ou o do `.env`).
 - **Catálogos** (planos e módulos, templates NR-1 e versões de instrumento, formulários de metodologia, modelos de feedback e de entrevista, calendário estratégico global, produtos, modelos de contrato e processos comerciais, modelos de tarefas, vídeos de orientação NR-1, formas de pagamento e frases do dia): nascem como cópia dos da Talents pelo comando `tenants:copy-catalogs passeg` (lista e ordem em `App\Tenancy\TenantCatalogs`) e depois são independentes. A cópia só lê a Talents e só grava no inquilino; tabela vazia recebe as linhas com os mesmos ids, tabela que as migrations já semeiam (módulos, versões de método, formas de pagamento, frases do dia) é casada pela chave natural, e tabela que já tem dados no destino é pulada com os filhos (rodar de novo não duplica). Autoria e vínculos com empresa/usuário da Talents ficam nulos; modelos de empresa (feedback, eventos de calendário da empresa) não são copiados; os arquivos (modelo de contrato, processos, anexos, vídeos) vão para o disco do inquilino. `--dry-run` só mostra o que seria copiado.
 
 ---
@@ -476,7 +477,7 @@ No Painel, o cartão «Frase do dia» aparece acima do conteúdo (`DailyQuoteCar
 
 O painel NR-1 não tem layout próprio: abre dentro do layout padrão do perfil (sidebar principal do Talents ou do portal, com a marca da empresa) e, na área de conteúdo, fica `[sidebar principal] | [sub-navegação do NR-1] | [cabeçalho e conteúdo do NR-1]`. A sub-navegação é uma trilha vertical integrada ao conteúdo (sem cartão nem sombra): título «Inteligência organizacional», um filete fino ligando as etapas, ícone de cada seção num quadrado pastel (acentos dos cartões do painel: lilás, verde, dourado, coral) e o item ativo com barra de 3 px à esquerda na cor da marca (`primary`, que segue o tema da empresa) e tinta suave de fundo (`aria-current`, landmark «Navegação do NR-1»; a sidebar principal é «Menu principal»). Selos só com o estado que já vem no cabeçalho: Publicado / Em revisão / Em edição em Documentos (V11) ou em Parecer e publicação (modelo anterior); Ativa / Encerrada em Campanha NR-1 quando a campanha não exige publicação. Em telas abaixo de `xl` vira uma barra de abas horizontal rolável acima do cabeçalho, com o mesmo ícone pastel e barra inferior no ativo (a aba ativa rola para a vista). **Troca de campanha no cabeçalho:** mantém a seção atual; se ela não existir para a nova campanha (ex.: Parecer e publicação indo para uma V11), cai em Visão geral; o conteúdo volta ao topo. A URL direta `/nr1/parecer` de uma campanha V11 continua levando a Documentos. Os itens vêm só do servidor (`shell.menu`, montado por `Nr1Shell::SECTIONS`/`MATRIX`/`allows()`), então uma seção nova entra sem mexer no layout. Cada item troca só o conteúdo (navegação Inertia; a moldura não recarrega). O Talents vê ainda «Trocar empresa» (`/nr1/empresas`). Na impressão, as duas sidebars, a barra de topo e as abas não aparecem (regra `:has(.nr1-shell)`, só nas páginas do NR-1). O layout padrão tem o link «Pular para o conteúdo», oculto até receber foco.
 
-**Impressão.** O «Imprimir ↓» do cabeçalho (Visão geral, Resultados, Plano de ação e Parecer), os «Imprimir panorama ↓» e «Imprimir resultados ↓» e a página `/client/surveys/{s}/painel-psicossocial/imprimir` usam a impressão do navegador sem o cabeçalho e o rodapé dele (data, título e URL): a página impressa não tem margem (`@page nr1-print { margin: 0 }`, página nomeada para não afetar a impressão das outras telas) e as margens (14 × 12 × 16 mm) ficam no conteúdo, repetidas em cada página. Barra de carregamento e avisos não saem na impressão. Os PDFs gerados no servidor (documentos da rodada, Inventário, relatórios do legado, questionário) são do dompdf e não têm cabeçalho nem rodapé do navegador.
+**Impressão.** O «Imprimir ↓» do cabeçalho (Visão geral, Resultados, Plano de ação e Parecer), os «Imprimir panorama ↓» e «Imprimir resultados ↓» e a página `/client/surveys/{s}/painel-psicossocial/imprimir` usam a impressão do navegador sem o cabeçalho e o rodapé dele (data, título e URL): a página impressa não tem margem (`@page { margin: 0 }`, colocado pelo `Nr1Frame` só enquanto o painel está na tela, para não afetar a impressão das outras telas) e as margens (14 × 12 × 16 mm) ficam no conteúdo, repetidas em cada página. Barra de carregamento e avisos não saem na impressão. As seções recolhidas (ex.: Plano de ação do Parecer) saem abertas e voltam ao estado anterior depois; botões de ação (Gerar parecer com IA, Atualizar medidas, Abrir inventário, Imprimir do Inventário, Salvar e publicar, Zona de perigo) não saem; o card do Inventário não se parte entre páginas. Sem o rodapé do navegador não há numeração de página nessa impressão; os documentos numerados são os PDFs do servidor. Os PDFs gerados no servidor (documentos da rodada, Inventário, relatórios do legado, questionário) são do dompdf e não têm cabeçalho nem rodapé do navegador.
 
 | Ordem | Seção | Rota | Ícone |
 |-------|-------|------|-------|
@@ -2340,7 +2341,7 @@ O portal vê os quadros e cartões de 7.9.3 («Quadro no portal» e «Cartão vi
 
 ### 9.12 Setores e cargos
 
-**Acesso:** `departamentos_cargos`. **Páginas:** `Client/Departments/Index` e `Client/Positions/Index`. CRUD com nome (obrigatório). Importação de setores por CSV (`POST /client/import/departments`; primeira linha é cabeçalho; nome na primeira coluna). Os setores alimentam o questionário NR-1 (setor obrigatório quando existe), os recortes de resultado e o canal de denúncias.
+**Acesso:** `departamentos_cargos`. **Páginas:** `Client/Departments/Index` e `Client/Positions/Index`. Cadastro, renomeação («Renomear», na própria linha) e exclusão na listagem, com nome obrigatório; os endereços `/create` e `/{id}/edit` levam à listagem (o `edit` abre a renomeação do item, `?editar={id}`, e recusa item de outra empresa com 403). Importação de setores por CSV (`POST /client/import/departments`; primeira linha é cabeçalho; nome na primeira coluna). Os setores alimentam o questionário NR-1 (setor obrigatório quando existe), os recortes de resultado e o canal de denúncias.
 
 ### 9.13 Usuários (`/client/usuarios`)
 
@@ -3699,10 +3700,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 |--------|-----|------|----------|------|
 | GET | `/client/departments` | `client.departments.index` | auth · can.module:departamentos_cargos | `Client/Departments/Index` |
 | POST | `/client/departments` | `client.departments.store` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/departments/create` | `client.departments.create` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/departments/create` | `client.departments.create` | auth · can.module:departamentos_cargos | redireciona à listagem |
 | PUT/PATCH | `/client/departments/{department}` | `client.departments.update` | auth · can.module:departamentos_cargos | — |
 | DELETE | `/client/departments/{department}` | `client.departments.destroy` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/departments/{department}/edit` | `client.departments.edit` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/departments/{department}/edit` | `client.departments.edit` | auth · can.module:departamentos_cargos | redireciona à listagem com `?editar={id}` |
 
 #### `/client/desligamento`
 
@@ -3800,10 +3801,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 |--------|-----|------|----------|------|
 | GET | `/client/positions` | `client.positions.index` | auth · can.module:departamentos_cargos | `Client/Positions/Index` |
 | POST | `/client/positions` | `client.positions.store` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/positions/create` | `client.positions.create` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/positions/create` | `client.positions.create` | auth · can.module:departamentos_cargos | redireciona à listagem |
 | PUT/PATCH | `/client/positions/{position}` | `client.positions.update` | auth · can.module:departamentos_cargos | — |
 | DELETE | `/client/positions/{position}` | `client.positions.destroy` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/positions/{position}/edit` | `client.positions.edit` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/positions/{position}/edit` | `client.positions.edit` | auth · can.module:departamentos_cargos | redireciona à listagem com `?editar={id}` |
 
 #### `/client/rhid`
 

@@ -1,9 +1,9 @@
 @props(['tone' => 'info'])
-{{-- Aviso em destaque: caixa com borda à esquerda. `tone`: info (roxo da marca) ou warning (âmbar), texto AA. --}}
+{{-- Aviso em destaque: caixa com borda à esquerda. `tone`: info (cor da marca do inquilino) ou warning (âmbar), texto AA. --}}
 @php
     [$border, $background, $color] = $tone === 'warning'
         ? ['#b45309', '#fff7e6', '#78350f']
-        : ['#632a7e', '#f7f2fa', '#3f1d52'];
+        : [$tenantBrand['palette']['primary'], $tenantBrand['palette']['soft'], $tenantBrand['palette']['dark']];
 @endphp
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 16px; border-collapse: collapse;">
     <tr>

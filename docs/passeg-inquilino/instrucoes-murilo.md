@@ -29,6 +29,8 @@ Nada aqui muda a Talents: o banco `talents`, as URLs, os cookies e o disco da Ta
 
 Nada manual: o entrypoint migra o banco da Talents (`migrate`) e o da PASSEG (`tenants:migrate`).
 
+**Fase E (marca em e-mails e documentos):** só uma migration aditiva (`tenant_brand_settings`, criada nos dois bancos; a Talents não a lê). Nenhuma variável nova. O logo da PASSEG fica em `storage/app/public/tenants/passeg/brand/` (mesmo volume) e é servido por `/storage/tenants/passeg/...`: o `docker/entrypoint.sh` já roda o `storage:link`, nada a fazer.
+
 ## O que não muda
 
 - Proxy/Traefik e nginx: nenhuma regra nova. `/passeg/...` chega ao mesmo app; o Laravel trata o prefixo.

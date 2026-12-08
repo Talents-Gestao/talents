@@ -27,7 +27,7 @@
         .card .value small { font-size: 13px; font-weight: normal; color: #5b5468; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #ddd; padding: 5px 7px; text-align: left; vertical-align: top; }
-        th { background: #f5f0fa; font-size: 12px; }
+        th { background: {{ $tenantBrand['doc']['#f5f0fa'] }}; font-size: 12px; }
         tr { break-inside: avoid; }
         .bar { height: 8px; background: #eee; border-radius: 4px; min-width: 90px; }
         .bar > span { display: block; height: 8px; border-radius: 4px; background: #6b7280; }

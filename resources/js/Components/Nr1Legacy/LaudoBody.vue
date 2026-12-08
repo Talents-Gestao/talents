@@ -654,7 +654,7 @@ defineExpose({
                     description="Edite o texto. A Mia preenche esta mesma área."
                     default-open
                 >
-                <div class="flex flex-wrap items-center justify-end gap-2">
+                <div class="no-print flex flex-wrap items-center justify-end gap-2">
                     <InfoTooltip
                         text="A Mia só preenche este texto. Os PDFs já publicados no painel da empresa não mudam até você atualizar os arquivos."
                     />
@@ -675,11 +675,11 @@ defineExpose({
                     </PrimaryButton>
                 </div>
 
-                <p v-if="!aiEnabled" class="text-sm text-amber-900">
+                <p v-if="!aiEnabled" class="no-print text-sm text-amber-900">
                     A Mia não está disponível (API desativada ou sem chave). Configure em
                     <Link :href="route('admin.settings.edit')" class="font-medium text-talents-800 underline">Configurações</Link>.
                 </p>
-                <p v-else-if="technicalOpinionAiPending" class="text-sm text-sky-800">
+                <p v-else-if="technicalOpinionAiPending" class="no-print text-sm text-sky-800">
                     Geração em andamento — o texto entra nesta área. Os PDFs publicados só mudam se você atualizar os arquivos.
                 </p>
 
@@ -733,10 +733,10 @@ defineExpose({
         <p class="n1-inv-status" role="status">
             <span :class="isPublished ? 'is-ok' : 'is-draft'">{{ publicationStatusParts[0] }}</span>
             <template v-for="part in publicationStatusParts.slice(1)" :key="part"> · {{ part }}</template>
-            <button type="button" class="n1-linkbtn n1-inv-open" @click="openTechnicalReportModal">Abrir inventário</button>
+            <button type="button" class="n1-linkbtn n1-inv-open no-print" @click="openTechnicalReportModal">Abrir inventário</button>
         </p>
 
-        <p v-if="!publication.uses_review_flow && !canPublishParecer" class="n1-notice warn n1-inv-warn">
+        <p v-if="!publication.uses_review_flow && !canPublishParecer" class="n1-notice warn n1-inv-warn no-print">
             Publique o Inventário de Riscos Psicossocial antes de publicar o parecer.
         </p>
 
@@ -753,7 +753,7 @@ defineExpose({
         </template>
     </section>
 
-    <div v-show="activeStep === 'opinion'" class="n1-publish">
+    <div v-show="activeStep === 'opinion'" class="n1-publish no-print">
         <div
             v-if="!shellMode || (publication.requires_publication && !publication.uses_review_flow && !publication.published_at)"
             class="n1-publish-secondary"
@@ -781,7 +781,7 @@ defineExpose({
 
     <div
         v-if="canAdmin('companies', 'delete')"
-        class="mt-10 overflow-hidden rounded-xl border border-slate-200 bg-white"
+        class="no-print mt-10 overflow-hidden rounded-xl border border-slate-200 bg-white"
     >
         <button
             type="button"
