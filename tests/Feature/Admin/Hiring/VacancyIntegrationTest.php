@@ -53,7 +53,7 @@ class VacancyIntegrationTest extends HiringVacancyTestCase
         $this->assertSame(['edit', 'view'], $this->actionsFor($fromAcompanhamento, 'contratacao_vagas'));
     }
 
-    public function test_admin_follow_up_sends_vacancies_to_every_admin_talents(): void
+    public function test_admin_follow_up_sends_vacancies_only_with_permission(): void
     {
         $process = $this->process(HiringProcessStage::AnaliseCurriculo);
         $vacancy = $this->vacancy($process, 'Vaga no processo');
@@ -73,14 +73,13 @@ class VacancyIntegrationTest extends HiringVacancyTestCase
                 ->where('processes.0.vacancies.0.applications_count', 1)
                 ->where('processes.0.vacancies.0.url', route('admin.contratacao.vagas.show', $vacancy)));
 
-        // Sem contratacao_vagas na matriz, o Admin Talents vê as vagas do mesmo jeito (acesso total).
         $withoutVacancies = $this->adminWith(['solides_acompanhamento' => ['view']]);
         $this->actingAs($withoutVacancies)
             ->get(route('admin.acompanhamento.index', ['stage' => HiringProcessStage::AnaliseCurriculo->value]))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('vacancies_url', route('admin.contratacao.vagas.index'))
-                ->has('processes.0.vacancies', 1));
+                ->where('vacancies_url', null)
+                ->missing('processes.0.vacancies'));
     }
 
     public function test_portal_payload_never_contains_vacancies(): void
@@ -118,7 +117,7 @@ class VacancyIntegrationTest extends HiringVacancyTestCase
             ->assertForbidden();
     }
 
-    public function test_active_process_counter_works_for_every_admin_talents(): void
+    public function test_active_process_counter_works_for_non_owner_with_acompanhamento(): void
     {
         $company = Company::query()->create(['name' => 'Empresa Contador', 'is_active' => true]);
         HiringProcess::query()->create(['company_id' => $company->id, 'title' => 'Ativa', 'current_stage' => HiringProcessStage::AnuncioVagas]);
@@ -128,7 +127,7 @@ class VacancyIntegrationTest extends HiringVacancyTestCase
         $this->assertSame(1, app(ActiveHiringProcessCounter::class)->forUser($withGrant));
 
         $withoutGrant = $this->adminWith(['tarefas' => ['view']]);
-        $this->assertSame(1, app(ActiveHiringProcessCounter::class)->forUser($withoutGrant));
+        $this->assertSame(0, app(ActiveHiringProcessCounter::class)->forUser($withoutGrant));
     }
 
     private function migration(): Migration

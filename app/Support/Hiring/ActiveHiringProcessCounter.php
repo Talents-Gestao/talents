@@ -15,7 +15,7 @@ final class ActiveHiringProcessCounter
 {
     /**
      * Conta vagas ativas no acompanhamento (fase diferente de Contratação).
-     * Visível para Admin Talents e Administrador da empresa.
+     * Visível para Administrador Talents (Contratação · Acompanhamento) e Administrador da empresa.
      */
     public function forUser(?User $user): int
     {

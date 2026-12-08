@@ -93,7 +93,7 @@ class Nr1InvitationService
 
     private function assertTalents(User $actor): void
     {
-        if (! $actor->isSuperAdmin()) {
+        if (! $actor->isSuperAdmin() && ! $actor->isOwner()) {
             throw new Nr1CampaignException('Só a Talents gerencia convites.');
         }
     }

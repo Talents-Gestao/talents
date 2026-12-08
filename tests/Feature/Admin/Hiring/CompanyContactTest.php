@@ -10,7 +10,6 @@ use App\Enums\HiringCommunicationChannel;
 use App\Models\Company;
 use App\Models\CompanyContact;
 use App\Models\CompanyContactEvent;
-use App\Models\User;
 use App\Support\Hiring\CompanyContactEligibility;
 use Inertia\Testing\AssertableInertia;
 
@@ -159,13 +158,10 @@ class CompanyContactTest extends CommunicationTestCase
                 ->where('contacts.0.name', 'Carla RH')
                 ->where('contacts.0.eligibility.0.channels', ['email', 'whatsapp']));
 
-        // Perfil da empresa, mesmo o administrador dela: fora do /admin.
-        $companyAdmin = User::factory()->companyAdmin($company->id)->create();
-        $this->actingAs($companyAdmin)->get(route('admin.companies.show', ['company' => $company, 'tab' => 'contatos']))->assertForbidden();
-        $this->actingAs($companyAdmin)->post(route('admin.companies.contacts.store', $company), $this->payload())->assertForbidden();
-        $this->actingAs($companyAdmin)->patch(route('admin.companies.contacts.update', [$company, $contact]), $this->payload())->assertForbidden();
-        $this->actingAs($companyAdmin)->post(route('admin.companies.contacts.review', [$company, $contact]))->assertForbidden();
-        $this->actingAs($companyAdmin)->post(route('admin.companies.contacts.archive', [$company, $contact]))->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.companies.contacts.store', $company), $this->payload())->assertForbidden();
+        $this->actingAs($viewer)->patch(route('admin.companies.contacts.update', [$company, $contact]), $this->payload())->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.companies.contacts.review', [$company, $contact]))->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.companies.contacts.archive', [$company, $contact]))->assertForbidden();
         $this->assertNull($contact->fresh()->archived_at);
 
         // companies:edit sem companies:create basta para criar contato.
@@ -174,9 +170,8 @@ class CompanyContactTest extends CommunicationTestCase
         $this->actingAs($editor)->post(route('admin.companies.contacts.archive', [$company, $contact]))->assertSessionHasNoErrors();
         $this->assertNotNull($contact->fresh()->archived_at);
 
-        // Admin Talents sem companies na matriz: acesso total.
         $nobody = $this->adminWith(['tarefas' => ['view']]);
-        $this->actingAs($nobody)->get(route('admin.companies.show', ['company' => $company, 'tab' => 'contatos']))->assertOk();
+        $this->actingAs($nobody)->get(route('admin.companies.show', ['company' => $company, 'tab' => 'contatos']))->assertForbidden();
     }
 
     public function test_contact_of_another_company_returns_404_and_phone_must_be_international(): void

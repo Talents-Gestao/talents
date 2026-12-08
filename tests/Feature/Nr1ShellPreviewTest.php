@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\AdminPermissionModule;
+use App\Enums\PermissionAction;
+use App\Models\AdminUserPermission;
 use App\Models\PsychosocialAccessLog;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
@@ -49,12 +52,13 @@ class Nr1ShellPreviewTest extends TestCase
         $this->actingAs(User::factory()->companyAdmin($c->company->id)->create())
             ->getJson($this->previewUrl($c, 'plano-de-acao'))->assertForbidden();
 
-        $this->actingAs(User::factory()->companyUser($c->company->id)->create())
-            ->getJson($this->previewUrl($c, 'plano-de-acao'))->assertForbidden();
-
-        // Admin Talents sem grant e sem is_owner: abre a prévia.
-        $this->actingAs(User::factory()->superAdmin()->create(['is_owner' => false]))
-            ->getJson($this->previewUrl($c, 'plano-de-acao'))->assertOk();
+        $commercial = User::factory()->superAdmin()->create(['is_owner' => false]);
+        AdminUserPermission::query()->create([
+            'user_workspace_id' => $commercial->workspaces()->firstOrFail()->id,
+            'module' => AdminPermissionModule::Nr1Oportunidades,
+            'action' => PermissionAction::View,
+        ]);
+        $this->actingAs($commercial)->getJson($this->previewUrl($c, 'plano-de-acao'))->assertForbidden();
     }
 
     public function test_the_preview_is_built_like_the_company_payload(): void

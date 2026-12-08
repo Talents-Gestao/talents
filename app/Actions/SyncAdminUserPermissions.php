@@ -11,14 +11,18 @@ use App\Models\UserWorkspace;
 class SyncAdminUserPermissions
 {
     /**
-     * Grava a matriz de permissões do /admin de um vínculo Talents. O Admin Talents não depende dela (acesso total):
-     * as linhas existentes ficam preservadas e só mudam quando a tela da Equipe envia a matriz.
-     *
      * @param  array<int, array{module: string, action: string}>  $permissions
      */
     public function execute(UserWorkspace $workspace, array $permissions): void
     {
         if (! $workspace->isTalents()) {
+            return;
+        }
+
+        // Proprietário: acesso total implícito — não grava linhas.
+        if ($workspace->isOwner()) {
+            $workspace->adminPermissions()->delete();
+
             return;
         }
 

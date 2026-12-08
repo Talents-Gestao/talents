@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\AdminPermissionModule;
+use App\Enums\PermissionAction;
+use App\Models\AdminUserPermission;
 use App\Models\Department;
 use App\Models\PsychosocialAccessLog;
 use App\Models\Survey;
@@ -215,13 +218,22 @@ class Nr1Stage0PrivacyTest extends TestCase
 
         $this->actingAs($campaign->user)->get($url)->assertForbidden();
 
-        // Admin Talents sem MFA verificado: o step-up continua exigido (nada sai).
         $plain = User::factory()->superAdmin()->create();
-        $this->actingAs($plain)->get($url)->assertRedirect(route('mfa.enroll'));
-        $this->assertSame(0, PsychosocialAccessLog::query()->where('resource', 'raw_export')->count());
+        $this->actingAs($plain)->get($url)->assertForbidden();
 
-        // Admin Talents com o step-up feito, sem grant nenhum: exporta (acesso total) e fica registrado.
         $granted = User::factory()->superAdmin()->mfaVerified()->create();
+        AdminUserPermission::query()->create([
+            'user_workspace_id' => $granted->workspaces()->firstOrFail()->id,
+            'module' => AdminPermissionModule::Nr1DadosBrutos,
+            'action' => PermissionAction::View,
+        ]);
+        foreach ([AdminPermissionModule::Companies] as $module) {
+            AdminUserPermission::query()->create([
+                'user_workspace_id' => $granted->workspaces()->firstOrFail()->id,
+                'module' => $module,
+                'action' => PermissionAction::View,
+            ]);
+        }
         $this->actingAsMfa($granted)->get($url)->assertOk();
         $this->assertSame(1, PsychosocialAccessLog::query()->where('resource', 'raw_export')->count());
     }

@@ -228,7 +228,9 @@ class Nr1V11InvitationsTest extends TestCase
     public function test_only_talents_manage_invitations_and_input_is_validated(): void
     {
         $c = $this->campaign();
-        foreach ([$c->admin, User::factory()->companyUser($c->survey->company_id)->create()] as $user) {
+        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
+
+        foreach ([$c->admin, $plain] as $user) {
             $this->actingAs($user)->post($this->optionUrl($c), ['enabled' => true])->assertForbidden();
             $this->actingAs($user)->post($this->generateUrl($c), ['audience' => 'time', 'count' => 5])->assertForbidden();
         }

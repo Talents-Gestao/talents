@@ -319,17 +319,15 @@ class FeedbackRecordingTest extends TestCase
         $this->assertSame(0, FeedbackAuditLog::query()->where('action', '!=', FeedbackAuditLog::ACTION_RECORDING_UPLOADED)->count());
     }
 
-    public function test_talents_admin_with_selected_company_has_full_access_and_the_company_admin_is_refused(): void
+    public function test_talents_admin_with_selected_company_follows_the_permission_matrix(): void
     {
         $as = fn (User $user) => $this->actingAs($user)->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id]);
 
-        $companyAdmin = User::factory()->companyAdmin($this->company->id)->create();
-        $as($companyAdmin)->post(route('admin.feedbacks.sessions.recording.store', $this->session), ['file' => $this->upload(), 'consent' => '1'])
+        $viewer = $this->talentsAdmin([PermissionAction::View]);
+        $as($viewer)->post(route('admin.feedbacks.sessions.recording.store', $this->session), ['file' => $this->upload(), 'consent' => '1'])
             ->assertForbidden();
 
-        // Só «ver» na matriz: o Admin Talents envia, vê e exclui (acesso total).
-        $viewer = $this->talentsAdmin([PermissionAction::View]);
-        $editor = $viewer;
+        $editor = $this->talentsAdmin([PermissionAction::View, PermissionAction::Create]);
         $as($editor)->post(route('admin.feedbacks.sessions.recording.store', $this->session), ['file' => $this->upload(), 'consent' => '1'])
             ->assertSessionHasNoErrors();
         $recording = FeedbackRecording::query()->sole();
@@ -338,8 +336,10 @@ class FeedbackRecordingTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('recording.id', $recording->id)
                 ->where('recordingAccess.canViewOriginal', true)
-                ->where('recordingAccess.canDelete', true));
+                ->where('recordingAccess.canUpload', false)
+                ->where('recordingAccess.canDelete', false));
         $as($viewer)->getJson(route('admin.feedbacks.sessions.recording.original', $this->session))->assertOk();
+        $as($viewer)->delete(route('admin.feedbacks.sessions.recording.destroy', $this->session), ['confirmed' => true])->assertForbidden();
 
         // Empresa selecionada diferente da do feedback: recusado.
         $otherCompany = $this->createFeedbackCompany(['name' => 'Outra empresa']);

@@ -7,12 +7,10 @@ namespace Tests\Feature\Admin\Hiring;
 use App\Enums\InterviewAnswerOrigin;
 use App\Enums\InterviewStatus;
 use App\Jobs\ProcessInterviewAudioJob;
-use App\Models\Company;
 use App\Models\Interview;
 use App\Models\InterviewAnswer;
 use App\Models\InterviewQuestionnaireQuestion;
 use App\Models\TalentCandidate;
-use App\Models\User;
 use App\Services\Interview\AudioChunkerService;
 use App\Services\Interview\InterviewAnswerExtractor;
 use App\Services\Interview\InterviewReportRenderer;
@@ -258,21 +256,17 @@ class InterviewReviewTest extends InterviewTestCase
         }
     }
 
-    public function test_interview_routes_refuse_the_company_and_open_to_admin_talents_without_grants(): void
+    public function test_interview_routes_use_explicit_actions(): void
     {
         $questionnaire = $this->questionnaire();
         $interview = $this->interview($questionnaire);
-        $companyAdmin = User::factory()->companyAdmin(Company::query()->create(['name' => 'Cliente', 'is_active' => true])->id)->create();
-
-        $this->actingAs($companyAdmin)->get(route('admin.entrevistas.show', $interview))->assertForbidden();
-        $this->actingAs($companyAdmin)->get(route('admin.entrevistas.create'))->assertForbidden();
-        $this->actingAs($companyAdmin)->patch(route('admin.entrevistas.answers.update', $interview), ['answers' => []])->assertForbidden();
-        $this->actingAs($companyAdmin)->post(route('admin.entrevistas.review.conclude', $interview))->assertForbidden();
-        $this->actingAs($companyAdmin)->delete(route('admin.entrevistas.destroy', $interview))->assertForbidden();
-        $this->assertNotSoftDeleted($interview);
-
         $viewer = $this->adminWith(['entrevistas_ia' => ['view']]);
+
         $this->actingAs($viewer)->get(route('admin.entrevistas.show', $interview))->assertOk();
-        $this->actingAs($viewer)->get(route('admin.entrevistas.create'))->assertOk();
+        $this->actingAs($viewer)->get(route('admin.entrevistas.create'))->assertForbidden();
+        $this->actingAs($viewer)->patch(route('admin.entrevistas.answers.update', $interview), ['answers' => []])->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.entrevistas.review.conclude', $interview))->assertForbidden();
+        $this->actingAs($viewer)->delete(route('admin.entrevistas.destroy', $interview))->assertForbidden();
+        $this->assertNotSoftDeleted($interview);
     }
 }

@@ -129,15 +129,15 @@ class Nr1ActionPlanQuotesLeadsTest extends TestCase
         $this->assertSame('answered', $quote->fresh()->quoteStatus());
     }
 
-    public function test_every_admin_talents_gets_the_list_and_the_company_never(): void
+    public function test_only_talents_admins_with_companies_access_get_the_list(): void
     {
         $this->requestQuote();
 
-        // Admin Talents só com Leads na matriz: recebe a lista (acesso total).
+        // Admin só com Leads (sem Empresas): a tela abre, mas a lista nem chega (o pedido traz contato de quem pediu).
         $leadsOnly = $this->leadsOnlyAdmin();
         $this->actingAs($leadsOnly)->get(route('admin.landing-interest.index'))
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->whereNot('actionPlanQuotes', null));
+            ->assertInertia(fn (Assert $page) => $page->where('actionPlanQuotes', null));
 
         // Empresa não abre Leads.
         $this->actingAs($this->companyAdmin)->get(route('admin.landing-interest.index'))->assertForbidden();

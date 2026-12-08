@@ -48,6 +48,7 @@ class AdminUserController extends Controller
                     'id' => $u->id,
                     'name' => $u->name,
                     'email' => $u->email,
+                    'is_owner' => $workspace?->isOwner() ?? false,
                     'is_active' => $workspace ? (bool) $workspace->is_active : $u->isActive(),
                     'is_commercial' => (bool) $u->is_commercial,
                     'commission_percent' => (float) ($u->commission_percent ?? 0),
@@ -68,8 +69,6 @@ class AdminUserController extends Controller
             'permissionModules' => $this->permissionModulesPayload(),
             'permissionActions' => $this->permissionActionsPayload(),
             'defaultPermissions' => SyncAdminUserPermissions::defaultNewCollaboratorGrants(),
-            // Quem entra pela Equipe é Admin Talents: acesso total, a matriz não aparece.
-            'fullAccess' => true,
         ]);
     }
 
@@ -94,6 +93,7 @@ class AdminUserController extends Controller
 
             $workspace = $this->workspaceManager->createTalentsWorkspace(
                 $existingUser,
+                isOwner: false,
                 isActive: $validated['is_active'] ?? true,
             );
 
@@ -110,20 +110,22 @@ class AdminUserController extends Controller
                 'is_active' => $validated['is_active'] ?? true,
                 'is_commercial' => $validated['is_commercial'] ?? false,
                 'commission_percent' => $validated['commission_percent'] ?? 0,
+                'is_owner' => false,
             ]);
 
             $workspace = $this->workspaceManager->createTalentsWorkspace(
                 $user,
+                isOwner: false,
                 isActive: $validated['is_active'] ?? true,
             );
 
             $mailMessage = 'Usuário criado.';
         }
 
-        // Admin Talents ignora a matriz: só grava linhas quando a tela as envia (perfis sem acesso total).
-        if (array_key_exists('permissions', $validated)) {
-            $this->syncAdminUserPermissions->execute($workspace, $validated['permissions'] ?? []);
-        }
+        $this->syncAdminUserPermissions->execute(
+            $workspace,
+            $validated['permissions'] ?? SyncAdminUserPermissions::defaultNewCollaboratorGrants(),
+        );
 
         if (! $user->hasCompletedRegistration()) {
             try {
@@ -148,14 +150,16 @@ class AdminUserController extends Controller
         $user->setActiveWorkspace($workspace);
         $workspace->load('adminPermissions');
 
-        $permissions = $workspace->adminPermissions->map(fn ($p) => [
-            'module' => $p->module instanceof AdminPermissionModule
-                ? $p->module->value
-                : (string) $p->module,
-            'action' => $p->action instanceof PermissionAction
-                ? $p->action->value
-                : (string) $p->action,
-        ])->values()->all();
+        $permissions = $workspace->isOwner()
+            ? []
+            : $workspace->adminPermissions->map(fn ($p) => [
+                'module' => $p->module instanceof AdminPermissionModule
+                    ? $p->module->value
+                    : (string) $p->module,
+                'action' => $p->action instanceof PermissionAction
+                    ? $p->action->value
+                    : (string) $p->action,
+            ])->values()->all();
 
         return Inertia::render('Admin/Users/Form', [
             'mode' => 'edit',
@@ -163,20 +167,20 @@ class AdminUserController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'is_owner' => $workspace->isOwner(),
                 'is_active' => (bool) $workspace->is_active,
                 'is_commercial' => (bool) $user->is_commercial,
                 'commission_percent' => (float) ($user->commission_percent ?? 0),
                 'permissions' => $permissions,
             ],
-            // Reset da verificação em duas etapas: qualquer Admin Talents, e não sobre si mesmo.
+            // Reset da verificação em duas etapas: só o proprietário Talents, e não sobre si mesmo.
             'mfa' => [
                 'active' => app(MfaService::class)->isActive($user),
-                'can_reset' => (bool) (auth()->user()?->isTalentsAdmin() && auth()->id() !== $user->id),
+                'can_reset' => (bool) (auth()->user()?->isOwner() && auth()->id() !== $user->id),
             ],
             'permissionModules' => $this->permissionModulesPayload(),
             'permissionActions' => $this->permissionActionsPayload(),
             'defaultPermissions' => SyncAdminUserPermissions::defaultNewCollaboratorGrants(),
-            'fullAccess' => true,
         ]);
     }
 
@@ -187,29 +191,42 @@ class AdminUserController extends Controller
 
         $validated = $this->validatedPayload($request, $user);
 
-        if ($user->id === auth()->id() && ($validated['is_active'] ?? true) === false) {
-            throw ValidationException::withMessages([
-                'is_active' => 'Não pode desativar a sua própria conta.',
+        if ($workspace->isOwner()) {
+            if (($validated['is_active'] ?? $workspace->is_active) === false) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'A conta do proprietário não pode ser desativada.',
+                ]);
+            }
+
+            $user->update([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'is_active' => true,
+                'is_commercial' => $validated['is_commercial'] ?? $user->is_commercial,
+                'commission_percent' => $validated['commission_percent'] ?? $user->commission_percent,
             ]);
-        }
 
-        $this->assertKeepsAtLeastOneActiveSuperAdmin($workspace, $validated);
+            $workspace->update(['is_active' => true]);
+            $this->syncAdminUserPermissions->execute($workspace, []);
+        } else {
+            $this->assertKeepsAtLeastOneActiveSuperAdmin($workspace, $validated);
 
-        $user->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'is_active' => $validated['is_active'] ?? $user->is_active,
-            'is_commercial' => $validated['is_commercial'] ?? $user->is_commercial,
-            'commission_percent' => $validated['commission_percent'] ?? $user->commission_percent,
-        ]);
+            $user->update([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'is_active' => $validated['is_active'] ?? $user->is_active,
+                'is_commercial' => $validated['is_commercial'] ?? $user->is_commercial,
+                'commission_percent' => $validated['commission_percent'] ?? $user->commission_percent,
+            ]);
 
-        $workspace->update([
-            'is_active' => $validated['is_active'] ?? $workspace->is_active,
-        ]);
+            $workspace->update([
+                'is_active' => $validated['is_active'] ?? $workspace->is_active,
+            ]);
 
-        // Admin Talents ignora a matriz: as linhas já gravadas só mudam quando a tela as envia.
-        if (array_key_exists('permissions', $validated)) {
-            $this->syncAdminUserPermissions->execute($workspace, $validated['permissions'] ?? []);
+            $this->syncAdminUserPermissions->execute(
+                $workspace,
+                $validated['permissions'] ?? [],
+            );
         }
 
         $this->workspaceManager->syncLegacyUserColumns($user);
@@ -221,12 +238,16 @@ class AdminUserController extends Controller
     {
         $workspace = $this->assertTalentsWorkspace($user);
 
+        if ($workspace->isOwner()) {
+            return redirect()->route('admin.users.index')->with('error', 'Não é possível remover o proprietário da plataforma.');
+        }
+
         if ($user->id === auth()->id()) {
             return redirect()->route('admin.users.index')->with('error', 'Não pode remover a sua própria conta.');
         }
 
         if (! $this->otherActiveSuperAdminsExist($workspace)) {
-            return redirect()->route('admin.users.index')->with('error', 'Tem de existir pelo menos um Admin Talents ativo.');
+            return redirect()->route('admin.users.index')->with('error', 'Tem de existir pelo menos um super administrador ativo.');
         }
 
         $workspace->delete();
@@ -367,7 +388,7 @@ class AdminUserController extends Controller
         }
 
         throw ValidationException::withMessages([
-            'is_active' => 'Tem de existir pelo menos um Admin Talents ativo.',
+            'is_active' => 'Tem de existir pelo menos um super administrador ativo.',
         ]);
     }
 

@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
+use App\Models\AdminUserPermission;
 use App\Models\User;
 use App\Models\UserPermission;
-use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -44,6 +45,18 @@ class Nr1ShellTest extends TestCase
         return $campaign;
     }
 
+    private function commercial(): User
+    {
+        $user = User::factory()->superAdmin()->create(['is_owner' => false]);
+        AdminUserPermission::query()->create([
+            'user_workspace_id' => $user->workspaces()->firstOrFail()->id,
+            'module' => AdminPermissionModule::Nr1Oportunidades,
+            'action' => PermissionAction::View,
+        ]);
+
+        return $user;
+    }
+
     /** @return list<string> chaves do menu do shell que o usuário recebe */
     private function menuOf(User $user): array
     {
@@ -61,12 +74,11 @@ class Nr1ShellTest extends TestCase
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', '/nr1'));
         $this->actingAs(User::factory()->talentsOwner()->create())->get(route('admin.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', '/nr1'));
-        // Admin Talents sem grant e sem is_owner: também tem o item.
-        $this->actingAs(User::factory()->superAdmin()->create(['is_owner' => false]))->get(route('admin.dashboard'))
+        $this->actingAs($this->commercial())->get(route('admin.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', '/nr1'));
 
-        // Usuário da empresa sem Relatórios, Pesquisas nem Planos de ação atribuídos: sem item.
-        $this->actingAs(User::factory()->companyUser($c->company->id)->create())->get(route('client.dashboard'))
+        // Sem acesso a nada do NR-1 (super_admin sem grants): sem item.
+        $this->actingAs(User::factory()->superAdmin()->create(['is_owner' => false]))->get(route('admin.dashboard'))
             ->assertInertia(fn (Assert $p) => $p->where('nr1Shell.url', null));
     }
 
@@ -142,15 +154,15 @@ class Nr1ShellTest extends TestCase
             ->where('context.survey', null)->where('context.awaitingPublication', true)->where('section.kpis', [])->where('section.links', []));
     }
 
-    public function test_admin_talents_without_grants_sees_every_section_including_opportunities(): void
+    public function test_commercial_sees_opportunities_and_opens_on_it_and_cannot_read_results(): void
     {
-        $c = $this->campaign();
-        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $this->campaign();
+        $commercial = $this->commercial();
 
-        $this->assertSame(['visao-geral', 'resultados', 'parecer', 'plano-de-acao', 'campanha', 'oportunidades'], array_column(Nr1Shell::sectionsFor($admin), 'key'));
-        $this->actingAs($admin)->get('/nr1/oportunidades')->assertOk();
+        $this->assertSame(['oportunidades'], $this->menuOf($commercial));
+        $this->actingAs($commercial)->get(route('nr1.index'))->assertRedirect(route('nr1.oportunidades'));
         foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer'] as $section) {
-            $this->actingAs($admin)->get('/nr1/'.$section.'?empresa='.$c->company->id)->assertOk();
+            $this->actingAs($commercial)->get('/nr1/'.$section)->assertForbidden();
         }
     }
 
@@ -175,7 +187,7 @@ class Nr1ShellTest extends TestCase
         // Revisão externa removida em 04/12/2026: a conta fica no banco, mas não vê nenhuma seção (nem o Parecer).
         $reviewer = User::factory()->externalReviewer()->create();
 
-        $this->assertNull(Nr1Shell::viewerFor($reviewer));
+        $this->assertNull(Nr1Shell::profileFor($reviewer));
         foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'] as $section) {
             $this->actingAs($reviewer)->get('/nr1/'.$section)->assertForbidden();
         }

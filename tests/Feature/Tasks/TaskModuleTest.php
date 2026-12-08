@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Tasks;
 
+use App\Actions\SyncAdminUserPermissions;
+use App\Enums\AdminPermissionModule;
+use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\TaskBoard;
 use App\Models\TaskCard;
@@ -14,7 +17,6 @@ use App\Models\TaskTemplateList;
 use App\Models\User;
 use App\Notifications\TaskCommentMentionNotification;
 use App\Support\Tasks\BoardPresenter;
-use App\Support\WorkspaceManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -208,8 +210,8 @@ class TaskModuleTest extends TestCase
             'email' => 'dual@talents.test',
         ]);
 
-        app(WorkspaceManager::class)->createTalentsWorkspace($dualUser, isActive: true);
-        app(WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
+        app(\App\Support\WorkspaceManager::class)->createTalentsWorkspace($dualUser, isOwner: false, isActive: true);
+        app(\App\Support\WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
 
         $dualUser->refresh();
         $this->assertNotNull($dualUser->company_id, 'Usuário dual deve manter company_id legado após sync.');
@@ -261,8 +263,8 @@ class TaskModuleTest extends TestCase
         $dualUser = User::factory()->companyUser($company->id)->create([
             'email' => 'adriana.dual@talents.test',
         ]);
-        app(WorkspaceManager::class)->createTalentsWorkspace($dualUser, isActive: true);
-        app(WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
+        app(\App\Support\WorkspaceManager::class)->createTalentsWorkspace($dualUser, isOwner: false, isActive: true);
+        app(\App\Support\WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
         $dualUser->refresh();
 
         $board = TaskBoard::query()->create([
@@ -1082,9 +1084,17 @@ class TaskModuleTest extends TestCase
         $this->assertSame($boardBPosition, (int) $boardB->fresh()->position);
     }
 
-    public function test_company_admin_cannot_reorder_internal_boards(): void
+    public function test_admin_without_tarefas_edit_cannot_reorder_boards(): void
     {
-        $companyAdmin = User::factory()->companyAdmin($this->baseCompany()->id)->create();
+        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $workspace = $admin->talentsWorkspace();
+        $this->assertNotNull($workspace);
+
+        app(SyncAdminUserPermissions::class)->execute($workspace, [
+            ['module' => AdminPermissionModule::Dashboard->value, 'action' => PermissionAction::View->value],
+            ['module' => AdminPermissionModule::Tarefas->value, 'action' => PermissionAction::View->value],
+            ['module' => AdminPermissionModule::Tarefas->value, 'action' => PermissionAction::Create->value],
+        ]);
 
         $board = TaskBoard::query()->create([
             'company_id' => null,
@@ -1093,7 +1103,7 @@ class TaskModuleTest extends TestCase
             'position' => 1000,
         ]);
 
-        $this->actingAs($companyAdmin)
+        $this->actingAs($admin)
             ->post('/admin/tarefas/quadros/reordenar', [
                 'scope' => 'internal',
                 'board_ids' => [$board->id],
@@ -1968,7 +1978,7 @@ class TaskModuleTest extends TestCase
     public function test_admin_can_bulk_share_internal_board_cards_with_company(): void
     {
         $company = $this->baseCompany();
-        $other = Company::query()->create(['name' => 'Outra Ltda', 'is_active' => true]);
+        $other = \App\Models\Company::query()->create(['name' => 'Outra Ltda', 'is_active' => true]);
         $admin = User::factory()->superAdmin()->create(['is_owner' => true]);
 
         $board = TaskBoard::query()->create([

@@ -14,7 +14,6 @@ use App\Models\CommercialCommissionRefund;
 use App\Models\CommercialCommissionRefundEntry;
 use App\Models\CommercialSale;
 use App\Models\CommercialSaleInstallment;
-use App\Models\Company;
 use App\Models\CompanyNotice;
 use App\Models\FinanceAuditLog;
 use App\Models\FinanceBankAccount;
@@ -45,7 +44,7 @@ class CommissionAdvanceRefundTest extends TestCase
     /** Usuária com Comissões (ver/criar) e «Pagar antes do recebimento» (criar), como a Suzane. */
     private User $suzane;
 
-    /** Admin Talents com Comissões (ver/criar) na matriz, sem a linha de adiantar: hoje tem acesso total igual. */
+    /** Usuária com Comissões (ver/criar), sem a permissão de adiantar. */
     private User $payer;
 
     private User $seller;
@@ -170,20 +169,22 @@ class CommissionAdvanceRefundTest extends TestCase
         );
     }
 
-    public function test_admin_talents_without_the_advance_grant_also_pays_above_releasable_when_confirming(): void
+    public function test_user_without_permission_cannot_pay_above_releasable_even_confirming(): void
     {
         $sale = $this->sale0017();
         $this->receive($sale, 1);
 
-        $this->pay($this->payer, $sale->commission, '95.73', confirm: true)->assertSessionHasNoErrors();
-        $this->assertSame(1, (int) CommercialCommissionPayment::query()->sole()->advance_cents);
+        $this->pay($this->payer, $sale->commission, '95.73', confirm: true)->assertSessionHasErrors([
+            'amount' => 'O valor liberável agora é R$ 95,72; o restante depende do recebimento da venda.',
+        ]);
+        $this->assertFalse(CommercialCommissionPayment::query()->exists());
 
         $this->actingAs($this->payer)
             ->get(route('admin.financeiro.comissoes.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('can.register_payment', true)
-                ->where('can.pay_advance', true)
-                ->where('can.assume_loss', true));
+                ->where('can.pay_advance', false)
+                ->where('can.assume_loss', false));
     }
 
     public function test_never_above_ceiling_even_with_permission(): void
@@ -306,12 +307,12 @@ class CommissionAdvanceRefundTest extends TestCase
             ->assertSessionHasErrors('payment');
     }
 
-    public function test_assume_loss_requires_justification_and_refuses_the_company_profile(): void
+    public function test_assume_loss_requires_justification_and_advance_permission(): void
     {
         [$sale, $commission] = $this->ceilingDropScenario();
         $refund = CommercialCommissionRefund::query()->sole();
 
-        $this->assumeLoss($this->companyProfile(), $commission, $refund, '10.00', 'Sem acesso')->assertForbidden();
+        $this->assumeLoss($this->payer, $commission, $refund, '10.00', 'Sem permissão')->assertForbidden();
 
         $this->assumeLoss($this->suzane, $commission, $refund, '10.00', '')->assertSessionHasErrors('justification');
 
@@ -349,11 +350,11 @@ class CommissionAdvanceRefundTest extends TestCase
         $this->assertSame(1, CommercialCommissionRefund::query()->count());
     }
 
-    public function test_refund_routes_refuse_the_company_profile_and_respect_commission_scope(): void
+    public function test_refund_routes_respect_permissions_and_commission_scope(): void
     {
         [, $commission] = $this->ceilingDropScenario();
         $refund = CommercialCommissionRefund::query()->sole();
-        $viewer = $this->companyProfile();
+        $viewer = $this->adminWith([[AdminPermissionModule::FinanceiroComissoes, PermissionAction::View]]);
 
         $this->charge($viewer, $commission, '1.00', 'x')->assertForbidden();
         $this->returnRefund($viewer, $commission, $refund, '1.00')->assertForbidden();
@@ -530,14 +531,6 @@ class CommissionAdvanceRefundTest extends TestCase
     /**
      * @param  list<array{0: AdminPermissionModule, 1: PermissionAction}>  $grants
      */
-    /** Administrador da empresa: fora de todo o /admin, qualquer que seja a permissão. */
-    private function companyProfile(): User
-    {
-        $company = Company::query()->create(['name' => 'Empresa Cliente', 'is_active' => true]);
-
-        return User::factory()->companyAdmin($company->id)->create();
-    }
-
     private function adminWith(array $grants): User
     {
         $user = User::factory()->superAdmin()->create(['is_owner' => false]);

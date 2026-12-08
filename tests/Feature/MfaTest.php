@@ -369,34 +369,32 @@ class MfaTest extends TestCase
         $this->assertSame('pending', $this->service()->status($other));
     }
 
-    public function test_any_admin_talents_resets_another_users_mfa_and_it_is_audited_and_mailed(): void
+    public function test_only_the_owner_resets_another_users_mfa_and_it_is_audited_and_mailed(): void
     {
         Mail::fake();
-        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
+        $owner = User::factory()->talentsOwner()->create();
         $target = User::factory()->superAdmin()->create(['is_owner' => false]);
-        $company = Company::query()->create(['name' => 'Empresa MFA', 'cnpj' => '22.222.222/0001-22', 'is_active' => true]);
-        $companyAdmin = User::factory()->companyAdmin($company->id)->create();
+        $other = User::factory()->superAdmin()->create(['is_owner' => false]);
         $this->enroll($target);
 
-        // Fora do Admin Talents: recusa, nada muda.
-        $this->actingAs($companyAdmin)->post(route('admin.users.mfa.reset', $target->id))->assertForbidden();
+        // Sem is_owner: recusa, nada muda.
+        $this->actingAs($other)->post(route('admin.users.mfa.reset', $target->id))->assertForbidden();
         try {
-            $this->service()->resetByTalentsAdmin($companyAdmin, $target, '127.0.0.1');
-            $this->fail('Reset por quem não é Admin Talents.');
+            $this->service()->resetByOwner($other, $target, '127.0.0.1');
+            $this->fail('Reset sem is_owner.');
         } catch (MfaException) {
         }
         $this->assertSame('active', $this->service()->status($target));
         Mail::assertNotSent(MfaResetMail::class);
 
-        // Ninguém reseta o próprio.
-        $this->actingAs($admin)->post(route('admin.users.mfa.reset', $admin->id))->assertSessionHas('error');
+        // Proprietário não reseta o próprio.
+        $this->actingAs($owner)->post(route('admin.users.mfa.reset', $owner->id))->assertSessionHas('error');
 
-        // Admin Talents sem is_owner reseta o de outro.
-        $this->actingAs($admin)->post(route('admin.users.mfa.reset', $target->id))->assertSessionHas('success');
+        $this->actingAs($owner)->post(route('admin.users.mfa.reset', $target->id))->assertSessionHas('success');
         $this->assertSame('none', $this->service()->status($target));
         $this->assertSame(0, UserMfaRecoveryCode::query()->where('user_id', $target->id)->count());
         $event = MfaAuditEvent::query()->where('action', 'reset_by_owner')->sole();
-        $this->assertSame([$admin->id, $target->id], [$event->actor_id, $event->target_id]);
+        $this->assertSame([$owner->id, $target->id], [$event->actor_id, $event->target_id]);
         $this->assertNotNull($event->created_at);
         Mail::assertSent(MfaResetMail::class, fn ($mail) => $mail->hasTo($target->email));
     }

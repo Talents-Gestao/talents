@@ -284,7 +284,7 @@ class TenantIsolationTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'dona@passeg.test', 'tenant_key' => 'passeg']);
         $owner = $this->inPasseg(fn () => User::query()->where('email', 'dona@passeg.test')->first());
         $this->assertNotNull($owner);
-        $this->assertTrue($this->inPasseg(fn () => $owner->fresh()->isTalentsAdmin()));
+        $this->assertTrue($this->inPasseg(fn () => $owner->fresh()->isOwner()));
 
         Mail::assertSent(UserInvitationMail::class, fn (UserInvitationMail $mail) => str_starts_with($mail->resetPasswordUrl, $this->base().'/passeg/'));
     }

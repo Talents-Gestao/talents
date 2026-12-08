@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Empresa e campanha em foco no shell NR-1. Talents escolhe (query `empresa`/`campanha`, lembrada na sessão); a empresa
- * entra direto na própria e só enxerga campanhas já «Publicadas» (T02).
+ * entra direto na própria e só enxerga campanhas já «Publicadas» (T02). O Comercial não tem empresa em foco.
  */
 final class Nr1ShellContext
 {

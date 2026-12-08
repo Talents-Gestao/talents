@@ -69,7 +69,7 @@ final class CompanyTaskAccess
                     'name' => (string) $user->name,
                     'email' => (string) $user->email,
                     'role' => $workspace->role->value,
-                    'role_label' => $isAdmin ? UserRole::CompanyAdmin->label() : UserRole::CompanyUser->label(),
+                    'role_label' => $isAdmin ? 'Administrador da empresa' : 'Usuário da empresa',
                     'tasks_level' => $level,
                     'tasks_level_label' => ['none' => 'Nenhum', 'view' => 'Visualizar', 'edit' => 'Editar'][$level],
                     'status' => $status,

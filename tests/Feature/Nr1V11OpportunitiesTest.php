@@ -88,7 +88,7 @@ class Nr1V11OpportunitiesTest extends TestCase
             ->where('counters.identified', 3)
             ->where('counters.in_contact', 1)
             ->where('counters.to_qualify', 2)
-            ->where('canWork', true)
+            ->where('canWork', false)
             ->has('surveys', 1));
 
         $this->actingAs($user)->get(route('admin.nr1-opportunities.index', ['origin' => 'training_request']))
@@ -222,25 +222,36 @@ class Nr1V11OpportunitiesTest extends TestCase
         $this->actingAs($user)->post($url, ['next_action' => 'Tarde demais'])->assertSessionHas('error');
     }
 
-    public function test_company_profiles_and_reviewer_never_reach_the_queue_and_any_admin_talents_does(): void
+    public function test_view_only_commercial_can_read_but_not_work_the_queue(): void
+    {
+        $c = $this->campaign();
+        $opportunity = $this->request($c);
+        $viewer = $this->commercial([PermissionAction::View]);
+
+        $this->actingAs($viewer)->get(route('admin.nr1-opportunities.opportunity', $opportunity->id))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->where('canWork', false));
+
+        $this->actingAs($viewer)->post(route('admin.nr1-opportunities.assume', $opportunity->id))->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.nr1-opportunities.status', $opportunity->id), ['status' => 'in_contact'])->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.nr1-opportunities.next-action', $opportunity->id), ['next_action' => 'x'])->assertForbidden();
+
+        $this->assertSame(['status' => 'new', 'assigned_to' => null], ['status' => $opportunity->fresh()->status, 'assigned_to' => $opportunity->fresh()->assigned_to]);
+    }
+
+    public function test_company_reviewer_and_plain_admin_never_reach_the_queue(): void
     {
         $c = $this->campaign();
         $opportunity = $this->request($c);
         $reviewer = User::factory()->externalReviewer()->create();
-        $companyUser = User::factory()->companyUser($c->company->id)->create();
+        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
 
-        foreach ([$c->admin, $companyUser, $reviewer] as $user) {
+        foreach ([$c->admin, $reviewer, $plain] as $user) {
             $this->actingAs($user)->get(route('admin.nr1-opportunities.index'))->assertForbidden();
             $this->actingAs($user)->get(route('admin.nr1-opportunities.opportunity', $opportunity->id))->assertForbidden();
             $this->actingAs($user)->post(route('admin.nr1-opportunities.assume', $opportunity->id))->assertForbidden();
         }
-        $this->assertSame('new', $opportunity->fresh()->status);
 
-        // Admin Talents sem grant e sem is_owner: lê e trabalha a fila.
-        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
-        $this->actingAs($plain)->get(route('admin.nr1-opportunities.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canWork', true));
-        $this->actingAs($plain)->post(route('admin.nr1-opportunities.assume', $opportunity->id))->assertRedirect();
-        $this->assertSame($plain->id, $opportunity->fresh()->assigned_to);
+        $this->assertSame('new', $opportunity->fresh()->status);
     }
 
     public function test_solution_opportunities_do_not_duplicate_while_open_and_suggestion_is_never_declared_interest(): void

@@ -13,10 +13,6 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureAdminPermission
 {
     /**
-     * O Admin Talents passa em qualquer módulo e ação (acesso total, sem consultar a matriz); Administrador da empresa
-     * e Usuário recebem 403 sempre, porque o /admin é só da Talents. Os módulos e a ação continuam declarados na rota
-     * para documentar a área e validar o formato.
-     *
      * @param  string  $module  Um módulo ou vários separados por "|" (OR).
      * @param  string  $action  view|create|edit|delete|"auto" (HTTP), ou outro módulo
      *                          legado separado por vírgula (também OR + action=auto).
@@ -30,7 +26,7 @@ class EnsureAdminPermission
     {
         $user = $request->user();
 
-        if (! $user || ! $user->isTalentsAdmin()) {
+        if (! $user || ! $user->isSuperAdmin()) {
             abort(Response::HTTP_FORBIDDEN);
         }
 

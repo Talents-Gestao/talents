@@ -83,6 +83,11 @@ class UserWorkspace extends Model
         return $this->role === UserRole::CompanyUser;
     }
 
+    public function isOwner(): bool
+    {
+        return $this->isTalents() && (bool) $this->is_owner;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -105,6 +110,7 @@ class UserWorkspace extends Model
             'company_name' => $companyName,
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
+            'is_owner' => $this->isOwner(),
         ];
     }
 }
