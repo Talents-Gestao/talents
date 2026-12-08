@@ -5,9 +5,11 @@ namespace App\Tenancy;
 use App\Models\MailSetting;
 use Closure;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use InvalidArgumentException;
 
@@ -96,6 +98,38 @@ class TenantManager
         return app(self::class)->current()->key;
     }
 
+    /** Migrations em execução: o filtro só vale nas tabelas que já têm a coluna (ver {@see appliesTo()}). */
+    private static bool $migrating = false;
+
+    /** @var array<string, bool> tabela → tem `tenant_key`, só durante as migrations */
+    private static array $columnCache = [];
+
+    public static function migrating(bool $migrating): void
+    {
+        self::$migrating = $migrating;
+        self::$columnCache = [];
+    }
+
+    /** Depois de cada migration: a seguinte pode ter criado a coluna. */
+    public static function forgetColumnCache(): void
+    {
+        self::$columnCache = [];
+    }
+
+    /**
+     * O filtro e o preenchimento de `tenant_key` valem para a tabela. Sempre, fora das migrations; durante elas, só
+     * se a tabela já tem a coluna: migrations antigas (backfills com modelos) rodam numa instalação nova antes da
+     * migration que criou o `tenant_key`.
+     */
+    public static function appliesTo(string $table): bool
+    {
+        if (! self::$migrating) {
+            return true;
+        }
+
+        return self::$columnCache[$table] ??= Schema::hasColumn($table, 'tenant_key');
+    }
+
     /** @return list<Tenant> inquilinos além do padrão */
     public function others(): array
     {
@@ -162,7 +196,16 @@ class TenantManager
         $this->switchTo($tenant);
 
         try {
-            return $callback($tenant);
+            $result = $callback($tenant);
+            if ($result instanceof PendingDispatch) {
+                // Job::dispatch() só enfileira quando o PendingDispatch é destruído: destruído aqui, ainda no
+                // contexto do inquilino, para que o payload leve este inquilino e não o anterior.
+                unset($result);
+
+                return null;
+            }
+
+            return $result;
         } finally {
             $this->switchTo($previous);
         }

@@ -152,9 +152,10 @@ class Nr1V11InvitationsTest extends TestCase
 
     public function test_anonymity_no_column_or_key_links_an_invitation_to_a_response(): void
     {
-        // Estrutura: a tabela do convite só tem campanha, público, hash, mês de uso e criação.
+        // Estrutura: a tabela do convite só tem campanha, público, hash, mês de uso, criação e o inquilino (igual para
+        // todos os convites e respostas do mesmo lado: não liga um convite a uma resposta).
         $columns = Schema::getColumnListing('survey_invitation_tokens');
-        $this->assertEqualsCanonicalizing(['id', 'survey_id', 'audience', 'token_hash', 'used_month', 'created_at'], $columns);
+        $this->assertEqualsCanonicalizing(['id', 'survey_id', 'audience', 'token_hash', 'used_month', 'created_at', 'tenant_key'], $columns);
         foreach ($columns as $column) {
             $this->assertDoesNotMatchRegularExpression('/response|answer|session|user|ip|device|cookie|email|name/i', $column);
         }
@@ -221,7 +222,7 @@ class Nr1V11InvitationsTest extends TestCase
         $this->assertSame(3 * 3, $joined, 'Sem coluna de ligação: todo convite casa com toda resposta.');
         // Colunas de mesmo nome entre as duas tabelas: só campanha e público (grupo) e os genéricos id e created_at, que não
         // são chave entre elas. Não há coluna que ligue um convite a uma resposta.
-        $this->assertEqualsCanonicalizing(['id', 'survey_id', 'audience', 'created_at'], array_values(array_intersect(Schema::getColumnListing('survey_invitation_tokens'), Schema::getColumnListing('survey_responses'))));
+        $this->assertEqualsCanonicalizing(['id', 'survey_id', 'audience', 'created_at', 'tenant_key'], array_values(array_intersect(Schema::getColumnListing('survey_invitation_tokens'), Schema::getColumnListing('survey_responses'))));
     }
 
     public function test_only_talents_manage_invitations_and_input_is_validated(): void

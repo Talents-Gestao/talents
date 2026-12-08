@@ -18,11 +18,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Mail\SendQueuedMailable;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -137,10 +139,14 @@ class TenantDataRulesTest extends TestCase
         $this->assertSame('talents', $talents->tenant_key);
         $this->assertSame('passeg', $passeg->tenant_key);
 
-        // Gravar no outro inquilino é recusado.
+        // tenant_key não é atribuível em massa: o valor enviado é ignorado e vale o inquilino corrente.
+        $ignored = $this->inPasseg(fn () => Company::query()->create(['name' => 'Ignorada', 'is_active' => true, 'tenant_key' => 'talents']));
+        $this->assertSame('passeg', $ignored->tenant_key);
+
+        // Forçar a gravação no outro inquilino é recusado.
         $this->inPasseg(function () {
             $this->expectException(TenantMismatchException::class);
-            Company::query()->create(['name' => 'Forçada', 'is_active' => true, 'tenant_key' => 'talents']);
+            (new Company)->forceFill(['name' => 'Forçada', 'is_active' => true, 'tenant_key' => 'talents'])->save();
         });
     }
 
@@ -148,8 +154,11 @@ class TenantDataRulesTest extends TestCase
     {
         $company = Company::query()->create(['name' => 'Da Talents', 'is_active' => true]);
 
-        $this->expectException(TenantMismatchException::class);
         $company->update(['tenant_key' => 'passeg']);
+        $this->assertSame('talents', $company->fresh()->tenant_key, 'tenant_key não é atribuível em massa.');
+
+        $this->expectException(TenantMismatchException::class);
+        $company->forceFill(['tenant_key' => 'passeg'])->save();
     }
 
     public function test_tenant_db_filters_raw_queries(): void
@@ -228,10 +237,29 @@ class TenantDataRulesTest extends TestCase
         $this->inPasseg(fn () => Company::query()->create(['name' => 'Da PASSEG', 'is_active' => true]));
         ListCompaniesJob::$seen = [];
 
-        $this->inPasseg(fn () => ListCompaniesJob::dispatch());
-        ListCompaniesJob::dispatch();
+        // Como o worker: payload montado onde o job foi despachado, executado por um processo que está na Talents.
+        $this->runLikeTheWorker(new ListCompaniesJob, inPasseg: true);
+        $this->runLikeTheWorker(new ListCompaniesJob, inPasseg: false);
 
         $this->assertSame([['passeg', ['Da PASSEG']], ['talents', ['Da Talents']]], ListCompaniesJob::$seen);
+    }
+
+    public function test_job_dispatched_inside_a_tenant_carries_that_tenant(): void
+    {
+        config(['queue.default' => 'database']);
+        $tenants = app(TenantManager::class);
+
+        // Arrow function devolve o PendingDispatch para fora do run(): o job tem de sair com o inquilino do run().
+        $tenants->run('passeg', fn () => ListCompaniesJob::dispatch());
+        $tenants->each(function (): void {
+            ListCompaniesJob::dispatch();
+        });
+
+        // each() percorre talents e depois passeg (ordem do config).
+        $this->assertSame(
+            ['passeg', 'talents', 'passeg'],
+            DB::table('jobs')->orderBy('id')->pluck('payload')->map(fn (string $payload) => json_decode($payload, true)['tenant'])->all(),
+        );
     }
 
     public function test_queued_email_goes_out_with_the_brand_of_its_tenant(): void
@@ -241,7 +269,8 @@ class TenantDataRulesTest extends TestCase
             $sent[] = [$event->message->getFrom()[0]->getName(), (string) $event->message->getHtmlBody()];
         });
 
-        $this->inPasseg(fn () => Mail::to('alguem@cliente.test')->queue(new UserInvitationMail(User::factory()->create(), null, url('/reset-password/x'))));
+        $mailable = $this->inPasseg(fn () => (new UserInvitationMail(User::factory()->create(), null, url('/reset-password/x')))->to('alguem@cliente.test'));
+        $this->runLikeTheWorker(new SendQueuedMailable($mailable), inPasseg: true);
 
         $this->assertCount(1, $sent);
         [$from, $html] = $sent[0];
@@ -249,6 +278,19 @@ class TenantDataRulesTest extends TestCase
         $this->assertStringContainsString('/passeg/reset-password/x', $html);
         $this->assertStringNotContainsString('Talents', $html);
         $this->assertSame('talents', app(TenantManager::class)->current()->key);
+    }
+
+    private function runLikeTheWorker(object $command, bool $inPasseg): void
+    {
+        $queue = app('queue')->connection('sync');
+        $createPayload = new \ReflectionMethod($queue, 'createPayload');
+        $make = fn () => $createPayload->invoke($queue, $command, 'default');
+        $payload = $inPasseg ? $this->inPasseg($make) : $make();
+
+        $job = new SyncJob(app(), $payload, 'sync', 'default');
+        event(new JobProcessing('sync', $job));
+        $job->fire();
+        app(TenantManager::class)->switchTo('talents');
     }
 }
 

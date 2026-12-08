@@ -21,7 +21,7 @@ final class TenantDb
         $name = $parts[0];
         $alias = $parts[1] ?? $name;
 
-        if (TenantTables::has($name)) {
+        if (TenantTables::has($name) && TenantManager::appliesTo($name)) {
             $query->where($alias.'.tenant_key', TenantManager::currentKey());
         }
 

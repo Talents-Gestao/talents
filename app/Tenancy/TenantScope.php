@@ -11,6 +11,8 @@ class TenantScope implements Scope
 {
     public function apply(Builder $builder, Model $model): void
     {
-        $builder->where($model->qualifyColumn('tenant_key'), TenantManager::currentKey());
+        if (TenantManager::appliesTo($model->getTable())) {
+            $builder->where($model->qualifyColumn('tenant_key'), TenantManager::currentKey());
+        }
     }
 }

@@ -17,6 +17,9 @@ use App\Tenancy\TenantManager;
 use App\Tenancy\TenantPresenceVerifier;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\MigrationEnded;
+use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
@@ -40,8 +43,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TenantManager::class, fn ($app) => new TenantManager($app));
         $tenants = $this->app->make(TenantManager::class);
 
-        // Regras exists/unique filtradas pelo inquilino corrente em toda tabela de dados.
-        $this->app->singleton('validation.presence', fn ($app) => new TenantPresenceVerifier($app['db']));
+        // Regras exists/unique filtradas pelo inquilino corrente em toda tabela de dados. extend, e não singleton: o
+        // ValidationServiceProvider é diferido e registraria o verificador dele por cima quando carregado.
+        $this->app->extend('validation.presence', fn ($verifier, $app) => new TenantPresenceVerifier($app['db']));
 
         // Gerador de URLs que mantém o prefixo do inquilino em route(..., absolute: false).
         $this->app->singleton('url', function ($app) {
@@ -132,6 +136,11 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configurePublicRouteRateLimiting();
         $this->configureTenantAwareQueue();
+
+        // Migrations: filtro por inquilino só nas tabelas que já têm tenant_key (backfills antigos numa instalação nova).
+        Event::listen(MigrationsStarted::class, fn () => TenantManager::migrating(true));
+        Event::listen(MigrationEnded::class, fn () => TenantManager::forgetColumnCache());
+        Event::listen(MigrationsEnded::class, fn () => TenantManager::migrating(false));
     }
 
     /**

@@ -24,6 +24,9 @@ trait BelongsToTenant
         static::addGlobalScope(new TenantScope);
 
         static::creating(function (Model $model): void {
+            if (! TenantManager::appliesTo($model->getTable())) {
+                return;
+            }
             $current = TenantManager::currentKey();
             $given = $model->getAttribute('tenant_key');
 

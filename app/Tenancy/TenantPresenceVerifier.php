@@ -15,7 +15,8 @@ class TenantPresenceVerifier extends DatabasePresenceVerifier
     {
         $query = parent::table($table);
 
-        if (TenantTables::has($this->bareTable($table))) {
+        $bare = $this->bareTable($table);
+        if (TenantTables::has($bare) && TenantManager::appliesTo($bare)) {
             $query->where('tenant_key', TenantManager::currentKey());
         }
 

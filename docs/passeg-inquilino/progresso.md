@@ -93,6 +93,13 @@ A PASSEG passa a usar o **mesmo banco** da Talents, com `tenant_key` em cada reg
 - **Modules e survey_method_versions** ficam globais (definições do sistema, sem `tenant_key`); o plano copiado aponta para os mesmos módulos.
 - **Migrations novas que semeiam dados** de tabela de dados gravam na Talents; se o dado também for da PASSEG, a migration precisa gravar a linha da PASSEG explicitamente.
 
+### Correções da verificação final (commit `fix:`)
+
+- **Migrations numa instalação nova:** migrations antigas usam modelos (backfills) antes da coluna existir; durante as migrations o filtro e o preenchimento só valem nas tabelas que já têm `tenant_key` (`TenantManager::appliesTo`, eventos de migration).
+- **Validação:** o verificador `TenantPresenceVerifier` era sobrescrito pelo `ValidationServiceProvider` (diferido); agora entra por `extend`.
+- **Job despachado dentro de `run()`/`each()`:** `Job::dispatch()` só enfileira ao destruir o `PendingDispatch`; devolvido por arrow function, saía depois de o contexto voltar ao inquilino anterior (o lembrete diário de tarefas ia duas vezes para a Talents e nunca para a PASSEG). `run()` destrói o `PendingDispatch` ainda no contexto, e o agendamento usa closure com instrução.
+- **Teste de anonimato NR-1:** a lista de colunas de `survey_invitation_tokens` inclui `tenant_key` (igual para todo o inquilino; não liga convite a resposta).
+
 ### Pendente da gestão
 
 - **SMTP da PASSEG:** até o Owner dela configurar em `/passeg/admin/settings` (aba E-mail), os e-mails da PASSEG saem pelo SMTP do `.env` (o da Talents), com o nome «PASSEG» como remetente.
