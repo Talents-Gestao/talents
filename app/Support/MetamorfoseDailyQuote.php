@@ -29,14 +29,16 @@ final class MetamorfoseDailyQuote
         }
 
         $date ??= Carbon::today();
-        $quote = $quotes[($date->dayOfYear - 1) % count($quotes)];
+        $position = ($date->dayOfYear - 1) % count($quotes);
+        $quote = $quotes[$position];
 
         return [
             'number' => $quote['number'],
             'word' => $quote['word'],
             'phrase' => $quote['phrase'],
             'deck_title' => 'Baralho da Metamorfose 2026',
-            'card_label' => sprintf('Carta %d de %d', $quote['number'], count($quotes)),
+            // Posição entre as cartas ativas (o número da carta pode pular quando há inativas).
+            'card_label' => sprintf('Carta %d de %d', $position + 1, count($quotes)),
         ];
     }
 

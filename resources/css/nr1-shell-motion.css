@@ -17,7 +17,9 @@
 
 /* Chips de faixa: ícone + texto */
 .nr1-shell .n1-level { display: inline-flex; align-items: center; gap: 5px; }
-.nr1-shell .n1-level-icon { width: 13px; height: 13px; flex: 0 0 13px; }
+/* Mais específico que .n1-pill (inline-block) e que a pílula do celular (white-space: normal): ícone e texto numa linha só, qualquer que seja a ordem de carga */
+.nr1-shell .n1-pill.n1-level { display: inline-flex; align-items: center; white-space: nowrap; }
+.nr1-shell .n1-level-icon { width: 13px; height: 13px; flex: 0 0 13px; flex-shrink: 0; }
 .nr1-shell .n1-pill.n1-level.ok { background: var(--n1-lv-ok-bg); color: var(--n1-lv-ok-fg); }
 .nr1-shell .n1-pill.n1-level.warn { background: var(--n1-lv-warn-bg); color: var(--n1-lv-warn-fg); }
 .nr1-shell .n1-pill.n1-level.red { background: var(--n1-lv-high-bg); color: var(--n1-lv-high-fg); }

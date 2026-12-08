@@ -1,0 +1,16 @@
+/*
+ * Entrada única dos CSS do painel NR-1 (escopados em .nr1-shell). Quem precisa do tema importa SÓ este arquivo:
+ * importar as partes soltas em páginas diferentes faz o Vite dividi-las em pedaços e muda a ordem de carga
+ * (a base nr1-shell.css passava a vir por último e anulava regras de mesma especificidade das outras partes).
+ */
+@import './nr1-shell.css';
+@import './nr1-shell-pages.css';
+@import './nr1-shell-buttons.css';
+@import './nr1-shell-results.css';
+@import './nr1-theme.css';
+@import './nr1-shell-motion.css';
+@import './nr1-shell-header.css';
+@import './nr1-shell-d.css';
+@import './nr1-shell-container.css';
+@import './nr1-frame-scroll.css';
+@import './nr1-shell-preview.css';

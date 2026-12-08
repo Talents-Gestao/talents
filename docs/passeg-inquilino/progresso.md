@@ -14,15 +14,15 @@ Diagnóstico e plano: [diagnostico.md](diagnostico.md). Passos de infraestrutura
 
 ## Fase A — base do inquilino, isolamento, login em /passeg, primeiro Owner
 
-- **Branch/PR:** `feat/passeg-inquilino-a`, PR #196 (aberto, sem merge). A branch remota `feat/passeg-inquilino-base` recebeu por engano um commit de outra demanda e não é usada.
+- **Branch/PR:** `feat/passeg-inquilino-a`, PR #196, **mergeado na `main` em 08/12/2026**.
 - **Entrou:** `config/tenants.php`; `App\Tenancy\{Tenant, TenantManager, TenantBrand}`; middlewares `IdentifyTenant` (global, primeiro), `EnsureUserBelongsToTenant` (web) e `tenant.landing`; fila com o inquilino no payload; scheduler por inquilino (`tenants:run`); comandos `tenants:list`, `tenants:run`, `tenants:migrate`, `tenants:create-database`, `tenants:create-owner`; prop Inertia `tenant`; marca padrão do inquilino no `<head>` (tema, título); `entrypoint.sh` migra os inquilinos.
 - **Migrations:** nenhuma nova. O banco `talents_passeg` recebe as existentes.
 - **Testes:** `tests/Feature/Tenancy/TenantIsolationTest.php` (18 testes): contas e senhas separadas com o mesmo e-mail, sessão de um lado recusada no outro, dados só no próprio banco, admin da PASSEG só com clientes da PASSEG, troca de banco/cache/disco/cookie/chave, cache e criptografia isolados, URLs com `/passeg`, job no inquilino de quem despachou, landing só na Talents, `/entrar/passeg` continua da Talents, `tenants:create-owner` só no banco da PASSEG e convite com `/passeg`.
 - **Pendente:** caminhos fixos no front (`/admin/`, `/client/`, `/nr1`) e rótulos «Talents» (fase B); e-mails e PDFs ainda com a marca da Talents (fase E).
 
-## Fases B a D — branch `feat/passeg-inquilino-b-d`, um PR só para a `main`, empilhado sobre o #196
+## Fases B a D — PR #198, mergeado na `main` em 08/12/2026
 
-As três fases vão num PR só, em dois commits (B+C e D). Enquanto o #196 não entra na `main`, o PR também mostra o commit da fase A; o merge deve seguir a ordem #196 → este. A branch `wip/passeg-fases-b-d` foi a de trabalho e não é usada no PR.
+As três fases entraram num PR só, em dois commits (B+C e D), depois do #196.
 
 ### Fase B — módulos do admin
 
@@ -41,6 +41,27 @@ As três fases vão num PR só, em dois commits (B+C e D). Enquanto o #196 não 
 - **Frases do dia:** tabela `daily_quotes` (migration aditiva, semeada com as 52 cartas em cada banco), lida por `MetamorfoseDailyQuote` com cache até a próxima edição; tela Configuração → Frases do dia (`/admin/frases-do-dia`), só do Owner.
 - **Migrations:** `2026_12_07_160000_create_daily_quotes_table` (aditiva, roda nos dois bancos).
 - **Testes:** `TenantCatalogCopyTest` (cópia não altera a Talents, ids traduzidos por chave, auto-referências, modelos de empresa fora, arquivo no disco da PASSEG, segunda execução não duplica, `--dry-run` não grava, a Talents nunca é destino, frase editada de um lado não muda o outro), `DailyQuoteAdminTest`, `MetamorfoseDailyQuoteTest`.
+
+## Estado atual e regra de branch (08/12/2026)
+
+A partir de 08/12/2026 todo o trabalho vai na branch única **`develop`**, com um único PR aberto `develop` → `main` (regra no `CLAUDE.md`, seção 1). As branches por fase deixaram de ser usadas.
+
+| PR | Conteúdo | Estado |
+|----|----------|--------|
+| #195 | Marca por cliente desativada (portal com a identidade da Talents) | mergeado na `main` |
+| #196 | Fase A: base do inquilino | mergeado na `main` |
+| #197 | Regras de segurança do Claude Code | mergeado na `main` |
+| #198 | Fases B, C e D | mergeado na `main` (sem o commit do rótulo «Carta P de T», que entrou depois do merge e foi para a `develop`) |
+| #199 | Teste do `brandTheme` | fechado; commit levado para a `develop` |
+| `develop` → `main` | Hotfixes: teste do `brandTheme`, rótulo «Carta P de T», `/passeg` (raiz e inquilino não provisionado), badges de status do NR-1 | em preparação |
+
+**Ordem de merge:** #196 → #198 (feitos) → PR `develop` → `main` dos hotfixes → PR `develop` → `main` da fase E.
+
+**Hotfix `/passeg` (na `develop`):** com `route:cache` (produção), `GET /passeg` dava 405 na página genérica do Symfony: o cache de rotas tira a barra final e a raiz do prefixo não casava com «/»; e o Laravel não tem view para o 405. Agora a raiz é resolvida no `IdentifyTenant` (vai ao painel, que leva ao login), o inquilino sem banco pronto responde 404 em todo `/passeg/*` antes de sessão ou usuário (sem tocar no banco da Talents), e as views `errors/4xx` e `errors/5xx` cobrem os códigos sem view do Laravel.
+
+**Fase E:** iniciada (e-mails, PDFs, remetente e `tenant_brand_settings`), guardada no commit local `wip: fase E, não publicar` da branch local `feat/passeg-inquilino-e` (sem push). Entra na `develop` depois do merge dos hotfixes, com a tela de marca, os testes e a documentação; aí a branch local é apagada.
+
+**Limpeza (depois do merge da `develop`):** apagar, locais e remotas, `chore/claude-guardrails`, `feat/passeg-inquilino-a`, `feat/passeg-inquilino-base`, `feat/passeg-inquilino-b-d`, `wip/passeg-fases-b-d` e `fix/teste-brand-theme`.
 
 ## Próximo: fase E — marca em e-mails e documentos
 
