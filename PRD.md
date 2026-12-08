@@ -1410,7 +1410,7 @@ Regras: segredos são criptografados com `APP_KEY` (`SafelyDecryptsAttributes` e
 | Frase | obrigatória, até 500 caracteres |
 | Ativa | padrão sim; só as ativas entram no rodízio |
 
-Regras: a frase do dia (`MetamorfoseDailyQuote`, prop `dailyQuote`) é a carta ativa de posição `(dia do ano − 1) mod total de ativas`, em ordem de número, com o rótulo «Carta N de total». Sem cartas ativas, o bloco não aparece. A lista fica em cache até a próxima edição (cache separado por inquilino). A tabela nasce com as 52 cartas do Baralho da Metamorfose 2026 em cada banco; cada inquilino edita as suas (2.7).
+Regras: a frase do dia (`MetamorfoseDailyQuote`, prop `dailyQuote`) é a carta ativa de posição `(dia do ano − 1) mod total de ativas`, em ordem de número, com o rótulo «Carta P de T», em que P é a posição da carta entre as ativas e T o total de ativas (o número da carta não entra no rótulo, porque pula quando há inativas). Sem cartas ativas, o bloco não aparece. A lista fica em cache até a próxima edição (cache separado por inquilino). A tabela nasce com as 52 cartas do Baralho da Metamorfose 2026 em cada banco; cada inquilino edita as suas (2.7).
 
 #### 7.11.2 Equipe (`/admin/users`)
 

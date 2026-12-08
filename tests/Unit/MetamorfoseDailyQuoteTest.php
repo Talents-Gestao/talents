@@ -46,7 +46,19 @@ class MetamorfoseDailyQuoteTest extends TestCase
         $quote = $service->forDate(Carbon::create(2026, 1, 1));
         $this->assertSame(2, $quote['number']);
         $this->assertSame('Coragem', $quote['word']);
-        $this->assertSame('Carta 2 de 51', $quote['card_label']);
+        $this->assertSame('Carta 1 de 51', $quote['card_label']);
+    }
+
+    public function test_card_label_counts_only_active_cards(): void
+    {
+        DailyQuote::query()->whereIn('number', [1, 2])->update(['is_active' => false]);
+        MetamorfoseDailyQuote::forgetCache();
+
+        // 50 ativas; no 50º dia do ano sai a última delas (carta nº 52), que é a 50ª do rodízio.
+        $quote = app(MetamorfoseDailyQuote::class)->forDate(Carbon::create(2026, 2, 19));
+
+        $this->assertSame(52, $quote['number']);
+        $this->assertSame('Carta 50 de 50', $quote['card_label']);
     }
 
     public function test_without_active_cards_there_is_no_quote(): void
