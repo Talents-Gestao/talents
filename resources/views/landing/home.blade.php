@@ -57,6 +57,8 @@ header{display:flex;justify-content:space-between;align-items:center;height:84px
 nav{align-items:center}
 .nav-cta{padding:11px 20px;border-radius:999px;background:#fff;color:var(--noite) !important;font-weight:700}
 .nav-cta:hover{background:var(--lavanda-2)}
+.nav-login{padding:10px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:700;margin-right:-14px}
+.nav-login:hover{border-color:#fff}
 .burger{display:none;background:none;border:0;cursor:pointer;padding:10px;margin-right:-10px}
 .burger span{display:block;width:26px;height:2px;background:#fff;margin:6px 0;border-radius:2px;transition:transform .3s}
 .burger[aria-expanded=true] span:first-child{transform:translateY(4px) rotate(45deg)}
@@ -283,6 +285,7 @@ nav a:hover{color:#fff}
   nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:flex-start;gap:0;background:var(--noite);padding:8px 5% 24px;border-top:1px solid var(--linha)}
   nav.open{display:flex}
   nav a{padding:14px 0;width:100%;border-bottom:1px solid var(--linha);font-size:1.05rem}
+  nav .nav-login{margin:16px 0 0;border:1px solid rgba(255,255,255,.35);text-align:center}
   nav .nav-cta{margin-top:16px;border:0;text-align:center}
   .topo:has(nav.open){background:var(--noite)}
   .hero-in{padding-top:104px}
@@ -509,7 +512,7 @@ nav a:hover{color:#fff}
   <div class="wrap">
     <header>
       <a href="#" class="logo" aria-label="Talents — Gestão de Pessoas, início"><svg class="logo-full" viewBox="0 0 2946 1188" role="img" aria-hidden="true"><use href="#logo-talents"/></svg></a>
-      <nav id="menu"><a href="#desafio">O desafio</a><a href="#solucoes">Soluções</a><a href="#metodo">Como trabalhamos</a><a href="#rh">Para o RH</a><a href="#cases">Resultados</a><a href="#faq">Dúvidas</a><a href="#vagas">Vagas</a><a href="#contato" class="nav-cta">Fale conosco</a></nav>
+      <nav id="menu"><a href="#desafio">O desafio</a><a href="#solucoes">Soluções</a><a href="#metodo">Como trabalhamos</a><a href="#rh">Para o RH</a><a href="#cases">Resultados</a><a href="#faq">Dúvidas</a><a href="#vagas">Vagas</a><a href="/login" class="nav-login">Entrar</a><a href="#contato" class="nav-cta">Fale conosco</a></nav>
       <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
     </header>
   </div>
