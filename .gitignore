@@ -36,3 +36,6 @@ __pycache__/
 
 # Arquivos temporários (mensagens de commit, etc.)
 .commitmsg.tmp
+
+# Claude Code: trava local do agendador (não versionar)
+.claude/scheduled_tasks.lock
