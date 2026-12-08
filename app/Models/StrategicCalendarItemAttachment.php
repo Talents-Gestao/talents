@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Response;
@@ -10,6 +11,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StrategicCalendarItemAttachment extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'strategic_calendar_item_id',
         'disk',
@@ -59,9 +62,6 @@ class StrategicCalendarItemAttachment extends Model
         return in_array($ext, ['mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v'], true);
     }
 
-    /**
-     * @return \Symfony\Component\HttpFoundation\StreamedResponse|\Illuminate\Http\Response
-     */
     public function toHttpResponse(): StreamedResponse|Response
     {
         if (! Storage::disk($this->disk)->exists($this->path)) {

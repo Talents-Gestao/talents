@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HiringProcessComment extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'hiring_process_id',
         'user_id',

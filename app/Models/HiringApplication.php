@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /** Candidato numa vaga, numa etapa da própria vaga. */
 class HiringApplication extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'hiring_vacancy_id',
         'talent_candidate_id',

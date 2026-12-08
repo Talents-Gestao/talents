@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\EmploymentCycleStatus;
 use App\Enums\FollowupStatus;
 use App\Support\Hiring\FollowupMilestoneStatus;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class EmploymentCycle extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'company_id',
         'company_employee_id',

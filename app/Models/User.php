@@ -9,6 +9,7 @@ use App\Enums\PermissionModule;
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
 use App\Support\WorkspaceManager;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,8 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    use BelongsToTenant;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

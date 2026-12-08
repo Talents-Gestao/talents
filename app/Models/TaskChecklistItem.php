@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 class TaskChecklistItem extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'task_checklist_id',
         'text',

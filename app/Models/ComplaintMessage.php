@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Concerns\SafelyDecryptsAttributes;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ComplaintMessage extends Model
 {
+    use BelongsToTenant;
     use SafelyDecryptsAttributes;
 
     public const AUTHOR_REPORTER = 'reporter';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialDocumentException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -15,6 +16,8 @@ use LogicException;
  */
 class PsychosocialAccessLog extends Model
 {
+    use BelongsToTenant;
+
     public const UPDATED_AT = null;
 
     public const RESOURCES = ['dashboard', 'document_download', 'export_csv', 'export_json', 'raw_export', 'panorama_print', 'export_items_csv'];

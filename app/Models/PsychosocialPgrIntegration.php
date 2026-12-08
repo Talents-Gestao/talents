@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialDocumentException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -15,6 +16,8 @@ use LogicException;
  */
 class PsychosocialPgrIntegration extends Model
 {
+    use BelongsToTenant;
+
     public $timestamps = false;
 
     protected $fillable = ['round_id', 'user_id', 'note', 'evidence_path', 'evidence_name', 'evidence_sha256', 'confirmed_at'];

@@ -13,6 +13,7 @@ use App\Support\Landing\PublicPagesSsrGateway;
 use App\Tenancy\TenantAwareUrlGenerator;
 use App\Tenancy\TenantBrand;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantPresenceVerifier;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -37,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
         // Inquilino: criado antes de tudo para guardar a configuração original (e-mail do .env).
         $this->app->singleton(TenantManager::class, fn ($app) => new TenantManager($app));
         $tenants = $this->app->make(TenantManager::class);
+
+        // Regras exists/unique filtradas pelo inquilino corrente em toda tabela de dados.
+        $this->app->singleton('validation.presence', fn ($app) => new TenantPresenceVerifier($app['db']));
 
         // Gerador de URLs que mantém o prefixo do inquilino em route(..., absolute: false).
         $this->app->singleton('url', function ($app) {

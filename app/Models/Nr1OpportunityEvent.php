@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -13,6 +14,8 @@ use LogicException;
  */
 class Nr1OpportunityEvent extends Model
 {
+    use BelongsToTenant;
+
     public const UPDATED_AT = null;
 
     protected $fillable = ['opportunity_id', 'user_id', 'action', 'from_status', 'to_status', 'body'];

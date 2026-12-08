@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CompanyMethodology extends Model
 {
+    use BelongsToTenant;
+
     protected $table = 'company_methodology';
 
     protected $fillable = [

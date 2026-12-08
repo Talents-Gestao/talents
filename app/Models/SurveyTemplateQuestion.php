@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Support\SurveyTemplateLock;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SurveyTemplateQuestion extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'survey_template_section_id',
         'body',

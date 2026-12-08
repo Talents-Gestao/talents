@@ -6,12 +6,14 @@ namespace App\Models;
 
 use App\Enums\ExitInterviewStatus;
 use App\Models\Concerns\HasRhidCollaborator;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class ExitInterview extends Model
 {
+    use BelongsToTenant;
     use HasRhidCollaborator;
 
     protected $fillable = [

@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class UserWorkspace extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'user_id',
         'workspace_type',

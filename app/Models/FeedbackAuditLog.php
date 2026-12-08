@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class FeedbackAuditLog extends Model
 {
+    use BelongsToTenant;
+
     public const ACTION_SESSION_DELETED = 'session_deleted';
 
     public const ACTION_TEMPLATE_DELETED = 'template_deleted';

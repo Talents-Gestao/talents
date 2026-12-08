@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\StrategicCalendarItemKind;
 use App\Enums\StrategicCalendarRecurrence;
 use App\Enums\StrategicCalendarSource;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StrategicCalendarItem extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'title',
         'description',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class UserMfaRecoveryCode extends Model
 {
+    use BelongsToTenant;
+
     public const UPDATED_AT = null;
 
     protected $fillable = ['user_id', 'code_hash', 'used_at'];

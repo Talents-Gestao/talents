@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\FinancePayableStatus;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FinancePayable extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'title',
         'supplier_name',

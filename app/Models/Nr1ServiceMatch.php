@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Nr1ServiceMatch extends Model
 {
+    use BelongsToTenant;
+
     public const CONFIDENCE_LABELS = [
         'alta' => 'Alta',
         'media' => 'Média',

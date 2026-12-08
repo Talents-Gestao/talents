@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TaskTemplateCard extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'template_list_id',
         'title',

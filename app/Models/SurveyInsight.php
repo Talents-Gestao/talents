@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SurveyInsight extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'survey_id',
         'type',

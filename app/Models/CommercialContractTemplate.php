@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CommercialContractTemplate extends Model
 {
+    use BelongsToTenant;
+
     protected $guarded = ['id'];
 
     protected function casts(): array

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\FeedbackSessionStatus;
 use App\Models\Concerns\HasRhidCollaborator;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FeedbackSession extends Model
 {
+    use BelongsToTenant;
     use HasRhidCollaborator;
     use SoftDeletes;
 

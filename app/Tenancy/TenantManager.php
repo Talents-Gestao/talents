@@ -89,6 +89,12 @@ class TenantManager
         return $this->current ?? $this->default();
     }
 
+    /** Chave do inquilino corrente (filtro e preenchimento de `tenant_key`). */
+    public static function currentKey(): string
+    {
+        return app(self::class)->current()->key;
+    }
+
     /** @return list<Tenant> inquilinos além do padrão */
     public function others(): array
     {

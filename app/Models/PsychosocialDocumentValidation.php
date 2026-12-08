@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialDocumentException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -17,6 +18,8 @@ use LogicException;
  */
 class PsychosocialDocumentValidation extends Model
 {
+    use BelongsToTenant;
+
     public const PATH_IN_SYSTEM = 'in_system';
 
     public const PATH_INFORMED = 'informed';

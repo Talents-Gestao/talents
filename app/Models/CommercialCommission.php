@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CommercialCommission extends Model
 {
+    use BelongsToTenant;
+
     public const STATUS_A_PAGAR = 'a_pagar';
 
     public const STATUS_PARCIAL = 'parcial';
