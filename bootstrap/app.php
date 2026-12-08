@@ -16,6 +16,10 @@ use App\Http\Middleware\EnsureSurveyPublished;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogInertiaRequestTiming;
 use App\Jobs\RemindUpcomingTaskDueDatesJob;
+use App\Tenancy\Middleware\EnsureUserBelongsToTenant;
+use App\Tenancy\Middleware\IdentifyTenant;
+use App\Tenancy\Middleware\OnlyInDefaultTenant;
+use App\Tenancy\TenantManager;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -47,11 +51,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // Traefik / proxy reverso (Coolify): HTTPS e IPs corretos
         $middleware->trustProxies(at: '*');
 
+        // Inquilino pelo caminho (/passeg/...): antes de qualquer outro middleware.
+        $middleware->prepend(IdentifyTenant::class);
+
         $middleware->web(prepend: [
             LogInertiaRequestTiming::class,
         ]);
 
         $middleware->web(append: [
+            EnsureUserBelongsToTenant::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
@@ -70,18 +78,22 @@ return Application::configure(basePath: dirname(__DIR__))
             'desligamento.company' => EnsureDesligamentoCompanySelected::class,
             'complaints.company' => EnsureComplaintCompanySelected::class,
             'suggestions.company' => EnsureSuggestionCompanySelected::class,
+            'tenant.landing' => OnlyInDefaultTenant::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
     })
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->job(new RemindUpcomingTaskDueDatesJob)->dailyAt('08:00');
-        $schedule->command('commercial:notify-overdue-installments')->dailyAt('08:15');
-        $schedule->command('rhid:import-closed-day')
+        // Cada agendamento roda em todos os inquilinos (tenants:run troca o banco, o disco e o SMTP).
+        $schedule->call(fn () => app(TenantManager::class)->eachAvailable(
+            fn () => RemindUpcomingTaskDueDatesJob::dispatch()
+        ))->name('tasks:remind-upcoming-due-dates')->dailyAt('08:00');
+        $schedule->command('tenants:run', ['commercial:notify-overdue-installments'])->dailyAt('08:15');
+        $schedule->command('tenants:run', ['rhid:import-closed-day'])
             ->dailyAt('00:30')
             ->timezone('America/Sao_Paulo');
-        $schedule->command('nr1:generate-action-measures')
+        $schedule->command('tenants:run', ['nr1:generate-action-measures'])
             ->hourly()
             ->timezone('America/Sao_Paulo');
     })

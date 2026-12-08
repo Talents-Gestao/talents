@@ -2,6 +2,7 @@ import ClientOnly from '@/Components/ClientOnly.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import SessionExpiryMonitor from '@/Components/SessionExpiryMonitor.vue';
 import { Fragment, h } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 /**
  * Raiz do app Inertia, comum ao navegador (app.js) e ao SSR (ssr.js): a mesma árvore nos dois
@@ -32,7 +33,8 @@ export function syncPortalBrandName(props) {
 
 /** Título da aba: no portal da empresa, «Página - Marca»; páginas que já citam a marca (ex.: landing) não ganham o sufixo. */
 export function pageTitle(title) {
-    const brand = portalBrandName || appName;
+    const org = orgName();
+    const brand = portalBrandName || org;
 
     if (!title) {
         return brand;
@@ -42,5 +44,5 @@ export function pageTitle(title) {
         return `${title} - ${portalBrandName}`;
     }
 
-    return /talents/i.test(title) ? title : `${title} - ${appName}`;
+    return title.toLowerCase().includes(org.toLowerCase()) ? title : `${title} - ${org}`;
 }

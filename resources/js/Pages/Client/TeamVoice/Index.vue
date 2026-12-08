@@ -3,6 +3,7 @@ import ComplaintsPublicLinkPanel from '@/Components/Complaints/ComplaintsPublicL
 import ClientLayout from '@/Layouts/ClientLayout.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useTenant } from '@/composables/useTenant';
 import {
     ClipboardDocumentListIcon,
     LightBulbIcon,
@@ -27,6 +28,7 @@ defineProps({
 
 /** Com o shell NR-1 ligado, o cartão de pesquisas leva ao «NR-1». */
 const page = usePage();
+const { path: tenantPath } = useTenant();
 const surveysHref = computed(() => page.props.nr1Shell?.url ?? route('client.surveys.index'));
 </script>
 
@@ -65,7 +67,7 @@ const surveysHref = computed(() => page.props.nr1Shell?.url ?? route('client.sur
 
             <Link
                 v-if="canSurveys"
-                href="/client/mapa-proposito"
+                :href="tenantPath('/client/mapa-proposito')"
                 class="surface-card group flex flex-col gap-3 p-5 transition hover:border-talents-200 hover:shadow-md"
             >
                 <div class="flex items-start justify-between gap-3">
@@ -157,7 +159,7 @@ const surveysHref = computed(() => page.props.nr1Shell?.url ?? route('client.sur
             class="surface-card mt-4 flex items-center gap-3 p-6 text-sm text-slate-500"
         >
             <MegaphoneIcon class="h-8 w-8 shrink-0 text-slate-300" aria-hidden="true" />
-            <p>Nenhum módulo de escuta disponível na sua assinatura. Contacte a equipe Talents.</p>
+            <p>Nenhum módulo de escuta disponível na sua assinatura. Contacte a equipe {{ $org }}.</p>
         </div>
     </ClientLayout>
 </template>

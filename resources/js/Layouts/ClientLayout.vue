@@ -7,6 +7,7 @@ import SidebarUserCard from '@/Components/SidebarUserCard.vue';
 import DailyQuoteCard from '@/Components/Dashboard/DailyQuoteCard.vue';
 import { isNr1Path } from '@/Components/Nr1Shell/nr1SubNav';
 import { usePermissions } from '@/composables/usePermissions';
+import { useTenant } from '@/composables/useTenant';
 import {
     ArrowRightOnRectangleIcon,
     BriefcaseIcon,
@@ -106,10 +107,9 @@ watch(
 onBeforeUnmount(clearRootTheme);
 
 /** Href estável — evita crash se o Ziggy da sessão ainda não tiver a rota nova. */
-const mapaPropositoHref = '/client/mapa-proposito';
-const mapaPropositoActive = computed(() =>
-    String(page.url ?? '').startsWith('/client/mapa-proposito'),
-);
+const { orgName, basePath, path: tenantPath, currentPath, isDefaultTenant, tenant } = useTenant();
+const mapaPropositoHref = computed(() => tenantPath('/client/mapa-proposito'));
+const mapaPropositoActive = computed(() => currentPath.value.startsWith('/client/mapa-proposito'));
 </script>
 
 <template>
@@ -122,10 +122,10 @@ const mapaPropositoActive = computed(() =>
                 :href="route('client.dashboard')"
                 :collapsed="collapsed"
                 isolated-icon
-                :icon-src="portalBrand?.logo_url || '/images/logo-icon.png'"
-                :brand-title="portalBrand?.name || 'Talents'"
-                :brand-subtitle="portalBrand ? '' : 'GESTÃO DE PESSOAS'"
-                :accent-color="portalBrand?.primary_color || ''"
+                :icon-src="portalBrand?.logo_url || (isDefaultTenant ? '/images/logo-icon.png' : tenant.logo_url || '')"
+                :brand-title="portalBrand?.name || orgName"
+                :brand-subtitle="portalBrand || !isDefaultTenant ? '' : 'GESTÃO DE PESSOAS'"
+                :accent-color="portalBrand?.primary_color || (isDefaultTenant ? '' : tenant.primary_color || '')"
                 :wide-logo="Boolean(portalBrand?.logo_url)"
             />
         </template>
@@ -149,7 +149,7 @@ const mapaPropositoActive = computed(() =>
                 <SidebarNavItem
                     v-if="can('pesquisas', 'view')"
                     :href="nr1ShellUrl ?? route('client.surveys.index')"
-                    :active="route().current('client.surveys.*') || isNr1Path(page.url)"
+                    :active="route().current('client.surveys.*') || isNr1Path(page.url, basePath)"
                     :icon="ClipboardDocumentListIcon"
                     label="Pesquisas NR1"
                     :collapsed="collapsed"

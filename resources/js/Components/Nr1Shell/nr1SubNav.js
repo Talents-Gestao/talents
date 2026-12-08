@@ -1,3 +1,5 @@
+import { stripTenantBase } from '../../utils/tenantPath.js';
+
 /**
  * Sub-navegação do painel NR-1 (lógica pura, testada em tests/JavaScript/nr1SubNav.test.mjs).
  *
@@ -5,9 +7,12 @@
  * o perfil vê, apenas marca o item ativo. Uma seção nova entra no menu sem mexer no layout.
  */
 
-/** Rota do painel NR-1 (qualquer /nr1/*), para o estado ativo da entrada na sidebar principal. */
-export function isNr1Path(url) {
-    const path = String(url ?? '').split('?')[0].split('#')[0];
+/**
+ * Rota do painel NR-1 (qualquer /nr1/*), para o estado ativo da entrada na sidebar principal.
+ * `base` é o prefixo do inquilino ("/passeg"), que o `page.url` do Inertia traz.
+ */
+export function isNr1Path(url, base = '') {
+    const path = stripTenantBase(String(url ?? ''), base).split('?')[0].split('#')[0];
 
     return path === '/nr1' || path.startsWith('/nr1/');
 }

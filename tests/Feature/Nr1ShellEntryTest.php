@@ -69,7 +69,7 @@ class Nr1ShellEntryTest extends TestCase
         $this->assertStringNotContainsString('label="NR-1"', $client);
         $this->assertStringContainsString('label="Pesquisas NR1"', $client);
         $this->assertStringContainsString("nr1ShellUrl ?? route('client.surveys.index')", $client);
-        $this->assertStringContainsString('isNr1Path(page.url)', $client);
+        $this->assertStringContainsString('isNr1Path(page.url, basePath)', $client);
         $this->assertStringNotContainsString('Nr1ContextBar', $frame);
     }
 

@@ -8,33 +8,38 @@ use App\Support\Landing\PublicPages;
 use App\Support\WorkspaceManager;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => PublicPages::render('Welcome'))->name('landing.home');
+// Landing e leads são só da Talents: no inquilino com prefixo (/passeg) a raiz leva ao login e o resto é 404.
+Route::middleware('tenant.landing')->group(function () {
 
-Route::get('/para-empresas', fn () => PublicPages::render('ParaEmpresas'))->name('landing.empresas');
+    Route::get('/', fn () => PublicPages::render('Welcome'))->name('landing.home');
 
-Route::get('/para-pessoas', fn () => PublicPages::render('ParaPessoas'))->name('landing.pessoas');
+    Route::get('/para-empresas', fn () => PublicPages::render('ParaEmpresas'))->name('landing.empresas');
 
-Route::get('/nossos-clientes', fn () => PublicPages::render('NossosClientes'))->name('landing.clientes');
+    Route::get('/para-pessoas', fn () => PublicPages::render('ParaPessoas'))->name('landing.pessoas');
 
-Route::get('/sobre', fn () => PublicPages::render('Sobre'))->name('landing.sobre');
+    Route::get('/nossos-clientes', fn () => PublicPages::render('NossosClientes'))->name('landing.clientes');
 
-Route::get('/contato', fn () => PublicPages::render('Contato'))->name('landing.contato');
+    Route::get('/sobre', fn () => PublicPages::render('Sobre'))->name('landing.sobre');
 
-Route::get('/politica-de-privacidade', fn () => PublicPages::render('PoliticaPrivacidade'))->name('landing.privacidade');
+    Route::get('/contato', fn () => PublicPages::render('Contato'))->name('landing.contato');
 
-Route::get('/sitemap.xml', SitemapController::class)->name('landing.sitemap');
+    Route::get('/politica-de-privacidade', fn () => PublicPages::render('PoliticaPrivacidade'))->name('landing.privacidade');
 
-Route::get('/nr-1', fn () => PublicPages::render('Nr1'))->name('landing.nr1');
+    Route::get('/sitemap.xml', SitemapController::class)->name('landing.sitemap');
 
-Route::get('/diagnostico-comportamental', fn () => PublicPages::render('DiagnosticoComportamental'))->name('landing.diagnostico');
+    Route::get('/nr-1', fn () => PublicPages::render('Nr1'))->name('landing.nr1');
 
-Route::get('/contratacao-de-talentos', fn () => PublicPages::render('ContratacaoTalentos'))->name('landing.contratacao');
+    Route::get('/diagnostico-comportamental', fn () => PublicPages::render('DiagnosticoComportamental'))->name('landing.diagnostico');
 
-Route::get('/direcionamento-estrategico', fn () => PublicPages::render('DirecionamentoEstrategico'))->name('landing.direcionamento');
+    Route::get('/contratacao-de-talentos', fn () => PublicPages::render('ContratacaoTalentos'))->name('landing.contratacao');
 
-Route::post('/interesse', [LandingInterestController::class, 'store'])
-    ->middleware('throttle:public-landing-interest')
-    ->name('landing.interest');
+    Route::get('/direcionamento-estrategico', fn () => PublicPages::render('DirecionamentoEstrategico'))->name('landing.direcionamento');
+
+    Route::post('/interesse', [LandingInterestController::class, 'store'])
+        ->middleware('throttle:public-landing-interest')
+        ->name('landing.interest');
+
+});
 
 Route::get('/dashboard', function () {
     $user = auth()->user();

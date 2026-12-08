@@ -12,6 +12,7 @@ use App\Support\MetamorfoseDailyQuote;
 use App\Support\Notices\UnreadNoticeCounter;
 use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\WorkspaceManager;
+use App\Tenancy\TenantBrand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -113,6 +114,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'sessionExpiry' => Inertia::always(fn () => $this->sessionMetaForFrontend($request)),
             'portal' => CompanyPortal::shareForRequest($request, $user),
+            // Inquilino (Talents na raiz ou parceiro white-label sob prefixo): nome e marca para as telas.
+            'tenant' => TenantBrand::current(),
             'nav' => [
                 'unread_notices_count' => fn () => $user
                     ? app(UnreadNoticeCounter::class)->forUser($user)

@@ -11,10 +11,15 @@ use App\Policies\TaskBoardPolicy;
 use App\Policies\TaskCardPolicy;
 use App\Policies\TaskCommentPolicy;
 use App\Support\Landing\PublicPagesSsrGateway;
+use App\Tenancy\TenantAwareUrlGenerator;
+use App\Tenancy\TenantManager;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Vite;
@@ -28,6 +33,28 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Inquilino: criado antes de tudo para guardar a configuração original (e-mail do .env).
+        $this->app->singleton(TenantManager::class, fn ($app) => new TenantManager($app));
+        $tenants = $this->app->make(TenantManager::class);
+
+        // Gerador de URLs que mantém o prefixo do inquilino em route(..., absolute: false).
+        $this->app->singleton('url', function ($app) {
+            $routes = $app['router']->getRoutes();
+            $app->instance('routes', $routes);
+
+            return new TenantAwareUrlGenerator(
+                $routes,
+                $app->rebinding('request', fn ($app, $request) => $app['url']->setRequest($request)),
+                $app['config']['app.asset_url'],
+            );
+        });
+
+        // Requisição real: decide o inquilino pelo caminho (/passeg/...) antes do boot, para que
+        // banco, cache, sessão, disco, chave e SMTP já nasçam no contexto certo.
+        if (! $this->app->runningInConsole() && $this->app->bound('request')) {
+            $tenants->identify($this->app->make('request'));
+        }
+
         // SSR do Inertia só nas páginas públicas (landing); o resto segue no navegador.
         $this->app->bind(InertiaSsrGateway::class, PublicPagesSsrGateway::class);
 
@@ -77,15 +104,36 @@ class AppServiceProvider extends ServiceProvider
 
         // Evita URLs quebradas (ex.: .../http:/) com Ziggy/Inertia atrás de Nginx/proxy:
         // url('/') e @routes devem usar APP_URL, não headers inconsistentes.
+        // No inquilino com prefixo, a raiz inclui o prefixo (https://.../passeg), também na fila e nos comandos.
         $appUrl = config('app.url');
         if (is_string($appUrl) && $appUrl !== '') {
-            URL::forceRootUrl(rtrim($appUrl, '/'));
+            URL::forceRootUrl(app(TenantManager::class)->rootUrl());
         }
         if (is_string($appUrl) && str_starts_with($appUrl, 'https://')) {
             URL::forceScheme('https');
         }
 
         $this->configurePublicRouteRateLimiting();
+        $this->configureTenantAwareQueue();
+    }
+
+    /**
+     * Todo job leva o inquilino de quem o despachou; o worker (um só para todos) troca o contexto
+     * antes de executar. Job sem o campo (anterior ao inquilino) roda no inquilino padrão.
+     */
+    private function configureTenantAwareQueue(): void
+    {
+        Queue::createPayloadUsing(fn () => ['tenant' => app(TenantManager::class)->current()->key]);
+
+        Event::listen(JobProcessing::class, function (JobProcessing $event): void {
+            $tenants = app(TenantManager::class);
+            $key = $event->job->payload()['tenant'] ?? null;
+            $tenant = is_string($key) ? $tenants->find($key) : null;
+            if ($tenant === null && is_string($key)) {
+                throw new \RuntimeException("Job de inquilino desconhecido: {$key}");
+            }
+            $tenants->switchTo($tenant ?? $tenants->default());
+        });
     }
 
     private function configurePublicRouteRateLimiting(): void
