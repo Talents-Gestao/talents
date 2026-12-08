@@ -6,11 +6,11 @@ use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\TaskList;
 use App\Models\User;
+use App\Tenancy\TenantDb;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -309,7 +309,7 @@ final class BoardPresenter
                 return [];
             }
 
-            return DB::table('task_board_user_favorites')
+            return TenantDb::table('task_board_user_favorites')
                 ->where('user_id', $userId)
                 ->pluck('board_id')
                 ->map(fn ($id) => (int) $id)
@@ -655,7 +655,7 @@ final class BoardPresenter
                 return false;
             }
 
-            return DB::table('task_board_user_favorites')
+            return TenantDb::table('task_board_user_favorites')
                 ->where('board_id', $boardId)
                 ->where('user_id', $userId)
                 ->exists();

@@ -70,7 +70,6 @@ class AttachExistingEmailTest extends TestCase
             ->post(route('admin.users.store'), [
                 'name' => 'Colaborador Dual',
                 'email' => 'dual2@example.com',
-                'profile' => 'usuario',
                 'is_active' => true,
                 'is_commercial' => false,
             ])

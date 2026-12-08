@@ -32,9 +32,7 @@ class EnsureSuperAdmin
             return redirect()->route('workspaces.select');
         }
 
-        // Só a Equipe Talents entra no /admin (Admin Talents e Usuário Talents): vínculo Talents de super_admin, conta e
-        // vínculo ativos. Cada tela confere a matriz (admin.can). Administrador da empresa e Usuário da empresa nunca passam.
-        if ($workspace->workspace_type !== WorkspaceType::Talents || ! $workspace->isSuperAdmin() || ! $user->isTalentsMember()) {
+        if ($workspace->workspace_type !== WorkspaceType::Talents || ! $workspace->isSuperAdmin()) {
             abort(Response::HTTP_FORBIDDEN);
         }
 

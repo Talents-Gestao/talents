@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialDocumentException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,6 +20,8 @@ use LogicException;
  */
 class PsychosocialDocumentVersion extends Model
 {
+    use BelongsToTenant;
+
     public const UPDATED_AT = null;
 
     public const KIND_RELEASED = 'released';

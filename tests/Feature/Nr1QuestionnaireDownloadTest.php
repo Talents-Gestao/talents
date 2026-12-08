@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Actions\SyncAdminUserPermissions;
-use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Models\Company;
@@ -94,7 +92,7 @@ class Nr1QuestionnaireDownloadTest extends TestCase
     public function test_talents_admin_downloads_by_campaign_and_by_template(): void
     {
         $campaign = $this->v11Campaign(withResponses: false);
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create();
 
         $response = $this->actingAs($admin)
             ->get(route('admin.companies.surveys.campaign.questionnaire', [$campaign->company->id, $campaign->survey->id]))
@@ -159,30 +157,6 @@ class Nr1QuestionnaireDownloadTest extends TestCase
         $this->get(route('client.surveys.questionnaire', $campaign->survey))->assertRedirect(route('login'));
     }
 
-    public function test_talents_user_downloads_only_with_companies_view(): void
-    {
-        $campaign = $this->v11Campaign(withResponses: false);
-        $campaignUrl = route('admin.companies.surveys.campaign.questionnaire', [$campaign->company->id, $campaign->survey->id]);
-        $templateUrl = route('admin.survey-templates.questionnaire', $campaign->template->id);
-
-        // Usuário Talents sem Clientes · Empresas: 403 nas duas rotas, mesmo com outros módulos.
-        $without = User::factory()->superAdmin()->create();
-        app(SyncAdminUserPermissions::class)->execute($without->talentsWorkspace(), [
-            ['module' => AdminPermissionModule::FinanceiroVendas->value, 'action' => PermissionAction::View->value],
-            ['module' => AdminPermissionModule::SurveyTemplates->value, 'action' => PermissionAction::View->value],
-        ]);
-        $this->actingAs($without->fresh())->get($campaignUrl)->assertForbidden();
-        $this->actingAs($without->fresh())->get($templateUrl)->assertForbidden();
-
-        // Com Clientes · Empresas (ver): baixa as duas.
-        $with = User::factory()->superAdmin()->create();
-        app(SyncAdminUserPermissions::class)->execute($with->talentsWorkspace(), [
-            ['module' => AdminPermissionModule::Companies->value, 'action' => PermissionAction::View->value],
-        ]);
-        $this->assertSame('application/pdf', $this->actingAs($with->fresh())->get($campaignUrl)->assertOk()->headers->get('Content-Type'));
-        $this->assertSame('application/pdf', $this->actingAs($with->fresh())->get($templateUrl)->assertOk()->headers->get('Content-Type'));
-    }
-
     public function test_campaign_of_the_previous_model_has_no_questionnaire(): void
     {
         $campaign = $this->v11Campaign(withResponses: false);
@@ -195,7 +169,7 @@ class Nr1QuestionnaireDownloadTest extends TestCase
             'method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1),
         ]);
 
-        $this->actingAs(User::factory()->talentsOwner()->create())
+        $this->actingAs(User::factory()->superAdmin()->create())
             ->get(route('admin.companies.surveys.campaign.questionnaire', [$campaign->company->id, $legacy->id]))
             ->assertNotFound();
         $this->actingAs(User::factory()->companyAdmin($campaign->company->id)->create())
@@ -207,7 +181,7 @@ class Nr1QuestionnaireDownloadTest extends TestCase
     {
         $this->withoutVite();
         $campaign = $this->v11Campaign(withResponses: false);
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create();
         $companyAdmin = User::factory()->companyAdmin($campaign->company->id)->create();
         $companyUser = User::factory()->companyUser($campaign->company->id)->create();
         UserPermission::query()->create([

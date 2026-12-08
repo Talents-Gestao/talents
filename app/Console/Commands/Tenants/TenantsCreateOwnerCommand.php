@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 /**
  * Cria o primeiro Owner (Admin) da equipe interna de um inquilino e envia o convite para definir
  * a senha (link já com o prefixo do inquilino). Depois disso, a equipe é gerida pela tela Equipe.
+ * Banco único: a conta nasce com o tenant_key do inquilino, e o mesmo e-mail pode existir na Talents.
  */
 class TenantsCreateOwnerCommand extends Command
 {
@@ -48,12 +49,6 @@ class TenantsCreateOwnerCommand extends Command
             }
 
             return self::INVALID;
-        }
-
-        if (! $tenants->isAvailable($tenant)) {
-            $this->error("O banco do inquilino {$tenant->key} não está pronto (tenants:create-database e tenants:migrate).");
-
-            return self::FAILURE;
         }
 
         return $tenants->run($tenant, function () use ($data, $workspaces, $tenant) {

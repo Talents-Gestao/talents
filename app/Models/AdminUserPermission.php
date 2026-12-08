@@ -6,11 +6,14 @@ namespace App\Models;
 
 use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AdminUserPermission extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'user_workspace_id',
         'module',

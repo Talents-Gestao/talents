@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\CompanyNoticeAudience;
 use App\Enums\CompanyNoticeEventKind;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CompanyNotice extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'audience',
         'company_id',

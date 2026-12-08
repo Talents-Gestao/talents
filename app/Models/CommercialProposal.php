@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Commercial\ProposalListStatus;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CommercialProposal extends Model
 {
+    use BelongsToTenant;
+
     protected $guarded = ['id'];
 
     /**

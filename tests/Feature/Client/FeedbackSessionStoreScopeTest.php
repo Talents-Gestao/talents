@@ -125,7 +125,7 @@ class FeedbackSessionStoreScopeTest extends TestCase
                     collect([$admin->id, $linked->id])->sort()->values()->all(),
                     $leaders->pluck('id')->sort()->values()->all(),
                 );
-                $this->assertSame('Isa Vinculada (Usuário)', $leaders->firstWhere('id', $linked->id)['label']);
+                $this->assertSame('Isa Vinculada (Usuário da empresa)', $leaders->firstWhere('id', $linked->id)['label']);
             });
 
         foreach ([$inactiveLink, $legacyOnly, $foreign] as $refused) {
@@ -163,7 +163,7 @@ class FeedbackSessionStoreScopeTest extends TestCase
             ->assertInertia(function ($page) use (&$leaderIds, $twin) {
                 $leaders = collect($page->toArray()['props']['leaders']);
                 $leaderIds = $leaders->pluck('id')->sort()->values()->all();
-                $this->assertSame('Ana RH (Usuário · ana2@example.test)', $leaders->firstWhere('id', $twin->id)['label']);
+                $this->assertSame('Ana RH (Usuário da empresa · ana2@example.test)', $leaders->firstWhere('id', $twin->id)['label']);
             });
 
         $activeInList = [];

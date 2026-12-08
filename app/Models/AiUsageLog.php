@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AiUsageLog extends Model
 {
+    use BelongsToTenant;
+
     public const PURPOSE_FEEDBACK_CLEAN = 'feedback_transcript_clean';
 
     public const PURPOSE_FEEDBACK_REPORT = 'feedback_report';

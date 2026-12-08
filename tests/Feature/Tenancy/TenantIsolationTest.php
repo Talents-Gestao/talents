@@ -23,8 +23,8 @@ use Tests\Concerns\UsesPassegTenant;
 use Tests\TestCase;
 
 /**
- * Isolamento entre a Talents (inquilino padrão, na raiz) e a PASSEG (/passeg, banco próprio).
- * Fase A: login, sessão, banco, cache, disco, chave, URLs, fila, landing e /entrar/passeg.
+ * Isolamento entre a Talents (inquilino padrão, na raiz) e a PASSEG (/passeg), no banco único com tenant_key:
+ * login, sessão, dados, cache, disco, chave, URLs, fila, landing e /entrar/passeg.
  */
 class TenantIsolationTest extends TestCase
 {
@@ -81,13 +81,19 @@ class TenantIsolationTest extends TestCase
         $this->actingAs($passegOwner)->get('/passeg/admin/dashboard')->assertOk();
     }
 
-    public function test_data_lives_only_in_its_own_database(): void
+    public function test_data_is_seen_only_in_its_own_tenant(): void
     {
         Company::query()->create(['is_active' => true, 'name' => 'Cliente da Talents']);
         $this->inPasseg(fn () => Company::query()->create(['is_active' => true, 'name' => 'Cliente da PASSEG']));
 
         $this->assertSame(['Cliente da Talents'], Company::query()->pluck('name')->all());
         $this->assertSame(['Cliente da PASSEG'], $this->inPasseg(fn () => Company::query()->pluck('name')->all()));
+
+        // Banco único: as duas linhas estão na mesma tabela, cada uma com o seu inquilino.
+        $this->assertSame(
+            ['Cliente da PASSEG' => 'passeg', 'Cliente da Talents' => 'talents'],
+            DB::table('companies')->orderBy('name')->pluck('tenant_key', 'name')->all(),
+        );
     }
 
     public function test_passeg_admin_lists_only_passeg_companies(): void
@@ -105,7 +111,7 @@ class TenantIsolationTest extends TestCase
         $response->assertDontSee('Cliente da Talents');
     }
 
-    public function test_context_switches_database_cache_disk_cookie_and_key(): void
+    public function test_context_switches_cache_disk_cookie_and_key_on_the_same_database(): void
     {
         $talents = [
             'connection' => DB::getDefaultConnection(),
@@ -125,7 +131,7 @@ class TenantIsolationTest extends TestCase
             'key' => config('app.key'),
         ]);
 
-        $this->assertSame('tenant_passeg', $passeg['connection']);
+        $this->assertSame($talents['connection'], $passeg['connection']);
         $this->assertNotSame($talents['cache_prefix'], $passeg['cache_prefix']);
         $this->assertNotSame($talents['cookie'], $passeg['cookie']);
         $this->assertSame('/passeg', $passeg['path']);
@@ -202,21 +208,30 @@ class TenantIsolationTest extends TestCase
         event(new JobProcessing('sync', $job));
         $job->fire();
 
-        $this->assertSame([['tenant' => 'passeg', 'connection' => 'tenant_passeg']], RecordTenantJob::$seen);
+        $this->assertSame([['tenant' => 'passeg', 'connection' => DB::getDefaultConnection()]], RecordTenantJob::$seen);
         app(TenantManager::class)->switchTo('talents');
     }
 
-    public function test_job_without_tenant_runs_in_talents(): void
+    public function test_job_without_tenant_fails_instead_of_running_in_talents(): void
     {
         RecordTenantJob::$seen = [];
-        app(TenantManager::class)->switchTo('passeg');
 
-        $payload = json_encode(['job' => 'Illuminate\\Queue\\CallQueuedHandler@call', 'data' => ['command' => serialize(new RecordTenantJob)]]);
-        $job = new SyncJob(app(), $payload, 'sync', 'default');
-        event(new JobProcessing('sync', $job));
-        $job->fire();
+        foreach ([null, 'inexistente'] as $tenant) {
+            $payload = ['job' => 'Illuminate\\Queue\\CallQueuedHandler@call', 'data' => ['command' => serialize(new RecordTenantJob)]];
+            if ($tenant !== null) {
+                $payload['tenant'] = $tenant;
+            }
+            $job = new SyncJob(app(), (string) json_encode($payload), 'sync', 'default');
 
-        $this->assertSame('talents', RecordTenantJob::$seen[0]['tenant']);
+            try {
+                event(new JobProcessing('sync', $job));
+                $this->fail('Job sem inquilino válido não pode rodar.');
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString('Job sem inquilino válido', $e->getMessage());
+            }
+        }
+
+        $this->assertSame([], RecordTenantJob::$seen);
     }
 
     public function test_landing_is_talents_only(): void
@@ -265,10 +280,11 @@ class TenantIsolationTest extends TestCase
         $this->artisan('tenants:create-owner', ['tenant' => 'passeg', '--name' => 'Dona PASSEG', '--email' => 'dona@passeg.test'])
             ->assertSuccessful();
 
-        $this->assertDatabaseMissing('users', ['email' => 'dona@passeg.test']);
+        $this->assertFalse(User::query()->where('email', 'dona@passeg.test')->exists());
+        $this->assertDatabaseHas('users', ['email' => 'dona@passeg.test', 'tenant_key' => 'passeg']);
         $owner = $this->inPasseg(fn () => User::query()->where('email', 'dona@passeg.test')->first());
         $this->assertNotNull($owner);
-        $this->assertTrue($this->inPasseg(fn () => $owner->fresh()->isTalentsAdmin()));
+        $this->assertTrue($this->inPasseg(fn () => $owner->fresh()->isOwner()));
 
         Mail::assertSent(UserInvitationMail::class, fn (UserInvitationMail $mail) => str_starts_with($mail->resetPasswordUrl, $this->base().'/passeg/'));
     }

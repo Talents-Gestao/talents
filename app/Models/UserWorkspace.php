@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class UserWorkspace extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'user_id',
         'workspace_type',
@@ -80,7 +83,6 @@ class UserWorkspace extends Model
         return $this->role === UserRole::CompanyUser;
     }
 
-    /** Owner da Equipe Talents (perfil Admin Talents). A coluna só vale no vínculo Talents. */
     public function isOwner(): bool
     {
         return $this->isTalents() && (bool) $this->is_owner;
@@ -108,6 +110,7 @@ class UserWorkspace extends Model
             'company_name' => $companyName,
             'role' => $this->role->value,
             'role_label' => $this->role->label(),
+            'is_owner' => $this->isOwner(),
         ];
     }
 }

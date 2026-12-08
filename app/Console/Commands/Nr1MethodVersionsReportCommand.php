@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Tenancy\TenantDb;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -21,7 +22,7 @@ class Nr1MethodVersionsReportCommand extends Command
     {
         $this->info('=== TEMPLATES E VERSÕES DE INSTRUMENTO ===');
 
-        $templateRows = DB::table('survey_templates as t')
+        $templateRows = TenantDb::table('survey_templates as t')
             ->leftJoin('survey_instrument_versions as v', 'v.survey_template_id', '=', 't.id')
             ->orderBy('t.id')
             ->orderBy('v.id')
@@ -36,7 +37,7 @@ class Nr1MethodVersionsReportCommand extends Command
                 'v.item_matrix_sha256',
             ]);
 
-        $campaignsByVersion = DB::table('surveys')
+        $campaignsByVersion = TenantDb::table('surveys')
             ->select('instrument_version_id', DB::raw('count(*) as total'))
             ->groupBy('instrument_version_id')
             ->pluck('total', 'instrument_version_id');
@@ -57,7 +58,7 @@ class Nr1MethodVersionsReportCommand extends Command
 
         $this->info('=== CAMPANHAS POR MÉTODO (inclui soft delete) ===');
 
-        $byMethod = DB::table('surveys as s')
+        $byMethod = TenantDb::table('surveys as s')
             ->leftJoin('survey_method_versions as m', 'm.id', '=', 's.method_version_id')
             ->select(DB::raw("coalesce(m.code, '(sem método)') as code"), DB::raw('count(*) as total'))
             ->groupBy('m.code')
@@ -66,10 +67,10 @@ class Nr1MethodVersionsReportCommand extends Command
         $this->table(['Método', 'Campanhas'], $byMethod->map(fn (object $row): array => [$row->code, $row->total])->all());
 
         $this->info('=== RESULTADOS SEM MÉTODO REGISTRADO ===');
-        $this->line((string) DB::table('survey_results')->whereNull('method_version_id')->count());
+        $this->line((string) TenantDb::table('survey_results')->whereNull('method_version_id')->count());
 
         $this->info('=== CAMPANHAS SEM VERSÃO DE INSTRUMENTO ===');
-        $this->line((string) DB::table('surveys')->whereNull('instrument_version_id')->count());
+        $this->line((string) TenantDb::table('surveys')->whereNull('instrument_version_id')->count());
 
         return self::SUCCESS;
     }

@@ -6,7 +6,6 @@ import { useAdminPermissions } from '@/composables/useAdminPermissions';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
-import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     users: Array,
@@ -18,7 +17,7 @@ const page = usePage();
 const resendingId = ref(null);
 
 const remove = async (user) => {
-    if (user.id === page.props.auth?.user?.id) {
+    if (user.is_owner || user.id === page.props.auth?.user?.id) {
         return;
     }
     if (await confirmDialog('Remover este usuário?')) {
@@ -26,10 +25,13 @@ const remove = async (user) => {
     }
 };
 
-// Admin Talents (Owner): acesso total. Usuário: acesso pelas permissões marcadas na Equipe.
-const profileBadge = (user) => (user.is_owner
-    ? { text: `Admin ${orgName()}`, class: 'bg-violet-100 text-violet-800' }
-    : { text: 'Usuário', class: 'bg-talents-100 text-talents-800' });
+function functionLabel(user) {
+    if (user.is_owner) {
+        return { text: 'Proprietário', class: 'bg-violet-100 text-violet-800' };
+    }
+
+    return { text: 'Administrador', class: 'bg-talents-100 text-talents-800' };
+}
 
 const resendInvitation = async (user) => {
     if (resendingId.value) {
@@ -52,17 +54,17 @@ const resendInvitation = async (user) => {
 </script>
 
 <template>
-    <Head :title="`Equipe ${$org}`" />
+    <Head title="Equipe — Administradores" />
 
     <AdminLayout>
         <template #header>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900">Equipe {{ $org }}</h2>
-                    <p class="text-sm text-gray-600">Admin {{ $org }} (acesso total) e Usuários (acesso pelas permissões marcadas)</p>
+                    <p class="text-sm text-gray-600">Super administradores da plataforma</p>
                 </div>
                 <Link v-if="canAdmin('equipe', 'create')" :href="route('admin.users.create')">
-                    <PrimaryButton>Novo membro</PrimaryButton>
+                    <PrimaryButton>Novo administrador</PrimaryButton>
                 </Link>
             </div>
         </template>
@@ -74,7 +76,7 @@ const resendInvitation = async (user) => {
                         <tr>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Nome</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">E-mail</th>
-                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Perfil</th>
+                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Função</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Comercial</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Estado</th>
                             <th class="px-4 py-2 text-right font-semibold text-slate-700">Ações</th>
@@ -87,9 +89,9 @@ const resendInvitation = async (user) => {
                             <td class="px-4 py-2 text-slate-700">
                                 <span
                                     class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
-                                    :class="profileBadge(u).class"
+                                    :class="functionLabel(u).class"
                                 >
-                                    {{ profileBadge(u).text }}
+                                    {{ functionLabel(u).text }}
                                 </span>
                             </td>
                             <td class="px-4 py-2 text-slate-700">
@@ -126,7 +128,7 @@ const resendInvitation = async (user) => {
                                     Editar
                                 </Link>
                                 <button
-                                    v-if="canAdmin('equipe', 'delete') && u.id !== page.props.auth?.user?.id"
+                                    v-if="canAdmin('equipe', 'delete') && !u.is_owner && u.id !== page.props.auth?.user?.id"
                                     type="button"
                                     class="font-medium text-red-600 hover:underline"
                                     @click="remove(u)"
@@ -135,7 +137,7 @@ const resendInvitation = async (user) => {
                                 </button>
                             </td>
                         </tr>
-                        <TableEmptyRow v-if="!users.length" :colspan="6" message="Nenhum membro da Equipe encontrado." />
+                        <TableEmptyRow v-if="!users.length" :colspan="6" message="Nenhum administrador encontrado." />
                     </tbody>
                 </table>
             </div>

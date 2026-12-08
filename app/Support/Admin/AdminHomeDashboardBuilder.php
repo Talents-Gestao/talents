@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\Enums\AdminPermissionModule;
 use App\Enums\FinancePayableStatus;
 use App\Enums\HiringProcessStage;
 use App\Enums\LandingInterestSource;
-use App\Enums\PermissionAction;
 use App\Enums\ProposalLostReason;
 use App\Models\AdminDashboardSettings;
 use App\Models\CommercialProposal;
@@ -150,7 +148,7 @@ final class AdminHomeDashboardBuilder
         $funnelMonth = $this->proposalFunnelForPeriod($monthStart, $monthEnd);
         $funnelAll = $this->proposalFunnelForPeriod(null, null);
 
-        $home = [
+        return [
             'finance' => [
                 'receive_this_month_cents' => $receiveThisMonthCents,
                 'received_cents' => $receivedThisMonthCents,
@@ -188,82 +186,6 @@ final class AdminHomeDashboardBuilder
                 'sellers' => $revenueBySeller,
             ],
         ];
-
-        return $viewer === null ? $home : self::onlyAllowedFor($viewer, $home);
-    }
-
-    /**
-     * Módulo (ver) exigido por bloco do Painel. O Painel é aberto a todo membro da Equipe, mas cada bloco só vai a quem
-     * tem o módulo de origem do dado; o Admin Talents (Owner) recebe tudo. Bloco sem permissão sai como null.
-     *
-     * @return array<string, AdminPermissionModule>
-     */
-    public static function blockModules(): array
-    {
-        return [
-            // Caixa do mês e previsão (a receber, recebido, a pagar).
-            'finance' => AdminPermissionModule::FinanceiroResumo,
-            // Meta mensal: parcelas de venda pagas no mês (caixa), por vendedor comercial.
-            'monthly_goal' => AdminPermissionModule::FinanceiroVendas,
-            'funnel' => AdminPermissionModule::ComercialPropostas,
-            'funnel_lost' => AdminPermissionModule::ComercialPropostas,
-            'funnel_all' => AdminPermissionModule::ComercialPropostas,
-            'funnel_lost_all' => AdminPermissionModule::ComercialPropostas,
-            'leads_by_source' => AdminPermissionModule::LandingInterest,
-            'tasks_today' => AdminPermissionModule::Tarefas,
-            'admin_tasks_open' => AdminPermissionModule::Tarefas,
-            'operation_today' => AdminPermissionModule::StrategicCalendar,
-        ];
-    }
-
-    /**
-     * Módulo (ver) exigido por indicador da grade «Visão consolidada».
-     *
-     * @return array<string, AdminPermissionModule>
-     */
-    public static function kpiModules(): array
-    {
-        return [
-            'active_clients' => AdminPermissionModule::Companies,
-            'active_clients_delta' => AdminPermissionModule::Companies,
-            'new_clients_month' => AdminPermissionModule::Companies,
-            'new_clients_delta_pct' => AdminPermissionModule::Companies,
-            'mrr_cents' => AdminPermissionModule::FinanceiroResumo,
-            'revenue_month_cents' => AdminPermissionModule::FinanceiroVendas,
-            'revenue_goal_pct' => AdminPermissionModule::FinanceiroVendas,
-            'avg_hiring_days' => AdminPermissionModule::SolidesAcompanhamento,
-            'hiring_open' => AdminPermissionModule::SolidesAcompanhamento,
-            'hiring_closed' => AdminPermissionModule::SolidesAcompanhamento,
-            'methodology_active' => AdminPermissionModule::Methodology,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $home
-     * @return array<string, mixed>
-     */
-    private static function onlyAllowedFor(User $viewer, array $home): array
-    {
-        $can = static fn (AdminPermissionModule $module): bool => $viewer->canAccessAdmin($module, PermissionAction::View);
-
-        foreach (self::blockModules() as $key => $module) {
-            if (! $can($module)) {
-                $home[$key] = null;
-            }
-        }
-
-        $home['kpis'] = array_filter(
-            $home['kpis'],
-            static fn (string $key): bool => ! isset(self::kpiModules()[$key]) || $can(self::kpiModules()[$key]),
-            ARRAY_FILTER_USE_KEY,
-        );
-
-        // Base (%) do funil e contexto dos leads: vai junto com qualquer um dos dois.
-        if ($home['funnel'] === null && $home['leads_by_source'] === null) {
-            $home['leads_this_month'] = null;
-        }
-
-        return $home;
     }
 
     /**

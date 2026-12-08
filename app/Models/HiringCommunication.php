@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\HiringCommunicationChannel;
 use App\Enums\HiringCommunicationKind;
 use App\Enums\HiringCommunicationStatus;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class HiringCommunication extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'hiring_vacancy_id',
         'hiring_application_id',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Feedback;
 
+use App\Models\Company;
 use App\Models\CompanyEmployee;
 use App\Models\FeedbackSession;
 use App\Models\User;

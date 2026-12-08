@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Enums\AdminPermissionModule;
+use App\Enums\PermissionAction;
 use App\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -9,8 +11,20 @@ class AdminHomeResolver
 {
     public function routeNameFor(User $user): ?string
     {
-        // Home do admin: qualquer membro ativo da Equipe (o Painel é sempre liberado, inclusive ao Usuário Talents).
-        return $user->isTalentsMember() ? 'admin.dashboard' : null;
+        if (! $user->isSuperAdmin()) {
+            return null;
+        }
+
+        if (! $user->isActive()) {
+            return null;
+        }
+
+        // Home admin exige view do módulo Painel (sempre concedida a super_admin ativo).
+        if (! $user->canAccessAdmin(AdminPermissionModule::Dashboard, PermissionAction::View)) {
+            return null;
+        }
+
+        return 'admin.dashboard';
     }
 
     public function urlFor(User $user): string

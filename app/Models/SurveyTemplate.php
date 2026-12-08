@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SurveyTemplate extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = ['title', 'description', 'is_active', 'created_by', 'forked_from_id'];
 
     protected function casts(): array

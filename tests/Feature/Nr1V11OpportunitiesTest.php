@@ -238,32 +238,20 @@ class Nr1V11OpportunitiesTest extends TestCase
         $this->assertSame(['status' => 'new', 'assigned_to' => null], ['status' => $opportunity->fresh()->status, 'assigned_to' => $opportunity->fresh()->assigned_to]);
     }
 
-    public function test_company_profiles_reviewer_and_plain_talents_user_never_reach_the_queue(): void
+    public function test_company_reviewer_and_plain_admin_never_reach_the_queue(): void
     {
         $c = $this->campaign();
         $opportunity = $this->request($c);
         $reviewer = User::factory()->externalReviewer()->create();
-        $companyUser = User::factory()->companyUser($c->company->id)->create();
         $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
 
-        foreach ([$c->admin, $companyUser, $reviewer, $plain] as $user) {
+        foreach ([$c->admin, $reviewer, $plain] as $user) {
             $this->actingAs($user)->get(route('admin.nr1-opportunities.index'))->assertForbidden();
             $this->actingAs($user)->get(route('admin.nr1-opportunities.opportunity', $opportunity->id))->assertForbidden();
             $this->actingAs($user)->post(route('admin.nr1-opportunities.assume', $opportunity->id))->assertForbidden();
         }
 
         $this->assertSame('new', $opportunity->fresh()->status);
-    }
-
-    public function test_owner_reads_and_works_the_queue_without_grants(): void
-    {
-        $c = $this->campaign();
-        $opportunity = $this->request($c);
-        $owner = User::factory()->talentsOwner()->create();
-
-        $this->actingAs($owner)->get(route('admin.nr1-opportunities.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canWork', true));
-        $this->actingAs($owner)->post(route('admin.nr1-opportunities.assume', $opportunity->id))->assertRedirect();
-        $this->assertSame($owner->id, $opportunity->fresh()->assigned_to);
     }
 
     public function test_solution_opportunities_do_not_duplicate_while_open_and_suggestion_is_never_declared_interest(): void

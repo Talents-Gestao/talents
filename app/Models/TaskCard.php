@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TaskCardRecurrence;
 use App\Support\Tasks\TaskCardVisibility as TaskCardVisibilityHelper;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 class TaskCard extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'list_id',
         'company_id',

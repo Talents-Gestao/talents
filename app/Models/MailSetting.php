@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Concerns\SafelyDecryptsAttributes;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Schema;
 
 class MailSetting extends Model
 {
+    use BelongsToTenant;
     use SafelyDecryptsAttributes;
 
     protected $fillable = [

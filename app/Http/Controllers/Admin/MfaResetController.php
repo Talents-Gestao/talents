@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Reset da verificação em duas etapas de outro usuário: só o Admin Talents (Owner), nunca o próprio; registra a auditoria e avisa o
+ * Reset da verificação em duas etapas de outro usuário: só o proprietário Talents; registra a auditoria e avisa o
  * usuário por e-mail.
  */
 class MfaResetController extends Controller

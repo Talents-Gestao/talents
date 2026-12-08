@@ -79,6 +79,7 @@ class HandleInertiaRequests extends Middleware
                         'admin_permissions' => $user->isSuperAdmin()
                             ? $user->adminPermissionMatrixForFrontend()
                             : null,
+                        'is_owner' => $user->isSuperAdmin() && $user->isOwner(),
                         'admin_home_url' => $user->isSuperAdmin()
                             ? $this->adminHomeUrlFor($user)
                             : null,
@@ -106,7 +107,7 @@ class HandleInertiaRequests extends Middleware
                 'sale_code' => fn () => $request->session()->get('sale_code'),
                 'suggest_updated_contract' => fn () => $request->session()->get('suggest_updated_contract'),
             ],
-            // Entradas do painel NR-1: «Pesquisas NR1» (empresa), item «NR-1» e «Oportunidades NR-1» do Admin (Admin Talents); null sem acesso.
+            // Entradas do painel NR-1: «Pesquisas NR1» (empresa), item «NR-1» do Admin (Talents) e «Oportunidades NR-1» (Comercial); null sem acesso.
             'nr1Shell' => [
                 'url' => fn () => Nr1Shell::menuUrl($user),
                 'adminUrl' => fn () => Nr1Shell::adminMenuUrl($user),

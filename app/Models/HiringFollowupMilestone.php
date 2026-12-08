@@ -8,6 +8,7 @@ use App\Enums\EmploymentCycleStatus;
 use App\Enums\FollowupMoment;
 use App\Enums\FollowupStatus;
 use App\Support\Hiring\FollowupMilestoneStatus;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Marco D15/D30/D60/D90 do ciclo. Concluído com resposta ou pulado; nada é enviado automaticamente. */
 class HiringFollowupMilestone extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'employment_cycle_id',
         'moment',

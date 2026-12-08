@@ -43,15 +43,13 @@ const greeting = useDashboardGreeting();
 const page = usePage();
 
 const props = defineProps({
-    // Cada bloco só vem para quem tem o módulo de origem (AdminHomeDashboardBuilder::blockModules); sem ele, null.
-    finance: { type: Object, default: null },
-    operationToday: { type: Array, default: null },
-    tasksToday: { type: Array, default: null },
-    adminTasksOpen: { type: Number, default: null },
-    // Só os indicadores dos módulos que o usuário tem; vazio chega como [] (array PHP vazio).
-    kpis: { type: [Object, Array], default: () => ({}) },
-    leadsBySource: { type: Array, default: null },
-    funnel: { type: Array, default: null },
+    finance: { type: Object, required: true },
+    operationToday: { type: Array, default: () => [] },
+    tasksToday: { type: Array, default: () => [] },
+    adminTasksOpen: { type: Number, default: 0 },
+    kpis: { type: Object, required: true },
+    leadsBySource: { type: Array, default: () => [] },
+    funnel: { type: Array, default: () => [] },
     funnelLost: {
         type: Object,
         default: () => ({
@@ -69,7 +67,7 @@ const props = defineProps({
             items: [],
         }),
     },
-    monthlyGoal: { type: Object, default: null },
+    monthlyGoal: { type: Object, required: true },
     /** Filtro por período do funil: só vem preenchido quando `data_inicio` e `data_fim` são enviados. */
     funnelRange: { type: Array, default: null },
     funnelLostRange: { type: Object, default: null },
@@ -362,39 +360,6 @@ const kpiById = computed(() => ({
     },
 }));
 
-/** Indicador → chave que o servidor só manda com o módulo (AdminHomeDashboardBuilder::kpiModules). */
-const kpiDataKey = {
-    active_clients: 'active_clients',
-    new_clients: 'new_clients_month',
-    mrr: 'mrr_cents',
-    revenue: 'revenue_month_cents',
-    hiring: 'hiring_open',
-    hiring_days: 'hiring_open',
-    methodology: 'methodology_active',
-};
-
-/** Cartão visível só quando o dado veio do servidor: sem cartão vazio para quem não tem o módulo. */
-const widgetVisible = (widgetId) => {
-    if (kpiDataKey[widgetId]) {
-        return Object.prototype.hasOwnProperty.call(props.kpis || {}, kpiDataKey[widgetId]);
-    }
-    const source = {
-        finance: props.finance,
-        tasks_today: props.tasksToday,
-        calendar_today: props.operationToday,
-        leads_source: props.leadsBySource,
-        funnel: props.funnel,
-        monthly_goal: props.monthlyGoal,
-    };
-    return Object.prototype.hasOwnProperty.call(source, widgetId) ? source[widgetId] != null : false;
-};
-
-/** Seção some quando todos os cartões dela estão ocultos; vazia (tudo arrastado para fora) continua como alvo. */
-const sectionHasVisibleWidget = (sectionId) => {
-    const ids = layout.value.sections[sectionId] || [];
-    return ids.length === 0 || ids.some((id) => widgetVisible(id));
-};
-
 const goalModalOpen = ref(false);
 const goalForm = useForm({
     goal_reais: '',
@@ -487,7 +452,6 @@ const submitGoal = () => {
                 <section
                     v-for="sectionId in layout.sectionOrder"
                     :key="sectionId"
-                    v-show="sectionHasVisibleWidget(sectionId)"
                     class="space-y-3"
                     :aria-labelledby="sectionMeta[sectionId].headingId"
                 >
@@ -539,9 +503,7 @@ const submitGoal = () => {
                                 // Em 2 colunas (lg) o Financeiro ocupa a linha e Tarefas/Calendário ficam lado a lado.
                                 widgetId === 'finance' && sectionId === 'operation' ? 'lg:col-span-2 xl:col-span-1' : '',
                             ]"
-                            v-show="widgetVisible(widgetId)"
                         >
-                            <template v-if="widgetVisible(widgetId)">
                             <button
                                 type="button"
                                 class="dashboard-widget-drag-handle absolute z-20 cursor-grab rounded-lg border border-slate-200/80 bg-white/90 p-1 text-slate-400 shadow-sm transition hover:border-slate-300 hover:text-slate-600 active:cursor-grabbing"
@@ -895,7 +857,6 @@ const submitGoal = () => {
                                     </p>
                                 </div>
                             </section>
-                            </template>
                         </div>
                     </VueDraggable>
                 </section>
@@ -915,7 +876,7 @@ const submitGoal = () => {
                                 Venda geral (recebido no mês)
                             </p>
                             <p class="mt-1 text-lg font-bold tabular-nums text-slate-900">
-                                {{ formatMoney(monthlyGoal?.current_cents) }}
+                                {{ formatMoney(monthlyGoal.current_cents) }}
                             </p>
                         </div>
 

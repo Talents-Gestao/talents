@@ -15,7 +15,6 @@ use App\Models\SurveyAudienceLink;
 use App\Models\SurveyCampaignRegistration;
 use App\Models\User;
 use App\Models\UserPermission;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -233,7 +232,7 @@ class Nr1V11CampaignTrainingsTest extends TestCase
         $attributes = ['company_id' => $c->company->id, 'survey_id' => $c->survey->id, 'origin' => 'training_request', 'modality' => 'online', 'audience' => 'time', 'status' => 'new', 'last_activity_at' => now(), 'open_key' => $key];
 
         Nr1Opportunity::query()->create($attributes);
-        $this->expectException(QueryException::class);
+        $this->expectException(\Illuminate\Database\QueryException::class);
         Nr1Opportunity::query()->create($attributes);
     }
 

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Support\Nr1InstrumentMatrix;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SurveyInstrumentVersion extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'survey_template_id',
         'instrument_code',

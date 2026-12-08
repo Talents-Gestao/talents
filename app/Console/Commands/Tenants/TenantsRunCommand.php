@@ -8,14 +8,14 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 
 /**
- * Roda um comando artisan em cada inquilino (ou nos indicados), no contexto dele: banco, disco,
- * cache, SMTP e URLs. É assim que o scheduler roda os comandos agendados.
+ * Roda um comando artisan em cada inquilino (ou nos indicados), no contexto dele: filtro de dados por tenant_key,
+ * disco, cache, SMTP e URLs. É assim que o scheduler roda os comandos agendados.
  */
 class TenantsRunCommand extends Command
 {
     protected $signature = 'tenants:run
         {line : Comando artisan com argumentos, entre aspas (ex.: "nr1:recalculate 12")}
-        {--tenant=* : Só estes inquilinos (padrão: todos com banco pronto)}';
+        {--tenant=* : Só estes inquilinos (padrão: todos)}';
 
     protected $description = 'Roda um comando artisan em cada inquilino';
 
@@ -35,12 +35,6 @@ class TenantsRunCommand extends Command
 
         $status = self::SUCCESS;
         foreach ($selected as $tenant) {
-            if (! $tenants->isAvailable($tenant)) {
-                $this->warn("[{$tenant->key}] banco não está pronto; pulado.");
-
-                continue;
-            }
-
             $this->line("<info>[{$tenant->key}]</info> {$line}");
             $code = $tenants->run($tenant, fn () => Artisan::call($line, [], $this->output));
             if ($code !== self::SUCCESS) {

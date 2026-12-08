@@ -5,22 +5,25 @@ namespace App\Tenancy;
 use App\Models\MailSetting;
 use Closure;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use InvalidArgumentException;
 
 /**
- * Contexto do inquilino corrente. Trocar o inquilino reconfigura, no processo atual, tudo o que
- * separa um inquilino do outro: conexão de banco padrão, prefixo de cache (e da sessão no Redis),
- * cookie de sessão (nome e path), raiz dos discos local e público, chave de criptografia (derivada
- * da APP_KEY, para que um cookie de um lado não decifre no outro), raiz das URLs geradas e SMTP.
+ * Contexto do inquilino corrente. Banco único (PRD 2.7): os dados dos inquilinos ficam no mesmo banco, separados
+ * por `tenant_key` (filtro em {@see Concerns\BelongsToTenant}, {@see TenantDb} e {@see TenantPresenceVerifier}, que
+ * leem {@see currentKey()}). Trocar o inquilino reconfigura, no processo atual, o resto do que separa um lado do
+ * outro: prefixo de cache (e da sessão no Redis), cookie de sessão (nome e path), raiz dos discos local e público,
+ * chave de criptografia (derivada da APP_KEY, para que um cookie ou valor cifrado de um lado não decifre no
+ * outro), raiz das URLs geradas e SMTP. A conexão de banco é sempre a mesma.
  *
  * Na requisição HTTP o inquilino é decidido pelo primeiro segmento do caminho (/passeg/...) antes
  * de qualquer serviço ser usado; na fila, pelo campo "tenant" do payload do job; nos comandos, por
- * {@see run()} (tenants:run, tenants:migrate...).
+ * {@see run()} (tenants:run, tenants:create-owner, tenants:copy-catalogs).
  */
 class TenantManager
 {
@@ -89,6 +92,44 @@ class TenantManager
         return $this->current ?? $this->default();
     }
 
+    /** Chave do inquilino corrente (filtro e preenchimento de `tenant_key`). */
+    public static function currentKey(): string
+    {
+        return app(self::class)->current()->key;
+    }
+
+    /** Migrations em execução: o filtro só vale nas tabelas que já têm a coluna (ver {@see appliesTo()}). */
+    private static bool $migrating = false;
+
+    /** @var array<string, bool> tabela → tem `tenant_key`, só durante as migrations */
+    private static array $columnCache = [];
+
+    public static function migrating(bool $migrating): void
+    {
+        self::$migrating = $migrating;
+        self::$columnCache = [];
+    }
+
+    /** Depois de cada migration: a seguinte pode ter criado a coluna. */
+    public static function forgetColumnCache(): void
+    {
+        self::$columnCache = [];
+    }
+
+    /**
+     * O filtro e o preenchimento de `tenant_key` valem para a tabela. Sempre, fora das migrations; durante elas, só
+     * se a tabela já tem a coluna: migrations antigas (backfills com modelos) rodam numa instalação nova antes da
+     * migration que criou o `tenant_key`.
+     */
+    public static function appliesTo(string $table): bool
+    {
+        if (! self::$migrating) {
+            return true;
+        }
+
+        return self::$columnCache[$table] ??= Schema::hasColumn($table, 'tenant_key');
+    }
+
     /** @return list<Tenant> inquilinos além do padrão */
     public function others(): array
     {
@@ -155,7 +196,16 @@ class TenantManager
         $this->switchTo($tenant);
 
         try {
-            return $callback($tenant);
+            $result = $callback($tenant);
+            if ($result instanceof PendingDispatch) {
+                // Job::dispatch() só enfileira quando o PendingDispatch é destruído: destruído aqui, ainda no
+                // contexto do inquilino, para que o payload leve este inquilino e não o anterior.
+                unset($result);
+
+                return null;
+            }
+
+            return $result;
         } finally {
             $this->switchTo($previous);
         }
@@ -169,41 +219,6 @@ class TenantManager
         foreach ($this->all() as $tenant) {
             $this->run($tenant, $callback);
         }
-    }
-
-    /**
-     * Como {@see each()}, pulando (com aviso no log) o inquilino cujo banco ainda não existe ou não
-     * foi migrado: um inquilino ainda não provisionado não derruba o agendamento dos outros.
-     *
-     * @param  Closure(Tenant): void  $callback
-     * @return list<string> chaves dos inquilinos pulados
-     */
-    public function eachAvailable(Closure $callback): array
-    {
-        $skipped = [];
-        foreach ($this->all() as $tenant) {
-            if (! $this->isAvailable($tenant)) {
-                Log::warning('[tenants] Inquilino sem banco pronto; pulado.', ['tenant' => $tenant->key]);
-                $skipped[] = $tenant->key;
-
-                continue;
-            }
-            $this->run($tenant, $callback);
-        }
-
-        return $skipped;
-    }
-
-    /** O banco do inquilino existe e já recebeu as migrations. */
-    public function isAvailable(Tenant $tenant): bool
-    {
-        return $this->run($tenant, function () {
-            try {
-                return DB::connection()->getSchemaBuilder()->hasTable('migrations');
-            } catch (\Throwable) {
-                return false;
-            }
-        });
     }
 
     public function switchTo(Tenant|string $tenant): void
@@ -229,38 +244,6 @@ class TenantManager
         $this->shareLogContext($tenant);
     }
 
-    /** Nome do banco do inquilino (o que tenants:create-database cria). */
-    public function databaseName(Tenant $tenant): string
-    {
-        $this->captureBaseline();
-        if ($tenant->isDefault) {
-            return (string) $this->baseline['db_name'];
-        }
-
-        $configured = $this->app['config']->get('database.connections.'.$tenant->connectionName().'.database');
-        if (is_string($configured) && $configured !== '') {
-            return $configured;
-        }
-
-        return $tenant->database ?? $this->baseline['db_name'].'_'.$tenant->key;
-    }
-
-    /** Conexão de banco do inquilino (a padrão da aplicação, para o inquilino padrão). */
-    public function connectionName(Tenant $tenant): string
-    {
-        $this->captureBaseline();
-
-        return $tenant->isDefault ? (string) $this->baseline['db_connection'] : $tenant->connectionName();
-    }
-
-    /** Conexão do servidor de banco, para criar o banco de um inquilino. */
-    public function baselineConnection(): string
-    {
-        $this->captureBaseline();
-
-        return (string) $this->baseline['db_connection'];
-    }
-
     /** Raiz das URLs absolutas do inquilino (APP_URL + prefixo). */
     public function rootUrl(?Tenant $tenant = null): string
     {
@@ -279,11 +262,8 @@ class TenantManager
         }
 
         $config = $this->app['config'];
-        $connection = (string) $config->get('database.default');
 
         $this->baseline = [
-            'db_connection' => $connection,
-            'db_name' => (string) $config->get("database.connections.{$connection}.database"),
             'cache_prefix' => (string) $config->get('cache.prefix', ''),
             'session_cookie' => (string) $config->get('session.cookie'),
             'session_path' => (string) $config->get('session.path', '/'),
@@ -303,7 +283,6 @@ class TenantManager
 
         if ($tenant->isDefault) {
             $config->set([
-                'database.default' => $b['db_connection'],
                 'cache.prefix' => $b['cache_prefix'],
                 'session.cookie' => $b['session_cookie'],
                 'session.path' => $b['session_path'],
@@ -318,17 +297,9 @@ class TenantManager
             return;
         }
 
-        $connection = $tenant->connectionName();
-        if (! is_array($config->get("database.connections.{$connection}"))) {
-            $settings = (array) $config->get("database.connections.{$b['db_connection']}");
-            $settings['database'] = $tenant->database ?? $b['db_name'].'_'.$tenant->key;
-            $config->set("database.connections.{$connection}", $settings);
-        }
-
         $appUrl = rtrim($b['app_url'], '/');
 
         $config->set([
-            'database.default' => $connection,
             'cache.prefix' => ($b['cache_prefix'] !== '' ? rtrim($b['cache_prefix'], '-_:').'-' : '').$tenant->key.'-',
             'session.cookie' => $b['session_cookie'].'-'.$tenant->key,
             'session.path' => $tenant->basePath(),
@@ -354,8 +325,6 @@ class TenantManager
     private function refreshServices(): void
     {
         $app = $this->app;
-
-        DB::setDefaultConnection((string) $app['config']->get('database.default'));
 
         // Os brokers de senha guardam a conexão (tokens de convite/redefinição) do inquilino em que nasceram.
         // O RateLimiter fica: os limites nomeados são registrados nele no boot (na requisição real o
@@ -395,15 +364,15 @@ class TenantManager
                     $app['mail.manager']->forgetMailers();
                 }
             } catch (\Throwable) {
-                // Banco do inquilino ainda não criado/migrado: fica o e-mail do .env.
+                // Banco indisponível ou migrations pendentes: fica o e-mail do .env.
             }
         }
     }
 
     /**
      * Remetente do inquilino corrente. Na Talents, só o SMTP do painel, como sempre. No inquilino, depois do SMTP
-     * gravado no banco dele: nome do remetente da marca (Configuração → Marca) > nome do SMTP do painel > nome da
-     * marca; e o e-mail de resposta da marca, quando preenchido.
+     * gravado para ele: nome do remetente da marca (Configuração → Marca) > nome do SMTP do painel > nome da
+     * marca; e o e-mail de resposta da marca, quando preenchido. Sem SMTP próprio, ver {@see useEnvSmtpForTenant()}.
      */
     public function applyMailSettings(): void
     {
@@ -416,6 +385,10 @@ class TenantManager
             return;
         }
 
+        if (! MailSetting::smtpConfigured()) {
+            $this->useEnvSmtpForTenant();
+        }
+
         $identity = TenantBrand::mailIdentity();
         if ($identity['from_name'] !== null) {
             $config->set('mail.from.name', $identity['from_name']);
@@ -426,6 +399,17 @@ class TenantManager
         if ($identity['reply_to'] !== null) {
             $config->set('mail.reply_to', ['address' => $identity['reply_to'], 'name' => $config->get('mail.from.name')]);
         }
+    }
+
+    /**
+     * PENDENTE DE DECISÃO DA GESTÃO (docs/passeg-inquilino/progresso.md): inquilino sem SMTP próprio envia pelo SMTP
+     * do .env (o da Talents), com o nome da marca dele como remetente (aplicado logo depois, em applyMailSettings).
+     * Único ponto desse comportamento: quando a gestão decidir (SMTP próprio obrigatório, bloqueio de envio etc.),
+     * a mudança é só aqui.
+     */
+    private function useEnvSmtpForTenant(): void
+    {
+        // Mantém o mailer e o endereço de envio do .env, como já configurados para o processo.
     }
 
     private function shareLogContext(Tenant $tenant): void

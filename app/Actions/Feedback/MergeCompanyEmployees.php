@@ -7,6 +7,7 @@ namespace App\Actions\Feedback;
 use App\Models\CompanyEmployee;
 use App\Models\FeedbackAuditLog;
 use App\Models\User;
+use App\Tenancy\TenantDb;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -50,16 +51,16 @@ class MergeCompanyEmployees
 
         $counts = [];
         foreach (array_keys(self::LINKED_TABLES) as $table) {
-            $counts[$table] = DB::table($table)->where('company_employee_id', $absorbed->id)
+            $counts[$table] = TenantDb::table($table)->where('company_employee_id', $absorbed->id)
                 ->when(in_array($table, ['feedback_sessions', 'feedback_evolution_reports'], true), fn ($q) => $q->whereNull('deleted_at'))
                 ->count();
         }
 
-        $sessionIds = DB::table('feedback_sessions')->where('company_employee_id', $absorbed->id)->whereNull('deleted_at')->pluck('id');
-        $recordings = $sessionIds->isEmpty() ? 0 : DB::table('feedback_recordings')->whereIn('feedback_session_id', $sessionIds)->whereNull('deleted_at')->count();
-        $reports = $sessionIds->isEmpty() ? 0 : DB::table('feedback_recording_reports')->whereIn('feedback_session_id', $sessionIds)->whereNull('deleted_at')->count();
-        $signatures = $sessionIds->isEmpty() ? 0 : DB::table('feedback_session_signatures')->whereIn('feedback_session_id', $sessionIds)->count();
-        $signed = $sessionIds->isEmpty() ? 0 : DB::table('feedback_session_signatures')->whereIn('feedback_session_id', $sessionIds)->whereNotNull('signed_at')->count();
+        $sessionIds = TenantDb::table('feedback_sessions')->where('company_employee_id', $absorbed->id)->whereNull('deleted_at')->pluck('id');
+        $recordings = $sessionIds->isEmpty() ? 0 : TenantDb::table('feedback_recordings')->whereIn('feedback_session_id', $sessionIds)->whereNull('deleted_at')->count();
+        $reports = $sessionIds->isEmpty() ? 0 : TenantDb::table('feedback_recording_reports')->whereIn('feedback_session_id', $sessionIds)->whereNull('deleted_at')->count();
+        $signatures = $sessionIds->isEmpty() ? 0 : TenantDb::table('feedback_session_signatures')->whereIn('feedback_session_id', $sessionIds)->count();
+        $signed = $sessionIds->isEmpty() ? 0 : TenantDb::table('feedback_session_signatures')->whereIn('feedback_session_id', $sessionIds)->whereNotNull('signed_at')->count();
 
         return [
             'counts' => $counts,
@@ -97,11 +98,11 @@ class MergeCompanyEmployees
                 }
             }
 
-            $sessionIds = DB::table('feedback_sessions')->where('company_employee_id', $a->id)->pluck('id')->all();
+            $sessionIds = TenantDb::table('feedback_sessions')->where('company_employee_id', $a->id)->pluck('id')->all();
             $moved = [];
             foreach ([...array_keys(self::LINKED_TABLES), ...self::INTERNAL_TABLES] as $table) {
                 // Só o vínculo: sem tocar em updated_at nem em qualquer outra coluna.
-                $moved[$table] = DB::table($table)->where('company_employee_id', $a->id)->update(['company_employee_id' => $p->id]);
+                $moved[$table] = TenantDb::table($table)->where('company_employee_id', $a->id)->update(['company_employee_id' => $p->id]);
             }
 
             // O vínculo com o candidato de Contratação acompanha o cadastro que fica.
@@ -143,7 +144,7 @@ class MergeCompanyEmployees
     /** @return list<array{type: string, message: string}> */
     private function conflicts(CompanyEmployee $primary, CompanyEmployee $absorbed): array
     {
-        $months = fn (CompanyEmployee $e) => DB::table('feedback_sessions')
+        $months = fn (CompanyEmployee $e) => TenantDb::table('feedback_sessions')
             ->where('company_employee_id', $e->id)
             ->whereNull('deleted_at')
             ->whereNotNull('scheduled_at')
@@ -196,7 +197,7 @@ class MergeCompanyEmployees
         }
 
         // Nunca dois ciclos em aberto do mesmo colaborador na mesma empresa.
-        $openCycles = DB::table('employment_cycles')
+        $openCycles = TenantDb::table('employment_cycles')
             ->whereIn('company_employee_id', [$primary->id, $absorbed->id])
             ->where('status', '!=', 'terminated')
             ->distinct()

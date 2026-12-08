@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\CompanyContactEventType;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -12,6 +13,8 @@ use LogicException;
 /** Histórico do contato da empresa: só inserção. */
 class CompanyContactEvent extends Model
 {
+    use BelongsToTenant;
+
     public const UPDATED_AT = null;
 
     protected $fillable = [

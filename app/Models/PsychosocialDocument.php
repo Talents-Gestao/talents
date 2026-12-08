@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialDocumentException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class PsychosocialDocument extends Model
 {
+    use BelongsToTenant;
+
     public const TYPE_EXECUTIVE_BRIEF = 'executive_brief';
 
     public const TYPE_PGR_SUBSIDY = 'pgr_subsidy';

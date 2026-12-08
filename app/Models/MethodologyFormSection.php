@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MethodologyFormSection extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'methodology_form_template_id',
         'title',

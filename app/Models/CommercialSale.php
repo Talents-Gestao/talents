@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Actions\Commercial\RefreshCommissionPayout;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +12,8 @@ use Illuminate\Support\Collection;
 
 class CommercialSale extends Model
 {
+    use BelongsToTenant;
+
     public const STATUS_ABERTA = 'aberta';
 
     public const STATUS_PARCIAL = 'parcial';

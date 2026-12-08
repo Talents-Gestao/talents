@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Support\MetamorfoseDailyQuote;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class DailyQuote extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'number',
         'word',

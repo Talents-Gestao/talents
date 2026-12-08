@@ -35,7 +35,6 @@ class AccessHierarchyVisibilityTest extends TestCase
                 $this->assertTrue($owner->canAccessAdmin($module, $action));
                 if ($module === AdminPermissionModule::Dashboard && $action === PermissionAction::View) {
                     $this->assertTrue($admin->canAccessAdmin($module, $action));
-
                     continue;
                 }
                 $this->assertFalse($admin->canAccessAdmin($module, $action));

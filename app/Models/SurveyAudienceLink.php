@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -11,6 +12,8 @@ use Illuminate\Support\Carbon;
  */
 class SurveyAudienceLink extends Model
 {
+    use BelongsToTenant;
+
     public const AUDIENCE_TEAM = 'time';
 
     public const AUDIENCE_LEADERS = 'lideres';

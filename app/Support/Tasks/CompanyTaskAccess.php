@@ -11,8 +11,8 @@ use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\User;
 use App\Models\UserWorkspace;
+use App\Tenancy\TenantDb;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Leitura de quem da empresa cliente acessa o módulo Tarefas (e um quadro) no portal, com as mesmas regras de
@@ -46,7 +46,7 @@ final class CompanyTaskAccess
         $emails = $workspaces->map(fn (UserWorkspace $w) => $w->user->email)->all();
         $lastInvites = $emails === []
             ? collect()
-            : DB::table('password_reset_tokens')->whereIn('email', $emails)->pluck('created_at', 'email');
+            : TenantDb::table('password_reset_tokens')->whereIn('email', $emails)->pluck('created_at', 'email');
 
         $boardMemberIds = self::boardMemberIds($board, $company);
         $registrationAdminId = $company->registrationAdmin()?->id;
@@ -69,7 +69,7 @@ final class CompanyTaskAccess
                     'name' => (string) $user->name,
                     'email' => (string) $user->email,
                     'role' => $workspace->role->value,
-                    'role_label' => $isAdmin ? UserRole::CompanyAdmin->label() : UserRole::CompanyUser->label(),
+                    'role_label' => $isAdmin ? 'Administrador da empresa' : 'Usuário da empresa',
                     'tasks_level' => $level,
                     'tasks_level_label' => ['none' => 'Nenhum', 'view' => 'Visualizar', 'edit' => 'Editar'][$level],
                     'status' => $status,
@@ -160,7 +160,7 @@ final class CompanyTaskAccess
             $cards->visibleToCompany((int) $company->id);
         }
 
-        $cardMemberIds = DB::table('task_card_members')
+        $cardMemberIds = TenantDb::table('task_card_members')
             ->whereIn('task_card_id', $cards->select('id'))
             ->pluck('user_id')
             ->all();

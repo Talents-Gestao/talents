@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialMeasureException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class PsychosocialMeasure extends Model
 {
+    use BelongsToTenant;
+
     public const STATUS_TO_APPROVE = 'to_approve';
 
     public const STATUS_PENDING = 'pending';

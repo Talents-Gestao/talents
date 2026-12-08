@@ -8,8 +8,8 @@ use App\Enums\TaskBoardMemberRole;
 use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\User;
+use App\Tenancy\TenantDb;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Fonte única do que um usuário do portal vê e pode fazer em Tarefas (listagem, resumo, conteúdo sob demanda,
@@ -124,7 +124,7 @@ final class PortalTaskAccess
      */
     public static function boardRole(User $user, int $boardId): ?TaskBoardMemberRole
     {
-        $role = DB::table('task_board_members')
+        $role = TenantDb::table('task_board_members')
             ->where('board_id', $boardId)
             ->where('user_id', $user->id)
             ->value('role');
@@ -149,7 +149,7 @@ final class PortalTaskAccess
      */
     public static function isAssigned(User $user, int $cardId): bool
     {
-        return DB::table('task_card_members')
+        return TenantDb::table('task_card_members')
             ->where('task_card_id', $cardId)
             ->where('user_id', $user->id)
             ->exists();

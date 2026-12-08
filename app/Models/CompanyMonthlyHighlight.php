@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\MonthlyHighlightCategory;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 class CompanyMonthlyHighlight extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'company_id',
         'company_employee_id',

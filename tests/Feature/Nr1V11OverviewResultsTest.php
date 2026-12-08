@@ -13,9 +13,8 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Services\PsychosocialMeasureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
-use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\Support\CreatesV11Campaign;
 use Tests\TestCase;
@@ -126,16 +125,16 @@ class Nr1V11OverviewResultsTest extends TestCase
     {
         $c = $this->campaign();
         $second = $c->survey->replicate(['public_token', 'published_at']);
-        $second->forceFill(['title' => 'Segunda campanha', 'public_token' => (string) Str::uuid(), 'published_at' => now()])->save();
+        $second->forceFill(['title' => 'Segunda campanha', 'public_token' => (string) \Illuminate\Support\Str::uuid(), 'published_at' => now()])->save();
         $hidden = $c->survey->replicate(['public_token', 'published_at']);
-        $hidden->forceFill(['title' => 'Campanha não publicada', 'public_token' => (string) Str::uuid(), 'published_at' => null])->save();
+        $hidden->forceFill(['title' => 'Campanha não publicada', 'public_token' => (string) \Illuminate\Support\Str::uuid(), 'published_at' => null])->save();
 
         $otherCompany = $this->v11Campaign(false);
         $otherCompany->survey->forceFill(['title' => 'De outra empresa', 'requires_publication' => true, 'published_at' => now()])->save();
 
         $this->actingAs($c->admin)
             ->get(route('nr1.resultados', ['campanha' => $c->survey->id]))
-            ->assertInertia(function (Assert $page) use ($c, $second) {
+            ->assertInertia(function (Assert $page) use ($c, $second, $hidden, $otherCompany) {
                 $page->has('context.surveys', 2);
                 $titles = collect($page->toArray()['props']['context']['surveys'])->pluck('title')->all();
                 $this->assertContains('Segunda campanha', $titles);

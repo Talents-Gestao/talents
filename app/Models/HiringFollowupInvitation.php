@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\FollowupAudience;
 use App\Enums\FollowupInvitationState;
 use App\Support\Hiring\FollowupMilestoneStatus;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class HiringFollowupInvitation extends Model
 {
+    use BelongsToTenant;
+
     public const VALID_DAYS = 30;
 
     protected $fillable = [

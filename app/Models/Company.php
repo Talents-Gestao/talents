@@ -7,6 +7,7 @@ use App\Enums\StrategicCalendarViewPeriod;
 use App\Enums\UserRole;
 use App\Support\PortugueseLabels;
 use App\Support\StrategicCalendarPeriod;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,8 @@ use Illuminate\Support\Str;
 
 class Company extends Model
 {
+    use BelongsToTenant;
+
     private ?Subscription $memoizedActiveSubscription = null;
 
     private bool $activeSubscriptionResolved = false;

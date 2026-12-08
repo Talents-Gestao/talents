@@ -251,7 +251,6 @@ class WorkspaceManager
             ->first();
     }
 
-    /** Vínculo Talents: `is_owner` = Admin Talents (acesso total); sem ele, Usuário (acesso pela matriz). */
     public function createTalentsWorkspace(User $user, bool $isOwner = false, bool $isActive = true): UserWorkspace
     {
         return UserWorkspace::create([
@@ -275,6 +274,7 @@ class WorkspaceManager
             'workspace_type' => WorkspaceType::Company,
             'company_id' => $companyId,
             'role' => $role,
+            'is_owner' => false,
             'is_active' => $isActive,
         ]);
     }

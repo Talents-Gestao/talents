@@ -188,7 +188,7 @@ class Nr1ShellTest extends TestCase
         // Revisão externa removida em 04/12/2026: a conta fica no banco, mas não vê nenhuma seção (nem o Parecer).
         $reviewer = User::factory()->externalReviewer()->create();
 
-        $this->assertNull(Nr1Shell::viewerFor($reviewer));
+        $this->assertNull(Nr1Shell::profileFor($reviewer));
         foreach (['visao-geral', 'campanha', 'resultados', 'plano-de-acao', 'parecer', 'oportunidades'] as $section) {
             $this->actingAs($reviewer)->get('/nr1/'.$section)->assertForbidden();
         }

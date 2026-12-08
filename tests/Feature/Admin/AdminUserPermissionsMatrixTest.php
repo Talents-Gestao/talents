@@ -38,7 +38,6 @@ class AdminUserPermissionsMatrixTest extends TestCase
             ->put(route('admin.users.update', $collaborator), [
                 'name' => $collaborator->name,
                 'email' => $collaborator->email,
-                'profile' => 'usuario',
                 'is_active' => true,
                 'is_commercial' => false,
                 'permissions' => [
@@ -47,7 +46,7 @@ class AdminUserPermissionsMatrixTest extends TestCase
                         'action' => PermissionAction::View->value,
                     ],
                     [
-                        'module' => AdminPermissionModule::Companies->value,
+                        'module' => AdminPermissionModule::Equipe->value,
                         'action' => PermissionAction::View->value,
                     ],
                 ],

@@ -13,9 +13,6 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureAdminPermission
 {
     /**
-     * Membro ativo da Equipe Talents + matriz: o Admin Talents (Owner) passa em qualquer módulo e ação; o Usuário
-     * (Talents) só no que a matriz liberar (canAccessAdmin). Administrador da empresa e Usuário da empresa recebem 403.
-     *
      * @param  string  $module  Um módulo ou vários separados por "|" (OR).
      * @param  string  $action  view|create|edit|delete|"auto" (HTTP), ou outro módulo
      *                          legado separado por vírgula (também OR + action=auto).
@@ -29,7 +26,7 @@ class EnsureAdminPermission
     {
         $user = $request->user();
 
-        if (! $user || ! $user->isTalentsMember()) {
+        if (! $user || ! $user->isSuperAdmin()) {
             abort(Response::HTTP_FORBIDDEN);
         }
 

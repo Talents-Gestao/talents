@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Exceptions\PsychosocialMeasureException;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -14,6 +15,8 @@ use LogicException;
  */
 class PsychosocialMeasureEvidence extends Model
 {
+    use BelongsToTenant;
+
     public const UPDATED_AT = null;
 
     // "evidence" é incontável no pluralizador do Laravel; a tabela é a do plural explícito.

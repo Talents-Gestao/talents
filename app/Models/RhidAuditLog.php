@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RhidAuditLog extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'company_id',
         'user_id',

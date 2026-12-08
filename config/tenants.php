@@ -5,14 +5,13 @@
 | Inquilinos (white-label com admin próprio)
 |--------------------------------------------------------------------------
 |
-| Cada inquilino é uma instalação isolada do sistema, servida pelo mesmo código e
-| pelo mesmo deploy, sob um prefixo de caminho. O inquilino padrão (`talents`) é a
-| operação da Talents na raiz do domínio, com a conexão, os cookies, o disco e o
-| cache de sempre. Os demais têm banco próprio no mesmo servidor de banco (mesmo
-| usuário e senha da conexão padrão), cookie, prefixo de cache, disco e chave de
-| criptografia próprios. Não há dado compartilhado entre inquilinos.
+| Cada inquilino é servido pelo mesmo código e pelo mesmo deploy, sob um prefixo de
+| caminho. O inquilino padrão (`talents`) é a operação da Talents na raiz do domínio,
+| com os cookies, o disco e o cache de sempre. Banco único: os dados de todos ficam
+| no mesmo banco, cada registro com a coluna `tenant_key` (a chave abaixo), e cada
+| inquilino só lê e grava os seus. Os demais têm cookie, prefixo de cache, disco e
+| chave de criptografia próprios. Não há dado compartilhado entre inquilinos.
 |
-| `database` nulo = nome do banco padrão + "_" + chave (ex.: talents_passeg).
 | A marca aqui é o padrão; o Owner do inquilino a ajusta na tela de configurações.
 |
 */
@@ -38,7 +37,6 @@ return [
 
         'passeg' => [
             'path' => 'passeg',
-            'database' => null,
             'brand' => [
                 'name' => 'PASSEG',
                 'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',

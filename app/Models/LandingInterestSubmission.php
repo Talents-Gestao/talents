@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Enums\LandingInterestSource;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LandingInterestSubmission extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'name',
         'email',

@@ -17,7 +17,6 @@ use App\Models\TaskTemplateList;
 use App\Models\User;
 use App\Notifications\TaskCommentMentionNotification;
 use App\Support\Tasks\BoardPresenter;
-use App\Support\WorkspaceManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -211,8 +210,8 @@ class TaskModuleTest extends TestCase
             'email' => 'dual@talents.test',
         ]);
 
-        app(WorkspaceManager::class)->createTalentsWorkspace($dualUser, isOwner: false, isActive: true);
-        app(WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
+        app(\App\Support\WorkspaceManager::class)->createTalentsWorkspace($dualUser, isOwner: false, isActive: true);
+        app(\App\Support\WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
 
         $dualUser->refresh();
         $this->assertNotNull($dualUser->company_id, 'Usuário dual deve manter company_id legado após sync.');
@@ -264,8 +263,8 @@ class TaskModuleTest extends TestCase
         $dualUser = User::factory()->companyUser($company->id)->create([
             'email' => 'adriana.dual@talents.test',
         ]);
-        app(WorkspaceManager::class)->createTalentsWorkspace($dualUser, isOwner: false, isActive: true);
-        app(WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
+        app(\App\Support\WorkspaceManager::class)->createTalentsWorkspace($dualUser, isOwner: false, isActive: true);
+        app(\App\Support\WorkspaceManager::class)->syncLegacyUserColumns($dualUser);
         $dualUser->refresh();
 
         $board = TaskBoard::query()->create([
@@ -1979,7 +1978,7 @@ class TaskModuleTest extends TestCase
     public function test_admin_can_bulk_share_internal_board_cards_with_company(): void
     {
         $company = $this->baseCompany();
-        $other = Company::query()->create(['name' => 'Outra Ltda', 'is_active' => true]);
+        $other = \App\Models\Company::query()->create(['name' => 'Outra Ltda', 'is_active' => true]);
         $admin = User::factory()->superAdmin()->create(['is_owner' => true]);
 
         $board = TaskBoard::query()->create([

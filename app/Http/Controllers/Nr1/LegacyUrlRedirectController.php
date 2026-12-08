@@ -23,7 +23,7 @@ class LegacyUrlRedirectController extends Controller
     {
         abort_unless((int) $survey->company_id === (int) $company->id, 404);
         $user = $request->user();
-        abort_unless(Nr1Shell::viewerFor($user) === Nr1Shell::PROFILE_TALENTS, 403);
+        abort_unless(Nr1Shell::profileFor($user) === Nr1Shell::PROFILE_TALENTS, 403);
 
         return redirect(Nr1Shell::parecerUrl($survey));
     }
@@ -40,7 +40,7 @@ class LegacyUrlRedirectController extends Controller
      */
     public function shellSolutions(Request $request): RedirectResponse
     {
-        return Nr1Shell::viewerFor($request->user()) === Nr1Shell::PROFILE_TALENTS
+        return Nr1Shell::profileFor($request->user()) === Nr1Shell::PROFILE_TALENTS
             ? redirect()->to(route('nr1.visao-geral', $request->query()).'#'.Nr1Shell::SOLUTIONS_ANCHOR)
             : redirect()->to(route('nr1.plano-de-acao', $request->query()).'#'.Nr1Shell::SERVICES_ANCHOR);
     }
@@ -62,7 +62,7 @@ class LegacyUrlRedirectController extends Controller
 
     private function toClientSection(User $user, Survey $survey, string $section): RedirectResponse
     {
-        abort_unless(Nr1Shell::viewerFor($user) === Nr1Shell::PROFILE_EMPRESA, 403);
+        abort_unless(Nr1Shell::profileFor($user) === Nr1Shell::PROFILE_EMPRESA, 403);
         abort_unless((int) $survey->company_id === (int) $user->contextCompanyId() && SurveyPublicationGate::allows($survey), 404);
         abort_unless(Nr1Shell::allows($user, $section), 403);
 

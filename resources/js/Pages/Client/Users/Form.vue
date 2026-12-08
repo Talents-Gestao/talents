@@ -62,7 +62,7 @@ const submit = () => {
 
             <div>
                 <InputLabel value="Permissões por módulo" />
-                <p class="mt-1 text-sm text-gray-600">Perfil <strong>Usuário</strong>: vê o básico da empresa e o que for marcado abaixo, dentro dos módulos contratados.</p>
+                <p class="mt-1 text-sm text-gray-600">O novo usuário terá o papel <strong>Usuário da empresa</strong> com as permissões abaixo.</p>
                 <div class="mt-3">
                     <PermissionsMatrix
                         v-model="form.permissions"

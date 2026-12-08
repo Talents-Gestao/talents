@@ -277,17 +277,10 @@ class Nr1DemoSeeder extends Seeder
         }
     }
 
-    /**
-     * Vendedor da Talents que assume as oportunidades demo: Usuário Talents (não-Owner) só com Oportunidades NR-1
-     * (ver e editar) na matriz, ou seja, o perfil Comercial do painel NR-1.
-     */
     private function commercial(): void
     {
         $user = User::query()->where('email', 'demo-comercial@talents.local')->first()
             ?? User::factory()->superAdmin()->create(['is_owner' => false, 'name' => 'Demo Comercial', 'email' => 'demo-comercial@talents.local', 'password' => Hash::make(self::PASSWORD)]);
-        if (! $user->is_commercial) {
-            $user->update(['is_commercial' => true]);
-        }
         $workspaceId = $user->workspaces()->firstOrFail()->id;
         foreach ([PermissionAction::View, PermissionAction::Edit] as $action) {
             AdminUserPermission::query()->firstOrCreate(['user_workspace_id' => $workspaceId, 'module' => AdminPermissionModule::Nr1Oportunidades, 'action' => $action]);

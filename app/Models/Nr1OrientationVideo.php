@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Response;
@@ -15,6 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class Nr1OrientationVideo extends Model
 {
+    use BelongsToTenant;
+
     public const ROLE_INTRO = 'intro';
 
     public const ROLE_CLOSING = 'closing';

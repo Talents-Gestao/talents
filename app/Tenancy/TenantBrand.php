@@ -241,7 +241,7 @@ final class TenantBrand
                 'mail_from_name', 'reply_to_email',
             ]) ?? []);
         } catch (\Throwable) {
-            // Banco do inquilino ainda sem a tabela (antes do tenants:migrate): fica o padrão do config.
+            // Banco indisponível ou migration da marca pendente: fica o padrão do config.
             return [];
         }
     }

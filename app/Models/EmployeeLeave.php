@@ -6,12 +6,14 @@ namespace App\Models;
 
 use App\Enums\EmployeeLeaveStatus;
 use App\Models\Concerns\HasRhidCollaborator;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EmployeeLeave extends Model
 {
+    use BelongsToTenant;
     use HasRhidCollaborator;
 
     protected $fillable = [

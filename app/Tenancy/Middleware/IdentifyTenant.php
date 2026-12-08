@@ -12,11 +12,9 @@ use Symfony\Component\HttpFoundation\Response;
  * sob o prefixo. Nas requisições reais o AppServiceProvider já fez isso antes do boot; aqui é
  * idempotente e cobre os testes (a aplicação já está de pé quando a requisição chega).
  *
- * No inquilino com prefixo, antes de qualquer acesso a banco (sessão, usuário):
- * - banco não provisionado (não existe ou sem migrations): 404, sem nunca cair no banco da Talents;
- * - raiz (/passeg ou /passeg/): vai ao painel, que leva ao login sem sessão. Resolvida aqui porque,
- *   com o cache de rotas (route:cache em produção), o roteador tira a barra final do caminho e a
- *   raiz do prefixo deixa de casar com a rota «/» (dava 405).
+ * No inquilino com prefixo, a raiz (/passeg ou /passeg/) vai ao painel, que leva ao login sem sessão. Resolvida
+ * aqui porque, com o cache de rotas (route:cache em produção), o roteador tira a barra final do caminho e a raiz
+ * do prefixo deixa de casar com a rota «/» (dava 405).
  */
 class IdentifyTenant
 {
@@ -27,14 +25,8 @@ class IdentifyTenant
         $tenant = $this->tenants->identify($request);
 
         try {
-            if (! $tenant->isDefault) {
-                if (! $this->tenants->isAvailable($tenant)) {
-                    abort(404);
-                }
-
-                if ($request->getPathInfo() === '/' && $request->isMethod('GET')) {
-                    return redirect()->route('dashboard');
-                }
+            if (! $tenant->isDefault && $request->getPathInfo() === '/' && $request->isMethod('GET')) {
+                return redirect()->route('dashboard');
             }
 
             return $next($request);

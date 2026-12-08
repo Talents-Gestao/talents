@@ -375,23 +375,19 @@ class MfaTest extends TestCase
         $owner = User::factory()->talentsOwner()->create();
         $target = User::factory()->superAdmin()->create(['is_owner' => false]);
         $other = User::factory()->superAdmin()->create(['is_owner' => false]);
-        $company = Company::query()->create(['name' => 'Empresa MFA', 'cnpj' => '22.222.222/0001-22', 'is_active' => true]);
-        $companyAdmin = User::factory()->companyAdmin($company->id)->create();
         $this->enroll($target);
 
-        // Usuário Talents (não-Owner) e Administrador da empresa: recusa, nada muda.
-        foreach ([$other, $companyAdmin] as $actor) {
-            $this->actingAs($actor)->post(route('admin.users.mfa.reset', $target->id))->assertForbidden();
-            try {
-                $this->service()->resetByOwner($actor, $target, '127.0.0.1');
-                $this->fail('Reset por quem não é o Admin Talents (Owner).');
-            } catch (MfaException) {
-            }
+        // Sem is_owner: recusa, nada muda.
+        $this->actingAs($other)->post(route('admin.users.mfa.reset', $target->id))->assertForbidden();
+        try {
+            $this->service()->resetByOwner($other, $target, '127.0.0.1');
+            $this->fail('Reset sem is_owner.');
+        } catch (MfaException) {
         }
         $this->assertSame('active', $this->service()->status($target));
         Mail::assertNotSent(MfaResetMail::class);
 
-        // O Owner não reseta o próprio.
+        // Proprietário não reseta o próprio.
         $this->actingAs($owner)->post(route('admin.users.mfa.reset', $owner->id))->assertSessionHas('error');
 
         $this->actingAs($owner)->post(route('admin.users.mfa.reset', $target->id))->assertSessionHas('success');

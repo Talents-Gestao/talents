@@ -6,7 +6,7 @@ namespace App\Services;
 
 use App\Models\SurveyInstrumentVersion;
 use App\Support\Nr1InstrumentMatrix;
-use Illuminate\Support\Facades\DB;
+use App\Tenancy\TenantDb;
 
 /**
  * Congela a matriz do template no início da campanha. Reutiliza a versão existente
@@ -18,7 +18,7 @@ final class SurveyInstrumentVersionResolver
     {
         $matrix = Nr1InstrumentMatrix::forTemplate($templateId);
         $matrixHash = Nr1InstrumentMatrix::hash($matrix);
-        $title = (string) DB::table('survey_templates')->where('id', $templateId)->value('title');
+        $title = (string) TenantDb::table('survey_templates')->where('id', $templateId)->value('title');
         $code = Nr1InstrumentMatrix::instrumentCodeForTitle($title);
 
         $existing = SurveyInstrumentVersion::query()

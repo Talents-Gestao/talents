@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\NonExpiringDatabaseTokenRepository;
+use App\Auth\TenantDatabaseTokenRepository;
 use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\TaskComment;
@@ -13,8 +14,12 @@ use App\Support\Landing\PublicPagesSsrGateway;
 use App\Tenancy\TenantAwareUrlGenerator;
 use App\Tenancy\TenantBrand;
 use App\Tenancy\TenantManager;
+use App\Tenancy\TenantPresenceVerifier;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Events\MigrationEnded;
+use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
@@ -37,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
         // Inquilino: criado antes de tudo para guardar a configuração original (e-mail do .env).
         $this->app->singleton(TenantManager::class, fn ($app) => new TenantManager($app));
         $tenants = $this->app->make(TenantManager::class);
+
+        // Regras exists/unique filtradas pelo inquilino corrente em toda tabela de dados. extend, e não singleton: o
+        // ValidationServiceProvider é diferido e registraria o verificador dele por cima quando carregado.
+        $this->app->extend('validation.presence', fn ($verifier, $app) => new TenantPresenceVerifier($app['db']));
 
         // Gerador de URLs que mantém o prefixo do inquilino em route(..., absolute: false).
         $this->app->singleton('url', function ($app) {
@@ -62,23 +71,23 @@ class AppServiceProvider extends ServiceProvider
         $this->app->extend('auth.password', function (PasswordBrokerManager $manager, $app) {
             return new class($app) extends PasswordBrokerManager
             {
+                // Tokens de senha por inquilino (mesmo e-mail nos dois lados); convites sem expiração.
                 protected function createTokenRepository(array $config)
                 {
-                    if (($config['repository'] ?? null) !== 'non_expiring') {
-                        return parent::createTokenRepository($config);
-                    }
-
                     $key = $this->app['config']['app.key'];
                     if (str_starts_with($key, 'base64:')) {
                         $key = base64_decode(substr($key, 7));
                     }
 
-                    return new NonExpiringDatabaseTokenRepository(
+                    $nonExpiring = ($config['repository'] ?? null) === 'non_expiring';
+                    $class = $nonExpiring ? NonExpiringDatabaseTokenRepository::class : TenantDatabaseTokenRepository::class;
+
+                    return new $class(
                         $this->app['db']->connection($config['connection'] ?? null),
                         $this->app['hash'],
                         $config['table'],
                         $key,
-                        expires: PHP_INT_MAX,
+                        expires: $nonExpiring ? PHP_INT_MAX : ($config['expire'] ?? 60) * 60,
                         throttle: $config['throttle'] ?? 0,
                     );
                 }
@@ -127,11 +136,17 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configurePublicRouteRateLimiting();
         $this->configureTenantAwareQueue();
+
+        // Migrations: filtro por inquilino só nas tabelas que já têm tenant_key (backfills antigos numa instalação nova).
+        Event::listen(MigrationsStarted::class, fn () => TenantManager::migrating(true));
+        Event::listen(MigrationEnded::class, fn () => TenantManager::forgetColumnCache());
+        Event::listen(MigrationsEnded::class, fn () => TenantManager::migrating(false));
     }
 
     /**
-     * Todo job leva o inquilino de quem o despachou; o worker (um só para todos) troca o contexto
-     * antes de executar. Job sem o campo (anterior ao inquilino) roda no inquilino padrão.
+     * Todo job leva o inquilino de quem o despachou; o worker (um só para todos) troca o contexto (filtro de dados,
+     * marca, SMTP, disco) antes de executar. Job sem o campo ou com inquilino desconhecido falha, em vez de rodar
+     * no inquilino padrão (banco único: rodar no inquilino errado leria e gravaria dados do outro lado).
      */
     private function configureTenantAwareQueue(): void
     {
@@ -141,10 +156,10 @@ class AppServiceProvider extends ServiceProvider
             $tenants = app(TenantManager::class);
             $key = $event->job->payload()['tenant'] ?? null;
             $tenant = is_string($key) ? $tenants->find($key) : null;
-            if ($tenant === null && is_string($key)) {
-                throw new \RuntimeException("Job de inquilino desconhecido: {$key}");
+            if ($tenant === null) {
+                throw new \RuntimeException('Job sem inquilino válido: '.(is_string($key) ? $key : '(ausente)'));
             }
-            $tenants->switchTo($tenant ?? $tenants->default());
+            $tenants->switchTo($tenant);
         });
     }
 

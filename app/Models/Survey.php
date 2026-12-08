@@ -6,6 +6,7 @@ use App\Services\ServiceSuggestionsGenerator;
 use App\Services\SurveyInstrumentVersionResolver;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\Nr1InstrumentMatrix;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
 
 class Survey extends Model
 {
+    use BelongsToTenant;
     use SoftDeletes;
 
     protected $fillable = [

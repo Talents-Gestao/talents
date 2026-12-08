@@ -106,7 +106,7 @@ final class SurveyServiceSuggestionService
         if ((int) $suggestion->survey_id !== (int) $survey->id || $suggestion->status !== SurveyServiceSuggestion::STATUS_APPROVED) {
             throw new Nr1CampaignException('Este serviço ainda não está disponível para a empresa.');
         }
-        if ((int) $requester->contextCompanyId() !== (int) $survey->company_id || $requester->isSuperAdmin()) {
+        if ((int) $requester->contextCompanyId() !== (int) $survey->company_id || $requester->isSuperAdmin() || $requester->isOwner()) {
             throw new Nr1CampaignException('Só a empresa da campanha solicita conversa.');
         }
 

@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\FeedbackQuestionType;
+use App\Tenancy\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FeedbackTemplateQuestion extends Model
 {
+    use BelongsToTenant;
+
     protected $fillable = [
         'feedback_template_section_id',
         'key',

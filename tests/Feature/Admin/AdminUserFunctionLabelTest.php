@@ -32,7 +32,7 @@ class AdminUserFunctionLabelTest extends TestCase
                 ) && collect($users)->contains(
                     fn ($u) => $u['email'] === $teamMember->email && $u['is_owner'] === false,
                 ),
-                ));
+            ));
     }
 
     public function test_active_super_admin_without_grants_does_not_have_all_permissions(): void

@@ -1,43 +1,57 @@
 # Inquilino PASSEG — passos de infraestrutura (Murilo)
 
-Nada aqui muda a Talents: o banco `talents`, as URLs, os cookies e o disco da Talents continuam iguais. Estes passos só valem **depois do merge da fase A** (PR «feat(inquilino): base do inquilino PASSEG em /passeg»).
+**Banco único (decisão da gestão de 08/12/2026):** a PASSEG usa o **mesmo banco** da Talents (`talents`), com cada registro marcado por `tenant_key`. **Não criar banco novo**: o `talents_passeg` e os comandos `tenants:create-database` e `tenants:migrate` deixaram de existir. Nada muda na Talents: URLs, cookies, disco e dados continuam iguais (todo dado existente fica com `tenant_key = 'talents'`).
+
+> ## ⚠️ Antes de começar: três regras obrigatórias
+>
+> 1. **Backup do banco `talents` é OBRIGATÓRIO antes do deploy.** Sem backup conferido, não fazer o deploy.
+> 2. **Fazer o deploy FORA DO HORÁRIO DE USO.** A migration altera 157 tabelas (uma coluna nova e um índice em cada).
+> 3. **Depois que a PASSEG tiver dados, NÃO fazer rollback do deploy.** A versão anterior não sabe separar os inquilinos e **mistura os dados dos dois lados** (a Talents passaria a ver os dados da PASSEG e vice-versa). Em caso de problema: **tirar o `/passeg` do ar ou corrigir para frente**. Rollback do deploy só é seguro enquanto a PASSEG não tiver nenhum dado.
 
 ## Uma vez, na implantação
 
-1. **Deploy normal** do PR pelo Coolify. O `docker/entrypoint.sh` agora roda, depois do `migrate`, o `php artisan tenants:migrate --force`. Enquanto o banco da PASSEG não existe, ele só avisa («banco talents_passeg inacessível») e o deploy segue.
-2. **Criar o banco da PASSEG** no mesmo Postgres do stack (mesmo usuário e senha do `.env`; nenhuma variável nova):
+1. **Backup do banco `talents`** antes do deploy (obrigatório, ver acima).
+2. **Deploy normal** pelo Coolify, **fora do horário de uso**. O `docker/entrypoint.sh` roda só o `php artisan migrate --force` de sempre, que aplica:
+   - `2026_12_09_100000_add_tenant_key_to_tenant_tables`: coluna `tenant_key` (padrão `talents`) e índice em 157 tabelas; unicidades globais passam a ser por inquilino. Aditiva, com `down`.
+   - `2026_12_09_110000_add_tenant_key_to_password_reset_tokens`: recria a tabela de tokens de senha com chave `tenant_key` + e-mail, copiando os tokens existentes (convites pendentes continuam valendo).
+   Em produção a primeira leva alguns segundos (um `ALTER TABLE` por tabela, com valor padrão constante: o Postgres não reescreve as linhas).
+3. **Conferir:**
    ```bash
-   docker compose exec app php artisan tenants:create-database passeg
-   docker compose exec app php artisan tenants:migrate --tenant=passeg --force
-   docker compose exec app php artisan tenants:list        # «Banco pronto: sim» nas duas linhas
+   docker compose exec app php artisan tenants:list            # talents (raiz) e passeg (/passeg)
+   docker compose exec app php artisan migrate:status | tail -3
    ```
-   Alternativa sem artisan: `CREATE DATABASE talents_passeg;` no contêiner `postgres` com o mesmo usuário do `DB_USERNAME`.
-3. **Criar o primeiro Owner da PASSEG** (nome e e-mail definidos pela gestão):
+4. **Copiar os catálogos da Talents para a PASSEG** (só lê linhas da Talents; grava linhas novas da PASSEG):
+   ```bash
+   docker compose exec app php artisan tenants:copy-catalogs passeg --dry-run   # confere
+   docker compose exec app php artisan tenants:copy-catalogs passeg
+   ```
+   Rodar de novo não duplica nada. Os vínculos fator NR-1 → serviço (`nr1_service_matches`) vêm sem revisão: só aparecem em Soluções depois que a PASSEG revisar.
+5. **Conferir a consistência** (só lê; precisa terminar com «Consistente»):
+   ```bash
+   docker compose exec app php artisan tenants:check-consistency
+   ```
+6. **Criar o primeiro Owner da PASSEG** (nome e e-mail definidos pela gestão; o mesmo e-mail pode já existir na Talents):
    ```bash
    docker compose exec app php artisan tenants:create-owner passeg --name="Nome" --email=pessoa@passeg.com.br
    ```
    O convite sai pelo SMTP do `.env` (o da Talents) até a PASSEG configurar o SMTP dela em `/passeg/admin/settings`. Com `--no-mail`, o link aparece no terminal.
-4. **Copiar os catálogos da Talents para a PASSEG** (depois do merge da fase D; só lê a Talents):
-   ```bash
-   docker compose exec app php artisan tenants:copy-catalogs passeg --dry-run   # confere o que será copiado
-   docker compose exec app php artisan tenants:copy-catalogs passeg
-   ```
-   Rodar de novo não duplica nada: tabela que já tem dados na PASSEG é pulada.
-5. **Backup:** incluir o banco `talents_passeg` na rotina de backup (hoje provavelmente só `talents` é copiado).
+7. **Banco `talents_passeg`:** se chegou a ser criado em algum ambiente, não é mais lido por nada. Pode ser apagado (`DROP DATABASE talents_passeg;`) depois de conferir que está vazio; não há o que migrar dele.
 
 ## A cada deploy
 
-Nada manual: o entrypoint migra o banco da Talents (`migrate`) e o da PASSEG (`tenants:migrate`).
-
-**Fase E (marca em e-mails e documentos):** só uma migration aditiva (`tenant_brand_settings`, criada nos dois bancos; a Talents não a lê). Nenhuma variável nova. O logo da PASSEG fica em `storage/app/public/tenants/passeg/brand/` (mesmo volume) e é servido por `/storage/tenants/passeg/...`: o `docker/entrypoint.sh` já roda o `storage:link`, nada a fazer.
+Nada manual: o entrypoint roda o `migrate` do banco único.
 
 ## O que não muda
 
 - Proxy/Traefik e nginx: nenhuma regra nova. `/passeg/...` chega ao mesmo app; o Laravel trata o prefixo.
 - Variáveis de ambiente: nenhuma nova.
-- Fila e scheduler: os mesmos contêineres; cada job leva o inquilino no payload e o scheduler roda os comandos em cada inquilino (`tenants:run`).
-- Arquivos da PASSEG ficam no mesmo volume `talents_storage`, em `storage/app/tenants/passeg/` e `storage/app/public/tenants/passeg/`.
+- Fila e scheduler: os mesmos contêineres; cada job leva o inquilino no payload (job sem inquilino falha) e o scheduler roda os comandos em cada inquilino (`tenants:run`).
+- Arquivos da PASSEG ficam no mesmo volume `talents_storage`, em `storage/app/tenants/passeg/` e `storage/app/public/tenants/passeg/` (logo servido por `/storage/tenants/passeg/...`; o entrypoint já roda o `storage:link`).
+- Backup: o mesmo do banco `talents` (agora inclui os dados da PASSEG).
 
 ## Reversão
 
-Rollback do deploy anterior no Coolify. O banco `talents_passeg` pode ficar (não é lido pela versão anterior) ou ser apagado com `DROP DATABASE talents_passeg;` se a PASSEG ainda não tiver dados.
+> **⚠️ Depois que a PASSEG tiver dados, rollback do deploy MISTURA os dados dos dois lados.** Em caso de problema, tirar o `/passeg` do ar ou corrigir para frente; não voltar a versão.
+
+- **Enquanto a PASSEG não tiver nenhum dado:** rollback do deploy anterior no Coolify. As colunas `tenant_key` ficam no banco e não atrapalham a versão anterior (têm valor padrão); se quiser removê-las, `php artisan migrate:rollback --step=2` (com o backup em mãos).
+- **Depois que a PASSEG tiver dados:** não fazer rollback. Avisar a equipe de desenvolvimento para tirar o `/passeg` do ar ou corrigir para frente.

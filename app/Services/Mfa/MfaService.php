@@ -250,14 +250,11 @@ class MfaService
 
     /* ----- reset ----- */
 
-    /**
-     * Reset feito por outro admin: só o Admin Talents (Owner), nunca sobre si mesmo. Registra (`reset_by_owner`) e avisa o
-     * usuário por e-mail.
-     */
+    /** Reset feito por outro admin: só o proprietário Talents. Registra e avisa o usuário por e-mail. */
     public function resetByOwner(User $actor, User $target, ?string $ip): void
     {
-        if (! $actor->isTalentsAdmin()) {
-            throw new MfaException('Só o Admin Talents reseta a verificação em duas etapas de outro usuário.');
+        if (! $actor->isOwner()) {
+            throw new MfaException('Só o proprietário Talents reseta a verificação em duas etapas de outro usuário.');
         }
         if ($actor->is($target)) {
             throw new MfaException('Para o seu próprio acesso, use «Desativar» na sua conta.');
@@ -265,7 +262,7 @@ class MfaService
 
         $this->wipe($target);
         $this->audit('reset_by_owner', $actor, $target, $ip);
-        $this->notifyReset($target, 'um Admin Talents');
+        $this->notifyReset($target, 'um administrador Talents');
     }
 
     /** Reset de emergência pelo comando Artisan (sem ator humano). */
