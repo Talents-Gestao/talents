@@ -943,7 +943,7 @@ class ProposalController extends Controller
     }
 
     /**
-     * @return array<int, array{id:int,name:string,commission_percent:float}>
+     * @return array<int, array{id:int,name:string,is_owner:bool,commission_percent:float}>
      */
     private function sellersOptions(): array
     {
@@ -951,10 +951,11 @@ class ProposalController extends Controller
             ->where('is_commercial', true)
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'commission_percent'])
+            ->get(['id', 'name', 'is_owner', 'commission_percent'])
             ->map(fn (User $u) => [
                 'id' => $u->id,
                 'name' => $u->name,
+                'is_owner' => (bool) $u->is_owner,
                 'commission_percent' => (float) ($u->commission_percent ?? 0),
             ])
             ->all();

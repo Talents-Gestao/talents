@@ -146,13 +146,12 @@ enum AdminPermissionModule: string
     }
 
     /**
-     * Módulos só do Admin Talents (Owner): a Equipe, onde se concedem e revogam as permissões, e Configuração · Geral
-     * (chaves de IA e do Whisper, SMTP, Sólides, aprovação e limites de IA de Feedbacks). Não entram na matriz nem valem
-     * por grant gravado.
+     * Módulo só do Admin Talents (Owner): a Equipe, onde se concedem e revogam as permissões. Não entra na matriz nem
+     * vale por grant gravado.
      */
     public function isOwnerOnly(): bool
     {
-        return $this === self::Equipe || $this === self::Settings;
+        return $this === self::Equipe;
     }
 
     /**

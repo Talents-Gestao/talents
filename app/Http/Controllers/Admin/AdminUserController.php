@@ -366,6 +366,9 @@ class AdminUserController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $validated
+     */
+    /**
      * O último Admin Talents (Owner) ativo não é desativado nem rebaixado para Usuário.
      *
      * @param  array<string, mixed>  $validated

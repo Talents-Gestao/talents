@@ -118,9 +118,7 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
 
     Route::middleware('admin.can:dashboard')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-        // Editar a meta: dashboard,edit (do grupo) e ver a meta (Financeiro · Vendas, parcelas pagas).
         Route::patch('/dashboard/meta-mensal', [AdminDashboardController::class, 'updateMonthlyGoal'])
-            ->middleware('admin.can:financeiro_vendas,view')
             ->name('dashboard.monthly-goal.update');
     });
 
