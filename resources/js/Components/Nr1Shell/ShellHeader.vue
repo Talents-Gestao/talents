@@ -51,7 +51,7 @@ const hasCampaignBar = computed(() => (props.context.survey && !props.context.co
                     <div v-if="contextLine" class="n1-header-context">{{ contextLine }}</div>
                 </div>
             </div>
-            <Nr1Button v-if="shell.backUrl" variant="link" size="sm" class="n1-header-back no-print" :href="shell.backUrl">{{ shell.backLabel ?? '← Voltar ao Talents' }}</Nr1Button>
+            <Nr1Button v-if="shell.backUrl" variant="link" size="sm" class="n1-header-back no-print" :href="shell.backUrl">{{ shell.backLabel ?? ('← Voltar ao ' + $org + '') }}</Nr1Button>
         </div>
 
         <!-- Linha 2: a campanha (seletor flexível), o estado e imprimir -->

@@ -85,7 +85,7 @@ const checkClass = 'h-4 w-4 rounded border-slate-300 text-talents-600 focus:ring
     <div class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-slate-600">
-                Quem a Talents pode procurar na empresa. Só recebe comunicação o contato habilitado, conferido, com o tópico e o canal certos.
+                Quem a {{ $org }} pode procurar na empresa. Só recebe comunicação o contato habilitado, conferido, com o tópico e o canal certos.
             </p>
             <div class="flex items-center gap-3">
                 <label v-if="archivedCount" class="flex items-center gap-2 text-xs text-slate-600">
@@ -116,7 +116,7 @@ const checkClass = 'h-4 w-4 rounded border-slate-300 text-talents-600 focus:ring
                                 {{ c.reviewed_at ? `Conferido em ${formatDateTime(c.reviewed_at)}` : 'Não conferido' }}
                             </span>
                         </div>
-                        <p v-if="c.responsible_name" class="mt-1 text-xs text-slate-500">Responsável Talents: {{ c.responsible_name }}</p>
+                        <p v-if="c.responsible_name" class="mt-1 text-xs text-slate-500">Responsável {{ $org }}: {{ c.responsible_name }}</p>
                     </div>
                     <div v-if="canEdit" class="flex flex-wrap gap-2">
                         <template v-if="!c.archived">
@@ -202,7 +202,7 @@ const checkClass = 'h-4 w-4 rounded border-slate-300 text-talents-600 focus:ring
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
-                        <InputLabel for="contact-responsible" value="Responsável Talents" />
+                        <InputLabel for="contact-responsible" :value="`Responsável ${$org}`" />
                         <select id="contact-responsible" v-model="form.responsible_user_id" :class="fieldClass">
                             <option value="">Nenhum</option>
                             <option v-for="u in options.responsibles" :key="u.id" :value="String(u.id)">{{ u.name }}</option>

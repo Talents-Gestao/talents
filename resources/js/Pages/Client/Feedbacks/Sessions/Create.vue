@@ -156,7 +156,7 @@ const submit = () => {
 
             <FeedbackPanel
                 title="Alinhamento"
-                description="Escolha o modelo de alinhamento (sugestões abaixo) ou mantenha o padrão Talents."
+                :description="`Escolha o modelo de alinhamento (sugestões abaixo) ou mantenha o padrão ${$org}.`"
             >
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div>

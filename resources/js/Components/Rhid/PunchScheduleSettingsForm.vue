@@ -56,7 +56,7 @@ onMounted(() => {
         <div>
             <h3 class="text-sm font-semibold text-slate-900">Horários da empresa (aderência)</h3>
             <p class="mt-1 text-sm text-slate-600">
-                Defina no Talents os horários de referência da jornada e intervalos. Esses dados ficam na
+                Defina no {{ $org }} os horários de referência da jornada e intervalos. Esses dados ficam na
                 plataforma e são usados na análise de aderência (espelho importado vs escala). Eles não são
                 enviados ao RHID.
             </p>

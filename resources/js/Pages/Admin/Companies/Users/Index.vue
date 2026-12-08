@@ -5,6 +5,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     company: Object,
@@ -17,7 +18,7 @@ const roleLabel = (role) => {
     const map = {
         company_admin: 'Administrador da empresa',
         company_user: 'Usuário',
-        super_admin: 'Admin Talents',
+        super_admin: `Admin ${orgName()}`,
     };
     const key = String(role || '').toLowerCase();
 

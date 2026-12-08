@@ -1,6 +1,7 @@
 <script setup>
 import { CheckIcon } from '@heroicons/vue/24/solid';
 import { computed } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 /**
  * Fluxo de revisão em 2 passos: Em edição → Publicado. Rodadas paradas no antigo fluxo de revisão externa (encerrado)
@@ -19,7 +20,7 @@ const current = computed(() => (props.status === 'published' ? 1 : 0));
 const legacy = computed(() => LEGACY[props.status] ?? null);
 
 const steps = computed(() => [
-    { key: 'draft', label: legacy.value ?? 'Em edição', hint: legacy.value ? 'Publique ou volte para edição' : 'Talents', warn: Boolean(legacy.value) },
+    { key: 'draft', label: legacy.value ?? 'Em edição', hint: legacy.value ? 'Publique ou volte para edição' : `${orgName()}`, warn: Boolean(legacy.value) },
     { key: 'published', label: 'Publicado', hint: 'Disponível para a empresa' },
 ]);
 

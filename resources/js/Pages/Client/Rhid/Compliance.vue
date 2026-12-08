@@ -4098,7 +4098,7 @@ const justDeptBarChart = computed(() => {
                     </div>
                 </div>
                 <p class="text-sm leading-relaxed text-slate-600">
-                    Gere o espelho de ponto no período escolhido, baixe o PDF ou importe para o Talents. A leitura das
+                    Gere o espelho de ponto no período escolhido, baixe o PDF ou importe para o {{ $org }}. A leitura das
                     marcações continua em segundo plano após o PDF ser salvo. Período de até 31 dias.
                 </p>
 
@@ -4222,7 +4222,7 @@ const justDeptBarChart = computed(() => {
                         Download PDF
                     </PrimaryButton>
                     <PrimaryButton type="button" :disabled="loading" @click="saveEspelhoToTalents">
-                        Salvar no Talents e extrair
+                        Salvar no {{ $org }} e extrair
                     </PrimaryButton>
                     <SecondaryButton type="button" :disabled="loading" @click="saveEspelhoTodosToTalents">
                         Importar todos

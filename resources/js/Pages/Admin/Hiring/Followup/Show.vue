@@ -217,7 +217,7 @@ const fieldClass =
                             <p class="font-semibold">Resposta: {{ '★'.repeat(inv.response.rating) }}{{ '☆'.repeat(5 - inv.response.rating) }} ({{ inv.response.rating }}/5)</p>
                             <p v-if="inv.response.comment" class="mt-1 whitespace-pre-wrap">{{ inv.response.comment }}</p>
                             <p v-if="inv.response.support_requested" class="mt-1 font-semibold text-red-700">Pediu apoio<template v-if="inv.response.support_note">: {{ inv.response.support_note }}</template></p>
-                            <p class="mt-1 text-slate-500">Uso interno da Talents: a resposta não vai ao gestor nem à empresa.</p>
+                            <p class="mt-1 text-slate-500">Uso interno da {{ $org }}: a resposta não vai ao gestor nem à empresa.</p>
                         </div>
                         <div v-if="can.edit && inv.copy_url" class="mt-2">
                             <button type="button" class="text-xs font-semibold text-talents-700 hover:underline" @click="copyInvitation(inv)">Copiar link</button>

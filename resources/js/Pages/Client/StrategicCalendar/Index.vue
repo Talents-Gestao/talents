@@ -8,6 +8,7 @@ import { formatDateNumeric, formatRelativeDate } from '@/utils/dateOnly';
 import { CheckCircleIcon, InformationCircleIcon } from '@heroicons/vue/24/outline';
 import { Head, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     monthItems: Array,
@@ -39,7 +40,7 @@ const dayModalItems = computed(() => {
 
 const agendaOptions = [
     { value: 'all', label: 'Ambas' },
-    { value: 'talents', label: 'Talents' },
+    { value: 'talents', label: `${orgName()}` },
     { value: 'company', label: 'Empresa' },
 ];
 
@@ -134,14 +135,14 @@ const agendaBadgeClass = (agenda) =>
                     <h2 class="text-xl font-semibold leading-tight text-talents-900">Calendário estratégico</h2>
                     <span
                         class="inline-flex items-center gap-1 text-slate-400"
-                        title="Agenda Talents (orientação) e agenda interna da empresa (seus lançamentos)."
+                        :title="`Agenda ${$org} (orientação) e agenda interna da empresa (seus lançamentos).`"
                     >
                         <InformationCircleIcon class="h-5 w-5 shrink-0" aria-hidden="true" />
                         <span class="sr-only">Ajuda</span>
                     </span>
                 </div>
                 <p class="mt-1 max-w-2xl text-sm text-slate-500">
-                    Duas agendas interligadas: eventos da Talents e a agenda interna da sua empresa.
+                    Duas agendas interligadas: eventos da {{ $org }} e a agenda interna da sua empresa.
                     Clique em um dia para lançar eventos internos.
                 </p>
             </div>
@@ -208,7 +209,7 @@ const agendaBadgeClass = (agenda) =>
                                     class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset"
                                     :class="agendaBadgeClass(row.agenda)"
                                 >
-                                    {{ row.agenda_label ?? (row.agenda === 'company' ? 'Empresa' : 'Talents') }}
+                                    {{ row.agenda_label ?? (row.agenda === 'company' ? 'Empresa' : ('' + $org + '')) }}
                                 </span>
                                 <span
                                     class="font-medium"

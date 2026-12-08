@@ -263,7 +263,7 @@ const fieldClass =
                     <p v-if="assessment.updated_at" class="mt-1 text-xs text-slate-500">
                         Atualizada em {{ formatDateTime(assessment.updated_at) }}<template v-if="assessment.updated_by"> por {{ assessment.updated_by }}</template>
                     </p>
-                    <p class="mt-3 text-xs text-slate-500">Uso interno da Talents: nada desta avaliação vai para o portal da empresa.</p>
+                    <p class="mt-3 text-xs text-slate-500">Uso interno da {{ $org }}: nada desta avaliação vai para o portal da empresa.</p>
                 </section>
 
                 <section class="surface-card p-5" aria-labelledby="interviews-title">

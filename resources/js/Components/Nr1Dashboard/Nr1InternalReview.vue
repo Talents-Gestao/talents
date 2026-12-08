@@ -19,7 +19,7 @@ const submit = () => {
 <template>
     <section class="rounded-xl border border-purple-200 bg-purple-50/40 p-5 shadow-sm" aria-labelledby="internal-review-title">
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="internal-review-title" class="text-base font-semibold text-talents-900">Revisão interna da Talents</h2>
+            <h2 id="internal-review-title" class="text-base font-semibold text-talents-900">Revisão interna da {{ $org }}</h2>
             <span class="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700">Somente consultoria</span>
         </div>
         <p class="mt-2 text-sm text-gray-700">

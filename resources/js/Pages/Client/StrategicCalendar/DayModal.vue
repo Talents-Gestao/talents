@@ -197,7 +197,7 @@ function agendaBadgeClass(agenda) {
         <div class="max-h-[70vh] space-y-4 overflow-y-auto px-5 py-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-slate-600">
-                    Agendas Talents e Empresa neste dia. Só a agenda interna pode ser editada aqui.
+                    Agendas {{ $org }} e Empresa neste dia. Só a agenda interna pode ser editada aqui.
                 </p>
                 <button
                     type="button"
@@ -296,7 +296,7 @@ function agendaBadgeClass(agenda) {
                                     class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset"
                                     :class="agendaBadgeClass(item.agenda)"
                                 >
-                                    {{ item.agenda_label ?? (item.agenda === 'company' ? 'Empresa' : 'Talents') }}
+                                    {{ item.agenda_label ?? (item.agenda === 'company' ? 'Empresa' : ('' + $org + '')) }}
                                 </span>
                                 <p class="font-medium text-slate-900">{{ item.title }}</p>
                             </div>

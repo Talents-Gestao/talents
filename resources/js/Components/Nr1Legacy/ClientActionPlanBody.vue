@@ -30,7 +30,7 @@ defineProps({
             </div>
             <h3 class="mt-6 text-lg font-semibold text-talents-900">Parecer ainda não publicado</h3>
             <p class="mt-3 text-sm leading-relaxed text-gray-600">
-                A Talents ainda não publicou o parecer desta pesquisa. Quando isso acontecer, o texto fica disponível nesta página.
+                A {{ $org }} ainda não publicou o parecer desta pesquisa. Quando isso acontecer, o texto fica disponível nesta página.
             </p>
         </div>
     </div>
@@ -41,7 +41,7 @@ defineProps({
             class="surface-card overflow-hidden p-6"
         >
             <h3 class="text-lg font-semibold text-talents-900">Parecer técnico</h3>
-            <p class="mt-1 text-xs text-gray-500">Elaborado pela equipe Talents com base nos resultados desta pesquisa.</p>
+            <p class="mt-1 text-xs text-gray-500">Elaborado pela equipe {{ $org }} com base nos resultados desta pesquisa.</p>
             <div
                 v-if="plan.technical_opinion"
                 class="parecer-prose prose prose-sm mt-4 max-w-none text-gray-800 prose-headings:text-talents-900 prose-strong:text-talents-900"

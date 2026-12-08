@@ -17,6 +17,7 @@ import {
     TrashIcon,
 } from '@heroicons/vue/24/outline';
 import { computed, ref } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     templates: { type: Array, default: () => [] },
@@ -46,7 +47,7 @@ const manageableSections = computed(() => {
             {
                 id: 'universal-templates',
                 title: 'Modelos universais (todas as empresas)',
-                subtitle: 'Criados pela Talents; aparecem em «Novo feedback» de todas as empresas enquanto estiverem ativos.',
+                subtitle: `Criados pela ${orgName()}; aparecem em «Novo feedback» de todas as empresas enquanto estiverem ativos.`,
                 items: universalTemplates.value,
                 badge: null,
                 emptyTitle: 'Ainda não há modelos universais',
@@ -116,7 +117,7 @@ function usageLabel(template) {
                 :back-href="feedbackRoute('index')"
                 back-label="Feedbacks"
                 title="Modelos de feedback"
-                :subtitle="isAdminContext ? 'Modelos universais e modelos desta empresa' : 'Modelos da sua empresa e modelos da Talents'"
+                :subtitle="isAdminContext ? 'Modelos universais e modelos desta empresa' : ('Modelos da sua empresa e modelos da ' + $org + '')"
             >
                 <template v-if="permissions.create" #trailing>
                     <Link
@@ -242,7 +243,7 @@ function usageLabel(template) {
 
         <section v-if="!isAdminContext && universalTemplates.length" class="mt-10 space-y-3" aria-labelledby="talents-templates-title">
             <div>
-                <h2 id="talents-templates-title" class="text-base font-semibold text-slate-900">Modelos da Talents</h2>
+                <h2 id="talents-templates-title" class="text-base font-semibold text-slate-900">Modelos da {{ $org }}</h2>
                 <p class="mt-0.5 text-sm text-slate-600">
                     Disponível para novos feedbacks; não pode ser editado.
                     <template v-if="permissions.create">Duplique para criar uma versão da empresa.</template>
@@ -259,7 +260,7 @@ function usageLabel(template) {
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="font-semibold text-slate-900">{{ template.title }}</p>
                             <span class="inline-flex items-center rounded-full bg-talents-100 px-2 py-0.5 text-xs font-semibold text-talents-800">
-                                Talents
+                                {{ $org }}
                             </span>
                         </div>
                         <p v-if="template.description" class="mt-1 line-clamp-3 text-sm text-slate-600">{{ template.description }}</p>

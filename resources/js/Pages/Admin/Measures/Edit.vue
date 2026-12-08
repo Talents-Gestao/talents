@@ -241,7 +241,7 @@ const saveStatus = (measure) => {
                             <summary class="cursor-pointer text-xs font-medium text-slate-700">Editar sugestão</summary>
                             <MeasureSuggestionForm :company-id="company.id" :survey-id="survey.id" :measure="measure" :due-origins="dueOrigins" />
                         </details>
-                        <p v-else-if="!canEditSuggestion" class="mt-2 text-xs text-slate-500">Campanha publicada: a sugestão não é mais editada pela Talents.</p>
+                        <p v-else-if="!canEditSuggestion" class="mt-2 text-xs text-slate-500">Campanha publicada: a sugestão não é mais editada pela {{ $org }}.</p>
 
                         <MeasureHistory :history="measure.plan.history" />
                     </div>

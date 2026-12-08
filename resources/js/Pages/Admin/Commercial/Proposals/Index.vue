@@ -1290,7 +1290,7 @@ const submitConvert = () => {
                 v-else
                 class="text-sm text-slate-600"
             >
-                Funil por status do Talents. Filtre abaixo e arraste os cards para mudar Aberta, Fechada ou Perdida.
+                Funil por status do {{ $org }}. Filtre abaixo e arraste os cards para mudar Aberta, Fechada ou Perdida.
             </p>
 
             <form class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6" @submit.prevent="applyFilters">
@@ -1703,7 +1703,7 @@ const submitConvert = () => {
                                     e-mail {{ zapsignParties.contratada_email }}
                                 </template>
                                 <template v-else>
-                                    <span class="text-amber-800">configure telefone ou e-mail em Empresa Talents</span>
+                                    <span class="text-amber-800">configure telefone ou e-mail em Empresa {{ $org }}</span>
                                 </template>
                             </span>
                         </li>
@@ -1767,7 +1767,7 @@ const submitConvert = () => {
                     >
                         Complete os contatos acima antes de enviar: é obrigatório
                         <strong>e-mail válido ou celular com DDD</strong>
-                        na proposta (cliente) e em Empresa Talents (Talents). Com celular, a ZapSign envia o link por WhatsApp.
+                        na proposta (cliente) e em Empresa {{ $org }} ({{ $org }}). Com celular, a ZapSign envia o link por WhatsApp.
                     </div>
                     <div v-if="zapsignSignUrl" class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
                         <span class="text-slate-600">Link do 1º signatário:</span>

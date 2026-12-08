@@ -115,7 +115,7 @@ const formatSize = (bytes) => {
             <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 class="text-base font-semibold text-slate-900">Adicionar vídeo permanente</h3>
                 <p class="mt-1 text-sm text-slate-600">
-                    Os vídeos ficam na biblioteca da Talents e podem ser exigidos em qualquer campanha NR-1 (abertura ou encerramento).
+                    Os vídeos ficam na biblioteca da {{ $org }} e podem ser exigidos em qualquer campanha NR-1 (abertura ou encerramento).
                     Formatos: MP4 ou WebM · até {{ maxUploadMb }} MB.
                 </p>
 

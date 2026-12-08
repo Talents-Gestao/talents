@@ -1,4 +1,5 @@
 <script setup>
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import ExitInterviewAccordions from '@/Components/Offboarding/ExitInterviewAccordions.vue';
 import InputError from '@/Components/InputError.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -48,10 +49,10 @@ const submit = () => {
     <div class="app-shell min-h-screen text-slate-900">
         <header class="sticky top-0 z-10 border-b border-white/40 bg-white/80 px-4 py-4 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-3xl items-center gap-3">
-                <img src="/images/logo.png" alt="Talents" class="h-10 w-auto" />
+                <ApplicationLogo class="h-10 w-auto" />
                 <div>
                     <p class="text-xs uppercase tracking-widest text-talents-600">Pesquisa de desligamento</p>
-                    <p class="text-lg font-semibold text-slate-900">{{ companyName || 'Talents' }}</p>
+                    <p class="text-lg font-semibold text-slate-900">{{ companyName || ('' + $org + '') }}</p>
                 </div>
             </div>
         </header>

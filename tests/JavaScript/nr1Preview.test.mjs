@@ -179,7 +179,7 @@ describe('Soluções Talents na Visão geral e serviços contratáveis no Plano 
             assert.match(tail(nr1(file)), /<SolutionsBlock :solutions="solutions" \/>\s*<\/div>\s*<\/div>\s*<\/template>/, file);
         }
         const block = nr1('SolutionsBlock');
-        assert.match(block, /title="Soluções Talents" :icon="SparklesIcon"/);
+        assert.match(block, /:title="`Soluções \$\{\$org\}`" :icon="SparklesIcon"/);
         assert.match(block, /n1-servicecard/);
         assert.doesNotMatch(block, /ServiceSuggestionList|recommendations|rulesUrl|requests/);
     });
@@ -193,9 +193,9 @@ describe('Soluções Talents na Visão geral e serviços contratáveis no Plano 
         const services = nr1('ServicesBlock');
         assert.match(services, /<Nr1SectionHeader id="services-title" :title="canModerate \? 'Serviços que a empresa pode contratar'/);
         assert.match(services, /:icon="BriefcaseIcon"/);
-        assert.match(services, /Serviços liberados pela Talents para apoiar o plano de ação/);
+        assert.match(services, /Serviços liberados pela ' \+ \$org \+ ' para apoiar o plano de ação/);
         assert.match(services, /class="n1-section-note">Gerado em/);
-        for (const part of ['<ServiceSuggestionList', 'Recomendações relacionadas aos resultados', 'Seus pedidos à Talents', 'abrir as regras das Soluções']) {
+        for (const part of ['<ServiceSuggestionList', 'Recomendações relacionadas aos resultados', 'Seus pedidos à {{ $org }}', 'abrir as regras das Soluções']) {
             assert.ok(services.includes(part), part);
         }
         assert.doesNotMatch(services, /Serviços Talents/);

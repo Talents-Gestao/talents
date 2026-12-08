@@ -8,6 +8,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { PencilSquareIcon, TrashIcon } from '@heroicons/vue/24/outline';
 import { formatStrategicCalendarDateRange, isMultiDayRange } from '@/utils/strategicCalendarDate';
 import { computed, ref, watch } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 const props = defineProps({
     items: Object,
@@ -42,7 +43,7 @@ const kindFilter = ref(props.filters?.kind ?? '');
 const agendaFilter = ref(['talents', 'company'].includes(props.filters?.agenda) ? props.filters.agenda : 'all');
 const agendaOptions = [
     { value: 'all', label: 'Ambas' },
-    { value: 'talents', label: 'Talents' },
+    { value: 'talents', label: `${orgName()}` },
     { value: 'company', label: 'Empresa' },
 ];
 const dayModalOpen = ref(false);

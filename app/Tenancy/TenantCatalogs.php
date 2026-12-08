@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tenancy;
+
+/**
+ * Catálogos que um inquilino novo recebe como cópia dos da Talents (`tenants:copy-catalogs`), na ordem
+ * de gravação (pais antes dos filhos). Depois da cópia, cada inquilino edita os seus.
+ *
+ * Chaves de cada tabela:
+ * - `where_null`: só linhas globais (ex.: modelo de feedback sem empresa).
+ * - `parents`: coluna → tabela pai obrigatória; só entram linhas cujo pai foi copiado, com o id traduzido.
+ * - `optional_parents`: idem, mas o pai pode ser nulo.
+ * - `match_by`: chave natural de tabelas que as migrations já semeiam em todo banco novo; a linha que já existe
+ *   no destino é reaproveitada (só o id é mapeado) e as que faltam são incluídas.
+ * - `nullify`: autoria e vínculos com empresa/usuário da Talents, que não existem no inquilino.
+ * - `deferred`: auto-referência ou ciclo (coluna → tabela alvo), gravada depois que todas as linhas existem.
+ * - `files`: coluna do caminho → disco (`column:<coluna>` quando o disco está na própria linha).
+ */
+final class TenantCatalogs
+{
+    /**
+     * @return array<string, array{
+     *     where_null?: list<string>,
+     *     parents?: array<string, string>,
+     *     optional_parents?: array<string, string>,
+     *     match_by?: string,
+     *     nullify?: list<string>,
+     *     deferred?: array<string, string>,
+     *     files?: array<string, string>,
+     * }>
+     */
+    public static function tables(): array
+    {
+        return [
+            'plans' => [],
+            'modules' => ['match_by' => 'key'],
+            'module_plan' => ['parents' => ['plan_id' => 'plans', 'module_id' => 'modules']],
+
+            'survey_method_versions' => ['match_by' => 'code'],
+            'survey_templates' => [
+                'nullify' => ['created_by'],
+                'deferred' => ['forked_from_id' => 'survey_templates'],
+            ],
+            'survey_template_sections' => ['parents' => ['survey_template_id' => 'survey_templates']],
+            'survey_template_questions' => ['parents' => ['survey_template_section_id' => 'survey_template_sections']],
+            'survey_instrument_versions' => [
+                'optional_parents' => ['survey_template_id' => 'survey_templates'],
+                'nullify' => ['polarity_audit_accepted_by'],
+            ],
+
+            'methodology_form_templates' => ['nullify' => ['created_by']],
+            'methodology_form_sections' => ['parents' => ['methodology_form_template_id' => 'methodology_form_templates']],
+            'methodology_form_questions' => ['parents' => ['methodology_form_section_id' => 'methodology_form_sections']],
+
+            'feedback_templates' => [
+                'where_null' => ['company_id', 'deleted_at'],
+                'nullify' => ['created_by', 'converted_from_company_id', 'archived_by_user_id'],
+                'deferred' => ['current_version_id' => 'feedback_template_versions'],
+            ],
+            'feedback_template_versions' => [
+                'parents' => ['feedback_template_id' => 'feedback_templates'],
+                'nullify' => ['created_by'],
+            ],
+            'feedback_template_sections' => [
+                'parents' => ['feedback_template_id' => 'feedback_templates'],
+                'optional_parents' => ['feedback_template_version_id' => 'feedback_template_versions'],
+            ],
+            'feedback_template_questions' => ['parents' => ['feedback_template_section_id' => 'feedback_template_sections']],
+
+            'interview_questionnaires' => [
+                'nullify' => ['created_by'],
+                'deferred' => ['parent_id' => 'interview_questionnaires'],
+            ],
+            'interview_questionnaire_sections' => ['parents' => ['questionnaire_id' => 'interview_questionnaires']],
+            'interview_questionnaire_questions' => ['parents' => ['section_id' => 'interview_questionnaire_sections']],
+
+            'strategic_calendar_items' => [
+                'where_null' => ['company_id'],
+                'nullify' => ['created_by'],
+            ],
+            'strategic_calendar_item_attachments' => [
+                'parents' => ['strategic_calendar_item_id' => 'strategic_calendar_items'],
+                'nullify' => ['uploaded_by_user_id'],
+                'files' => ['path' => 'column:disk'],
+            ],
+
+            'commercial_products' => [],
+            'commercial_contract_templates' => [
+                'nullify' => ['created_by', 'updated_by'],
+                'files' => ['docx_path' => 'local'],
+            ],
+            'commercial_processes' => [
+                'nullify' => ['updated_by'],
+                'files' => ['file_path' => 'local'],
+            ],
+
+            'task_process_templates' => [],
+            'task_template_lists' => ['parents' => ['process_template_id' => 'task_process_templates']],
+            'task_template_cards' => ['parents' => ['template_list_id' => 'task_template_lists']],
+
+            'nr1_orientation_videos' => ['files' => ['path' => 'column:disk']],
+            'finance_payment_methods' => ['match_by' => 'slug'],
+            'daily_quotes' => ['match_by' => 'number'],
+        ];
+    }
+}

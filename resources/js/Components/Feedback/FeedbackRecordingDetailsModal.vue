@@ -80,9 +80,9 @@ const formatSize = (bytes) => {
                 </h3>
                 <ul class="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed text-slate-800">
                     <li>Guardado: o texto extraído (criptografado), o hash e o tamanho do arquivo, quem enviou e quem confirmou o consentimento.</li>
-                    <li>Original: só administradores da empresa e a Talents veem; cada abertura fica registrada.</li>
+                    <li>Original: só administradores da empresa e a {{ $org }} veem; cada abertura fica registrada.</li>
                     <li>Líder do feedback: vê a transcrição limpa e o relatório, não o original. O colaborador não vê nada disso.</li>
-                    <li>IA: só depois que a Talents aprova o provedor. «Reflexão do líder» nunca é enviada.</li>
+                    <li>IA: só depois que a {{ $org }} aprova o provedor. «Reflexão do líder» nunca é enviada.</li>
                     <li>Excluir o feedback, o modelo ou a gravação exclui também o texto guardado.</li>
                 </ul>
             </section>

@@ -218,7 +218,7 @@ const formatDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateStrin
 
             <FeedbackSectionAccordion
                 v-if="!hideConsultantNotes"
-                title="Anotações da Consultora (preenchimento interno da Talents)"
+                :title="`Anotações da Consultora (preenchimento interno da ${$org})`"
                 description="Uso interno — não compartilhado com o colaborador"
                 :default-open="false"
                 :meta="`${consultantNoteFields.length} campos`"

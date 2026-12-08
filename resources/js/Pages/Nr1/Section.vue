@@ -36,7 +36,7 @@ const layout = computed(() => (props.shell.profile === 'empresa' ? ClientLayout 
     <component :is="layout" v-else>
         <Nr1Frame :shell="shell" :context="context">
             <p v-if="context.awaitingPublication" class="n1-notice warn n1-stack" role="status">
-                Os resultados desta campanha ficam disponíveis assim que a Talents publicar. Você será avisado.
+                Os resultados desta campanha ficam disponíveis assim que a {{ $org }} publicar. Você será avisado.
             </p>
 
             <Nr1SectionBody :section="section" :context="context" :menu="shell.menu" :profile-label="shell.profileLabel" />

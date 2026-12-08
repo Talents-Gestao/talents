@@ -5,6 +5,7 @@ import TaskBoardsNav from '@/Components/Tasks/TaskBoardsNav.vue';
 import { boardSections, chunkIds, isBoardExpanded } from '@/utils/taskBoards';
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowReactive, watch } from 'vue';
+import { orgName } from '@/utils/orgName';
 
 /**
  * Tela única de Tarefas (Admin e portal): todos os quadros visíveis empilhados, cada um recolhível.
@@ -191,7 +192,7 @@ const visibleBoards = computed(() => [...sections.value.favorites, ...sections.v
 const groupLabels = computed(() =>
     props.isAdmin
         ? { favorites: 'Favoritos', internal: 'Quadros internos', company: 'Quadros por empresa' }
-        : { favorites: 'Favoritos', internal: 'Quadros da Talents', company: 'Quadros da empresa' },
+        : { favorites: 'Favoritos', internal: `Quadros da ${orgName()}`, company: 'Quadros da empresa' },
 );
 
 const groups = computed(() =>

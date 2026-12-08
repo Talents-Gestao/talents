@@ -39,7 +39,7 @@ const columns = computed(() => props.opportunities.stages.map((stage) => ({ ...s
     <div>
         <div class="n1-intro">
             <div>
-                <div class="n1-eyebrow">Talents | Comercial</div>
+                <div class="n1-eyebrow">{{ $org }} | Comercial</div>
                 <h1>Oportunidades para qualificação.<Nr1HelpTip label="as oportunidades" text="Serviços sugeridos por necessidade organizacional, com histórico de contato e próxima ação comercial." /></h1>
             </div>
         </div>

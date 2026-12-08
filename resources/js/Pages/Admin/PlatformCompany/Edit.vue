@@ -101,14 +101,14 @@ const submit = () => {
 </script>
 
 <template>
-    <Head title="Empresa Talents (CONTRATADA)" />
+    <Head :title="`Empresa ${$org} (CONTRATADA)`" />
 
     <AdminLayout>
         <template #header>
             <FormPageHeader
                 :back-href="`${route('admin.comercial.settings.edit')}?tab=empresa`"
                 back-label="Configurações comerciais"
-                title="Empresa Talents — dados institucionais (CONTRATADA)"
+                :title="`Empresa ${$org} — dados institucionais (CONTRATADA)`"
                 subtitle="Estes dados alimentam os placeholders dos contratos comerciais (empresa_nome, empresa_cnpj, empresa_representacao, etc.)."
             />
         </template>
@@ -181,7 +181,7 @@ const submit = () => {
                         <input
                             v-model="form.company_phone"
                             type="text"
-                            placeholder="DDD + número da Talents para receber o link por WhatsApp"
+                            :placeholder="`DDD + número da ${$org} para receber o link por WhatsApp`"
                             class="mt-1 w-full rounded-xl border-slate-300 shadow-sm focus:border-talents-500 focus:ring-talents-500"
                         />
                         <p class="mt-1 text-xs text-slate-500">
@@ -302,7 +302,7 @@ const submit = () => {
                     :disabled="form.processing"
                     class="inline-flex items-center rounded-xl bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
                 >
-                    Salvar dados da Talents
+                    Salvar dados da {{ $org }}
                 </button>
             </div>
         </form>

@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\CompanyNoticeController as AdminCompanyNoticeCont
 use App\Http\Controllers\Admin\CompanySurveyController;
 use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\ComplaintCompanySelectController;
+use App\Http\Controllers\Admin\DailyQuoteController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DesligamentoCompanySelectController;
 use App\Http\Controllers\Admin\ExecutiveBriefAdminController;
@@ -575,6 +576,9 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
         Route::get('ai-settings', [AiSettingsController::class, 'edit'])->name('ai-settings.edit');
         Route::put('ai-settings', [AiSettingsController::class, 'update'])->name('ai-settings.update');
         Route::post('ai-settings/test', [AiSettingsController::class, 'test'])->name('ai-settings.test');
+        Route::resource('frases-do-dia', DailyQuoteController::class)
+            ->except(['show'])
+            ->parameters(['frases-do-dia' => 'daily_quote']);
     });
 
     Route::middleware('admin.can:solides_banco_talentos')->group(function () {

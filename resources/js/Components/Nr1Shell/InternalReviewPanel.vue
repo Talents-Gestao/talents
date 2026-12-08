@@ -25,7 +25,7 @@ const submit = () => form.post(props.review.save_url, { preserveScroll: true, on
 
 <template>
     <section class="n1-card n1-internal" aria-labelledby="n1-internal-title">
-        <Nr1SectionHeader id="n1-internal-title" title="Revisão interna da Talents" :icon="ShieldCheckIcon">
+        <Nr1SectionHeader id="n1-internal-title" :title="`Revisão interna da ${$org}`" :icon="ShieldCheckIcon">
             <template #actions><span class="n1-pill gray">Somente consultoria</span></template>
         </Nr1SectionHeader>
         <p class="n1-bodycopy">

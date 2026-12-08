@@ -1,4 +1,5 @@
 <script setup>
+import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -31,7 +32,7 @@ const submit = () => {
     <div class="app-shell min-h-screen px-4 py-10 text-slate-900">
         <div class="mx-auto max-w-2xl">
             <div class="text-center">
-                <img src="/images/logo.png" alt="Talents" class="mx-auto h-12 w-auto" />
+                <ApplicationLogo class="mx-auto h-12 w-auto" />
                 <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-talents-700">Mapa de Propósito</p>
                 <h1 class="mt-2 text-2xl font-bold text-talents-900">{{ campaign.title }}</h1>
                 <p v-if="campaign.company_name" class="mt-1 text-sm text-slate-600">{{ campaign.company_name }}</p>

@@ -315,7 +315,7 @@ const pdfProductLabels = computed(() =>
             <!-- Tab: Empresa (contratos / placeholders Talents) -->
             <template v-if="tab === 'empresa'">
                 <section class="surface-card p-6">
-                    <h3 class="text-lg font-semibold text-slate-900">Dados da empresa Talents (CONTRATADA)</h3>
+                    <h3 class="text-lg font-semibold text-slate-900">Dados da empresa {{ $org }} (CONTRATADA)</h3>
                     <p class="mt-1 text-xs text-slate-500">
                         Razão social, CNPJ, endereço, representação legal, foro e termos padrão — usados nos PDFs de contrato e proposta.
                         A edição foi movida para uma página dedicada no menu lateral.
@@ -347,7 +347,7 @@ const pdfProductLabels = computed(() =>
                             :href="route('admin.empresa-talents.edit')"
                             class="inline-flex items-center rounded-xl bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700"
                         >
-                            Editar dados da Talents (Empresa)
+                            Editar dados da {{ $org }} (Empresa)
                         </Link>
                     </div>
                 </section>

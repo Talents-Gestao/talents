@@ -17,7 +17,13 @@ Nada aqui muda a Talents: o banco `talents`, as URLs, os cookies e o disco da Ta
    docker compose exec app php artisan tenants:create-owner passeg --name="Nome" --email=pessoa@passeg.com.br
    ```
    O convite sai pelo SMTP do `.env` (o da Talents) até a PASSEG configurar o SMTP dela em `/passeg/admin/settings`. Com `--no-mail`, o link aparece no terminal.
-4. **Backup:** incluir o banco `talents_passeg` na rotina de backup (hoje provavelmente só `talents` é copiado).
+4. **Copiar os catálogos da Talents para a PASSEG** (depois do merge da fase D; só lê a Talents):
+   ```bash
+   docker compose exec app php artisan tenants:copy-catalogs passeg --dry-run   # confere o que será copiado
+   docker compose exec app php artisan tenants:copy-catalogs passeg
+   ```
+   Rodar de novo não duplica nada: tabela que já tem dados na PASSEG é pulada.
+5. **Backup:** incluir o banco `talents_passeg` na rotina de backup (hoje provavelmente só `talents` é copiado).
 
 ## A cada deploy
 

@@ -16,7 +16,7 @@ const request = (modality, audience) => {
     <div class="grid gap-4 lg:grid-cols-2">
         <section v-for="card in cards" :key="card.modality" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm" :aria-labelledby="`training-${card.modality}`">
             <h2 :id="`training-${card.modality}`" class="text-base font-semibold text-talents-900">{{ card.label }}</h2>
-            <p class="mt-1 text-xs text-gray-500">Por público. Só a Talents marca como contratado.</p>
+            <p class="mt-1 text-xs text-gray-500">Por público. Só a {{ $org }} marca como contratado.</p>
 
             <ul class="mt-4 space-y-3">
                 <li
@@ -49,7 +49,7 @@ const request = (modality, audience) => {
                         <div class="sm:col-span-2"><dt class="text-xs text-gray-500">Disponibilidade</dt><dd>{{ row.training.availability }}</dd></div>
                     </dl>
 
-                    <p v-else-if="row.state === 'requested'" class="mt-1 text-xs text-gray-600">Pedido feito em {{ row.requested_at }}. A Talents entrará em contato.</p>
+                    <p v-else-if="row.state === 'requested'" class="mt-1 text-xs text-gray-600">Pedido feito em {{ row.requested_at }}. A {{ $org }} entrará em contato.</p>
 
                     <div v-if="row.state === 'not_contracted' && canRequest && requestUrl" class="mt-2">
                         <button

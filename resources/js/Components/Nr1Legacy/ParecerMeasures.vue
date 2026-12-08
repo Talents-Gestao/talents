@@ -72,7 +72,7 @@ watch(() => props.measuresAi?.pending, watchRefresh);
         <p v-if="measures.length === 0" class="text-sm text-slate-600">Nenhuma medida ainda. Elas aparecem quando a pesquisa encerra e a Mia gera o plano.</p>
         <div v-else class="space-y-4">
             <ParecerMeasureCard v-for="measure in measures" :key="measure.id" :measure="measure" />
-            <p v-if="!canEditSuggestion" class="text-xs text-slate-500">Campanha publicada: a ação proposta não é mais editada pela Talents.</p>
+            <p v-if="!canEditSuggestion" class="text-xs text-slate-500">Campanha publicada: a ação proposta não é mais editada pela {{ $org }}.</p>
         </div>
     </div>
 </template>

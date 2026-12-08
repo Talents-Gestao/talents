@@ -33,12 +33,12 @@ const approve = (match) => router.post(route('admin.service-matches.approve', ma
 </script>
 
 <template>
-    <Head title="Soluções Talents · regras" />
+    <Head :title="`Soluções ${$org} · regras`" />
 
     <AdminLayout>
         <template #header>
             <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Soluções Talents · consultoria</p>
+                <p class="text-xs font-semibold uppercase tracking-wide text-talents-700">Soluções {{ $org }} · consultoria</p>
                 <h2 class="text-xl font-semibold leading-tight text-gray-900">Regras de recomendação por dimensão</h2>
             </div>
         </template>
@@ -48,7 +48,7 @@ const approve = (match) => router.post(route('admin.service-matches.approve', ma
 
             <p class="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
                 Cada regra liga uma dimensão em atenção a um serviço. Os textos iniciais vêm do protótipo aprovado.
-                <span v-if="requireReview"><strong>A empresa só vê uma regra depois que a Talents revisa o texto</strong>; alterar o texto, o serviço ou a confiança exige nova revisão.</span>
+                <span v-if="requireReview"><strong>A empresa só vê uma regra depois que a {{ $org }} revisa o texto</strong>; alterar o texto, o serviço ou a confiança exige nova revisão.</span>
                 <span v-else>A revisão está desligada neste ambiente: a empresa vê todas as regras ativas.</span>
             </p>
 
@@ -59,7 +59,7 @@ const approve = (match) => router.post(route('admin.service-matches.approve', ma
                         class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
                         :class="match.reviewed ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-100 text-amber-900'"
                     >
-                        {{ match.reviewed ? `Revisado por ${match.reviewed_by ?? '—'} em ${match.reviewed_at}` : 'Aguardando revisão da Talents' }}
+                        {{ match.reviewed ? `Revisado por ${match.reviewed_by ?? '—'} em ${match.reviewed_at}` : ('Aguardando revisão da ' + $org + '') }}
                     </span>
                 </div>
 

@@ -38,7 +38,7 @@ const withResponsible = computed(() => (usingMeasures.value
             </div>
         </div>
 
-        <EmptyState v-if="plan.locked" title="O plano aparece quando a Talents publicar o parecer" text="Você será avisado quando o parecer técnico e o plano de ação estiverem disponíveis." />
+        <EmptyState v-if="plan.locked" :title="`O plano aparece quando a ${$org} publicar o parecer`" text="Você será avisado quando o parecer técnico e o plano de ação estiverem disponíveis." />
 
         <div v-else class="n1-g12">
             <div class="n1-card n1-stat teal c4"><div class="n1-cap">Ações propostas</div><div class="n1-big">{{ proposedCount }}</div></div>

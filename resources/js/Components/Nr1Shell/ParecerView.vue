@@ -71,7 +71,7 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
             </div>
             <div v-else>
                 <div class="n1-eyebrow">Parecer</div>
-                <h1>Parecer da sua empresa.<Nr1HelpTip label="o parecer" text="A publicação da Talents, o registro de ciência, a integração ao PGR e o Inventário de Riscos Psicossocial." /></h1>
+                <h1>Parecer da sua empresa.<Nr1HelpTip label="o parecer" :text="`A publicação da ${$org}, o registro de ciência, a integração ao PGR e o Inventário de Riscos Psicossocial.`" /></h1>
             </div>
         </div>
 
@@ -140,7 +140,7 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
                     </template>
                 </Nr1SectionHeader>
 
-                <p v-if="!round" class="n1-notice warn" role="status">Documento em revisão pela Talents.</p>
+                <p v-if="!round" class="n1-notice warn" role="status">Documento em revisão pela {{ $org }}.</p>
 
                 <template v-else>
                     <dl class="n1-docmeta">
@@ -182,7 +182,7 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
                 text="Documento único centralizado: dados da empresa, metodologia, resultados, pontos fortes, prioridades, medidas, responsáveis, prazos, evidências e acompanhamento."
                 :url="inventoryUrl"
                 :meta="inventoryMeta"
-                :pending="isTalents ? 'Ainda não gerado.' : 'Disponível quando a Talents publicar o parecer.'"
+                :pending="isTalents ? 'Ainda não gerado.' : ('Disponível quando a ' + $org + ' publicar o parecer.')"
             />
         </div>
     </div>
