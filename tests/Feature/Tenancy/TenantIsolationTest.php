@@ -221,10 +221,28 @@ class TenantIsolationTest extends TestCase
 
     public function test_landing_is_talents_only(): void
     {
-        $this->get('/passeg')->assertRedirect($this->base().'/passeg/login');
+        $this->get('/passeg')->assertRedirect($this->base().'/passeg/dashboard');
         $this->get('/passeg/nr-1')->assertNotFound();
         $this->post('/passeg/interesse', [])->assertNotFound();
         $this->get('/passeg/login')->assertOk();
+    }
+
+    public function test_passeg_root_leads_to_login_without_session(): void
+    {
+        // Raiz com e sem barra: vai ao painel (resolvido antes do roteador, também com route:cache).
+        $this->get('/passeg')->assertRedirect($this->base().'/passeg/dashboard');
+        $this->get('/passeg/')->assertRedirect($this->base().'/passeg/dashboard');
+
+        // Sem sessão, o painel leva ao login da PASSEG.
+        $this->get('/passeg/dashboard')->assertRedirect($this->base().'/passeg/login');
+    }
+
+    public function test_passeg_root_leads_to_the_panel_with_session(): void
+    {
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
+
+        $this->actingAs($owner)->get('/passeg')->assertRedirect($this->base().'/passeg/dashboard');
+        $this->actingAs($owner)->get('/passeg/dashboard')->assertRedirect($this->base().'/passeg/admin/dashboard');
     }
 
     public function test_talents_portal_for_passeg_client_stays_in_talents(): void
