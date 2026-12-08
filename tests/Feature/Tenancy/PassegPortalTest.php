@@ -41,9 +41,6 @@ class PassegPortalTest extends TestCase
                 && (str_starts_with((string) $route->getName(), 'client.') || str_starts_with((string) $route->getName(), 'nr1.'))
                 && ! str_contains($route->uri(), '{'))
             ->map(fn (RoutingRoute $route) => '/'.ltrim($route->uri(), '/'))
-            // Já quebradas na Talents antes do inquilino (resource sem o método create no controller):
-            // pendência registrada em docs/passeg-inquilino/progresso.md.
-            ->reject(fn (string $uri) => in_array($uri, ['/client/departments/create', '/client/positions/create'], true))
             ->unique()
             ->values();
 

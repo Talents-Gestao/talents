@@ -2340,7 +2340,7 @@ O portal vê os quadros e cartões de 7.9.3 («Quadro no portal» e «Cartão vi
 
 ### 9.12 Setores e cargos
 
-**Acesso:** `departamentos_cargos`. **Páginas:** `Client/Departments/Index` e `Client/Positions/Index`. CRUD com nome (obrigatório). Importação de setores por CSV (`POST /client/import/departments`; primeira linha é cabeçalho; nome na primeira coluna). Os setores alimentam o questionário NR-1 (setor obrigatório quando existe), os recortes de resultado e o canal de denúncias.
+**Acesso:** `departamentos_cargos`. **Páginas:** `Client/Departments/Index` e `Client/Positions/Index`. Cadastro, renomeação («Renomear», na própria linha) e exclusão na listagem, com nome obrigatório; os endereços `/create` e `/{id}/edit` levam à listagem (o `edit` abre a renomeação do item, `?editar={id}`, e recusa item de outra empresa com 403). Importação de setores por CSV (`POST /client/import/departments`; primeira linha é cabeçalho; nome na primeira coluna). Os setores alimentam o questionário NR-1 (setor obrigatório quando existe), os recortes de resultado e o canal de denúncias.
 
 ### 9.13 Usuários (`/client/usuarios`)
 
@@ -3699,10 +3699,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 |--------|-----|------|----------|------|
 | GET | `/client/departments` | `client.departments.index` | auth · can.module:departamentos_cargos | `Client/Departments/Index` |
 | POST | `/client/departments` | `client.departments.store` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/departments/create` | `client.departments.create` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/departments/create` | `client.departments.create` | auth · can.module:departamentos_cargos | redireciona à listagem |
 | PUT/PATCH | `/client/departments/{department}` | `client.departments.update` | auth · can.module:departamentos_cargos | — |
 | DELETE | `/client/departments/{department}` | `client.departments.destroy` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/departments/{department}/edit` | `client.departments.edit` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/departments/{department}/edit` | `client.departments.edit` | auth · can.module:departamentos_cargos | redireciona à listagem com `?editar={id}` |
 
 #### `/client/desligamento`
 
@@ -3800,10 +3800,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 |--------|-----|------|----------|------|
 | GET | `/client/positions` | `client.positions.index` | auth · can.module:departamentos_cargos | `Client/Positions/Index` |
 | POST | `/client/positions` | `client.positions.store` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/positions/create` | `client.positions.create` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/positions/create` | `client.positions.create` | auth · can.module:departamentos_cargos | redireciona à listagem |
 | PUT/PATCH | `/client/positions/{position}` | `client.positions.update` | auth · can.module:departamentos_cargos | — |
 | DELETE | `/client/positions/{position}` | `client.positions.destroy` | auth · can.module:departamentos_cargos | — |
-| GET | `/client/positions/{position}/edit` | `client.positions.edit` | auth · can.module:departamentos_cargos | — |
+| GET | `/client/positions/{position}/edit` | `client.positions.edit` | auth · can.module:departamentos_cargos | redireciona à listagem com `?editar={id}` |
 
 #### `/client/rhid`
 

@@ -3,9 +3,35 @@ import ListEmptyState from '@/Components/ListEmptyState.vue';
 import PaginationBar from '@/Components/PaginationBar.vue';
 import ClientLayout from '@/Layouts/ClientLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
+import { onMounted, ref } from 'vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
 
-defineProps({ departments: Object });
+const props = defineProps({ departments: Object, editingId: { type: Number, default: null } });
+
+const editForm = useForm({ name: '' });
+const editingId = ref(null);
+
+const startEdit = (item) => {
+    editingId.value = item.id;
+    editForm.name = item.name;
+    editForm.clearErrors();
+};
+
+const cancelEdit = () => {
+    editingId.value = null;
+};
+
+const saveEdit = () => {
+    editForm.put(route('client.departments.update', editingId.value), {
+        preserveScroll: true,
+        onSuccess: () => cancelEdit(),
+    });
+};
+
+onMounted(() => {
+    const item = props.departments.data.find((row) => row.id === props.editingId);
+    if (item) startEdit(item);
+});
 
 const form = useForm({ name: '' });
 
@@ -68,9 +94,27 @@ const remove = async (id) => {
 
         <div class="surface-card overflow-hidden">
             <ul class="divide-y divide-slate-200">
-                <li v-for="d in departments.data" :key="d.id" class="flex items-center justify-between px-4 py-3 text-sm">
-                    <span>{{ d.name }}</span>
-                    <button type="button" class="text-red-600 hover:underline" @click="remove(d.id)">Excluir</button>
+                <li v-for="d in departments.data" :key="d.id" class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                    <form v-if="editingId === d.id" class="flex flex-1 items-center gap-2" @submit.prevent="saveEdit">
+                        <input
+                            v-model="editForm.name"
+                            class="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+                            aria-label="Novo nome"
+                            required
+                        />
+                        <button type="submit" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white" :disabled="editForm.processing">
+                            Salvar
+                        </button>
+                        <button type="button" class="text-sm text-slate-600 hover:underline" @click="cancelEdit">Cancelar</button>
+                        <span v-if="editForm.errors.name" class="text-xs text-red-600">{{ editForm.errors.name }}</span>
+                    </form>
+                    <template v-else>
+                        <span>{{ d.name }}</span>
+                        <span class="flex items-center gap-3">
+                            <button type="button" class="text-talents-700 hover:underline" @click="startEdit(d)">Renomear</button>
+                            <button type="button" class="text-red-600 hover:underline" @click="remove(d.id)">Excluir</button>
+                        </span>
+                    </template>
                 </li>
             </ul>
             <ListEmptyState v-if="!departments.data.length" message="Nenhum setor encontrado." />
