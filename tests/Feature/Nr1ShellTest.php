@@ -10,6 +10,7 @@ use App\Enums\PermissionModule;
 use App\Models\AdminUserPermission;
 use App\Models\User;
 use App\Models\UserPermission;
+use App\Support\Nr1Shell\Nr1Shell;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
