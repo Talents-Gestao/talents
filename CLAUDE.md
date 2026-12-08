@@ -4,10 +4,14 @@ Orientação para o Claude Code neste repositório. O contexto completo do produ
 
 # 1. Regras de Git (obrigatórias)
 
+- **Branch única: `develop`.** Todo trabalho (tarefa, ajuste, correção, fase) é feito direto na `develop`, em commits pequenos e com mensagem clara por assunto. Uma tarefa com várias fases continua na `develop`, sem branch por fase.
+- **Proibido criar branches** (de tarefa, de feature, de correção, temporárias ou de teste) e proibido trocar de branch por conta própria (`git checkout -b`, `git switch -c`, `git branch <nome>` não devem ser usados).
+- Antes de alterar qualquer arquivo, confirmar com `git branch --show-current` que está na `develop`. Se não estiver, **parar e avisar o usuário**; não trocar sozinho.
+- O usuário abre um único PR `develop` → `main`.
+- Esta regra **prevalece** sobre `.cursor/rules/git-commit-push.mdc`, `git-pull-request.mdc` e `uma-branch-por-demanda.mdc`.
 - Nunca commitar, fazer push, merge, rebase ou abrir PR sem autorização explícita do usuário na conversa.
 - Ao pedir autorização, mostrar `git status` e a lista exata de arquivos que entrarão no commit.
 - Usar sempre `git add <caminhos explícitos>`; nunca `git add -A` nem `git add .`.
-- **Branch única: `develop`.** Todo trabalho (features, hotfixes, ajustes) é commitado na `develop`, em commits pequenos e com mensagem clara por assunto. Existe um único PR aberto, `develop` → `main`, mergeado quando o conteúdo está pronto e testado. Não criar outras branches nem PRs. Esta regra **prevalece** sobre `.cursor/rules/git-commit-push.mdc`, `git-pull-request.mdc` e `uma-branch-por-demanda.mdc`.
 - Depois de cada merge da `develop` na `main`, sincronizar a `develop` com a `main` antes de continuar.
 - Mais de uma sessão pode trabalhar na mesma pasta e na `develop`: commitar só os próprios arquivos, com caminhos explícitos, e conferir `git status`/`git log` antes de build, suíte ou push.
 - Não incluir em commits alterações em `docs/` que não fazem parte da tarefa, salvo pedido expresso.
