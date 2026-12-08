@@ -687,7 +687,7 @@ Apresentar a consultoria, gerar leads qualificados e dar acesso ao login. A home
 
 | Rota | Página | Conteúdo principal |
 |------|--------|--------------------|
-| `/` | view `landing.home` (Blade, fora do Inertia) | HTML do protótipo aprovado copiado sem alterações (só `assets/` → `/landing/`), com CSS e JS próprios: vídeo da CEO com «Ouvir a Suzane» (liga/desliga o som), logos de clientes rolando, menu mobile, calculadora e formulário que abre o WhatsApp. Assets em `public/landing/` (`video-ceo.webm`, `video-ceo.mp4`, `video-ceo-poster.jpg`, `logos/*.webp`). Visita Inertia a `/` recebe `Inertia::location` (navegação completa); links para a home vindos de páginas Inertia usam `<a href>`. A fonte do protótipo fica em `_prototipo/` (fora do Git) |
+| `/` | view `landing.home` (Blade, fora do Inertia) | HTML do protótipo aprovado (sem alterar texto, CSS ou JS; assets em `/landing/`, links «Entrar» e política de privacidade relativos, título sem a sobra «(Copy)» e a tag GA4 incluída antes do `</head>`), com CSS e JS próprios: vídeo da CEO com «Ouvir a Suzane» (liga/desliga o som), logos de clientes rolando, menu mobile, calculadora e formulário que abre o WhatsApp. Assets em `public/landing/` (`video-ceo.webm`, `video-ceo.mp4`, `video-ceo-poster.jpg`, `logos/*.webp`). Visita Inertia a `/` recebe `Inertia::location` (navegação completa); links para a home vindos de páginas Inertia usam `<a href>`. A fonte do protótipo fica em `_prototipo/` (fora do Git) |
 | `/para-empresas` | `ParaEmpresas` | Metamorfose Empresarial™, pilares, benefícios, apoio à NR-1 |
 | `/para-pessoas` | `ParaPessoas` | Metamorfose Pessoal™, pilares e benefícios |
 | `/nossos-clientes` | `NossosClientes` | Empresas atendidas e cases |
@@ -720,7 +720,7 @@ As páginas públicas Inertia são registradas por `PublicPages::render()` (a ho
 - PWA (`vite-plugin-pwa`) com ícones e manifesto.
 - SEO: `sitemap.xml` com as páginas públicas; a home traz o próprio `<head>` do protótipo; nas demais, `<head>` pelo `SeoHead` (título, descrição, canônica, Open Graph, Twitter e JSON-LD: trilha e serviço nas páginas de serviço).
 - SSR do Inertia só nas páginas de `PublicPages`: o HTML do servidor já traz H1, conteúdo e `<head>` completos para buscadores e bots sem JavaScript. O gateway `PublicPagesSsrGateway` envia ao processo Node (`resources/js/ssr.js`, bundle em `bootstrap/ssr/ssr.js`, `php artisan inertia:start-ssr`, porta 13714, endereço em `INERTIA_SSR_URL`) só esses componentes, com a lista de rotas do Ziggy fora do `data-page`. Área logada, Node fora do ar ou bundle ausente: a página sai renderizada no navegador, como antes. Componentes das páginas públicas não acessam `window`/`document` no setup; na hidratação, o primeiro render repete o do servidor (`utils/ssr.js`), e a Hero mede o leiaute e liga o WebGL no `onMounted`.
-- Google Analytics 4 só nas páginas públicas Inertia e só com `GA_MEASUREMENT_ID` (`services.google_analytics.measurement_id`); um `page_view` por navegação Inertia. A home estática não leva a tag (pendente de decisão).
+- Google Analytics 4 só nas páginas públicas e só com `GA_MEASUREMENT_ID` (`services.google_analytics.measurement_id`), pelo partial `partials/ga4`: nas páginas Inertia, um `page_view` por navegação (app.js); na home estática, o próprio `gtag('config')` envia o `page_view`.
 
 ---
 

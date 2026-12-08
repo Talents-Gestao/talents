@@ -32,7 +32,12 @@ class LandingTrustTest extends TestCase
     {
         config(['services.google_analytics.measurement_id' => 'G-TESTE123']);
 
-        // Páginas públicas Inertia (a home é estática, com o HTML do protótipo, e não leva a tag).
+        // Home estática: o próprio gtag envia o page_view.
+        $this->get('/')->assertOk()
+            ->assertSee('googletagmanager.com/gtag/js?id=G-TESTE123', false)
+            ->assertSee("gtag('config', \"G-TESTE123\");", false);
+
+        // Páginas Inertia: o page_view sai do app.js a cada navegação.
         $this->get('/sobre')->assertOk()
             ->assertSee('googletagmanager.com/gtag/js?id=G-TESTE123', false)
             ->assertSee("gtag('config', \"G-TESTE123\", { send_page_view: false });", false);
@@ -44,6 +49,7 @@ class LandingTrustTest extends TestCase
     {
         config(['services.google_analytics.measurement_id' => null]);
 
+        $this->get('/')->assertOk()->assertDontSee('googletagmanager.com', false);
         $this->get('/sobre')->assertOk()->assertDontSee('googletagmanager.com', false);
     }
 

@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Talents | Contratação Estratégica de Lideranças em Jundiaí e Região (Copy)</title>
+<title>Talents | Contratação Estratégica de Lideranças em Jundiaí e Região</title>
 <meta name="description" content="Talents Gestão de Pessoas, empresa do Grupo Pasqualino: Contratação Estratégica de Lideranças em Jundiaí e Região, com avaliação técnica, comportamental e cultural e garantia de 90 dias.">
 <meta property="og:title" content="Talents | Contratação Estratégica de Lideranças em Jundiaí e Região">
 <meta property="og:description" content="Especialistas em Contratação Estratégica de Lideranças em Jundiaí e Região. Uma empresa do Grupo Pasqualino.">
@@ -488,6 +488,9 @@ nav a:hover{color:#fff}
 @media (max-width:960px){#solucoes{padding-top:64px;padding-bottom:64px}}
 </style>
 <noscript><style>.hi,.ceo-card,.ceo-conq li,.reveal{opacity:1 !important;transform:none !important}.ceo-foto{clip-path:none !important}.ceo-foto img{transform:none !important}</style></noscript>
+@endverbatim
+@include('partials.ga4', ['autoPageView' => true])
+@verbatim
 </head>
 <body>
 
@@ -820,7 +823,7 @@ nav a:hover{color:#fff}
     </div>
     <div class="rod">
       <span>© 2026 Talents — Gestão de Pessoas · Uma empresa do Grupo Pasqualino · Jundiaí e Região · (11) 3109-6837</span>
-      <span style="display:flex;gap:22px;flex-wrap:wrap"><a href="https://www.instagram.com/talentsgestao/" target="_blank" rel="noopener">@talentsgestao</a><a href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener">Vagas</a><a href="https://talentsgestao.com/login">Área do cliente</a><a href="https://talentsgestao.com/politica-de-privacidade">Privacidade</a></span>
+      <span style="display:flex;gap:22px;flex-wrap:wrap"><a href="https://www.instagram.com/talentsgestao/" target="_blank" rel="noopener">@talentsgestao</a><a href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener">Vagas</a><a href="/login">Área do cliente</a><a href="/politica-de-privacidade">Privacidade</a></span>
     </div>
   </div>
 </section>
@@ -891,7 +894,7 @@ nav a:hover{color:#fff}
         <label class="mt-f">WhatsApp<input name="whats" type="tel" required autocomplete="tel" placeholder="(11) 90000-0000" maxlength="20"></label>
         <label class="mt-f">E-mail<input name="email" type="email" required autocomplete="email" maxlength="120"></label>
         <label class="mt-cons"><input type="checkbox" name="lgpd" id="mt-lgpd" required>
-          <span>Autorizo a Talents a usar meus dados e respostas apenas para este processo seletivo. Os dados ficam guardados por até 12 meses e posso pedir a exclusão a qualquer momento pelo WhatsApp (11) 3109-6837. <a href="https://talentsgestao.com/politica-de-privacidade" target="_blank" rel="noopener">Política de privacidade</a></span></label>
+          <span>Autorizo a Talents a usar meus dados e respostas apenas para este processo seletivo. Os dados ficam guardados por até 12 meses e posso pedir a exclusão a qualquer momento pelo WhatsApp (11) 3109-6837. <a href="/politica-de-privacidade" target="_blank" rel="noopener">Política de privacidade</a></span></label>
         <p class="mt-err" id="mt-err1" role="alert"></p>
         <div class="mt-actions"><span></span><button class="mt-btn" type="submit" id="mt-go" disabled>Continuar →</button></div>
       </form>
