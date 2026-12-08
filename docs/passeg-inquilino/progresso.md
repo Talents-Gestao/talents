@@ -69,3 +69,33 @@ A partir de 08/12/2026 todo o trabalho vai na branch única **`develop`**, com u
 - **Banco:** `tenant_brand_settings` é criada pelas migrations em **todos** os bancos (Talents pelo `migrate`, PASSEG pelo `tenants:migrate`), mas só é lida fora do inquilino padrão. Migration aditiva (só `CREATE TABLE`).
 - **Talents sem mudança:** conferido renderizando, antes e depois da fase E, 9 e-mails e 96 HTMLs de PDF de 10 suítes de teste (questionário, laudo/documentos NR-1, plano de ação, proposta, dossiê), com relógio e aleatórios fixos: idênticos (só espaços em branco diferem).
 - **Pendente da gestão:** logo da PASSEG em alta (o Owner envia pela tela) e SMTP da PASSEG (aba E-mail). Até lá, e-mails e PDFs saem com o nome «PASSEG» em texto e pelo SMTP do `.env`.
+
+## Banco único com separação por inquilino (decisão da gestão de 08/12/2026)
+
+A PASSEG passa a usar o **mesmo banco** da Talents, com `tenant_key` em cada registro; a marca continua por inquilino. `/passeg` ficou 404 até o isolamento estar completo e testado (fases 1 a 6) e foi liberado na fase 7. Commits locais na `develop`, um por fase:
+
+| Fase | Commit | Conteúdo |
+|------|--------|----------|
+| 1 | `feat(inquilino): coluna tenant_key…` | migration `2026_12_09_100000`: `tenant_key` (padrão `talents`) em 157 tabelas; configurações de uma linha com `tenant_key` único; unicidades globais por inquilino |
+| 2 | `feat(inquilino): filtro e preenchimento…` | trait `BelongsToTenant` em todos os modelos de dados, `TenantScope`, `TenantMismatchException`, `TenantTables`, `TenantPresenceVerifier` (exists/unique) |
+| 3 | `feat(inquilino): consultas sem Eloquent…` | `TenantDb::table()` no lugar de todo `DB::table` (ledger, diagnósticos NR-1, limpeza de empresa, instrumento, tarefas, junção de colaboradores) |
+| 4 | `feat(inquilino): login, senha e fila…` | tokens de senha por inquilino (migration `2026_12_09_110000`), `EnsureUserBelongsToTenant` por `tenant_key`, job sem inquilino falha |
+| 5 | `feat(inquilino): catálogos, Owner e numerações…` | `tenants:copy-catalogs` grava linhas novas com ids novos; `tenants:create-owner` no banco único |
+| 6 | `test(inquilino): suíte de isolamento…` | `TenantRecordIsolationTest`, `TenantDataRulesTest`, testes antigos ajustados |
+| 7 | `feat(inquilino): banco único, /passeg liberado…` | sem conexão/banco por inquilino; saem `tenants:create-database`, `tenants:migrate`, `isAvailable`, `eachAvailable` e a linha do entrypoint; `PassegReleasedTest`; PRD 2.7 e `CLAUDE.md` |
+
+### Decisões tomadas na execução (opção mais segura)
+
+- **Chave de criptografia derivada mantida para a PASSEG** (o plano previa voltar à `APP_KEY` única). Com banco único, a chave derivada é uma barreira a mais: um valor cifrado ou cookie de um lado não decifra no outro, mesmo que um registro escape do filtro. Custo: segredo da PASSEG (SMTP, IA, Sólides, denúncias) só decifra no contexto da PASSEG, que é o único lugar onde é lido.
+- **Job sem inquilino falha** em vez de rodar na Talents. Os jobs carregam o inquilino desde a fase A (já em produção), então não há job antigo na fila sem o campo.
+- **Rotas públicas por token:** o prefixo da URL define o inquilino (não o registro do token); token de um lado no prefixo do outro dá 404.
+- **Catálogos semeados por migration só na Talents:** no banco único, as migrations que semeiam dados (formas de pagamento, frases do dia, planos, modelos) gravam com `tenant_key = 'talents'`. A PASSEG fica sem catálogo até rodar `tenants:copy-catalogs passeg` (passo 4 do Murilo). `nr1_service_matches` não está na lista de catálogos: a PASSEG começa sem vínculos de matching NR-1 → produto.
+- **Modules e survey_method_versions** ficam globais (definições do sistema, sem `tenant_key`); o plano copiado aponta para os mesmos módulos.
+- **Migrations novas que semeiam dados** de tabela de dados gravam na Talents; se o dado também for da PASSEG, a migration precisa gravar a linha da PASSEG explicitamente.
+
+### Pendente da gestão
+
+- **SMTP da PASSEG:** até o Owner dela configurar em `/passeg/admin/settings` (aba E-mail), os e-mails da PASSEG saem pelo SMTP do `.env` (o da Talents), com o nome «PASSEG» como remetente.
+- **IA (Mia) e Whisper da PASSEG:** sem chave cadastrada do lado dela, recursos de IA ficam indisponíveis na PASSEG (não usam a chave da Talents). Decidir se a PASSEG terá conta própria ou se a Talents fornece.
+- **Sólides:** idem, sem integração até configurar.
+- **Logo da PASSEG** em alta (o Owner envia pela aba «Marca»).

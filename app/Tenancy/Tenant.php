@@ -3,8 +3,9 @@
 namespace App\Tenancy;
 
 /**
- * Um inquilino do sistema (ver config/tenants.php). O padrão é a Talents, na raiz do domínio;
- * os demais têm banco, cookie, cache, disco e chave próprios e vivem sob um prefixo de caminho.
+ * Um inquilino do sistema (ver config/tenants.php). O padrão é a Talents, na raiz do domínio; os demais vivem sob
+ * um prefixo de caminho, com cookie, cache, disco e chave próprios. Os dados de todos ficam no mesmo banco,
+ * separados por `tenant_key` (a chave do inquilino).
  */
 final class Tenant
 {
@@ -14,7 +15,6 @@ final class Tenant
     public function __construct(
         public readonly string $key,
         public readonly ?string $path,
-        public readonly ?string $database,
         public readonly array $brand,
         public readonly bool $isDefault,
     ) {}
@@ -31,9 +31,6 @@ final class Tenant
         return new self(
             key: $key,
             path: $isDefault ? null : $path,
-            database: isset($config['database']) && is_string($config['database']) && $config['database'] !== ''
-                ? $config['database']
-                : null,
             brand: is_array($config['brand'] ?? null) ? $config['brand'] : [],
             isDefault: $isDefault,
         );
@@ -43,12 +40,6 @@ final class Tenant
     public function basePath(): string
     {
         return $this->path === null ? '' : '/'.$this->path;
-    }
-
-    /** Nome da conexão de banco do inquilino (o padrão usa a conexão padrão da aplicação). */
-    public function connectionName(): string
-    {
-        return 'tenant_'.$this->key;
     }
 
     public function name(): string

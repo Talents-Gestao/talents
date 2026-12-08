@@ -9,7 +9,7 @@ class TenantsListCommand extends Command
 {
     protected $signature = 'tenants:list';
 
-    protected $description = 'Lista os inquilinos, o prefixo, o banco e se o banco está pronto';
+    protected $description = 'Lista os inquilinos, o prefixo e a marca (banco único, separados por tenant_key)';
 
     public function handle(TenantManager $tenants): int
     {
@@ -18,13 +18,11 @@ class TenantsListCommand extends Command
             $rows[] = [
                 $tenant->key,
                 $tenant->isDefault ? '(raiz)' : $tenant->basePath(),
-                $tenants->databaseName($tenant),
                 $tenant->name(),
-                $tenants->isAvailable($tenant) ? 'sim' : 'não',
             ];
         }
 
-        $this->table(['Chave', 'Caminho', 'Banco', 'Marca', 'Banco pronto'], $rows);
+        $this->table(['Chave (tenant_key)', 'Caminho', 'Marca'], $rows);
 
         return self::SUCCESS;
     }

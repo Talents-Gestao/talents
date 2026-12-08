@@ -1,5 +1,7 @@
 # Inquilino PASSEG — diagnóstico e plano
 
+> **Superado em 08/12/2026:** a gestão decidiu banco único com separação por `tenant_key` (sem `talents_passeg`). O que vale está no PRD 2.7 e em [progresso.md](progresso.md); este diagnóstico fica como histórico.
+
 Data: 07/12/2026. Base: `main` em `9def96d9` (após os PRs #192, #193 e #194).
 Decisão da gestão de 07/12/2026: a PASSEG ganha um admin próprio, white-label, em `https://talentsgestao.com/passeg`, com todas as funcionalidades do `/admin`, portal e NR-1 para os clientes dela, isolamento total nos dois sentidos, catálogos próprios (nascem como cópia dos da Talents) e e-mails e documentos com a marca da PASSEG (principal `#1B2A4A`, secundária `#93C983`). A PASSEG continua cliente da Talents (`/entrar/passeg` fica intacto). O desenho deve admitir um segundo parceiro.
 

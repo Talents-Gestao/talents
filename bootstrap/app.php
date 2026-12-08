@@ -85,8 +85,8 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withSchedule(function (Schedule $schedule): void {
-        // Cada agendamento roda em todos os inquilinos (tenants:run troca o banco, o disco e o SMTP).
-        $schedule->call(fn () => app(TenantManager::class)->eachAvailable(
+        // Cada agendamento roda em todos os inquilinos (tenants:run troca o filtro de dados, o disco e o SMTP).
+        $schedule->call(fn () => app(TenantManager::class)->each(
             fn () => RemindUpcomingTaskDueDatesJob::dispatch()
         ))->name('tasks:remind-upcoming-due-dates')->dailyAt('08:00');
         $schedule->command('tenants:run', ['commercial:notify-overdue-installments'])->dailyAt('08:15');
