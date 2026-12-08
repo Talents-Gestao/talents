@@ -51,8 +51,11 @@ class CompanyPortalLoginTest extends TestCase
                 ->component('Auth/Login')
                 ->where('sessionExpired', true)
                 ->where('portal.slug', 'passeg')
-                ->where('portal.name', 'Passeg')
-                ->where('portal.primary_color', '#0F766E')
+                // Marca por cliente desativada: o login do portal usa a identidade da Talents.
+                ->where('portal.name', null)
+                ->where('portal.logo_url', null)
+                ->where('portal.primary_color', null)
+                ->where('portal.secondary_color', null)
                 ->where('portal.login_url', '/entrar/passeg'));
     }
 
