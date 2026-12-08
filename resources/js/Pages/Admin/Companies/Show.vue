@@ -412,6 +412,12 @@ const removeRegulation = async (id) => {
                             Editar
                         </Link>
                         <Link
+                            :href="route('admin.companies.perception.show', company.id)"
+                            class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/25"
+                        >
+                            Boas-vindas
+                        </Link>
+                        <Link
                             :href="route('admin.companies.users.index', company.id)"
                             class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-talents-800 shadow-sm transition hover:bg-talents-50"
                         >

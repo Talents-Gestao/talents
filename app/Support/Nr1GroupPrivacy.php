@@ -23,6 +23,12 @@ final class Nr1GroupPrivacy
         return max(self::FLOOR, (int) ($survey->min_group_size ?? self::FLOOR));
     }
 
+    /** Mínimo para saídas fora de campanha (ex.: percepção dos colaboradores): nunca abaixo do piso. */
+    public static function minimum(?int $configured = null): int
+    {
+        return max(self::FLOOR, (int) ($configured ?? self::FLOOR));
+    }
+
     /**
      * Supressão em cascata: oculta n < mínimo e, enquanto a soma dos ocultos ficar abaixo do mínimo,
      * oculta também o menor setor visível. Assim nenhum grupo pequeno sai por subtração.

@@ -503,6 +503,7 @@ O painel NR-1 não tem layout próprio: abre dentro do layout padrão do perfil 
 | `/avaliacao/{uuid}` → `/obrigado` | Avaliação de cliente (NPS) |
 | `/feedback/assinar/{token}` | Assinatura de feedback |
 | `/satisfacao/{token}` → `/obrigado` | Pesquisa de satisfação (Direcionamento Estratégico) |
+| `/colaboradores/{token}` → `/obrigado` | Boas-vindas dos colaboradores: vídeo + questionário de percepção (7.14) |
 
 ### 4.6 Padrões de interface comuns
 
@@ -1453,6 +1454,36 @@ Os templates de satisfação são vinculados à empresa no acordeão «Direciona
 
 ---
 
+### 7.14 Boas-vindas com vídeo e questionário de percepção
+
+Vale para os dois inquilinos, com a marca de cada um (logo e cor primária). Configuração em `config/perception.php` (vídeos, enunciados, perguntas, escala e piso do grupo mínimo); regras em `App\Support\Perception\*`. Separado do NR-1: não usa `surveys`/`survey_results`.
+
+**Fluxo do empresário (modal no primeiro login, uma vez por usuário).**
+
+- Quem vê: quem está no workspace da equipe interna em `/admin` (Talents e PASSEG, Owner ou não) e o Administrador da empresa (`company_admin`) no portal. O Usuário da empresa (`company_user`) não vê. Não aparece nas páginas públicas por token nem em `/nr1/jornada` (o modal só existe no `AdminLayout` e no `ClientLayout`).
+- A prop Inertia compartilhada `welcome` vem preenchida enquanto o usuário não tem resposta em `perception_onboarding_responses`; o modal some só depois de salvar. Saiu no meio (fechou a aba, fez logout): reaparece no próximo acesso.
+- Etapa 1: vídeo do empresário. Botão «Assistir» (precisa do clique para tocar com som), vídeo em tela cheia (`object-fit: contain`, fundo preto), sem controles e sem avançar (voltar é permitido), progresso discreto embaixo. Se o vídeo não carregar ou não tocar: «Continuar para o questionário». Ao terminar (`ended`), crossfade para o questionário (escala 0,98 → 1).
+- Etapa 2: questionário do empresário. Enunciado «Considere os últimos meses e responda com base no que você percebeu na sua empresa.» e 7 perguntas, uma por dimensão (`demandas_sobrecarga`, `autonomia_organizacao`, `lideranca_gestao`, `seguranca_psicologica`, `relacionamentos_clima`, `esgotamento_saude_emocional`, `percepcao_organizacional`), com o termo da dimensão em destaque. Escala obrigatória: Nunca (1) · Raramente (2) · Frequentemente (3) · Sempre (4). «Enviar» só habilita com as 7 respondidas; o servidor recusa resposta faltando, fora de 1–4 ou com chave a mais.
+- Uma pergunta por vez, com avanço automático ao escolher, «Voltar» e «Avançar», barra e contador «3 de 7». Opções em 4 botões grandes (lado a lado no computador, empilhados no celular), a escolhida na cor primária do inquilino; teclado: 1–4 escolhem, setas movem o foco, Enter escolhe.
+- Diálogo `role="dialog"` com `aria-modal`, sem botão de fechar, sem ESC nem clique fora, foco preso; `prefers-reduced-motion` desliga as animações; legenda `.vtt` quando configurada.
+- Gravação (`POST /boas-vindas`): admin do `/admin` grava com `company_id` nulo (não libera link). `company_admin` grava com a empresa do workspace ativo e, se a empresa ainda não tem link, libera o **link dos colaboradores** (o primeiro que concluir; os demais respondem o próprio fluxo, uma vez cada). Uma resposta por usuário no inquilino; envio repetido não duplica.
+
+**Link dos colaboradores.**
+
+- Um por empresa (`perception_employee_links`), com token aleatório de 48 caracteres. O banco busca pelo hash SHA-256; o token fica criptografado com a chave do inquilino só para ser mostrado de novo. O prefixo define o inquilino: `/colaboradores/{token}` na Talents e `/passeg/colaboradores/{token}` na PASSEG (token de um lado dá 404 no outro).
+- Portal, Painel (9.1), só para `company_admin`: card «Convide sua equipe» com o link, «Copiar link», WhatsApp, e-mail (`mailto:`), QR code (SVG, com download), número de respostas, «Desativar» e «Gerar novo link». Antes da liberação, o card explica que é preciso concluir o questionário. Quem já respondeu em outro workspace e é `company_admin` de uma empresa ainda sem link vê «Liberar link». A empresa vem sempre do workspace ativo, nunca da requisição.
+- Admin: Clientes › empresa › «Boas-vindas» (`/admin/companies/{company}/boas-vindas`, `admin.can:companies`; desativar e gerar novo link com `companies,edit`): link, QR, quem liberou e quando, número de questionários do empresário da empresa, número de respostas dos colaboradores e o resultado agregado.
+- Desativar: o link para de responder (404). Gerar novo link: troca o token e reativa; o anterior deixa de funcionar.
+
+**Fluxo do colaborador (página pública, sem login).**
+
+- `Perception/Employee`: mesmo design e etapas (vídeo do colaborador → questionário do colaborador), com a marca do inquilino e só o nome da empresa (sem logo: a marca por cliente segue desativada). Depois de enviar, `Perception/Thanks`.
+- Perguntas do colaborador: **pendentes da gestão**. A lista configurável tem a mesma estrutura (dimensão + texto, mesma escala) e está com textos provisórios marcados «[TEXTO PROVISÓRIO]»; trocar antes de ir à `main`.
+- Anônimo: não pede nome nem e-mail e não guarda IP, user agent, sessão ou qualquer identificador junto da resposta; `perception_employee_responses` só tem empresa, respostas e o mês (`completed_month`, «AAAA-MM», sem `created_at`). Repetição evitada só no navegador (`localStorage`, por inquilino e link). Envio com limite `public-perception-store`.
+- Resultado dos colaboradores (média por dimensão, de 1 a 4) só aparece com o grupo mínimo de `Nr1GroupPrivacy` (`max(5, perception.min_group_size)`); abaixo disso, «Respostas insuficientes» e a contagem. Dimensão com menos respostas que o mínimo também fica de fora.
+
+**Vídeos.** Dois pontos configuráveis (`perception.owner.video` e `perception.employee.video`): MP4 H.264 + AAC com `faststart`, poster em JPG e legenda opcional. Hoje são provisórios (`public/videos/empresario.mp4` e `colaborador.mp4`, 6 s, com poster); substituir pelos finais com o mesmo nome ou trocar o caminho no config.
+
 ## 8. NR-1 — Gestão de riscos psicossociais
 
 ### 8.1 Objetivo e escopo
@@ -2109,6 +2140,7 @@ Todas as rotas exigem login com workspace da empresa. O controller resolve a emp
 | Bloco | Conteúdo |
 |-------|----------|
 | Frase do dia | `DailyQuoteCard`, só no Painel |
+| Convide sua equipe | só `company_admin`: link dos colaboradores (copiar, WhatsApp, e-mail, QR code), respostas, desativar e gerar novo link; antes da liberação, pede para concluir o questionário de boas-vindas (7.14) |
 | Cabeçalho «Painel NR-1» | atalho para Pesquisas NR1 (abre o painel NR-1) e indicadores da última campanha visível (`StatCard`, `HealthBadge`, `ProgressBar`) |
 | Próximo item do calendário | destaque com título e data |
 | Dimensões com maior risco | top 3 da última campanha, com estado vazio «Sem resultados por seção» |
@@ -2473,6 +2505,10 @@ O token do canal é da empresa (`companies.complaints_public_token`), exibido no
 ### 10.9 Pesquisa pós-contratação (`/pos-contratacao/{token}`)
 
 `HiringFollowup/Take` («Acompanhamento Talents»), por convite individual do marco D15/D30/D60/D90 (7.4.2): nota de 1 a 5 estrelas (obrigatória), comentário (até 2.000 caracteres) e «Preciso de apoio da Talents» com texto opcional. Mostra só o primeiro nome do destinatário, a empresa e o marco; ao gestor, também o nome do colaborador avaliado. Uma resposta por convite (a primeira conclui o marco); depois, `ThankYou`. Respondido, revogado ou expirado → `Unavailable`, com mensagem própria. Pedido de apoio gera aviso interno à Talents (`PublishHiringFollowupNotice`) sem o comentário nem o texto do pedido. Throttle `public-token-page` na leitura e `public-hiring-followup-submit` no envio.
+
+### 10.10 Boas-vindas dos colaboradores (`/colaboradores/{token}`)
+
+`Perception/Employee` (vídeo do colaborador → questionário de percepção, anônimo) e `Perception/Thanks`. Link desativado, trocado ou de outro inquilino → 404. Regras em 7.14.
 
 ### 10.8 Pesquisa de satisfação (`/satisfacao/{token}`)
 
@@ -3076,6 +3112,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/admin/companies/{company}/rhid-metrics` | `admin.companies.rhid-metrics` | auth · admin.can:companies | — |
 | POST | `/admin/companies/{company}/templates/{template}` | `admin.companies.templates.attach` | auth · admin.can:companies | — |
 | DELETE | `/admin/companies/{company}/templates/{template}` | `admin.companies.templates.detach` | auth · admin.can:companies | — |
+| GET | `/admin/companies/{company}/boas-vindas` | `admin.companies.perception.show` | auth · admin.can:companies | `Admin/Companies/Perception` |
+| GET | `/admin/companies/{company}/boas-vindas/qr` | `admin.companies.perception.qr` | auth · admin.can:companies | — (SVG) |
+| POST | `/admin/companies/{company}/boas-vindas/desativar` | `admin.companies.perception.deactivate` | auth · admin.can:companies,edit | — |
+| POST | `/admin/companies/{company}/boas-vindas/regerar` | `admin.companies.perception.regenerate` | auth · admin.can:companies,edit | — |
 | GET | `/admin/companies/{company}/users` | `admin.companies.users.index` | auth · admin.can:companies | `Admin/Companies/Users/Index` |
 | POST | `/admin/companies/{company}/users` | `admin.companies.users.store` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/users/create` | `admin.companies.users.create` | auth · admin.can:companies | `Admin/Companies/Users/Form` |
@@ -3676,6 +3716,10 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | Método | URI | Nome | Proteção | Tela |
 |--------|-----|------|----------|------|
 | GET | `/client/dashboard` | `client.dashboard` | auth | `Client/Dashboard` |
+| GET | `/client/convide-sua-equipe/qr` | `client.team-invite.qr` | auth · company_admin | — (SVG) |
+| POST | `/client/convide-sua-equipe/liberar` | `client.team-invite.release` | auth · company_admin | — |
+| POST | `/client/convide-sua-equipe/desativar` | `client.team-invite.deactivate` | auth · company_admin | — |
+| POST | `/client/convide-sua-equipe/regerar` | `client.team-invite.regenerate` | auth · company_admin | — |
 
 #### `/client/departments`
 
@@ -3960,6 +4004,20 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | GET | `/avaliacao/{token}` | `client-evaluation.public` | — | `ClientEvaluation/Unavailable`, `ClientEvaluation/Take` |
 | POST | `/avaliacao/{token}` | `client-evaluation.public.submit` | — | — |
 | GET | `/avaliacao/{token}/obrigado` | `client-evaluation.public.thanks` | — | `ClientEvaluation/ThankYou` |
+
+#### `/boas-vindas`
+
+| Método | URI | Nome | Proteção | Tela |
+|--------|-----|------|----------|------|
+| POST | `/boas-vindas` | `welcome.store` | auth · admin do `/admin` ou company_admin | — |
+
+#### `/colaboradores`
+
+| Método | URI | Nome | Proteção | Tela |
+|--------|-----|------|----------|------|
+| GET | `/colaboradores/{token}` | `perception.employee.show` | — | `Perception/Employee` |
+| POST | `/colaboradores/{token}` | `perception.employee.store` | throttle:public-perception-store | — |
+| GET | `/colaboradores/{token}/obrigado` | `perception.employee.thanks` | — | `Perception/Thanks` |
 
 #### `/confirm-password`
 
@@ -4313,6 +4371,9 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `purpose_map_themes` | `id`, `purpose_map_campaign_id`, `question_key`, `sector`, `theme`, `count`, `sample_excerpts`, `created_at/updated_at` |
 | `purpose_map_insights` | `id`, `purpose_map_campaign_id`, `kind`, `message`, `sort_order`, `created_at/updated_at` |
 | `team_suggestions` | `id`, `company_id`, `topic`, `area`, `message`, `response_preference`, `contact`, `status`, `reporter_name`, `created_at/updated_at` |
+| `perception_onboarding_responses` | `id`, `user_id`, `company_id` (nulo para admin do `/admin`), `audience` (`owner`), `answers` (JSON: 7 × `{dimension, value 1–4}`), `video_completed`, `completed_at`, `created_at/updated_at`; único por `tenant_key` + `user_id` (7.14) |
+| `perception_employee_links` | `id`, `company_id` (único por inquilino), `token_hash` (SHA-256, único por inquilino), `token_encrypted`, `active`, `released_at`, `released_by`, `regenerated_at`, `created_at/updated_at` |
+| `perception_employee_responses` | `id`, `company_id`, `answers` (JSON: `{dimension, value 1–4}`), `completed_month` («AAAA-MM»); sem coluna que identifique a pessoa e sem `created_at` |
 
 #### Direcionamento Estratégico
 

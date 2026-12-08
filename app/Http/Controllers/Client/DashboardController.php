@@ -14,6 +14,8 @@ use App\Models\Survey;
 use App\Models\SurveyResult;
 use App\Models\TaskCard;
 use App\Support\Nr1BandLabels;
+use App\Support\Perception\PerceptionEmployeeLinks;
+use App\Support\Perception\PerceptionWelcome;
 use App\Support\StrategicCalendarClientEnricher;
 use App\Support\StrategicCalendarOccurrenceExpander;
 use App\Support\StrategicCalendarPeriod;
@@ -241,6 +243,29 @@ class DashboardController extends Controller
             'complaintsPublicUrl' => $complaintsPublicUrl,
             'suggestionsPublicUrl' => $suggestionsPublicUrl,
             'dashboardCalendar' => $dashboardCalendar,
+            'teamInvite' => $this->teamInvite($request),
         ]);
+    }
+
+    /**
+     * Card «Convide sua equipe» (PRD 7.14): só para company_admin, da empresa do workspace ativo.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function teamInvite(Request $request): ?array
+    {
+        $user = $request->user();
+        $company = $user?->isCompanyAdmin() ? $user->contextCompany() : null;
+        if ($company === null) {
+            return null;
+        }
+
+        $summary = app(PerceptionEmployeeLinks::class)->summary($company);
+
+        return $summary + [
+            'company_name' => $company->name,
+            'qr_url' => $summary['active'] ? route('client.team-invite.qr') : null,
+            'can_release' => ! $summary['released'] && app(PerceptionWelcome::class)->completed($user),
+        ];
     }
 }
