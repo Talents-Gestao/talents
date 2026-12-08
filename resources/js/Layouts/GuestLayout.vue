@@ -1,6 +1,5 @@
 <script setup>
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import { Link } from '@inertiajs/vue3';
 
 defineProps({
     portal: {
@@ -13,9 +12,9 @@ defineProps({
 <template>
     <div class="app-shell flex min-h-screen flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:px-6 sm:pb-12 sm:pt-6">
         <div>
-            <Link v-if="!portal" href="/">
+            <a v-if="!portal" href="/">
                 <ApplicationLogo class="h-20 max-w-[280px] sm:h-24 sm:max-w-[320px]" />
-            </Link>
+            </a>
             <div v-else class="text-center">
                 <img
                     v-if="portal.logo_url"

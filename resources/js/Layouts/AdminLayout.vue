@@ -300,6 +300,7 @@ const isComercialSettingsTab = (tab) => {
             <SidebarBrandMark
                 v-if="isDefaultTenant"
                 :href="route('landing.home')"
+                full-reload
                 :collapsed="collapsed"
                 isolated-icon
                 icon-src="/images/logo-icon.png"

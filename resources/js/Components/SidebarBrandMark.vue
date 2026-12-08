@@ -1,11 +1,16 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import { inject } from 'vue';
+import { computed, inject } from 'vue';
 
-defineProps({
+const props = defineProps({
     href: {
         type: String,
         required: true,
+    },
+    /** Destino fora do Inertia (ex.: a home estática): navegação completa com <a>. */
+    fullReload: {
+        type: Boolean,
+        default: false,
     },
     collapsed: {
         type: Boolean,
@@ -45,10 +50,13 @@ const onNavigate = () => {
         closeMobileSidebar();
     }
 };
+
+const linkTag = computed(() => (props.fullReload ? 'a' : Link));
 </script>
 
 <template>
-    <Link
+    <component
+        :is="linkTag"
         v-if="wideLogo"
         :href="href"
         class="group flex h-12 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-xl px-1 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/40"
@@ -62,8 +70,9 @@ const onNavigate = () => {
             class="block h-10 object-contain object-left transition-[max-width] duration-200"
             :class="collapsed ? 'max-w-[2.7rem]' : 'max-w-[160px]'"
         />
-    </Link>
-    <Link
+    </component>
+    <component
+        :is="linkTag"
         v-else
         :href="href"
         class="group flex h-10 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-xl transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/40"
@@ -111,7 +120,7 @@ const onNavigate = () => {
                 </span>
             </span>
         </Transition>
-    </Link>
+    </component>
 </template>
 
 <style scoped>

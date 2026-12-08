@@ -39,3 +39,6 @@ __pycache__/
 
 # Claude Code: trava local do agendador (não versionar)
 .claude/scheduled_tasks.lock
+
+# Protótipo da home (fonte local, não versionar)
+/_prototipo/

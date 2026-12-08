@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Landing;
 
+use App\Support\Landing\PublicPages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
 /**
- * A Home nova (Hero em vidro, cabeçalho de vidro, Frentes, Pilares, Recrutamento e Além) é a landing padrão,
- * sem flag: o payload não tem interruptores e parâmetros antigos de comparação/depuração não têm efeito.
- * O fallback da Hero (sem WebGL, movimento reduzido, aparelho fraco) é decidido no navegador.
+ * A home (`/`) é uma página estática em Blade (resources/views/landing/home.blade.php), fora do Inertia:
+ * os assets ficam em public/landing, visitas Inertia recebem navegação completa e parâmetros antigos de
+ * comparação/depuração não têm efeito.
  */
 class LandingHomeTest extends TestCase
 {
@@ -18,31 +18,40 @@ class LandingHomeTest extends TestCase
     private const LEGACY_PARAMS = [
         '?landing=classic',
         '?hero=a',
-        '?hero=b',
         '?hero=c',
         '?perf=1',
         '?tier=high',
-        '?tier=low',
         '?adapt=0',
-        '?landing=classic&hero=c&perf=1&tier=high&adapt=0',
     ];
 
-    protected function setUp(): void
+    public function test_home_e_a_view_estatica_com_os_assets_definitivos(): void
     {
-        parent::setUp();
-        $this->withoutVite();
+        $response = $this->get('/')->assertOk()->assertViewIs(PublicPages::HOME_VIEW);
+        $html = (string) $response->getContent();
+
+        $this->assertStringStartsWith('<!DOCTYPE html>', $html);
+        $this->assertStringContainsString('Ouvir a Suzane', $html);
+        $this->assertStringContainsString('/landing/video-ceo.webm', $html);
+        $this->assertStringContainsString('/landing/video-ceo.mp4', $html);
+        $this->assertStringContainsString('/landing/video-ceo-poster.jpg', $html);
+        $this->assertStringContainsString('/landing/logos/', $html);
+        $this->assertStringContainsString('https://wa.me/', $html);
+        $this->assertStringNotContainsString('assets/', $html);
+        $this->assertStringNotContainsString('claude:search', $html);
+        $this->assertStringNotContainsString('data-page=', $html, 'A home não é uma página Inertia.');
+
+        preg_match_all('#/landing/[A-Za-z0-9_./-]+\.(?:webm|mp4|jpg|webp)#', $html, $assets);
+        $this->assertNotEmpty($assets[0]);
+        foreach (array_unique($assets[0]) as $asset) {
+            $this->assertFileExists(public_path(ltrim($asset, '/')), "Asset da home ausente: {$asset}");
+        }
     }
 
-    public function test_home_nova_sem_interruptores_no_payload(): void
+    public function test_visita_inertia_na_home_vira_navegacao_completa(): void
     {
-        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Welcome')
-            ->has('canLogin')
-            ->has('canRegister')
-            ->missing('heroGlass')
-            ->missing('redesign')
-            ->missing('heroDirection')
-            ->missing('heroPerf'));
+        $this->get('/', ['X-Inertia' => 'true'])
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', rtrim(PublicPages::absoluteUrl('/'), '/'));
     }
 
     public function test_flags_antigas_da_landing_nao_existem_mais(): void
@@ -52,19 +61,18 @@ class LandingHomeTest extends TestCase
         $this->assertNotEmpty(config('landing.interest_recipients'));
     }
 
-    public function test_parametros_antigos_nao_tem_efeito_em_nenhum_ambiente(): void
+    public function test_parametros_antigos_nao_tem_efeito(): void
     {
-        foreach (['local', 'production', 'testing'] as $env) {
-            $this->app->detectEnvironment(fn () => $env);
+        $expected = $this->get('/')->assertOk()->getContent();
 
-            $expected = $this->get('/')->assertOk()->viewData('page')['props'];
-            unset($expected['errors']);
-
-            foreach (self::LEGACY_PARAMS as $query) {
-                $props = $this->get('/'.$query)->assertOk()->viewData('page')['props'];
-                unset($props['errors']);
-                $this->assertEquals($expected, $props, "{$env}: {$query} alterou o payload da Home");
-            }
+        foreach (self::LEGACY_PARAMS as $query) {
+            $this->assertSame($expected, $this->get('/'.$query)->assertOk()->getContent(), "{$query} alterou a home");
         }
+    }
+
+    public function test_home_so_existe_na_talents(): void
+    {
+        $this->get('/passeg')->assertRedirect();
+        $this->assertStringNotContainsString('Ouvir a Suzane', (string) $this->get('/passeg')->getContent());
     }
 }

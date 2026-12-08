@@ -46,6 +46,6 @@ const disable = () => {
             <Link :href="route('mfa.enroll')" class="mt-4 inline-block rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white">Ativar</Link>
         </template>
 
-        <p class="mt-6 text-sm"><Link href="/" class="text-talents-700 underline">Voltar</Link></p>
+        <p class="mt-6 text-sm"><a href="/" class="text-talents-700 underline">Voltar</a></p>
     </GuestLayout>
 </template>

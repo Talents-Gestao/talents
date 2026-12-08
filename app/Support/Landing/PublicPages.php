@@ -2,27 +2,34 @@
 
 namespace App\Support\Landing;
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Páginas públicas da landing (sem login).
  *
- * Fonte única para: o sitemap (a data de `lastmod` vem da última alteração do componente
- * Inertia da página, resources/js/Pages/{component}.vue), o SSR (só estes componentes são
- * renderizados no servidor; ver PublicPagesSsrGateway e resources/js/ssr.js) e a prop `seo`
- * (URL canônica absoluta a partir do APP_URL).
+ * Fonte única para: o sitemap (a data de `lastmod` vem da última alteração do arquivo da página:
+ * a view Blade da home ou o componente Inertia resources/js/Pages/{component}.vue), o SSR (só os
+ * componentes Inertia são renderizados no servidor; ver PublicPagesSsrGateway e resources/js/ssr.js)
+ * e a prop `seo` (URL canônica absoluta a partir do APP_URL).
+ *
+ * A home (`/`) é uma página estática em Blade, fora do Inertia: links vindos de páginas Inertia
+ * fazem navegação completa, e uma visita Inertia a `/` recebe 409 (Inertia::location).
  */
 final class PublicPages
 {
+    public const HOME_VIEW = 'landing.home';
+
     /**
-     * @var list<array{path: string, component: string, priority: string, changefreq: string}>
+     * @var list<array{path: string, component: string|null, view?: string, priority: string, changefreq: string}>
      */
     private const PAGES = [
-        ['path' => '/', 'component' => 'Welcome', 'priority' => '1.0', 'changefreq' => 'weekly'],
+        ['path' => '/', 'component' => null, 'view' => self::HOME_VIEW, 'priority' => '1.0', 'changefreq' => 'weekly'],
         ['path' => '/para-empresas', 'component' => 'ParaEmpresas', 'priority' => '0.9', 'changefreq' => 'monthly'],
         ['path' => '/para-pessoas', 'component' => 'ParaPessoas', 'priority' => '0.9', 'changefreq' => 'monthly'],
         ['path' => '/nr-1', 'component' => 'Nr1', 'priority' => '0.9', 'changefreq' => 'monthly'],
@@ -36,7 +43,7 @@ final class PublicPages
     ];
 
     /**
-     * @return list<array{path: string, component: string, priority: string, changefreq: string}>
+     * @return list<array{path: string, component: string|null, view?: string, priority: string, changefreq: string}>
      */
     public static function all(): array
     {
@@ -50,7 +57,20 @@ final class PublicPages
      */
     public static function ssrComponents(): array
     {
-        return array_column(self::PAGES, 'component');
+        return array_values(array_filter(array_column(self::PAGES, 'component')));
+    }
+
+    /**
+     * Home estática. Visita Inertia (link <Link> ou redirecionamento depois de um POST Inertia) recebe
+     * Inertia::location, e o navegador carrega a página inteira.
+     */
+    public static function home(Request $request): SymfonyResponse
+    {
+        if ($request->header('X-Inertia')) {
+            return Inertia::location(self::absoluteUrl('/'));
+        }
+
+        return response()->view(self::HOME_VIEW);
     }
 
     /**
@@ -82,11 +102,15 @@ final class PublicPages
     }
 
     /**
-     * Data da última alteração do componente da página (formato W3C, Y-m-d).
+     * Data da última alteração do arquivo da página (formato W3C, Y-m-d).
+     *
+     * @param  array{component: string|null, view?: string}  $page
      */
-    public static function lastModified(string $component): string
+    public static function lastModified(array $page): string
     {
-        $file = resource_path("js/Pages/{$component}.vue");
+        $file = isset($page['view'])
+            ? resource_path('views/'.str_replace('.', '/', $page['view']).'.blade.php')
+            : resource_path("js/Pages/{$page['component']}.vue");
         $mtime = is_file($file) ? filemtime($file) : false;
 
         return ($mtime ? Carbon::createFromTimestamp($mtime) : now())
