@@ -251,10 +251,10 @@ class MfaService
     /* ----- reset ----- */
 
     /**
-     * Reset feito por outro admin: só o Admin Talents (Owner), nunca sobre si mesmo. Registra (`reset_by_owner`) e avisa o
-     * usuário por e-mail.
+     * Reset feito por outro admin: qualquer Admin Talents, nunca sobre si mesmo. Registra e avisa o usuário por e-mail.
+     * O evento de auditoria mantém o nome histórico `reset_by_owner` para não partir a trilha já gravada.
      */
-    public function resetByOwner(User $actor, User $target, ?string $ip): void
+    public function resetByTalentsAdmin(User $actor, User $target, ?string $ip): void
     {
         if (! $actor->isTalentsAdmin()) {
             throw new MfaException('Só o Admin Talents reseta a verificação em duas etapas de outro usuário.');

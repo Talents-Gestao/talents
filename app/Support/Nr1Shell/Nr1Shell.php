@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Nr1Shell;
 
-use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Models\Survey;
@@ -13,19 +12,15 @@ use App\Models\User;
 /**
  * Shell NR-1 (/nr1): quem vê o painel, quais seções e a decisão de acesso.
  *
- * Lado Talents: o Admin Talents (Owner) passa em tudo; o Usuário Talents segue a matriz do /admin (companies:view abre o
- * perfil Talents; só nr1_oportunidades:view abre o perfil Comercial, que vê só Oportunidades). Lado da empresa:
- * Administrador da empresa e Usuário, só a própria empresa, pela regra do módulo e pelas permissões concedidas. O
+ * Três perfis internos: Admin Talents (todas as empresas e todas as seções, sem consultar a matriz de permissões),
+ * Administrador da empresa e Usuário (só a própria empresa, pela regra do módulo e pelas permissões concedidas). O
  * colaborador entra pelo link da campanha, sem login. O menu e as rotas usam a mesma
  * decisão (allows), então esconder o item nunca é a única barreira: a rota responde 403/404 igual.
  */
 final class Nr1Shell
 {
-    /** Equipe Talents com acesso às empresas (companies:view; o Owner sempre): lado da consultoria, com escolha de empresa. */
+    /** Admin Talents: lado da consultoria, com escolha de empresa. */
     public const PROFILE_TALENTS = 'talents';
-
-    /** Equipe Talents só com nr1_oportunidades:view: vê só a fila de Oportunidades. */
-    public const PROFILE_COMERCIAL = 'comercial';
 
     /** Administrador da empresa e Usuário: lado da empresa, só a própria. */
     public const PROFILE_EMPRESA = 'empresa';
@@ -73,15 +68,15 @@ final class Nr1Shell
     }
 
     /**
-     * Soluções («Soluções Talents» na Visão geral e «Serviços que a empresa pode contratar» no Plano de ação): Talents com
-     * `methodology:view` (o Owner sempre); a empresa com `pesquisas:view`.
+     * Soluções («Soluções Talents» na Visão geral e «Serviços que a empresa pode contratar» no Plano de ação): o Admin
+     * Talents sempre; a empresa com `pesquisas:view`.
      */
     public static function canSeeSolutions(User $user, ?string $profile = null): bool
     {
         $profile ??= self::viewerFor($user);
 
         return match ($profile) {
-            self::PROFILE_TALENTS => $user->canAccessAdmin(AdminPermissionModule::Methodology, PermissionAction::View),
+            self::PROFILE_TALENTS => true,
             self::PROFILE_EMPRESA => $user->canAccess(PermissionModule::Pesquisas, PermissionAction::View),
             default => false,
         };
@@ -89,8 +84,8 @@ final class Nr1Shell
 
     /**
      * Lado do painel que o usuário autenticado vê (colaborador não tem login: entra pelo link da campanha). Decide só
-     * pelo perfil e pela matriz: Talents (companies:view; o Owner sempre), Comercial (só nr1_oportunidades:view) ou
-     * empresa (Administrador da empresa ou Usuário). O revisor externo (fluxo removido em 04/12/2026) não vê o painel.
+     * pelo perfil: Admin Talents ou empresa (Administrador da empresa ou Usuário). O revisor externo (fluxo removido em
+     * 04/12/2026) não vê o painel.
      */
     public static function viewerFor(User $user): ?string
     {
@@ -98,14 +93,8 @@ final class Nr1Shell
             return null;
         }
 
-        if ($user->isSuperAdmin()) {
-            if ($user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::View)) {
-                return self::PROFILE_TALENTS;
-            }
-
-            return $user->canAccessAdmin(AdminPermissionModule::Nr1Oportunidades, PermissionAction::View)
-                ? self::PROFILE_COMERCIAL
-                : null;
+        if ($user->isTalentsAdmin()) {
+            return self::PROFILE_TALENTS;
         }
 
         if ($user->belongsToCompany()) {
@@ -123,15 +112,8 @@ final class Nr1Shell
         }
 
         return match ($profile) {
-            // Talents: todas as seções (a jornada é só do colaborador); Oportunidades pede nr1_oportunidades:view e as demais
-            // companies:view (o Owner passa em tudo). Comercial: só Oportunidades.
-            self::PROFILE_TALENTS => match ($section) {
-                'minha-jornada' => false,
-                'oportunidades' => $user->canAccessAdmin(AdminPermissionModule::Nr1Oportunidades, PermissionAction::View),
-                default => $user->canAccessAdmin(AdminPermissionModule::Companies, PermissionAction::View),
-            },
-            self::PROFILE_COMERCIAL => $section === 'oportunidades'
-                && $user->canAccessAdmin(AdminPermissionModule::Nr1Oportunidades, PermissionAction::View),
+            // Admin Talents: todas as seções (a jornada é só do colaborador, pelo link da campanha).
+            self::PROFILE_TALENTS => $section !== 'minha-jornada',
             // Mesmo módulo das rotas client antigas: plano = planos_acao; parecer (com o Inventário, que antes ficava em
             // Documentos) e painel/KPIs (visão geral e resultados leem o painel psicossocial) = relatorios; campanha =
             // pesquisas. Dentro do parecer, o plano do modelo anterior continua exigindo planos_acao; dentro do plano, o
@@ -167,11 +149,11 @@ final class Nr1Shell
         return $items;
     }
 
-    /** Seção em que o perfil abre: Oportunidades para o Comercial; Visão geral, ou a primeira que vê, para os demais. */
+    /** Seção em que o perfil abre: Visão geral, ou a primeira que o perfil vê. */
     public static function landingSection(User $user): ?string
     {
         $keys = array_column(self::sectionsFor($user), 'key');
-        $preferred = self::viewerFor($user) === self::PROFILE_COMERCIAL ? 'oportunidades' : 'visao-geral';
+        $preferred = 'visao-geral';
 
         return in_array($preferred, $keys, true) ? $preferred : ($keys[0] ?? null);
     }
@@ -179,7 +161,7 @@ final class Nr1Shell
     /** Entrada «Oportunidades NR-1» do grupo Comercial do menu do Admin (Admin Talents). */
     public static function opportunitiesMenuUrl(?User $user): ?string
     {
-        if ($user === null || ! $user->isSuperAdmin() || ! self::allows($user, 'oportunidades')) {
+        if ($user === null || ! $user->isTalentsAdmin() || ! self::allows($user, 'oportunidades')) {
             return null;
         }
 
@@ -211,7 +193,7 @@ final class Nr1Shell
     /** Tela de escolha de empresa do painel (só o Admin Talents). */
     public static function canPickCompany(User $user): bool
     {
-        return self::viewerFor($user) === self::PROFILE_TALENTS && self::allows($user, 'visao-geral', self::PROFILE_TALENTS);
+        return self::viewerFor($user) === self::PROFILE_TALENTS;
     }
 
     /** URL do item único «NR-1» do menu principal, ou null (sem acesso). */

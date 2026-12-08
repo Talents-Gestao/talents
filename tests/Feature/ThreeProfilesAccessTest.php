@@ -23,10 +23,9 @@ use Tests\Support\CreatesV11Campaign;
 use Tests\TestCase;
 
 /**
- * Perfis: Admin Talents (Owner: acesso total, ignora a matriz), Usuário Talents (não-Owner: só o que a matriz permite,
- * com o Painel sempre liberado), Administrador da empresa (tudo da própria empresa, nos módulos contratados) e Usuário da
- * empresa (básico + o que for atribuído). Nenhuma permissão concedida leva um perfil da empresa ao /admin nem aos dados
- * de outra empresa.
+ * Os três perfis internos: Admin Talents (acesso total, sem matriz nem is_owner), Administrador da empresa (tudo da
+ * própria empresa, nos módulos contratados) e Usuário (básico da empresa + o que for atribuído). Nenhuma permissão
+ * concedida leva um perfil da empresa ao /admin nem aos dados de outra empresa.
  */
 class ThreeProfilesAccessTest extends TestCase
 {
@@ -86,11 +85,11 @@ class ThreeProfilesAccessTest extends TestCase
             ->all();
     }
 
-    public function test_owner_without_grants_opens_every_admin_and_nr1_screen_including_opportunities(): void
+    public function test_admin_talents_without_grants_or_owner_flag_opens_every_admin_and_nr1_screen(): void
     {
         $company = $this->company('Empresa Alfa', '10.000.000/0001-10');
         $this->surveyOf($company);
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
         $this->assertSame(0, $admin->talentsWorkspace()->adminPermissions()->count());
 
         $routes = $this->adminIndexRoutes();
@@ -108,31 +107,6 @@ class ThreeProfilesAccessTest extends TestCase
             $this->assertNotSame(403, $this->actingAs($admin)->get('/nr1/'.$section.'?empresa='.$company->id)->getStatusCode(), $section);
         }
         $this->assertSame(Nr1Shell::PROFILE_TALENTS, Nr1Shell::viewerFor($admin));
-    }
-
-    public function test_talents_user_without_grants_sees_only_the_dashboard(): void
-    {
-        $company = $this->company('Empresa Ômega', '11.000.000/0001-11');
-        $this->surveyOf($company);
-        $user = User::factory()->superAdmin()->create(['is_owner' => false]);
-        $this->assertFalse($user->isTalentsAdmin());
-        $this->assertSame(0, $user->talentsWorkspace()->adminPermissions()->count());
-
-        $this->actingAs($user)->get(route('admin.dashboard'))->assertOk();
-        foreach ([
-            route('admin.financeiro.dashboard'),
-            route('admin.financeiro.vendas.index'),
-            route('admin.financeiro.comissoes.index'),
-            route('admin.users.index'),
-            route('admin.companies.index'),
-            route('admin.nr1-opportunities.index'),
-        ] as $url) {
-            $this->actingAs($user)->get($url)->assertForbidden();
-        }
-
-        $this->assertNull(Nr1Shell::viewerFor($user));
-        $this->actingAs($user)->get('/nr1/oportunidades')->assertForbidden();
-        $this->actingAs($user)->get('/nr1/visao-geral?empresa='.$company->id)->assertForbidden();
     }
 
     public function test_inactive_admin_talents_or_without_talents_workspace_is_blocked(): void
@@ -158,7 +132,7 @@ class ThreeProfilesAccessTest extends TestCase
     public function test_admin_talents_grants_and_revokes_a_module_for_a_company_user(): void
     {
         $company = $this->company('Empresa Gama', '30.000.000/0001-30');
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create();
         $user = User::factory()->companyUser($company->id)->create();
         $update = fn (array $permissions) => $this->actingAs($admin)->put(route('admin.companies.users.update', [$company, $user]), [
             'name' => $user->name,
@@ -288,7 +262,7 @@ class ThreeProfilesAccessTest extends TestCase
         $campaign->survey->forceFill(['requires_publication' => true, 'published_at' => now()])->save();
         $company = $campaign->company->id;
         $survey = $campaign->survey->id;
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create(['is_owner' => false]);
         $round = app(ReviewRoundService::class)->start($campaign->survey->fresh(), $admin);
 
         $sensitive = [
@@ -302,7 +276,7 @@ class ThreeProfilesAccessTest extends TestCase
             $this->actingAs($admin)->{$method}($url, $data)->assertRedirect(route('mfa.enroll'));
         }
 
-        $enrolled = User::factory()->talentsOwner()->mfaVerified()->create();
+        $enrolled = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => false]);
         foreach ($sensitive as [$method, $url, $data]) {
             $this->actingAs($enrolled)->{$method}($url, $data)->assertRedirect(route('mfa.challenge'));
         }

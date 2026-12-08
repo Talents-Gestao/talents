@@ -139,12 +139,11 @@ class CandidateLifecycleTest extends HiringVacancyTestCase
                 'existing_candidate_url' => route('admin.contratacao.candidatos.show', $candidate),
             ]);
 
-        // Sem permissão de restaurar, a mensagem vem sem link.
+        // Admin Talents sem o grant de restaurar na matriz também recebe o link (acesso total).
         $noRestore = $this->adminWith(['contratacao_vagas' => ['view', 'create'], 'contratacao_candidatos' => ['create']]);
         $this->actingAs($noRestore)
             ->post(route('admin.contratacao.vagas.applications.store', $vacancy), ['name' => 'Gil', 'email' => 'gil@example.com'])
-            ->assertSessionHasErrors('email')
-            ->assertSessionDoesntHaveErrors('existing_candidate_url');
+            ->assertSessionHasErrors(['email', 'existing_candidate_url']);
 
         $this->assertSame(0, HiringApplication::query()->count());
         $this->assertSame(1, TalentCandidate::query()->count());
@@ -220,22 +219,20 @@ class CandidateLifecycleTest extends HiringVacancyTestCase
         $this->assertSame('Indicação', $manual->source);
     }
 
-    public function test_vacancy_board_links_candidate_name_only_with_permission(): void
+    public function test_vacancy_board_links_candidate_name_for_every_admin_talents(): void
     {
         $vacancy = $this->vacancy();
         $candidate = TalentCandidate::query()->create(['name' => 'Lia']);
         app(HiringVacancyService::class)->addCandidate($vacancy, $candidate, null, null);
 
-        $withCandidates = $this->adminWith(['contratacao_vagas' => ['view'], 'contratacao_candidatos' => ['view']]);
-        $this->actingAs($withCandidates)
-            ->get(route('admin.contratacao.vagas.show', $vacancy))
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('applications.0.candidate.url', route('admin.contratacao.candidatos.show', $candidate)));
-
-        $vacanciesOnly = $this->adminWith(['contratacao_vagas' => ['view']]);
-        $this->actingAs($vacanciesOnly)
-            ->get(route('admin.contratacao.vagas.show', $vacancy))
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('applications.0.candidate.url', null));
+        foreach ([
+            $this->adminWith(['contratacao_vagas' => ['view'], 'contratacao_candidatos' => ['view']]),
+            $this->adminWith(['contratacao_vagas' => ['view']]),
+        ] as $admin) {
+            $this->actingAs($admin)
+                ->get(route('admin.contratacao.vagas.show', $vacancy))
+                ->assertInertia(fn (AssertableInertia $page) => $page
+                    ->where('applications.0.candidate.url', route('admin.contratacao.candidatos.show', $candidate)));
+        }
     }
 }

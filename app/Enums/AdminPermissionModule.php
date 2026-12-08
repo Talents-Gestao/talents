@@ -33,7 +33,7 @@ enum AdminPermissionModule: string
 
     /**
      * Pagar comissão antes do recebimento (até o saldo, acima do liberável) e assumir devolução como perda.
-     * Ação usada: «Criar». Não vem do grant legado «financeiro»: só o Admin Talents (Owner) ou quem receber na Equipe.
+     * Ação usada: «Criar». O Admin Talents tem acesso total; o módulo segue na matriz como os demais.
      */
     case FinanceiroComissoesAdiantamento = 'financeiro_comissoes_adiantamento';
     case FinanceiroContasBancarias = 'financeiro_contas_bancarias';
@@ -55,7 +55,7 @@ enum AdminPermissionModule: string
 
     /**
      * Anexos internos do candidato (restrito). Sem backfill e fora do legacyExpansionMap:
-     * só o Admin Talents (Owner) até ser concedido na Equipe.
+     * o Admin Talents tem acesso total.
      */
     case ContratacaoAnexos = 'contratacao_anexos';
 
@@ -146,26 +146,7 @@ enum AdminPermissionModule: string
     }
 
     /**
-     * Módulo só do Admin Talents (Owner): a Equipe, onde se concedem e revogam as permissões. Não entra na matriz nem
-     * vale por grant gravado.
-     */
-    public function isOwnerOnly(): bool
-    {
-        return $this === self::Equipe;
-    }
-
-    /**
-     * Módulos que a Equipe concede ao Usuário (Talents): todos, menos os só do Owner.
-     *
-     * @return list<self>
-     */
-    public static function grantable(): array
-    {
-        return array_values(array_filter(self::all(), static fn (self $m) => ! $m->isOwnerOnly()));
-    }
-
-    /**
-     * Módulos do /admin (a matriz da Equipe mostra grantable(), sem os só do Owner).
+     * Módulos exibidos na matriz de permissões (Equipe).
      * Capacitação fica de fora enquanto a tela estiver oculta.
      * Comercial · Resumo saiu da matriz após unificação na Gestão.
      *
@@ -249,8 +230,8 @@ enum AdminPermissionModule: string
     }
 
     /**
-     * Pais legados → filhos atuais (backfill e compatibilidade de grants antigos: canAccessAdmin e a matriz do front
-     * expandem o grant do pai para os filhos).
+     * Pais legados → filhos atuais. Usado só pelas migrations de backfill já executadas (não decide acesso: o Admin
+     * Talents tem acesso total e a matriz não é mais expandida em tempo de execução).
      *
      * @return array<string, list<self>>
      */
@@ -290,25 +271,5 @@ enum AdminPermissionModule: string
                 self::CompaniesContratosFechados,
             ],
         ];
-    }
-
-    /**
-     * Módulos legados que ainda cobrem este submódulo (grant antigo, ex.: «financeiro» → «financeiro_vendas»).
-     *
-     * @return list<self>
-     */
-    public function legacyParents(): array
-    {
-        $parents = [];
-        foreach (self::legacyExpansionMap() as $parentValue => $children) {
-            foreach ($children as $child) {
-                if ($child === $this) {
-                    $parents[] = self::from($parentValue);
-                    break;
-                }
-            }
-        }
-
-        return $parents;
     }
 }

@@ -208,7 +208,7 @@ class FeedbackEmployeeMergeTest extends TestCase
         $this->assertSame(0, CompanyEmployee::query()->whereNotNull('merged_into_employee_id')->count());
     }
 
-    public function test_talents_admin_needs_edit_and_the_selected_company(): void
+    public function test_talents_admin_needs_the_selected_company_and_the_company_admin_is_refused(): void
     {
         $as = function (array $actions, ?Company $company = null) {
             $user = User::factory()->superAdmin()->create(['is_owner' => false]);
@@ -220,7 +220,12 @@ class FeedbackEmployeeMergeTest extends TestCase
             return $this->actingAs($user)->withSession([FeedbackCompanyContext::SESSION_KEY => ($company ?? $this->company)->id]);
         };
 
-        $as([PermissionAction::View])->get(route('admin.feedbacks.employees.duplicates'))->assertForbidden();
+        // Só «ver» na matriz: acesso total do Admin Talents. Administrador da empresa pelo /admin: 403.
+        $as([PermissionAction::View])->get(route('admin.feedbacks.employees.duplicates'))->assertOk();
+        $this->actingAs(User::factory()->companyAdmin($this->company->id)->create())
+            ->withSession([FeedbackCompanyContext::SESSION_KEY => $this->company->id])
+            ->get(route('admin.feedbacks.employees.duplicates'))
+            ->assertForbidden();
         $as([PermissionAction::View, PermissionAction::Edit])->get(route('admin.feedbacks.employees.duplicates'))->assertOk();
         $as([PermissionAction::View, PermissionAction::Edit], $this->createFeedbackCompany(['name' => 'Outra']))
             ->get(route('admin.feedbacks.employees.merge.preview', ['principal' => $this->primary->id, 'absorvido' => $this->duplicate->id]))

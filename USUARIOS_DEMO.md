@@ -23,14 +23,12 @@ Se você rodar `php artisan` no PowerShell com XAMPP, aparece `could not find dr
 
 | Perfil | E-mail | Senha | Papel | Onde acessa |
 |--------|--------|--------|--------|----------------|
-| **Admin Talents** | `admin@talents.local` | `password` | Admin Talents (`super_admin`, Owner): acesso total, único que acessa a Equipe | `/admin` — painel Talents (empresas, planos, templates NR-1, **Configurações** IA/SMTP, etc.) |
+| **Admin Talents** | `admin@talents.local` | `password` | Admin Talents (`super_admin`): acesso total | `/admin` — painel Talents (empresas, planos, templates NR-1, **Configurações** IA/SMTP, etc.) |
 | **RH demo (empresa)** | `rh@empresa.local` | `password` | Administrador da empresa (`company_admin`) | `/client` — painel da **Empresa Demo** (pesquisas, resultados, setores, etc.) |
 | **Líder demo (empresa)** | `lider@empresa.local` | `password` | Usuário (`company_user`), com Tarefas (ver/editar) atribuído na matriz do portal | `/client/feedbacks` — feedbacks da equipe do líder; `/client/tarefas` |
 | **RH Inovação Plus** | `rh@inovacao.local` | `password` | Administrador da empresa (`company_admin`) | `/client` — segunda empresa demo (feedbacks) |
-| **Vendedora Karen** | `karen@talents.local` | `password` | Usuário Talents (`super_admin`, não-Owner) + vendedora (`is_commercial`); sem permissões marcadas vê só o Painel | Propostas atribuídas à Karen nos cenários demo |
-| **Vendedora Luciana** | `luciana@talents.local` | `password` | Usuário Talents (`super_admin`, não-Owner) + vendedora (`is_commercial`); sem permissões marcadas vê só o Painel | Propostas atribuídas à Luciana nos cenários demo |
-
-Os perfis são rótulos sobre `is_owner` + matriz: **Admin Talents** é o Owner (acesso total); **Usuário** Talents vê o Painel e o que o Admin Talents marcar em Configuração → Equipe. Com `db:seed --class=Nr1DemoSeeder` (só local/testing) entram também `demo-owner@talents.local` (Admin Talents) e `demo-comercial@talents.local` (Usuário Talents só com Oportunidades NR-1, ver e editar: o perfil Comercial do painel NR-1).
+| **Vendedora Karen** | `karen@talents.local` | `password` | Admin Talents + vendedora (`is_commercial`) | Propostas atribuídas à Karen nos cenários demo |
+| **Vendedora Luciana** | `luciana@talents.local` | `password` | Admin Talents + vendedora (`is_commercial`) | Propostas atribuídas à Luciana nos cenários demo |
 
 ## Comercial e financeiro (dados de teste)
 

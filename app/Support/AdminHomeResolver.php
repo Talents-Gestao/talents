@@ -9,8 +9,8 @@ class AdminHomeResolver
 {
     public function routeNameFor(User $user): ?string
     {
-        // Home do admin: qualquer membro ativo da Equipe (o Painel é sempre liberado, inclusive ao Usuário Talents).
-        return $user->isTalentsMember() ? 'admin.dashboard' : null;
+        // Só o Admin Talents tem a home do admin.
+        return $user->isTalentsAdmin() ? 'admin.dashboard' : null;
     }
 
     public function urlFor(User $user): string

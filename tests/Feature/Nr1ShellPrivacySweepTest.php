@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\AdminPermissionModule;
-use App\Enums\PermissionAction;
-use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -89,25 +86,6 @@ class Nr1ShellPrivacySweepTest extends TestCase
         }
         foreach (['nr1.resultados', 'nr1.parecer', 'nr1.plano-de-acao', 'nr1.oportunidades'] as $name) {
             $this->get(route($name))->assertRedirect(); // sem login: nunca abre
-        }
-    }
-
-    public function test_the_limited_commercial_profile_gets_the_queue_and_nothing_from_the_results(): void
-    {
-        $c = $this->published('Empresa Minha');
-        $user = User::factory()->superAdmin()->create(['is_owner' => false]);
-        AdminUserPermission::query()->create([
-            'user_workspace_id' => $user->workspaces()->firstOrFail()->id,
-            'module' => AdminPermissionModule::Nr1Oportunidades,
-            'action' => PermissionAction::View,
-        ]);
-
-        $json = $this->payloadJson($this->actingAs($user)->get(route('nr1.oportunidades'))->assertOk());
-        foreach (['"dimensions"', '"sectors"', '"measures"', '"participation"', '"documents"', '"recommendations"', $c->survey->public_token] as $leak) {
-            $this->assertStringNotContainsString($leak, $json, "o Comercial não recebe {$leak}");
-        }
-        foreach (['nr1.resultados', 'nr1.plano-de-acao', 'nr1.parecer', 'nr1.campanha', 'nr1.visao-geral'] as $name) {
-            $this->actingAs($user)->get(route($name, ['empresa' => $c->company->id, 'campanha' => $c->survey->id]))->assertForbidden();
         }
     }
 

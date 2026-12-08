@@ -287,15 +287,13 @@ class Nr1V11CampaignTrainingsTest extends TestCase
         $this->assertSame(1, Nr1Opportunity::query()->count());
     }
 
-    public function test_company_and_plain_admins_cannot_mark_contracted_or_edit_eligibles(): void
+    public function test_company_cannot_mark_contracted_or_edit_eligibles(): void
     {
         $c = $this->campaign();
         $eligibleUrl = route('admin.companies.surveys.campaign.eligible', [$c->company->id, $c->survey->id]);
         $uncontractUrl = route('admin.companies.surveys.campaign.uncontract', [$c->company->id, $c->survey->id]);
         $showUrl = route('admin.companies.surveys.campaign.show', [$c->company->id, $c->survey->id]);
-        $plain = User::factory()->superAdmin()->create(['is_owner' => false]);
-
-        foreach ([$c->admin, $plain] as $user) {
+        foreach ([$c->admin, User::factory()->companyUser($c->company->id)->create()] as $user) {
             $this->actingAs($user)->post($this->contractUrl($c), $this->onlineData())->assertForbidden();
             $this->actingAs($user)->post($uncontractUrl, ['modality' => 'online', 'audience' => 'time'])->assertForbidden();
             $this->actingAs($user)->post($eligibleUrl, ['eligible_count' => 50, 'eligible_source' => 'RH'])->assertForbidden();

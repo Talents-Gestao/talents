@@ -92,7 +92,7 @@ class Nr1QuestionnaireDownloadTest extends TestCase
     public function test_talents_admin_downloads_by_campaign_and_by_template(): void
     {
         $campaign = $this->v11Campaign(withResponses: false);
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create();
 
         $response = $this->actingAs($admin)
             ->get(route('admin.companies.surveys.campaign.questionnaire', [$campaign->company->id, $campaign->survey->id]))
@@ -169,7 +169,7 @@ class Nr1QuestionnaireDownloadTest extends TestCase
             'method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_PRODUCTION_V1),
         ]);
 
-        $this->actingAs(User::factory()->talentsOwner()->create())
+        $this->actingAs(User::factory()->superAdmin()->create())
             ->get(route('admin.companies.surveys.campaign.questionnaire', [$campaign->company->id, $legacy->id]))
             ->assertNotFound();
         $this->actingAs(User::factory()->companyAdmin($campaign->company->id)->create())
@@ -181,7 +181,7 @@ class Nr1QuestionnaireDownloadTest extends TestCase
     {
         $this->withoutVite();
         $campaign = $this->v11Campaign(withResponses: false);
-        $admin = User::factory()->talentsOwner()->create();
+        $admin = User::factory()->superAdmin()->create();
         $companyAdmin = User::factory()->companyAdmin($campaign->company->id)->create();
         $companyUser = User::factory()->companyUser($campaign->company->id)->create();
         UserPermission::query()->create([

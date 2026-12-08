@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Quem enxerga cada aviso do NR-1 (as demais origens seguem como sempre foram). Vale para a lista, o contador, o sino e o
  * e-mail, para que ninguém receba aviso de uma área que não pode abrir:
- *  - «nova oportunidade»: Comercial (módulo nr1_oportunidades) e o Admin Talents (Owner);
- *  - «nova solicitação de proposta ou conversa»: Equipe Talents com acesso às empresas, e o Admin Talents (Owner);
+ *  - «nova oportunidade»: Admin Talents;
+ *  - «nova solicitação de proposta ou conversa»: Admin Talents;
  *  - «relatório publicado»: usuários da empresa com acesso a Relatórios.
  */
 final class NoticeVisibility

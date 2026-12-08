@@ -82,8 +82,8 @@ class UserFactory extends Factory
     }
 
     /**
-     * Admin Talents (Owner): acesso total, sem depender da matriz de permissões. O padrão de superAdmin() é o Usuário
-     * Talents sem permissão alguma (só o Painel), para os testes de recusa (403).
+     * Admin Talents gravado com a coluna legada `is_owner` ligada. Hoje equivale a superAdmin(): todo Admin Talents tem
+     * acesso total e a coluna não decide mais nada. Mantido para os testes que já o usam.
      */
     public function talentsOwner(): static
     {

@@ -28,13 +28,13 @@ class SettingsPageTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_super_admin_without_permission_cannot_access_admin_settings(): void
+    public function test_admin_talents_without_grants_can_access_admin_settings(): void
     {
         $user = User::factory()->superAdmin()->create(['is_owner' => false]);
 
         $this->actingAs($user)
             ->get('/admin/settings')
-            ->assertForbidden();
+            ->assertOk();
     }
 
     public function test_super_admin_can_view_admin_settings(): void

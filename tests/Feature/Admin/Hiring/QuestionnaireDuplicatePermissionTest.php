@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Hiring;
 
+use App\Models\Company;
+use App\Models\User;
 use Inertia\Testing\AssertableInertia;
 
 class QuestionnaireDuplicatePermissionTest extends InterviewTestCase
 {
-    public function test_duplicate_button_is_hidden_and_refused_without_create(): void
+    public function test_duplicate_button_shows_for_admin_talents_and_the_company_is_refused(): void
     {
         $questionnaire = $this->questionnaire();
 
+        // Admin Talents sem create na matriz: vê o botão (acesso total). A empresa não entra no /admin.
         $viewer = $this->adminWith(['entrevistas_roteiros' => ['view', 'edit']]);
-        $this->actingAs($viewer)
-            ->get(route('admin.entrevistas.roteiros.index'))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('can.duplicate', false));
         $this->actingAs($viewer)
             ->get(route('admin.entrevistas.roteiros.edit', $questionnaire))
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('can.duplicate', false));
-        $this->actingAs($viewer)->post(route('admin.entrevistas.roteiros.duplicate', $questionnaire))->assertForbidden();
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('can.duplicate', true));
+        $companyAdmin = User::factory()->companyAdmin(Company::query()->create(['name' => 'Cliente', 'is_active' => true])->id)->create();
+        $this->actingAs($companyAdmin)->post(route('admin.entrevistas.roteiros.duplicate', $questionnaire))->assertForbidden();
 
         $creator = $this->adminWith(['entrevistas_roteiros' => ['view', 'create']]);
         $this->actingAs($creator)

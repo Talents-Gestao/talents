@@ -9,7 +9,7 @@ import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
     mode: String,
@@ -18,12 +18,9 @@ const props = defineProps({
     permissionActions: { type: Array, default: () => [] },
     defaultPermissions: { type: Array, default: () => [] },
     mfa: { type: Object, default: () => ({ active: false, can_reset: false }) },
-    // «Usuário (acesso por permissões)» e «Admin Talents (acesso total)», nessa ordem.
-    profiles: { type: Array, default: () => [] },
+    // Toda conta da Equipe é Admin Talents: acesso total, sem a matriz. A matriz fica para perfis sem acesso total.
+    fullAccess: { type: Boolean, default: true },
 });
-
-const PROFILE_ADMIN = 'admin_talents';
-const PROFILE_USER = 'usuario';
 
 const resetMfa = () => {
     if (window.confirm('Resetar a verificação em duas etapas deste usuário? Ele será avisado por e-mail e fará nova inscrição.')) {
@@ -31,8 +28,10 @@ const resetMfa = () => {
     }
 };
 
-// Novo usuário: a sugestão vem pré-marcada (o Owner desmarca o que não quiser); edição: os grants gravados.
 const initialPermissions = () => {
+    if (props.fullAccess) {
+        return [];
+    }
     if (props.mode === 'edit') {
         return [...(props.user?.permissions ?? [])];
     }
@@ -45,16 +44,11 @@ const payCommission = ref(initialPercent > 0);
 const form = useForm({
     name: props.user?.name ?? '',
     email: props.user?.email ?? '',
-    // Padrão: Usuário (menor privilégio).
-    profile: props.user?.profile ?? PROFILE_USER,
     is_active: props.user?.is_active ?? true,
     is_commercial: props.user?.is_commercial ?? false,
     commission_percent: initialPercent,
     permissions: initialPermissions(),
 });
-
-const fullAccess = computed(() => form.profile === PROFILE_ADMIN);
-const profileHint = computed(() => props.profiles.find((p) => p.value === form.profile)?.hint ?? '');
 
 watch(payCommission, (enabled) => {
     if (!enabled) {
@@ -63,12 +57,12 @@ watch(payCommission, (enabled) => {
 });
 
 const grantAll = () => {
+    if (props.fullAccess) {
+        return;
+    }
     const next = [];
     for (const m of props.permissionModules) {
         for (const a of props.permissionActions) {
-            if (a.only_modules && !a.only_modules.includes(m.value)) {
-                continue;
-            }
             next.push({ module: m.value, action: a.value });
         }
     }
@@ -76,6 +70,9 @@ const grantAll = () => {
 };
 
 const clearAll = () => {
+    if (props.fullAccess) {
+        return;
+    }
     form.permissions = [];
 };
 
@@ -83,9 +80,9 @@ const submit = () => {
     if (!payCommission.value) {
         form.commission_percent = 0;
     }
-    // Admin Talents: acesso total, a matriz não é enviada (o servidor não grava linhas para o Owner).
+    // Acesso total: não envia a matriz, e as permissões já gravadas ficam como estão.
     const payload = form.transform((data) => {
-        if (data.profile !== PROFILE_ADMIN) {
+        if (!props.fullAccess) {
             return data;
         }
         const { permissions, ...rest } = data;
@@ -100,14 +97,14 @@ const submit = () => {
 </script>
 
 <template>
-    <Head :title="mode === 'create' ? 'Novo membro da Equipe' : 'Editar membro da Equipe'" />
+    <Head :title="mode === 'create' ? 'Novo Admin Talents' : 'Editar Admin Talents'" />
 
     <AdminLayout>
         <template #header>
             <FormPageHeader
                 :back-href="route('admin.users.index')"
                 back-label="Equipe"
-                :title="mode === 'create' ? 'Novo membro da Equipe' : 'Editar membro da Equipe'"
+                :title="mode === 'create' ? 'Novo Admin Talents' : 'Editar Admin Talents'"
             />
         </template>
 
@@ -152,31 +149,12 @@ const submit = () => {
                 :disabled="form.processing"
             />
 
-            <fieldset>
-                <legend class="text-sm font-medium text-gray-700">Perfil</legend>
-                <div class="mt-2 flex flex-wrap gap-4">
-                    <label v-for="option in profiles" :key="option.value" class="flex items-center gap-2 text-sm text-slate-800">
-                        <input
-                            v-model="form.profile"
-                            type="radio"
-                            name="profile"
-                            :value="option.value"
-                            class="border-gray-300 text-talents-700"
-                        />
-                        {{ option.label }}
-                    </label>
-                </div>
-                <p v-if="profileHint" class="mt-1 text-xs text-slate-600">{{ profileHint }}</p>
-                <InputError class="mt-1" :message="form.errors.profile" />
-            </fieldset>
-
             <div v-if="fullAccess" class="rounded-xl border border-talents-200 bg-talents-50 px-4 py-3 text-sm text-talents-950">
                 <p class="font-semibold">Acesso total</p>
                 <p class="mt-1 text-talents-900/90">
-                    Admin {{ $org }} vê e faz tudo no sistema, em todas as empresas, inclusive módulos novos, e é o único que
-                    acessa a Equipe e concede ou revoga permissões. As ações sensíveis do NR-1 continuam pedindo a
-                    verificação em duas etapas. O que o Administrador da empresa e o Usuário da empresa veem é definido em
-                    Clientes → empresa → Usuários.
+                    Admin {{ $org }} vê e faz tudo no sistema, em todas as empresas, inclusive módulos novos. As ações
+                    sensíveis do NR-1 continuam pedindo a verificação em duas etapas. O que o Administrador da empresa e o
+                    Usuário veem é definido em Clientes → empresa → Usuários.
                 </p>
             </div>
 
@@ -219,7 +197,7 @@ const submit = () => {
                 <p class="text-sm font-semibold text-gray-900">Verificação em duas etapas</p>
                 <p class="mt-1 text-xs text-gray-600">
                     {{ mfa.active ? 'Ativa neste usuário.' : 'Este usuário não tem verificação em duas etapas ativa.' }}
-                    Só o Admin {{ $org }} reseta (nunca a própria conta); o reset é registrado e o usuário é avisado por e-mail.
+                    Qualquer Admin {{ $org }} pode resetar (nunca a própria conta); o reset é registrado e o usuário é avisado por e-mail.
                 </p>
                 <button v-if="mfa.active" type="button" class="mt-2 rounded-md border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-800" @click="resetMfa">Resetar verificação em duas etapas</button>
             </div>

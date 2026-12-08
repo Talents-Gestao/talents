@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Actions\SyncAdminUserPermissions;
 use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
@@ -200,7 +199,7 @@ class User extends Authenticatable
 
     public function canAccess(PermissionModule $module, PermissionAction $action): bool
     {
-        // Admin Talents (Owner): acesso total aos módulos de qualquer empresa (telas do admin que reaproveitam o portal).
+        // Admin Talents: acesso total aos módulos de qualquer empresa (telas do admin que reaproveitam o portal).
         if ($this->isTalentsAdmin()) {
             return true;
         }
@@ -254,10 +253,12 @@ class User extends Authenticatable
     }
 
     /**
-     * Membro da Equipe Talents: super_admin com conta ativa e vínculo Talents ativo. Entra no /admin (Painel sempre
-     * liberado); o resto depende do perfil: Admin Talents (Owner, acesso total) ou Usuário (só o que a matriz liberar).
+     * Admin Talents: super_admin com conta ativa e vínculo Talents ativo. Um dos três perfis internos (com
+     * Administrador da empresa e Usuário) e o único que entra no /admin. Tem acesso total, a todas as empresas e a
+     * módulos futuros: não depende de `is_owner` nem da matriz de permissões (admin_user_permissions). O step-up de
+     * MFA das ações sensíveis do NR-1 continua valendo à parte (middleware `mfa:stepup`).
      */
-    public function isTalentsMember(): bool
+    public function isTalentsAdmin(): bool
     {
         if (! $this->isSuperAdmin() || ! $this->isActive()) {
             return false;
@@ -269,148 +270,22 @@ class User extends Authenticatable
     }
 
     /**
-     * Admin Talents: membro ativo da Equipe marcado como Owner (`is_owner`). Acesso total, a todas as empresas e a
-     * módulos futuros, sem consultar a matriz; é o único que acessa a Equipe e concede ou revoga permissões. O step-up
-     * de MFA das ações sensíveis do NR-1 continua valendo à parte (middleware `mfa:stepup`).
-     */
-    public function isTalentsAdmin(): bool
-    {
-        return $this->isTalentsMember() && $this->ownsTalentsWorkspace();
-    }
-
-    /** Owner pelo vínculo Talents (mesmo com outro vínculo em foco) ou pelo vínculo ativo, como antes. */
-    private function ownsTalentsWorkspace(): bool
-    {
-        return (bool) $this->talentsWorkspace()?->isOwner() || $this->isOwner();
-    }
-
-    /**
-     * Acesso às telas do /admin. Admin Talents (Owner): tudo. Usuário (Talents): o Painel e o que a matriz
-     * (admin_user_permissions) liberar, incluindo grants legados que cobrem os submódulos. Administrador da empresa e
-     * Usuário da empresa nunca entram no /admin.
+     * Acesso às telas do /admin. Só o Admin Talents entra, em qualquer módulo e ação; Administrador da empresa e
+     * Usuário nunca entram no /admin, nem com permissão concedida.
      */
     public function canAccessAdmin(AdminPermissionModule $module, PermissionAction $action): bool
     {
-        if (! $this->isTalentsMember()) {
-            return false;
-        }
-
-        // Painel (home): leitura para qualquer membro ativo da Equipe, mesmo sem grant explícito.
-        if ($module === AdminPermissionModule::Dashboard && $action === PermissionAction::View) {
-            return true;
-        }
-
-        if ($this->ownsTalentsWorkspace()) {
-            return true;
-        }
-
-        // Equipe (conceder e revogar permissões): só o Owner, nem com grant gravado.
-        if ($module->isOwnerOnly()) {
-            return false;
-        }
-
-        $talentsWorkspace = $this->talentsWorkspace();
-        $permissions = $talentsWorkspace->relationLoaded('adminPermissions')
-            ? $talentsWorkspace->adminPermissions
-            : $talentsWorkspace->adminPermissions()->get();
-
-        $hasGrant = static function (string $moduleValue) use ($permissions, $action): bool {
-            foreach ($permissions as $p) {
-                $mod = $p->module instanceof AdminPermissionModule ? $p->module->value : (string) $p->module;
-                $act = $p->action instanceof PermissionAction ? $p->action->value : (string) $p->action;
-                if ($mod === $moduleValue && $act === $action->value) {
-                    return true;
-                }
-            }
-
-            return false;
-        };
-
-        if ($hasGrant($module->value)) {
-            return true;
-        }
-
-        // Grants legados (ex.: financeiro) ainda cobrem os submódulos.
-        foreach ($module->legacyParents() as $parent) {
-            if ($hasGrant($parent->value)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public function hasAllAdminPermissions(): bool
-    {
-        if (! $this->isTalentsMember()) {
-            return false;
-        }
-
-        if ($this->ownsTalentsWorkspace()) {
-            return true;
-        }
-
-        $needed = count(SyncAdminUserPermissions::allGrants());
-
-        return $this->talentsWorkspace()->adminPermissions()->count() >= $needed;
+        return $this->isTalentsAdmin();
     }
 
     /**
-     * Permissões do /admin para o front (useAdminPermissions): `*` só para o Admin Talents (Owner); para o Usuário
-     * (Talents), a matriz gravada, com o Painel sempre visível e os grants legados expandidos para os submódulos.
+     * Permissões do /admin para o front (useAdminPermissions): acesso total para o Admin Talents; vazio para os demais.
      *
      * @return array<string, mixed>
      */
     public function adminPermissionMatrixForFrontend(): array
     {
-        if (! $this->isTalentsMember()) {
-            return [];
-        }
-
-        if ($this->ownsTalentsWorkspace()) {
-            return ['*' => true];
-        }
-
-        $talentsWorkspace = $this->talentsWorkspace();
-        $rows = $talentsWorkspace->relationLoaded('adminPermissions')
-            ? $talentsWorkspace->adminPermissions
-            : $talentsWorkspace->adminPermissions()->get();
-
-        $matrix = [];
-        foreach ($rows as $p) {
-            $mod = $p->module instanceof AdminPermissionModule ? $p->module->value : (string) $p->module;
-            $act = $p->action instanceof PermissionAction ? $p->action->value : (string) $p->action;
-            $matrix[$mod] ??= [];
-            $matrix[$mod][] = $act;
-        }
-
-        // Painel sempre visível (alinhado a canAccessAdmin).
-        $matrix[AdminPermissionModule::Dashboard->value] = array_merge(
-            $matrix[AdminPermissionModule::Dashboard->value] ?? [],
-            [PermissionAction::View->value],
-        );
-
-        // Grants legados expõem os submódulos (alinhado a legacyParents em canAccessAdmin).
-        foreach (AdminPermissionModule::legacyExpansionMap() as $parentValue => $children) {
-            if (! isset($matrix[$parentValue])) {
-                continue;
-            }
-            foreach ($children as $child) {
-                $matrix[$child->value] = array_merge($matrix[$child->value] ?? [], $matrix[$parentValue]);
-            }
-        }
-
-        foreach (AdminPermissionModule::all() as $module) {
-            if ($module->isOwnerOnly()) {
-                unset($matrix[$module->value]);
-            }
-        }
-
-        foreach ($matrix as $key => $actions) {
-            $matrix[$key] = array_values(array_unique($actions));
-        }
-
-        return $matrix;
+        return $this->isTalentsAdmin() ? ['*' => true] : [];
     }
 
     /**
@@ -489,21 +364,6 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->contextRole() === UserRole::SuperAdmin;
-    }
-
-    /**
-     * Owner da Equipe Talents (perfil Admin Talents): `is_owner` do vínculo ativo, ou da coluna do usuário quando não há
-     * vínculo em foco. Só vale no vínculo Talents (UserWorkspace::isOwner).
-     */
-    public function isOwner(): bool
-    {
-        $workspace = $this->activeWorkspace();
-
-        if ($workspace) {
-            return $workspace->isOwner();
-        }
-
-        return (bool) $this->is_owner;
     }
 
     public function isCompanyAdmin(): bool
