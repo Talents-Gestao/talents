@@ -460,12 +460,28 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
 .fr.lid h3{color:#fff}
 .fr.lid p{color:#D8CCE5}
 .fr.lid .olhares li{background:#fff;color:var(--noite)}
+/* #solucoes no mobile: slider com 1 card por vez e ~8% do próximo à direita (scroll-snap, sem biblioteca) */
+.fr-dots{display:none}
 @media (max-width:760px){
-  .fr-grid.dois{grid-template-columns:minmax(0,1fr);gap:20px}
-  .fr-grid.dois>.fr{min-width:0;padding:28px 24px}
+  .fr-grid.dois{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc(92% - 12px);gap:12px;align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:4px 0 8px;cursor:grab}
+  .fr-grid.dois::-webkit-scrollbar{display:none}
+  .fr-grid.dois.arrastando{scroll-snap-type:none;scroll-behavior:auto;cursor:grabbing;user-select:none}
+  .fr-grid.dois:focus-visible{outline:3px solid var(--lavanda);outline-offset:4px;border-radius:24px}
+  .fr-grid.dois>.fr{min-width:0;padding:28px 24px;scroll-snap-align:center;scroll-snap-stop:always}
+  .fr-grid.dois>.fr:hover{transform:none}
   .fr-grid.dois .fr h3{overflow-wrap:anywhere}
+  .fr-grid.dois .fr p{max-width:none}
   .fr .olhares{flex-wrap:wrap;min-width:0}
   .fr .olhares li{max-width:100%}
+  .fr-dots{display:flex;justify-content:center;gap:4px;margin-top:14px}
+  .fr-dots button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+  .fr-dots button::before{content:"";width:9px;height:9px;border-radius:50%;background:#D5C8E2;transition:background .25s,transform .25s}
+  .fr-dots button[aria-current=true]::before{background:var(--roxo);transform:scale(1.2)}
+  .fr-dots button:focus-visible{outline:2px solid var(--roxo);outline-offset:2px;border-radius:50%}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){
+  .fr-grid.dois{scroll-behavior:auto}
+  .fr-dots button::before{transition:none}
 }
 .quote .nao{max-width:980px;margin-inline:auto}
 .dp.num-card{gap:8px;justify-content:flex-start}
@@ -613,10 +629,10 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       </div>
       <p>Atuamos em diferentes níveis de contratação, com destaque para lideranças, e oferecemos soluções complementares em gestão de pessoas.</p>
     </div>
-    <div class="fr-grid dois">
-      <article class="fr reveal spot"><span class="kicker">Solução principal</span><h3>Contratação Estratégica</h3><p>Identificamos e avaliamos profissionais a partir de quatro olhares, para apoiar decisões de contratação mais criteriosas e seguras.</p>
+    <div class="fr-grid dois" id="fr-slider" aria-roledescription="carousel" aria-label="Soluções principais">
+      <article class="fr reveal spot" aria-roledescription="slide" aria-label="1 de 2"><span class="kicker">Solução principal</span><h3>Contratação Estratégica</h3><p>Identificamos e avaliamos profissionais a partir de quatro olhares, para apoiar decisões de contratação mais criteriosas e seguras.</p>
         <ul class="olhares"><li>Necessidades do negócio</li><li>Competências técnicas</li><li>Perfil comportamental</li><li>Cultura organizacional</li></ul></article>
-      <article class="fr lid reveal spot"><span class="kicker">Nosso diferencial</span><h3>Contratação Estratégica de Lideranças</h3><p>Uma liderança influencia diretamente o desempenho das equipes, a cultura e os resultados do negócio. Por isso, sua contratação exige critérios que vão além da experiência técnica.</p>
+      <article class="fr lid reveal spot" aria-roledescription="slide" aria-label="2 de 2"><span class="kicker">Nosso diferencial</span><h3>Contratação Estratégica de Lideranças</h3><p>Uma liderança influencia diretamente o desempenho das equipes, a cultura e os resultados do negócio. Por isso, sua contratação exige critérios que vão além da experiência técnica.</p>
         <ul class="olhares"><li>Competências de gestão</li><li>Tomada de decisão</li><li>Perfil comportamental</li><li>Alinhamento aos objetivos</li></ul></article>
     </div>
 
@@ -1066,6 +1082,26 @@ function mtDecode(code){
   bt.addEventListener('click',()=>setMenu(!mn.classList.contains('open')));
   mn.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
   matchMedia('(min-width:961px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
+  (()=>{
+    const sl=document.getElementById('fr-slider');if(!sl)return;
+    const cards=[...sl.children],mq=matchMedia('(max-width:760px)'),reduz=matchMedia('(prefers-reduced-motion: reduce)');
+    const dots=document.createElement('div');dots.className='fr-dots';dots.setAttribute('role','group');dots.setAttribute('aria-label','Escolher card');
+    cards.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Ir para o card '+(i+1)+' de '+cards.length);b.addEventListener('click',()=>ir(i));dots.appendChild(b)});
+    sl.after(dots);
+    const ativo=()=>{const m=sl.scrollLeft+sl.clientWidth/2;let best=0,d=1e9;cards.forEach((c,i)=>{const cc=c.offsetLeft+c.offsetWidth/2-sl.offsetLeft,dd=Math.abs(cc-m);if(dd<d){d=dd;best=i}});return best};
+    const marca=()=>{const a=ativo();[...dots.children].forEach((b,i)=>b.setAttribute('aria-current',i===a))};
+    function ir(i){const c=cards[Math.max(0,Math.min(cards.length-1,i))];sl.scrollTo({left:c.offsetLeft-sl.offsetLeft-(sl.clientWidth-c.offsetWidth)/2,behavior:reduz.matches?'auto':'smooth'})}
+    const liga=()=>{if(mq.matches){sl.tabIndex=0}else{sl.removeAttribute('tabindex')}marca()};
+    mq.addEventListener('change',liga);liga();
+    let t;sl.addEventListener('scroll',()=>{cancelAnimationFrame(t);t=requestAnimationFrame(marca)},{passive:true});
+    sl.addEventListener('keydown',e=>{if(!mq.matches)return;if(e.key==='ArrowRight'){e.preventDefault();ir(ativo()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();ir(ativo()-1)}});
+    let x0=null,s0=0,i0=0,moveu=false;
+    sl.addEventListener('pointerdown',e=>{if(!mq.matches||e.pointerType!=='mouse'||e.button!==0)return;x0=e.clientX;s0=sl.scrollLeft;i0=ativo();moveu=false;sl.classList.add('arrastando');sl.setPointerCapture(e.pointerId)});
+    sl.addEventListener('pointermove',e=>{if(x0===null)return;const dx=e.clientX-x0;if(Math.abs(dx)>4)moveu=true;sl.scrollLeft=s0-dx});
+    const solta=e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;sl.classList.remove('arrastando');ir(Math.abs(dx)>40?i0+(dx<0?1:-1):ativo())};
+    sl.addEventListener('pointerup',solta);sl.addEventListener('pointercancel',solta);
+    sl.addEventListener('click',e=>{if(moveu){e.preventDefault();e.stopPropagation();moveu=false}},true);
+  })();
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 </script>
