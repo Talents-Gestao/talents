@@ -25,6 +25,7 @@ use App\Support\Nr1Shell\Nr1ShellPageData;
 use App\Support\Nr1Shell\Nr1ShellPreview;
 use App\Support\Nr1Shell\Nr1ShellStageD;
 use App\Support\SurveyPublicationGate;
+use App\Tenancy\TenantBrand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -108,7 +109,7 @@ class ShellController extends Controller
                 },
                 'backLabel' => match (true) {
                     $profile === Nr1Shell::PROFILE_EMPRESA, $profile === Nr1Shell::PROFILE_TALENTS && $context->company !== null => '← Voltar à empresa',
-                    default => '← Voltar ao Talents',
+                    default => '← Voltar ao '.TenantBrand::name(),
                 },
                 'preview' => $profile === Nr1Shell::PROFILE_TALENTS ? $this->previewLinks($context->company, $context->survey) : null,
             ],

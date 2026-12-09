@@ -75,7 +75,7 @@ onMounted(() => {
             </template>
 
             <div v-if="solutions.recommendations.length" class="n1-g12">
-                <article v-for="item in solutions.recommendations" :key="item.id" class="n1-offer c6" :style="{ '--dim': '#7c4dbd' }">
+                <article v-for="item in solutions.recommendations" :key="item.id" class="n1-offer c6" :style="{ '--dim': 'rgb(var(--brand-7c4dbd))' }">
                     <div class="n1-row" style="justify-content: flex-start; flex-wrap: wrap; gap: 8px">
                         <DimensionBadge :title="item.factor" :size="26" />
                         <LevelPill :risk="item.risk_level" :label="`${item.factor} · ${item.score_label}/5 · ${item.band_label}`" />

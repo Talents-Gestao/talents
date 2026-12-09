@@ -312,7 +312,7 @@ function onCardDragEnd(columnKey, evt) {
     cursor: grabbing;
     opacity: 0.95;
     box-shadow:
-        0 12px 28px -8px rgb(99 42 126 / 0.28),
+        0 12px 28px -8px rgb(var(--brand-632a7e) / 0.28),
         0 4px 10px -4px rgb(15 23 42 / 0.12);
 }
 </style>

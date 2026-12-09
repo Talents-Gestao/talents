@@ -170,7 +170,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '
                                     </span>
                                     <span
                                         v-if="row.badges.has_zapsign"
-                                        class="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800"
+                                        class="inline-flex rounded-full bg-brand-ede9fe px-2 py-0.5 text-xs font-medium text-brand-5b21b6"
                                     >
                                         ZapSign
                                     </span>

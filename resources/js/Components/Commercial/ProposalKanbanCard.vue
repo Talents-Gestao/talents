@@ -349,7 +349,7 @@ onUnmounted(() => {
                 </span>
                 <span
                     v-if="proposal.extra_commissions?.length"
-                    class="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-800 ring-1 ring-violet-200/80"
+                    class="rounded-full bg-brand-f5f3ff px-2 py-0.5 text-[11px] font-semibold text-brand-5b21b6 ring-1 ring-brand-ddd6fe/80"
                     :title="proposal.extra_commissions.map((item) => item.name).filter(Boolean).join(', ')"
                 >
                     Comissão extra

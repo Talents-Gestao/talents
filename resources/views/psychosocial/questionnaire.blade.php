@@ -5,23 +5,23 @@
     <title>{{ $title }}</title>
     <style>
         @page { margin: 16mm 14mm 18mm 14mm; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: {{ $tenantBrand['doc']['#2a1042'] }}; }
-        h1 { font-size: 16px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin: 0 0 4px; }
-        h2 { font-size: 12px; margin: 16px 0 6px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
-        h3 { font-size: 11px; margin: 10px 0 3px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: {{ $tenantBrand['doc']['2a1042'] }}; }
+        h1 { font-size: 16px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin: 0 0 4px; }
+        h2 { font-size: 12px; margin: 16px 0 6px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
+        h3 { font-size: 11px; margin: 10px 0 3px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         p { margin: 0 0 6px; }
         .muted { color: #666; font-size: 9.5px; }
         .header { text-align: center; margin-bottom: 10px; }
         .header img { max-height: 48px; width: auto; }
-        .box { margin: 10px 0; padding: 8px 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['#f9f6fc'] }}; }
+        .box { margin: 10px 0; padding: 8px 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['f9f6fc'] }}; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #ddd; padding: 5px; text-align: left; vertical-align: top; }
-        th { background: {{ $tenantBrand['doc']['#f5f0fa'] }}; font-size: 9.5px; }
+        th { background: {{ $tenantBrand['doc']['f5f0fa'] }}; font-size: 9.5px; }
         td.num, th.num { width: 7%; text-align: center; }
         td.opt, th.opt { width: 6%; text-align: center; }
         tr { page-break-inside: avoid; }
         .scale td { text-align: center; font-size: 9.5px; }
-        .scale td b { display: block; font-size: 11px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        .scale td b { display: block; font-size: 11px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         .dimension { page-break-inside: auto; }
         .dimension h2 { page-break-after: avoid; }
     </style>

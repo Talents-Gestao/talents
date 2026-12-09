@@ -9,6 +9,162 @@
  * Os tokens semânticos abaixo (primary, ink, status, risk) são a camada nova;
  * o tema por empresa sobrescreve `--primary*` em runtime (ver utils/brandTheme.js).
  */
+/**
+ * Paleta da marca por inquilino (AppSupportBrandPalette): o ÚNICO lugar com os tons de marca da interface.
+ * Cada token tem o nome do tom da Talents que representa e vale exatamente ele aqui; no inquilino com outra cor
+ * principal (config/tenants.php ou Configuração › Marca), o <head> sobrescreve cada um com o equivalente na cor dele.
+ * Uso: CSS rgb(var(--brand-632a7e)), Tailwind bg-brand-632a7e, JS brandColor('632a7e'), PDF $tenantBrand['doc']['632a7e'].
+ * Tom novo: acrescentar aqui (BrandPaletteRulesTest recusa cor de marca fixa fora deste arquivo).
+ */
+:root {
+    /* brand-palette:start */
+    --brand-120620: 18 6 32;
+    --brand-1f1233: 31 18 51;
+    --brand-1f1630: 31 22 48;
+    --brand-20102c: 32 16 44;
+    --brand-281733: 40 23 51;
+    --brand-282334: 40 35 52;
+    --brand-2a1042: 42 16 66;
+    --brand-2b153a: 43 21 58;
+    --brand-2e1065: 46 16 101;
+    --brand-351956: 53 25 86;
+    --brand-3a1750: 58 23 80;
+    --brand-3b1a5c: 59 26 92;
+    --brand-3c2f4a: 60 47 74;
+    --brand-3f1b55: 63 27 85;
+    --brand-4a2070: 74 32 112;
+    --brand-4a2160: 74 33 96;
+    --brand-4b2262: 75 34 98;
+    --brand-4c1d95: 76 29 149;
+    --brand-510e62: 81 14 98;
+    --brand-51256b: 81 37 107;
+    --brand-581c87: 88 28 135;
+    --brand-583072: 88 48 114;
+    --brand-5a2d75: 90 45 117;
+    --brand-5b21b6: 91 33 182;
+    --brand-5b2a73: 91 42 115;
+    --brand-5b2a86: 91 42 134;
+    --brand-61367d: 97 54 125;
+    --brand-623277: 98 50 119;
+    --brand-632a7e: 99 42 126;
+    --brand-63347f: 99 52 127;
+    --brand-654672: 101 70 114;
+    --brand-66347b: 102 52 123;
+    --brand-683983: 104 57 131;
+    --brand-694080: 105 64 128;
+    --brand-6a3a86: 106 58 134;
+    --brand-6d28d9: 109 40 217;
+    --brand-794c9c: 121 76 156;
+    --brand-7a3f94: 122 63 148;
+    --brand-7a4094: 122 64 148;
+    --brand-7b4fa2: 123 79 162;
+    --brand-7c3aed: 124 58 237;
+    --brand-7c4dbd: 124 77 189;
+    --brand-7d3b94: 125 59 148;
+    --brand-8146a5: 129 70 165;
+    --brand-8642a1: 134 66 161;
+    --brand-874c9f: 135 76 159;
+    --brand-8a4fa6: 138 79 166;
+    --brand-8a5a8f: 138 90 143;
+    --brand-8b5cf6: 139 92 246;
+    --brand-9455ae: 148 85 174;
+    --brand-9661b3: 150 97 179;
+    --brand-9b6cc4: 155 108 196;
+    --brand-9c599f: 156 89 159;
+    --brand-a283b5: 162 131 181;
+    --brand-b388d9: 179 136 217;
+    --brand-bb96d6: 187 150 214;
+    --brand-bca0d0: 188 160 208;
+    --brand-c4b3d2: 196 179 210;
+    --brand-c9a3df: 201 163 223;
+    --brand-cfc4da: 207 196 218;
+    --brand-d3bde4: 211 189 228;
+    --brand-d4b8e4: 212 184 228;
+    --brand-d6b9e6: 214 185 230;
+    --brand-d8bce6: 216 188 230;
+    --brand-d9c0ea: 217 192 234;
+    --brand-d9c4e8: 217 196 232;
+    --brand-d9cfe2: 217 207 226;
+    --brand-dccbe9: 220 203 233;
+    --brand-ddd0e8: 221 208 232;
+    --brand-ddd6e4: 221 214 228;
+    --brand-ddd6fe: 221 214 254;
+    --brand-ded7e4: 222 215 228;
+    --brand-e3d3ee: 227 211 238;
+    --brand-e3d4ee: 227 212 238;
+    --brand-e4c7ef: 228 199 239;
+    --brand-e4d8ef: 228 216 239;
+    --brand-e4d9ed: 228 217 237;
+    --brand-e5d0f5: 229 208 245;
+    --brand-e5ddec: 229 221 236;
+    --brand-e6c8ee: 230 200 238;
+    --brand-e6d6f1: 230 214 241;
+    --brand-e7d4f3: 231 212 243;
+    --brand-e7e0ed: 231 224 237;
+    --brand-e7e1ed: 231 225 237;
+    --brand-e8d2f3: 232 210 243;
+    --brand-e8dcf2: 232 220 242;
+    --brand-e8e0f0: 232 224 240;
+    --brand-e9d5ff: 233 213 255;
+    --brand-e9d6f4: 233 214 244;
+    --brand-e9d9f1: 233 217 241;
+    --brand-e9e3ee: 233 227 238;
+    --brand-eadff2: 234 223 242;
+    --brand-eae6f1: 234 230 241;
+    --brand-ebdcf5: 235 220 245;
+    --brand-ebe3f0: 235 227 240;
+    --brand-ebe5ef: 235 229 239;
+    --brand-ecd6f5: 236 214 245;
+    --brand-ecdef5: 236 222 245;
+    --brand-ece3f1: 236 227 241;
+    --brand-ece5f1: 236 229 241;
+    --brand-ece6f2: 236 230 242;
+    --brand-ede1f1: 237 225 241;
+    --brand-ede4f6: 237 228 246;
+    --brand-ede7f0: 237 231 240;
+    --brand-ede9fe: 237 233 254;
+    --brand-eee1f9: 238 225 249;
+    --brand-eee4f3: 238 228 243;
+    --brand-eeeaf1: 238 234 241;
+    --brand-eeeaf3: 238 234 243;
+    --brand-eeebf2: 238 235 242;
+    --brand-efe1f7: 239 225 247;
+    --brand-efe9f4: 239 233 244;
+    --brand-f0e2f8: 240 226 248;
+    --brand-f0e8f5: 240 232 245;
+    --brand-f0ecf4: 240 236 244;
+    --brand-f1e6fa: 241 230 250;
+    --brand-f1edf4: 241 237 244;
+    --brand-f2e1fa: 242 225 250;
+    --brand-f2e5f7: 242 229 247;
+    --brand-f2e8ff: 242 232 255;
+    --brand-f3e6fd: 243 230 253;
+    --brand-f3e8ff: 243 232 255;
+    --brand-f3e9fa: 243 233 250;
+    --brand-f3eaf8: 243 234 248;
+    --brand-f3eaf9: 243 234 249;
+    --brand-f3ebfa: 243 235 250;
+    --brand-f4e6fa: 244 230 250;
+    --brand-f5ecfa: 245 236 250;
+    --brand-f5f0fa: 245 240 250;
+    --brand-f5f3ff: 245 243 255;
+    --brand-f6effb: 246 239 251;
+    --brand-f6f0fa: 246 240 250;
+    --brand-f7f4fa: 247 244 250;
+    --brand-f7f5f9: 247 245 249;
+    --brand-f8efff: 248 239 255;
+    --brand-f8f3fb: 248 243 251;
+    --brand-f9f6fc: 249 246 252;
+    --brand-faf5ff: 250 245 255;
+    /* brand-palette:end */
+
+    /* Papéis da marca */
+    --brand-hero: linear-gradient(115deg, rgb(var(--brand-51256b)), rgb(var(--brand-7d3b94)) 62%, rgb(var(--brand-9c599f)));
+    --brand-focus: var(--primary-ring);
+    --brand-accent: var(--brand-secondary);
+    --brand-on-primary: var(--on-primary);
+}
+
 :root {
     /* Escala de marca (roxo do logo; primária real = 600) */
     --talents-50: 245 240 250;

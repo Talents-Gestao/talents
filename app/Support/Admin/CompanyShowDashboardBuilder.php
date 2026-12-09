@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyEmployee;
 use App\Models\CompanyInternalRegulation;
 use App\Models\Survey;
+use App\Tenancy\TenantModules;
 
 /**
  * Agregados leves do painel operacional no detalhe da empresa (Admin).
@@ -95,6 +96,30 @@ final class CompanyShowDashboardBuilder
     {
         $companyId = $company->id;
 
+        // Rota que decide se o atalho existe no inquilino (PASSEG: só NR-1 e gestão das empresas). Sem entrada,
+        // o atalho é da própria ficha da empresa.
+        $guard = [
+            'ponto' => 'admin.ponto.index',
+            'colaboradores' => 'admin.colaboradores.index',
+            'regulamento' => 'admin.regulamento-interno.index',
+            'mapa' => 'admin.mapa-proposito.index',
+            'avaliacoes' => 'admin.client-evaluations.create',
+            'ferias' => 'admin.ferias.index',
+            'destaques' => 'admin.destaques-mes.index',
+            'denuncias' => 'admin.complaints.index',
+        ];
+
+        return array_values(array_filter(
+            $this->allShortcuts($companyId, $latestNr1Url),
+            fn (array $item) => TenantModules::allowsAdminRoute($guard[$item['key']] ?? 'admin.companies.show'),
+        ));
+    }
+
+    /**
+     * @return list<array{key: string, label: string, href: string, permission: string|null, enabled: bool}>
+     */
+    private function allShortcuts(int $companyId, ?string $latestNr1Url): array
+    {
         return [
             [
                 'key' => 'edit',

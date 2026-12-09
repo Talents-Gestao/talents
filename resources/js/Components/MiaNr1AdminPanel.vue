@@ -136,7 +136,7 @@ onUnmounted(() => {
     width: 6px;
     height: 6px;
     border-radius: 9999px;
-    background-color: #632a7e;
+    background-color: rgb(var(--brand-632a7e));
     animation: mia-dot-bounce 1.2s ease-in-out infinite;
 }
 .mia-dot:nth-child(2) {

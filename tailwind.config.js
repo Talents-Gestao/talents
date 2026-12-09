@@ -1,8 +1,19 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
+import fs from 'node:fs';
 
 /** Cor via variável CSS em canais RGB, mantendo o suporte a `/opacidade`. */
 const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
+/**
+ * Tons da marca (bloco brand-palette de resources/css/tokens.css, App\Support\BrandPalette): `bg-brand-632a7e`,
+ * `text-brand-4a2070/80`. A lista sai do próprio arquivo de tokens, sem cópia aqui.
+ */
+const brandPalette = (() => {
+    const css = fs.readFileSync(new URL('./resources/css/tokens.css', import.meta.url), 'utf8');
+    const block = css.match(/brand-palette:start \*\/([\s\S]*?)\/\* brand-palette:end/)?.[1] ?? '';
+    return Object.fromEntries([...block.matchAll(/--brand-([0-9a-f]{6})\s*:/g)].map(([, k]) => [k, token(`brand-${k}`)]));
+})();
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -22,10 +33,11 @@ export default {
                 shell: '1.75rem',
             },
             boxShadow: {
-                shell: '0 25px 50px -12px rgb(74 32 112 / 0.12), 0 0 0 1px rgb(226 232 240 / 0.6)',
-                'shell-inner': '0 20px 40px -15px rgb(99 42 126 / 0.15)',
+                shell: '0 25px 50px -12px rgb(var(--brand-4a2070) / 0.12), 0 0 0 1px rgb(226 232 240 / 0.6)',
+                'shell-inner': '0 20px 40px -15px rgb(var(--brand-632a7e) / 0.15)',
             },
             colors: {
+                brand: brandPalette,
                 /** Escala de marca: canais RGB em resources/css/tokens.css (aceita opacidade) */
                 talents: {
                     50: token('talents-50'),

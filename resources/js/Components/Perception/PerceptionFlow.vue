@@ -531,7 +531,7 @@ onBeforeUnmount(() => {
 }
 /* Modal do empresário: a página continua visível ao fundo (roxo bem escuro, 55%, desfoque leve). */
 .perception-overlay--soft {
-    background: rgba(18, 6, 32, 0.55);
+    background: rgb(var(--brand-120620) / 0.55);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
 }
@@ -580,7 +580,7 @@ onBeforeUnmount(() => {
     }
 }
 .perception-option:focus-visible {
-    outline: 3px solid var(--primary, #6d28d9);
+    outline: 3px solid var(--primary);
     outline-offset: 3px;
 }
 .perception-q-enter-active,

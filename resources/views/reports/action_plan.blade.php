@@ -7,9 +7,9 @@
         @page { margin: 14mm 12mm 16mm 12mm; }
         * { box-sizing: border-box; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1e293b; margin: 0; line-height: 1.45; }
-        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin: 8px 0 4px; }
-        h2 { font-size: 13px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin: 18px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
-        h3 { font-size: 12px; color: {{ $tenantBrand['doc']['#632a7e'] }}; margin: 12px 0 6px; }
+        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin: 8px 0 4px; }
+        h2 { font-size: 13px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin: 18px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+        h3 { font-size: 12px; color: {{ $tenantBrand['doc']['632a7e'] }}; margin: 12px 0 6px; }
         .muted { color: #64748b; font-size: 10px; }
         .header { text-align: center; margin-bottom: 12px; }
         .header img { max-height: 48px; width: auto; }
@@ -20,7 +20,7 @@
             border: 1px solid #e2e8f0;
             background: #f8fafc;
         }
-        .score-big { font-size: 28px; font-weight: bold; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        .score-big { font-size: 28px; font-weight: bold; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         .badge {
             display: inline-block;
             padding: 3px 8px;
@@ -67,7 +67,7 @@
         .bar-track { background: #e2e8f0; height: 12px; width: 100%; }
         .bar-fill { height: 12px; }
         .likert-track { background: #e2e8f0; height: 10px; width: 55%; display: inline-block; vertical-align: middle; }
-        .likert-fill { height: 10px; background: #7b4fa2; }
+        .likert-fill { height: 10px; background: {{ $tenantBrand['doc']['7b4fa2'] }}; }
         .heatmap { text-align: center; }
         .heat-cell {
             display: inline-block;

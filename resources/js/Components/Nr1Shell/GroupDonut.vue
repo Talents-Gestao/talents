@@ -31,7 +31,7 @@ const summary = computed(() => props.groups.map((group) => `${group.name}: ${gro
 <template>
     <div class="n1-donut-wrap">
         <svg viewBox="0 0 100 100" class="n1-donut" role="img" :aria-label="`Participação por grupo. ${summary}`">
-            <circle cx="50" cy="50" :r="R" fill="none" stroke="#f0ecf4" stroke-width="14" />
+            <circle cx="50" cy="50" :r="R" fill="none" style="stroke: rgb(var(--brand-f0ecf4))" stroke-width="14" />
             <circle
                 v-for="segment in segments"
                 :key="segment.name"

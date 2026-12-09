@@ -4,6 +4,7 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Tenancy\TenantModules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Queue;
@@ -38,15 +39,21 @@ class PassegAdminSweepTest extends TestCase
             return User::factory()->talentsOwner()->mfaVerified()->create();
         });
 
-        $uris = collect(Route::getRoutes()->getRoutes())
+        $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn (RoutingRoute $route) => in_array('GET', $route->methods(), true)
                 && str_starts_with((string) $route->getName(), 'admin.')
-                && ! str_contains($route->uri(), '{'))
+                && ! str_contains($route->uri(), '{'));
+        $this->assertGreaterThan(50, $routes->count());
+
+        // No /passeg só existem Clientes, NR-1 e Configuração; as demais telas respondem 404 lá (PassegAdminModulesTest).
+        $uris = $routes
+            ->filter(fn (RoutingRoute $route) => $route->getName() !== 'admin.dashboard'
+                && $this->inPasseg(fn () => TenantModules::allowsAdminRoute($route->getName())))
             ->map(fn (RoutingRoute $route) => '/'.ltrim($route->uri(), '/'))
             ->unique()
             ->values();
 
-        $this->assertGreaterThan(50, $uris->count());
+        $this->assertGreaterThan(5, $uris->count());
 
         $mismatches = [];
         foreach ($uris as $uri) {

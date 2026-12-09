@@ -14,6 +14,7 @@ use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\Perception\PerceptionWelcome;
 use App\Support\WorkspaceManager;
 use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantModules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -85,6 +86,7 @@ class HandleInertiaRequests extends Middleware
                             ? $this->adminHomeUrlFor($user)
                             : null,
                         'can_commercial_settings' => $user->isSuperAdmin()
+                            && TenantModules::allowsAdminRoute('admin.comercial.settings.edit')
                             && $user->canAccessAdmin(
                                 AdminPermissionModule::ComercialValoresContratos,
                                 PermissionAction::View,
@@ -118,7 +120,14 @@ class HandleInertiaRequests extends Middleware
             'sessionExpiry' => Inertia::always(fn () => $this->sessionMetaForFrontend($request)),
             'portal' => CompanyPortal::shareForRequest($request, $user),
             // Inquilino (Talents na raiz ou parceiro white-label sob prefixo): nome e marca para as telas.
-            'tenant' => TenantBrand::current(),
+            // Marca e, no inquilino com módulos restritos (PASSEG), os módulos e as rotas do admin liberadas (menu).
+            'tenant' => [
+                ...TenantBrand::current(),
+                'modules' => TenantModules::current(),
+                'menu' => TenantModules::menu(),
+                'admin_routes' => TenantModules::adminRoutePatterns(),
+                'admin_routes_excluded' => TenantModules::excludedAdminRoutePatterns(),
+            ],
             // Boas-vindas do empresário (PRD 7.14): vídeo + questionário até o usuário salvar as respostas; null quando não precisa.
             'welcome' => fn () => app(PerceptionWelcome::class)->sharedPayload($user),
             'nav' => [

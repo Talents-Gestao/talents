@@ -50,11 +50,22 @@ export function withTenantBase(path, base) {
 }
 
 /**
+ * Configuração do Ziggy da página. O `@routes` do Blade declara `const Ziggy = {...}` num <script> comum: um
+ * `const` global não vira propriedade de `globalThis`, então ler só `globalThis.Ziggy` dava `undefined` e o
+ * prefixo do inquilino sumia de todo `route()` dos templates (no /passeg, «Clientes» ia para /admin/companies da
+ * Talents e caía no login de lá). Mesma ordem de busca do próprio Ziggy.
+ */
+export function currentZiggyConfig() {
+    // eslint-disable-next-line no-undef
+    return typeof Ziggy !== 'undefined' ? Ziggy : globalThis.Ziggy;
+}
+
+/**
  * Prefixo do inquilino a partir da URL base do Ziggy (APP_URL + prefixo, vinda do servidor).
  * Na Talents a URL base não tem caminho e o prefixo é "".
  */
 export function ziggyBasePath(config) {
-    const url = (config ?? globalThis.Ziggy)?.url;
+    const url = (config ?? currentZiggyConfig())?.url;
     if (!url) {
         return '';
     }

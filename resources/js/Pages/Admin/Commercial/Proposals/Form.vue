@@ -937,18 +937,18 @@ watch(suggestUpdatedContract, (on) => {
 
         <div
             v-if="hasSignedContract && !hasLinkedSale"
-            class="mb-6 flex flex-col gap-3 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-950 sm:flex-row sm:items-center sm:justify-between"
+            class="mb-6 flex flex-col gap-3 rounded-xl border border-brand-ddd6fe bg-brand-f5f3ff px-4 py-3 text-sm text-brand-2e1065 sm:flex-row sm:items-center sm:justify-between"
             role="status"
         >
             <div>
                 <p class="font-semibold">Contrato já assinado</p>
-                <p class="mt-0.5 text-violet-900/80">
+                <p class="mt-0.5 text-brand-4c1d95/80">
                     Após alterar a proposta, gere um contrato atualizado e envie novamente ao cliente. O documento anterior permanece no histórico.
                 </p>
             </div>
             <button
                 type="button"
-                class="inline-flex shrink-0 items-center justify-center rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-800 disabled:opacity-60"
+                class="inline-flex shrink-0 items-center justify-center rounded-xl bg-brand-6d28d9 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-5b21b6 disabled:opacity-60"
                 :disabled="!templates.length"
                 @click="openUpdatedContractModal"
             >

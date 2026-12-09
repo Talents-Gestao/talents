@@ -29,7 +29,7 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
         <!-- Detalhe de acento pelo método (lilás V11, dourado modelo anterior). -->
         <span
             class="pointer-events-none absolute inset-x-6 top-0 h-[3px] rounded-b-full"
-            :class="latest?.method === 'v11' ? 'bg-[#c9a3df]' : 'bg-[#ebc27a]'"
+            :class="latest?.method === 'v11' ? 'bg-brand-c9a3df' : 'bg-[#ebc27a]'"
             aria-hidden="true"
         />
 
@@ -66,7 +66,7 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
             <StatusChip :label="latest.status.label" :tone="latest.status.tone" />
             <span
                 class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ring-1"
-                :class="latest.method === 'v11' ? 'bg-[#f3eaf9] text-[#5b2a73] ring-[#e3d3ee]' : 'bg-[#fcf0db] text-[#7a4a08] ring-[#f0d9a8]'"
+                :class="latest.method === 'v11' ? 'bg-brand-f3eaf9 text-brand-5b2a73 ring-brand-e3d3ee' : 'bg-[#fcf0db] text-[#7a4a08] ring-[#f0d9a8]'"
             >
                 {{ methodLabel(latest.method) }}
             </span>

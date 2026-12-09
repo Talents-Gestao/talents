@@ -11,6 +11,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, createSSRApp } from 'vue';
 import { ZiggyRelativeVue } from '@/plugins/ziggyRelative';
 import { orgName, setOrgName } from '@/utils/orgName';
+import { brandColor } from '@/utils/brandPalette';
 
 let pendingVisitReplace = false;
 let replaceNextNavigation = false;
@@ -118,6 +119,7 @@ createInertiaApp({
         }
     },
     progress: {
-        color: '#632a7e',
+        // Cor da marca do inquilino (token --brand-632a7e, já injetado no <head>).
+        color: brandColor('632a7e'),
     },
 });

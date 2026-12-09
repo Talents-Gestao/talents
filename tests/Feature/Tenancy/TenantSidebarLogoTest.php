@@ -25,7 +25,7 @@ class TenantSidebarLogoTest extends TestCase
         $this->assertFileExists(public_path('brands/passeg/logo.png'));
         $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
 
-        $this->actingAsMfa($owner)->get('/passeg/admin/dashboard')
+        $this->actingAsMfa($owner)->get('/passeg/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenant.key', 'passeg')
@@ -45,6 +45,8 @@ class TenantSidebarLogoTest extends TestCase
 
     public function test_logo_uploaded_by_the_owner_replaces_the_default_and_has_no_default_icon(): void
     {
+        // Logo enviado só vale em inquilino com a tela de marca (Configuração); a PASSEG hoje usa só o config.
+        config(['tenants.tenants.passeg.allowed_modules' => ['nr1', 'companies', 'settings']]);
         config(['tenants.tenants.passeg.brand.icon' => 'brands/passeg/logo.png']);
         $brand = $this->inPasseg(function () {
             Storage::disk('public')->put('brand/enviado.png', 'x');

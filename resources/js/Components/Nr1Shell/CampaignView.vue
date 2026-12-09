@@ -231,10 +231,10 @@ const copy = async (url) => {
                             <p>Selecione os públicos incluídos na contratação.</p>
                         </div>
                         <div style="display: flex; gap: 14px; flex-wrap: wrap">
-                            <label v-for="row in card.rows" :key="row.audience" style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 730; color: #654672; cursor: pointer">
+                            <label v-for="row in card.rows" :key="row.audience" style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 730; color: rgb(var(--brand-654672)); cursor: pointer">
                                 <input
                                     type="checkbox"
-                                    style="width: 18px; height: 18px; accent-color: #8642a1; color: #8642a1"
+                                    style="width: 18px; height: 18px; accent-color: rgb(var(--brand-8642a1)); color: rgb(var(--brand-8642a1))"
                                     :checked="row.state === 'contracted'"
                                     @change="toggleSlot(card, row, $event.target.checked)"
                                 />

@@ -95,9 +95,9 @@ describe('prévia «Ver como o cliente»: telas', () => {
         assert.match(topbar, /<div id="app-header-actions"[^>]*\/>\s*<NewsFeedDrawer \/>/);
         assert.match(read('resources/js/Components/SidebarLayout.vue'), /<div id="app-header-actions-mobile"[^>]*\/>\s*<NewsFeedDrawer \/>/);
         assert.doesNotMatch(topbar, /nr1|Nr1|preview/i);
-        // Roxo da marca com texto branco, ícone de 20px.
+        // Cor da marca (token do inquilino, tokens.css) com texto branco, ícone de 20px.
         const css = read('resources/css/nr1-shell-preview.css');
-        assert.match(css, /\.nr1-preview-trigger \{[^}]*background: #5a2d75;[^}]*color: #fff;/);
+        assert.match(css, /\.nr1-preview-trigger \{[^}]*background: rgb\(var\(--brand-5a2d75\)\);[^}]*color: #fff;/);
         assert.match(css, /\.nr1-preview-trigger-icon \{ width: 20px; height: 20px;/);
     });
 

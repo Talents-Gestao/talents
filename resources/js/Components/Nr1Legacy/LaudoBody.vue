@@ -639,7 +639,7 @@ defineExpose({
             <!-- Sem título próprio: o h1 «Parecer técnico.» da seção já nomeia a página (e explica as seções no tooltip). -->
             <div
                 v-if="overall && riskScenarioLabel"
-                class="rounded-lg border border-violet-200 bg-violet-50/80 p-4 text-sm text-violet-950"
+                class="rounded-lg border border-brand-ddd6fe bg-brand-f5f3ff/80 p-4 text-sm text-brand-2e1065"
             >
                 <strong>{{ riskScenarioLabel }}</strong><Nr1HelpTip
                     label="o cenário geral"

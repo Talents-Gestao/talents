@@ -27,7 +27,7 @@ const remove = async (user) => {
 
 function functionLabel(user) {
     if (user.is_owner) {
-        return { text: 'Proprietário', class: 'bg-violet-100 text-violet-800' };
+        return { text: 'Proprietário', class: 'bg-brand-ede9fe text-brand-5b21b6' };
     }
 
     return { text: 'Administrador', class: 'bg-talents-100 text-talents-800' };

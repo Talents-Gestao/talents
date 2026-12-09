@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <title>Resumo executivo - {{ $snapshot['survey']['title'] }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: {{ $tenantBrand['doc']['#2a1042'] }}; }
-        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin-bottom: 4px; }
-        h2 { font-size: 13px; margin-top: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: {{ $tenantBrand['doc']['2a1042'] }}; }
+        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin-bottom: 4px; }
+        h2 { font-size: 13px; margin-top: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         .muted { color: #666; font-size: 10px; }
-        .box { margin: 10px 0; padding: 8px 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['#f9f6fc'] }}; }
+        .box { margin: 10px 0; padding: 8px 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['f9f6fc'] }}; }
         .warning { margin: 10px 0; padding: 8px 10px; border: 1px solid #f59e0b; background: #fef3c7; font-weight: bold; }
         .alert { margin: 10px 0; padding: 8px 10px; border: 1px solid #ef4444; background: #fee2e2; }
         table { width: 100%; border-collapse: collapse; margin-top: 8px; }
         th, td { border: 1px solid #ddd; padding: 6px; text-align: left; vertical-align: top; }
-        th { background: {{ $tenantBrand['doc']['#f5f0fa'] }}; }
+        th { background: {{ $tenantBrand['doc']['f5f0fa'] }}; }
         .disclaimer { color: #555; font-size: 9px; }
         .footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 9px; color: #555; }
     </style>

@@ -5,7 +5,7 @@
     <title>Relatório técnico - {{ $survey->title }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #222; }
-        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         h2 { font-size: 14px; margin-top: 16px; }
         .muted { color: #666; }
         table { width: 100%; border-collapse: collapse; margin-top: 8px; }

@@ -11,6 +11,7 @@ import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useTenant } from '@/composables/useTenant';
 import {
     BuildingOffice2Icon,
     ChevronDownIcon,
@@ -78,6 +79,8 @@ const props = defineProps({
 
 const { canAdmin } = useAdminPermissions();
 
+// Inquilino com módulos restritos (PASSEG): Ponto e Avaliações não existem lá.
+const { allowsAdminRoute, restrictedModules } = useTenant();
 const showDeleteModal = ref(false);
 const showDeleteSurveyModal = ref(false);
 const surveyToDelete = ref(null);
@@ -148,7 +151,12 @@ const allShortcuts = computed(() => {
         return extra ? { ...item, ...extra } : item;
     });
 
-    return [...operational, ...configShortcuts];
+    // Assinaturas (planos) e Direcionamento Estratégico (satisfação) não são do NR-1: fora no inquilino restrito.
+    const config = restrictedModules.value
+        ? configShortcuts.filter((item) => !['assinaturas', 'direcionamento'].includes(item.key))
+        : configShortcuts;
+
+    return [...operational, ...config];
 });
 
 const openShortcutSection = (section) => {
@@ -162,13 +170,18 @@ const openShortcutSection = (section) => {
 const tabs = computed(() => {
     const items = [{ id: 'empresa', label: 'Empresa' }];
 
-    if (canAdmin('rhid')) {
+    if (canAdmin('rhid') && allowsAdminRoute('admin.ponto.index')) {
         items.push({ id: 'ponto', label: 'Gestão de ponto' });
     }
 
     if (canAdmin('companies')) {
-        items.push({ id: 'colaboradores', label: 'Colaboradores' });
-        items.push({ id: 'regulamento', label: 'Regulamento interno' });
+        // Colaboradores e Regulamento interno não existem no inquilino só com NR-1 (PASSEG).
+        if (allowsAdminRoute('admin.colaboradores.index')) {
+            items.push({ id: 'colaboradores', label: 'Colaboradores' });
+        }
+        if (allowsAdminRoute('admin.regulamento-interno.index')) {
+            items.push({ id: 'regulamento', label: 'Regulamento interno' });
+        }
         items.push({ id: 'contatos', label: 'Contatos' });
     }
 
@@ -398,6 +411,7 @@ const removeRegulation = async (id) => {
                             }}
                         </button>
                         <Link
+                            v-if="allowsAdminRoute('admin.client-evaluations.create')"
                             :href="route('admin.client-evaluations.create', { company_id: company.id })"
                             class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/25"
                         >

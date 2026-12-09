@@ -112,7 +112,8 @@ use App\Http\Controllers\NewsFeedController;
 use App\Http\Controllers\Nr1\QuestionnaireController as Nr1QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('admin.')->group(function () {
+// tenant.modules: no inquilino com módulos restritos (PASSEG), rotas fora deles respondem 404 (App\Tenancy\TenantModules).
+Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('em-breve/{module}', [ComingSoonController::class, 'show'])
         ->where('module', '[a-z0-9\-]+')
         ->name('coming-soon.show');

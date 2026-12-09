@@ -3,6 +3,7 @@
 namespace App\Tenancy;
 
 use App\Models\TenantBrandSetting;
+use App\Support\BrandPalette;
 use App\Support\BrandTheme;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -133,30 +134,14 @@ final class TenantBrand
     }
 
     /**
-     * Tons roxos fixos da Talents nos PDFs → tom equivalente da marca do inquilino (na Talents, o próprio tom).
-     * As views usam `$tenantBrand['doc']['#4a2070']` no lugar do hex.
+     * Tons de marca nos PDFs e e-mails → tom equivalente da marca do inquilino (na Talents, o próprio tom). As views
+     * usam `$tenantBrand['doc']['4a2070']` (token de resources/css/tokens.css, sem o «#») no lugar do hex.
      *
      * @return array<string, string>
      */
     public static function documentColors(): array
     {
-        $talents = ['#632a7e', '#4a2070', '#510e62', '#2a1042', '#e4d8ef', '#f7f4fa', '#f9f6fc', '#f5f0fa'];
-        $brand = self::current();
-        $vars = $brand['is_default'] ? null : BrandTheme::vars($brand['primary_color']);
-        if ($vars === null) {
-            return array_combine($talents, $talents);
-        }
-
-        return [
-            '#632a7e' => self::hex($vars['--primary-text']),
-            '#4a2070' => self::hex($vars['--talents-700']),
-            '#510e62' => self::hex($vars['--talents-700']),
-            '#2a1042' => self::hex($vars['--talents-900']),
-            '#e4d8ef' => self::hex($vars['--talents-100']),
-            '#f7f4fa' => self::hex($vars['--talents-50']),
-            '#f9f6fc' => self::hex($vars['--talents-50']),
-            '#f5f0fa' => self::hex($vars['--talents-50']),
-        ];
+        return BrandPalette::current();
     }
 
     /** Logo como data URI para os PDFs (DomPDF), ou null quando o inquilino não tem logo (o PDF mostra o nome). */
@@ -257,6 +242,12 @@ final class TenantBrand
     /** @return array<string, string|null> */
     private static function overrides(): array
     {
+        // Sem a tela de marca no inquilino (Configuração fora de tenants.*.allowed_modules, caso da PASSEG), a marca
+        // vem só do config: um registro antigo da tabela não vale mais.
+        if (! TenantModules::allowsAdminRoute('admin.settings.brand.update')) {
+            return [];
+        }
+
         try {
             return Cache::rememberForever(self::CACHE_KEY, fn (): array => TenantBrandSetting::query()->first()?->only([
                 'name', 'legal_name', 'primary_color', 'secondary_color', 'logo_path', 'website', 'contact_email',

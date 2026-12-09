@@ -8,13 +8,13 @@
     <style>
         :root { color-scheme: light; }
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 24px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.45; color: #1f1233; background: #fff; }
+        body { margin: 0; padding: 24px; font-family: Arial, Helvetica, sans-serif; font-size: 13px; line-height: 1.45; color: {{ $tenantBrand['doc']['1f1233'] }}; background: #fff; }
         main { max-width: 900px; margin: 0 auto; }
-        h1 { font-size: 22px; margin: 4px 0; color: #3b1a5c; }
-        h2 { font-size: 15px; margin: 24px 0 8px; color: #3b1a5c; break-after: avoid; }
+        h1 { font-size: 22px; margin: 4px 0; color: {{ $tenantBrand['doc']['3b1a5c'] }}; }
+        h2 { font-size: 15px; margin: 24px 0 8px; color: {{ $tenantBrand['doc']['3b1a5c'] }}; break-after: avoid; }
         .muted { color: #5b5468; font-size: 12px; }
         .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-        .toolbar button { padding: 8px 14px; border: 1px solid #3b1a5c; background: #3b1a5c; color: #fff; border-radius: 6px; font-size: 13px; cursor: pointer; }
+        .toolbar button { padding: 8px 14px; border: 1px solid {{ $tenantBrand['doc']['3b1a5c'] }}; background: {{ $tenantBrand['doc']['3b1a5c'] }}; color: #fff; border-radius: 6px; font-size: 13px; cursor: pointer; }
         .toolbar button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
         .badge { display: inline-block; padding: 1px 8px; border: 1px solid #bbb; border-radius: 6px; font-size: 11px; font-weight: bold; }
         .badge.green { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
@@ -23,11 +23,11 @@
         .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
         .card { border: 1px solid #ddd; border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
         .card .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #5b5468; }
-        .card .value { font-size: 26px; font-weight: bold; color: #3b1a5c; margin-top: 4px; }
+        .card .value { font-size: 26px; font-weight: bold; color: {{ $tenantBrand['doc']['3b1a5c'] }}; margin-top: 4px; }
         .card .value small { font-size: 13px; font-weight: normal; color: #5b5468; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #ddd; padding: 5px 7px; text-align: left; vertical-align: top; }
-        th { background: {{ $tenantBrand['doc']['#f5f0fa'] }}; font-size: 12px; }
+        th { background: {{ $tenantBrand['doc']['f5f0fa'] }}; font-size: 12px; }
         tr { break-inside: avoid; }
         .bar { height: 8px; background: #eee; border-radius: 4px; min-width: 90px; }
         .bar > span { display: block; height: 8px; border-radius: 4px; background: #6b7280; }

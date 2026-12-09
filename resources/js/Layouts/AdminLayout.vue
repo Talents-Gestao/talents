@@ -28,7 +28,7 @@ import {
 
 const { canAdmin, canAdminAny } = useAdminPermissions();
 const page = usePage();
-const { orgName, basePath, path: tenantPath, isDefaultTenant, tenant } = useTenant();
+const { orgName, basePath, path: tenantPath, isDefaultTenant, tenant, restrictedModules, hasModule, inMenu } = useTenant();
 /** Item «NR-1» (perfil Talents, Nr1Shell::adminMenuUrl): ativo em qualquer /nr1/*. */
 const nr1AdminUrl = computed(() => page.props.nr1Shell?.adminUrl ?? null);
 const nr1Active = computed(() => isNr1Path(page.url, basePath.value));
@@ -308,7 +308,7 @@ const isComercialSettingsTab = (tab) => {
             <!-- Inquilino (ex.: PASSEG): marca dele, sem a logo da Talents; o início é o próprio admin. -->
             <SidebarBrandMark
                 v-else
-                :href="route('admin.dashboard')"
+                :href="page.props.auth?.user?.admin_home_url || route('admin.dashboard')"
                 :collapsed="collapsed"
                 isolated-icon
                 :wide-logo="Boolean(tenant.logo_url)"
@@ -321,6 +321,66 @@ const isComercialSettingsTab = (tab) => {
         </template>
 
         <template #navigation="{ collapsed, compact }">
+            <!-- Inquilino com módulos restritos (PASSEG): só os módulos de tenants.*.menu, lá só o NR-1 (App\Tenancy\TenantModules). -->
+            <template v-if="restrictedModules">
+                <SidebarNavItem
+                    v-if="inMenu('nr1') && hasModule('nr1') && nr1AdminUrl"
+                    :href="nr1AdminUrl"
+                    :active="nr1Active || (!inMenu('companies') && route().current('admin.companies.*'))"
+                    :icon="ShieldCheckIcon"
+                    label="NR-1"
+                    :collapsed="collapsed"
+                    :compact="compact"
+                />
+                <SidebarNavItem
+                    v-if="inMenu('companies') && hasModule('companies') && canAdmin('companies')"
+                    :href="route('admin.companies.index')"
+                    :active="route().current('admin.companies.*') || route().current('admin.colaboradores.*')"
+                    :icon="BuildingOffice2Icon"
+                    label="Clientes"
+                    :collapsed="collapsed"
+                    :compact="compact"
+                />
+                <SidebarNavGroup
+                    v-if="inMenu('settings') && hasModule('settings') && canAdminAny(['settings', 'equipe', 'empresa_talents'])"
+                    label="Configuração"
+                    :icon="Cog6ToothIcon"
+                    :collapsed="collapsed"
+                    :compact="compact"
+                    :active="configuracaoActive"
+                    :fallback-href="configuracaoFallbackHref"
+                >
+                    <SidebarNavItem
+                        v-if="canAdmin('settings')"
+                        :href="route('admin.settings.edit')"
+                        :active="route().current('admin.settings.edit') || route().current('admin.ai-settings.edit')"
+                        label="Geral"
+                        variant="nested"
+                        :collapsed="collapsed"
+                        :compact="compact"
+                    />
+                    <SidebarNavItem
+                        v-if="canAdmin('equipe')"
+                        :href="route('admin.users.index')"
+                        :active="route().current('admin.users.*')"
+                        label="Equipe"
+                        variant="nested"
+                        :collapsed="collapsed"
+                        :compact="compact"
+                    />
+                    <SidebarNavItem
+                        v-if="canAdmin('empresa_talents')"
+                        :href="route('admin.empresa-talents.edit')"
+                        :active="route().current('admin.empresa-talents.*')"
+                        :label="`Empresa ${orgName}`"
+                        variant="nested"
+                        :collapsed="collapsed"
+                        :compact="compact"
+                    />
+                </SidebarNavGroup>
+            </template>
+
+            <template v-else>
             <SidebarNavItem
                 v-if="canAdmin('dashboard')"
                 :href="route('admin.dashboard')"
@@ -751,6 +811,7 @@ const isComercialSettingsTab = (tab) => {
                     :compact="compact"
                 />
             </SidebarNavGroup>
+            </template>
         </template>
 
         <template #user="{ collapsed, compact }">
