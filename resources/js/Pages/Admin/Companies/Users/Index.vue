@@ -1,5 +1,6 @@
 <script setup>
 import TableEmptyRow from '@/Components/TableEmptyRow.vue';
+import FlashBanner from '@/Components/FlashBanner.vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
@@ -147,6 +148,8 @@ const resendInvitation = async (user) => {
             </div>
         </template>
 
+        <FlashBanner class="mb-4" />
+
         <div class="surface-card overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 text-sm">
@@ -156,6 +159,7 @@ const resendInvitation = async (user) => {
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">E-mail</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Papel</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Estado</th>
+                            <th class="px-4 py-2 text-left font-semibold text-slate-700">Convite</th>
                             <th v-if="tenantAccess" class="px-4 py-2 text-left font-semibold text-slate-700">{{ tenantAccess.name }}</th>
                             <th class="px-4 py-2 text-right font-semibold text-slate-700">Ações</th>
                         </tr>
@@ -170,6 +174,13 @@ const resendInvitation = async (user) => {
                                 <span v-else :class="u.is_active ? 'text-emerald-700' : 'text-red-600'">
                                     {{ u.is_active ? 'Ativo' : 'Inativo' }}
                                 </span>
+                            </td>
+                            <td
+                                class="px-4 py-2 whitespace-nowrap"
+                                :class="u.invitation === 'Senha definida' ? 'text-emerald-700' : u.invitation === 'Não enviado' ? 'text-amber-700' : 'text-slate-600'"
+                                data-testid="invitation-state"
+                            >
+                                {{ u.invitation }}
                             </td>
                             <td v-if="tenantAccess" class="px-4 py-2" data-testid="tenant-state">
                                 <span :class="stateClass[u.tenant_state]">{{ stateLabel[u.tenant_state] ?? '—' }}</span>
@@ -224,7 +235,7 @@ const resendInvitation = async (user) => {
                                 </button>
                             </td>
                         </tr>
-                        <TableEmptyRow v-if="!users.length" :colspan="tenantAccess ? 6 : 5" message="Nenhum acesso cadastrado." />
+                        <TableEmptyRow v-if="!users.length" :colspan="tenantAccess ? 7 : 6" message="Nenhum acesso cadastrado." />
                     </tbody>
                 </table>
             </div>

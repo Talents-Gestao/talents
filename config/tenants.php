@@ -38,9 +38,10 @@ return [
         'passeg' => [
             'path' => 'passeg',
             // Empresa cliente da Talents que é este inquilino, pelo CNPJ (comparado só pelos dígitos). Cada Acesso
-            // dessa empresa em /admin vira um login no inquilino (App\Tenancy\TenantAccessProvisioner). Deve ser o
-            // CNPJ cadastrado na empresa PASSEG em Clientes. Nulo: nenhuma empresa vinculada, nada é provisionado.
-            'client_company_cnpj' => env('PASSEG_COMPANY_CNPJ'),
+            // dessa empresa em /admin vira um login no inquilino (App\Tenancy\TenantAccessProvisioner). Padrão: o CNPJ
+            // da empresa PASSEG cadastrada em Clientes na produção (PASSEG SEGURANCA E MEDICINA DO TRABALHO LTDA);
+            // PASSEG_COMPANY_CNPJ só sobrescreve (não precisa existir no Coolify).
+            'client_company_cnpj' => env('PASSEG_COMPANY_CNPJ', '14.281.966/0001-59'),
             'brand' => [
                 'name' => 'PASSEG',
                 'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',

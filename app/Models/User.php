@@ -31,6 +31,7 @@ class User extends Authenticatable
         'email',
         'password',
         'password_set_at',
+        'invitation_sent_at',
         'role',
         'company_id',
         'is_active',
@@ -49,6 +50,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password_set_at' => 'datetime',
+            'invitation_sent_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
             'is_active' => 'boolean',
