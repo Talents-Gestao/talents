@@ -192,6 +192,7 @@ class TenantAccessSyncTest extends TestCase
         $ana = $this->legacyAccess('Ana Lima', 'ana@passeg.test');
         $this->actingAsMfa($this->owner)->post(route('admin.companies.tenant-access.sync', $this->passeg));
         $this->mailedTo = [];
+        $this->travel(61)->seconds(); // 1 envio por minuto por Acesso
 
         $this->actingAsMfa($this->owner)->post(route('admin.companies.tenant-access.invitation', [$this->passeg, $ana]))->assertRedirect();
 

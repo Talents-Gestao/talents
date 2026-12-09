@@ -2,6 +2,7 @@
 
 namespace App\Tenancy;
 
+use App\Actions\ResendUserInvitation;
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
 use App\Mail\UserInvitationMail;
@@ -68,6 +69,21 @@ class TenantAccessProvisioner
         }
 
         return null;
+    }
+
+    /** O login do Acesso no inquilino tem convite pendente (enviado e ainda sem senha definida)? */
+    public function hasPendingInvitation(User $source, Company $company): bool
+    {
+        $tenant = $this->linkedTenantFor($company);
+        if ($tenant === null) {
+            return false;
+        }
+
+        return (bool) $this->tenants->run($tenant, function () use ($source) {
+            $user = $this->linkedUser($source);
+
+            return $user !== null && ! $user->hasCompletedRegistration() && $user->invitation_sent_at !== null;
+        });
     }
 
     /**
@@ -199,6 +215,7 @@ class TenantAccessProvisioner
             $user = User::query()->findOrFail($provisioned['user']->id);
             $token = InvitationPassword::createToken($user);
             Mail::to($user->email)->send(new UserInvitationMail($user, null, InvitationPassword::setPasswordUrl($user, $token)));
+            $user->forceFill(['invitation_sent_at' => now()])->save();
         });
     }
 
@@ -384,6 +401,9 @@ class TenantAccessProvisioner
         $user = $tenant === null ? null : $this->tenants->run($tenant, fn () => $this->linkedUser($source));
         if ($tenant === null || $user === null) {
             throw new TenantAccessProvisioningException('Sincronize este acesso com o sistema antes de reenviar o convite.');
+        }
+        if (ResendUserInvitation::sentRecently($user)) {
+            throw new TenantAccessProvisioningException('O convite do sistema '.$tenant->name().' para '.$user->email.' acabou de ser enviado. Aguarde 1 minuto para reenviar.');
         }
 
         $this->sendInvitation(['tenant' => $tenant, 'user' => $user]);

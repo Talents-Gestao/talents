@@ -29,7 +29,7 @@ class UserInvitationMail extends Mailable
                 : 'Redefinição de senha — equipe administrativa '.TenantBrand::name();
         } else {
             $subject = $this->company !== null
-                ? 'Convite — portal '.TenantBrand::name().' ('.$this->company->name.')'
+                ? 'Defina sua senha de acesso — '.$this->company->name
                 : 'Convite — equipe administrativa '.TenantBrand::name();
         }
 

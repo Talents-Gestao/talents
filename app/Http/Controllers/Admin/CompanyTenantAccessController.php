@@ -87,7 +87,7 @@ class CompanyTenantAccessController extends Controller
             report($e);
 
             return redirect()->route('admin.companies.users.index', $company)
-                ->with('error', 'Não foi possível reenviar o convite. Erro: '.$e->getMessage());
+                ->with('warning', "Não foi possível enviar o convite do sistema {$tenant->name()} para {$user->email}. Tente novamente em instantes.");
         }
 
         return redirect()->route('admin.companies.users.index', $company)

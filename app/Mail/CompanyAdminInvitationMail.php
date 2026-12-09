@@ -4,7 +4,6 @@ namespace App\Mail;
 
 use App\Models\Company;
 use App\Models\User;
-use App\Tenancy\TenantBrand;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -25,7 +24,7 @@ class CompanyAdminInvitationMail extends Mailable
     {
         $subject = $this->user->hasCompletedRegistration()
             ? 'Redefinição de senha — '.$this->company->name
-            : 'Acesso ao portal '.TenantBrand::name().' — '.$this->company->name;
+            : 'Defina sua senha de acesso — '.$this->company->name;
 
         return new Envelope(
             subject: $subject,

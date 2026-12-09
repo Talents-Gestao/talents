@@ -9,11 +9,9 @@ use App\Enums\PermissionModule;
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
 use App\Http\Controllers\Controller;
-use App\Mail\UserInvitationMail;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserWorkspace;
-use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
 use App\Tenancy\Tenant;
 use App\Tenancy\TenantAccessProvisioner;
@@ -22,7 +20,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -67,6 +64,12 @@ class CompanyUserController extends Controller
                     'is_active' => $activeIds->has($u->id),
                     'pending_registration' => ! $u->hasCompletedRegistration(),
                     'tenant_state' => $tenantState['states'][$u->id] ?? null,
+                    // Coluna «Convite»: senha definida, quando o último convite saiu, ou não enviado.
+                    'invitation' => $u->hasCompletedRegistration()
+                        ? 'Senha definida'
+                        : ($u->invitation_sent_at
+                            ? 'Enviado em '.$u->invitation_sent_at->timezone('America/Sao_Paulo')->format('d/m H:i')
+                            : 'Não enviado'),
                 ];
             }),
         ]);
@@ -140,23 +143,84 @@ class CompanyUserController extends Controller
                 ->with('error', 'O acesso não foi criado: não foi possível criar o login no sistema vinculado. Erro: '.$e->getMessage());
         }
 
-        if (! $user->hasCompletedRegistration()) {
-            try {
-                $token = InvitationPassword::createToken($user);
-                $resetUrl = InvitationPassword::setPasswordUrl($user, $token);
-                Mail::to($user->email)->send(new UserInvitationMail($user, $company, $resetUrl));
-                $mailMessage .= ' Foi enviado um e-mail com o link para definir a senha.';
-            } catch (\Throwable $e) {
-                report($e);
-                $mailMessage .= ' O e-mail de convite não pôde ser enviado. Erro: '.$e->getMessage();
-            }
-        }
-
-        $mailMessage .= $this->tenantInvitationMessage($provisioned);
+        // E-mails na hora (síncronos): o Acesso já está salvo; falha de envio não o desfaz, só vira alerta.
+        $portal = $this->sendPortalInvitation($user, $company);
+        $system = $this->sendTenantInvitation($provisioned);
+        [$level, $message] = $this->creationMessage($user->email, $portal, $system, $provisioned, trim($mailMessage));
 
         return redirect()
             ->route('admin.companies.users.index', $company)
-            ->with('success', trim($mailMessage));
+            ->with($level, $message);
+    }
+
+    /**
+     * Convite do portal (definir senha). Não envia de novo se já existe convite pendente (conta reutilizada).
+     *
+     * @return 'sent'|'failed'|'pending'|'not_needed'
+     */
+    private function sendPortalInvitation(User $user, Company $company): string
+    {
+        if ($user->hasCompletedRegistration()) {
+            return 'not_needed';
+        }
+        if ($user->invitation_sent_at !== null) {
+            return 'pending';
+        }
+
+        try {
+            $this->resendUserInvitation->execute($user, $company);
+
+            return 'sent';
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 'failed';
+        }
+    }
+
+    /**
+     * Convite do sistema vinculado (PASSEG), só para o login recém-criado.
+     *
+     * @param  array{tenant: Tenant, user: User, created: bool, owner: bool}|null  $provisioned
+     * @return 'sent'|'failed'|'not_needed'
+     */
+    private function sendTenantInvitation(?array $provisioned): string
+    {
+        if ($provisioned === null || ! $provisioned['created']) {
+            return 'not_needed';
+        }
+
+        try {
+            $this->tenantAccess->sendInvitation($provisioned);
+
+            return 'sent';
+        } catch (\Throwable $e) {
+            report($e);
+
+            return 'failed';
+        }
+    }
+
+    /**
+     * @param  array{tenant: Tenant, user: User, created: bool, owner: bool}|null  $provisioned
+     * @return array{0: 'success'|'warning', 1: string}
+     */
+    private function creationMessage(string $email, string $portal, string $system, ?array $provisioned, string $base): array
+    {
+        if ($portal === 'failed' || $system === 'failed') {
+            return ['warning', "Acesso criado, mas não foi possível enviar o e-mail para {$email}. Use \"Reenviar convite\" ou tente novamente em instantes."];
+        }
+
+        $systemName = $provisioned !== null ? $provisioned['tenant']->name() : '';
+        $message = match (true) {
+            $portal === 'sent' && $system === 'sent' => "Acesso criado. Enviamos o convite do portal e o convite do sistema {$systemName} para {$email}.",
+            $portal === 'sent' => "Acesso criado. Enviamos o e-mail para definir a senha para {$email}.",
+            $system === 'sent' => "Acesso criado. Enviamos o convite do sistema {$systemName} para {$email}.",
+            $portal === 'pending' => "Acesso criado. {$email} já tem um convite pendente; não enviamos outro.",
+            default => $base,
+        };
+
+        return ['success', $message];
     }
 
     public function edit(Company $company, User $user): Response
@@ -261,24 +325,25 @@ class CompanyUserController extends Controller
     public function resendInvitation(Company $company, User $user): RedirectResponse
     {
         $this->assertCompanyWorkspace($company, $user);
+        $back = redirect()->back(fallback: route('admin.companies.users.index', $company));
+
+        if (ResendUserInvitation::sentRecently($user)) {
+            return $back->with('warning', "O e-mail para {$user->email} acabou de ser enviado. Aguarde 1 minuto para reenviar.");
+        }
 
         try {
             $this->resendUserInvitation->execute($user, $company);
         } catch (\Throwable $e) {
             report($e);
 
-            return redirect()
-                ->back(fallback: route('admin.companies.users.index', $company))
-                ->with('error', 'Não foi possível reenviar o convite. Erro: '.$e->getMessage());
+            return $back->with('warning', "Não foi possível enviar o e-mail para {$user->email}. Tente novamente em instantes.");
         }
 
         $message = $user->hasCompletedRegistration()
-            ? 'Link para redefinir a senha enviado para '.$user->email.'.'
-            : 'Convite reenviado para '.$user->email.'.';
+            ? 'Enviamos o link para redefinir a senha para '.$user->email.'.'
+            : 'Convite reenviado. Enviamos o e-mail para definir a senha para '.$user->email.'.';
 
-        return redirect()
-            ->back(fallback: route('admin.companies.users.index', $company))
-            ->with('success', $message);
+        return $back->with('success', $message);
     }
 
     /**
@@ -302,7 +367,7 @@ class CompanyUserController extends Controller
         } catch (\Throwable $e) {
             report($e);
 
-            return " Login no sistema {$name} criado ({$profile}), mas o convite não pôde ser enviado. Erro: ".$e->getMessage();
+            return " Login no sistema {$name} criado ({$profile}), mas não foi possível enviar o convite. Use \"Reenviar convite {$name}\".";
         }
     }
 
