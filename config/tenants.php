@@ -37,10 +37,10 @@ return [
 
         'passeg' => [
             'path' => 'passeg',
-            // Empresa cliente da Talents que é este inquilino, pelo CNPJ (só dígitos ou formatado). Cada Acesso
-            // dessa empresa em /admin vira um login no inquilino (App\Tenancy\TenantAccessProvisioner). Nulo: nenhuma
-            // empresa vinculada, nada é provisionado.
-            'client_company_cnpj' => null,
+            // Empresa cliente da Talents que é este inquilino, pelo CNPJ (comparado só pelos dígitos). Cada Acesso
+            // dessa empresa em /admin vira um login no inquilino (App\Tenancy\TenantAccessProvisioner). Deve ser o
+            // CNPJ cadastrado na empresa PASSEG em Clientes. Nulo: nenhuma empresa vinculada, nada é provisionado.
+            'client_company_cnpj' => env('PASSEG_COMPANY_CNPJ'),
             'brand' => [
                 'name' => 'PASSEG',
                 'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',

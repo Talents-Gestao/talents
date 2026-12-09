@@ -108,7 +108,7 @@ A PASSEG passa a usar o **mesmo banco** da Talents, com `tenant_key` em cada reg
 ### Acesso da empresa PASSEG vira login no /passeg (pedido de 08/12/2026, não commitado até autorização)
 
 - **Serviço único:** `App\Tenancy\TenantAccessProvisioner`, chamado pelo `Admin\CompanyUserController` (criar, editar, excluir), dentro da transação do Acesso. Vínculo `users.provisioned_from_user_id` (sem chave estrangeira; único por inquilino). Auditoria `tenant_access_audit_logs` no lado da Talents (origem guardada sem chave estrangeira, para a trilha sobreviver à exclusão da conta).
-- **Empresa vinculada:** pelo CNPJ em `config/tenants.php` (`passeg.client_company_cnpj`). **Está nulo:** o CNPJ real da PASSEG precisa ser informado (o do banco local, `12.345.678/0001-90`, é de demonstração). Sem ele, nada é provisionado.
+- **Empresa vinculada:** pelo CNPJ em `config/tenants.php` (`passeg.client_company_cnpj`, de `PASSEG_COMPANY_CNPJ`), comparado só pelos dígitos com o cadastrado na empresa. O valor do banco local (`12.345.678/0001-90`) vem do `CommercialDemoSeeder` e é de demonstração. Na tela de Acessos da PASSEG: coluna «PASSEG», «Sincronizar», «Definir como Owner» e «Reenviar convite»; o primeiro Owner sai da sincronização, sem comando.
 - **Decisões (opção mais segura):**
   - e-mail já usado por conta criada direto no `/passeg` recusa o Acesso (erro no campo e-mail), em vez de assumir a conta de lá;
   - excluir ou desativar o Acesso desativa o login mesmo que seja o último Owner ativo da PASSEG (remover acesso prevalece; o Owner pode ser reposto por outro Acesso ou pelo `tenants:create-owner`);
