@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
     answeredCount,
     answeredFraction,
+    SUCCESS_MESSAGES,
     buildSubmission,
     canSubmit,
     emphasisParts,
@@ -13,6 +14,9 @@ import {
     previousIndex,
     progressLabel,
     seekGuard,
+    submitLabel,
+    submitReducer,
+    successAutoCloseMs,
     shareLinks,
 } from '../../resources/js/utils/perceptionQuestionnaire.js';
 
@@ -107,5 +111,48 @@ describe('perceptionQuestionnaire', () => {
         assert.match(links.whatsapp, /^https:\/\/wa\.me\/\?text=/);
         assert.ok(decodeURIComponent(links.whatsapp).includes('https://exemplo.test/colaboradores/x'));
         assert.match(links.email, /^mailto:\?subject=/);
+    });
+});
+
+describe('envio das respostas e modal de sucesso', () => {
+    const initial = submitReducer(null, {});
+
+    it('sucesso do servidor mostra o modal (fase success)', () => {
+        let s = submitReducer(initial, { type: 'submit' });
+        assert.equal(s.phase, 'sending');
+        s = submitReducer(s, { type: 'success' });
+        s = submitReducer(s, { type: 'finish' });
+        assert.deepEqual(s, { phase: 'success', error: '' });
+    });
+
+    it('erro mantém o questionário com a mensagem e o botão «Tentar novamente»', () => {
+        let s = submitReducer(initial, { type: 'submit' });
+        s = submitReducer(s, { type: 'error', message: 'Responda todas as perguntas.' });
+        s = submitReducer(s, { type: 'finish' });
+        assert.deepEqual(s, { phase: 'questions', error: 'Responda todas as perguntas.' });
+        assert.equal(submitLabel(false, s.error), 'Tentar novamente');
+    });
+
+    it('falha sem resposta de validação (rede/servidor) volta ao questionário com mensagem genérica', () => {
+        let s = submitReducer(initial, { type: 'submit' });
+        s = submitReducer(s, { type: 'finish' });
+        assert.equal(s.phase, 'questions');
+        assert.match(s.error, /Não foi possível enviar/);
+    });
+
+    it('novo envio limpa o erro; envio depois do sucesso não muda nada', () => {
+        const withError = { phase: 'questions', error: 'x' };
+        assert.deepEqual(submitReducer(withError, { type: 'submit' }), { phase: 'sending', error: '' });
+        const done = { phase: 'success', error: '' };
+        assert.equal(submitReducer(done, { type: 'submit' }), done);
+    });
+
+    it('rótulo do botão e fechamento automático por público', () => {
+        assert.equal(submitLabel(true, ''), 'Enviando…');
+        assert.equal(submitLabel(false, ''), 'Enviar');
+        assert.equal(successAutoCloseMs('owner'), 6000);
+        assert.equal(successAutoCloseMs('employee'), null);
+        assert.match(SUCCESS_MESSAGES.owner, /foram registradas/);
+        assert.match(SUCCESS_MESSAGES.employee, /são anônimas/);
     });
 });

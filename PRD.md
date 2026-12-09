@@ -503,7 +503,7 @@ O painel NR-1 não tem layout próprio: abre dentro do layout padrão do perfil 
 | `/avaliacao/{uuid}` → `/obrigado` | Avaliação de cliente (NPS) |
 | `/feedback/assinar/{token}` | Assinatura de feedback |
 | `/satisfacao/{token}` → `/obrigado` | Pesquisa de satisfação (Direcionamento Estratégico) |
-| `/colaboradores/{token}` → `/obrigado` | Boas-vindas dos colaboradores: vídeo + questionário de percepção (7.14) |
+| `/colaboradores/{token}` | Boas-vindas dos colaboradores: vídeo + questionário de percepção; o agradecimento é um modal na própria página (7.14) |
 
 ### 4.6 Padrões de interface comuns
 
@@ -1463,6 +1463,7 @@ Vale para os dois inquilinos, com a marca de cada um (logo e cor primária). Con
 - A prop Inertia compartilhada `welcome` vem preenchida enquanto o usuário não tem resposta em `perception_onboarding_responses`; o modal some só depois de salvar. Saiu no meio (fechou a aba, fez logout): reaparece no próximo acesso.
 - Abertura: a página (dashboard do admin ou do portal) carrega normalmente e o modal abre ~400 ms depois, por cima. O overlay é translúcido (roxo bem escuro a 55% + `backdrop-filter: blur(4px)`, fade-in de 300 ms) e o dashboard continua visível ao fundo.
 - Etapa 1: vídeo do empresário num modal centralizado (até 90vw × 90vh, cantos arredondados, fundo preto só dentro do modal; a proporção vem dos metadados do vídeo, então o vídeo vertical ocupa a altura do modal com largura proporcional). Botão «Assistir» (precisa do clique para tocar com som), sem controles e sem avançar (voltar é permitido), progresso discreto embaixo. A página pública dos colaboradores (sem dashboard atrás) mantém o preto em tela cheia: vídeo vertical inteiro no centro, laterais com o próprio vídeo ampliado, desfocado e escurecido; no celular em retrato ocupa a tela toda; com `prefers-reduced-motion`, laterais pretas, sem o vídeo de fundo. Falha de vídeo registra no console `[boas-vindas] falha no vídeo` com URL, código do `MediaError` e estados de rede. O poster aparece antes do «Assistir». Tela inicial: só logo da marca do inquilino em branco (`filter: brightness(0) invert(1)` só nesta tela, pois não há versão negativa; ~56 px no celular e ~80 px no computador, 32 px de respiro até o título), título e botão; sem logo, o nome em texto branco. Vale também para a página dos colaboradores. Se o vídeo não carregar ou não tocar: «Continuar para o questionário». Ao terminar (`ended`), crossfade para o questionário (escala 0,98 → 1).
+- **Modal de sucesso** (empresário/admin e colaborador): só depois que o POST das respostas volta com sucesso. Em erro, o questionário fica na tela com as respostas, a mensagem e o botão «Tentar novamente» (também em falha de rede ou do servidor). Mesmo overlay translúcido; card de até 420 px com check verde (círculo de 88 px, cor de sucesso do sistema, traço desenhado em ~600 ms e leve escala de entrada; sem animação com `prefers-reduced-motion`), título «Respostas enviadas!», mensagem e botão «Continuar» na cor primária do inquilino. Empresário/admin: «Obrigado por responder! Suas respostas foram registradas.»; «Continuar» fecha e deixa o usuário no dashboard; fecha sozinho após 6 s. Colaborador: «Obrigado por responder! Suas respostas são anônimas e ajudam a empresa a melhorar o ambiente de trabalho.». Sem ESC nem clique fora; `role="dialog"`, `aria-modal`, foco no «Continuar», texto em `aria-live`. Recarregar não traz o modal de volta (a conclusão já está salva). Lógica em `utils/perceptionQuestionnaire.js` (`submitReducer`, `submitLabel`, `successAutoCloseMs`).
 - Etapa 2: questionário do empresário. Enunciado «Considere os últimos meses e responda com base no que você percebeu na sua empresa.» e 7 perguntas, uma por dimensão (`demandas_sobrecarga`, `autonomia_organizacao`, `lideranca_gestao`, `seguranca_psicologica`, `relacionamentos_clima`, `esgotamento_saude_emocional`, `percepcao_organizacional`), com o termo da dimensão em destaque. Escala obrigatória: Nunca (1) · Raramente (2) · Frequentemente (3) · Sempre (4). «Enviar» só habilita com as 7 respondidas; o servidor recusa resposta faltando, fora de 1–4 ou com chave a mais.
 - Uma pergunta por vez, com avanço automático ao escolher, «Voltar» e «Avançar», barra e contador «3 de 7». Opções em 4 botões grandes (lado a lado no computador, empilhados no celular), a escolhida na cor primária do inquilino; teclado: 1–4 escolhem, setas movem o foco, Enter escolhe.
 - Diálogo `role="dialog"` com `aria-modal`, sem botão de fechar, sem ESC nem clique fora, foco preso; `prefers-reduced-motion` desliga as animações; legenda `.vtt` quando configurada.
@@ -1477,7 +1478,7 @@ Vale para os dois inquilinos, com a marca de cada um (logo e cor primária). Con
 
 **Fluxo do colaborador (página pública, sem login).**
 
-- `Perception/Employee`: mesmo design e etapas (vídeo do colaborador → questionário do colaborador), com a marca do inquilino e só o nome da empresa (sem logo: a marca por cliente segue desativada). Depois de enviar, `Perception/Thanks`.
+- `Perception/Employee`: mesmo design e etapas (vídeo do colaborador → questionário do colaborador), com a marca do inquilino e só o nome da empresa (sem logo: a marca por cliente segue desativada). Depois de enviar, o modal de sucesso na própria página (abaixo); «Continuar» leva à tela «Você já respondeu por este navegador», sem botão para o sistema e sem fechar sozinho. O antigo `/colaboradores/{token}/obrigado` redireciona ao link.
 - Perguntas do colaborador: **pendentes da gestão**. A lista configurável tem a mesma estrutura (dimensão + texto, mesma escala) e está com textos provisórios marcados «[TEXTO PROVISÓRIO]»; trocar antes de ir à `main`.
 - Anônimo: não pede nome nem e-mail e não guarda IP, user agent, sessão ou qualquer identificador junto da resposta; `perception_employee_responses` só tem empresa, respostas e o mês (`completed_month`, «AAAA-MM», sem `created_at`). Repetição evitada só no navegador (`localStorage`, por inquilino e link). Envio com limite `public-perception-store`.
 - Resultado dos colaboradores (média por dimensão, de 1 a 4) só aparece com o grupo mínimo de `Nr1GroupPrivacy` (`max(5, perception.min_group_size)`); abaixo disso, «Respostas insuficientes» e a contagem. Dimensão com menos respostas que o mínimo também fica de fora.
@@ -2508,7 +2509,7 @@ O token do canal é da empresa (`companies.complaints_public_token`), exibido no
 
 ### 10.10 Boas-vindas dos colaboradores (`/colaboradores/{token}`)
 
-`Perception/Employee` (vídeo do colaborador → questionário de percepção, anônimo) e `Perception/Thanks`. Link desativado, trocado ou de outro inquilino → 404. Regras em 7.14.
+`Perception/Employee` (vídeo do colaborador → questionário de percepção, anônimo → modal de sucesso). Link desativado, trocado ou de outro inquilino → 404. Regras em 7.14.
 
 ### 10.8 Pesquisa de satisfação (`/satisfacao/{token}`)
 
@@ -4020,7 +4021,7 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 |--------|-----|------|----------|------|
 | GET | `/colaboradores/{token}` | `perception.employee.show` | — | `Perception/Employee` |
 | POST | `/colaboradores/{token}` | `perception.employee.store` | throttle:public-perception-store | — |
-| GET | `/colaboradores/{token}/obrigado` | `perception.employee.thanks` | — | `Perception/Thanks` |
+| GET | `/colaboradores/{token}/obrigado` | `perception.employee.thanks` | — | redireciona a `/colaboradores/{token}` (endereço antigo) |
 
 #### `/confirm-password`
 

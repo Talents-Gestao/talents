@@ -19,6 +19,7 @@ import {
     previousIndex,
     progressLabel,
     seekGuard,
+    submitLabel,
 } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
@@ -509,7 +510,7 @@ onBeforeUnmount(() => {
                                     data-testid="perception-submit"
                                     @click="submit"
                                 >
-                                    {{ submitting ? 'Enviando…' : 'Enviar' }}
+                                    {{ submitLabel(submitting, errorMessage) }}
                                 </button>
                             </div>
                         </footer>

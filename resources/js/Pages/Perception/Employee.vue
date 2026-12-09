@@ -6,7 +6,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import PerceptionFlow from '@/Components/Perception/PerceptionFlow.vue';
-import { employeeDoneKey } from '@/utils/perceptionQuestionnaire';
+import PerceptionSuccess from '@/Components/Perception/PerceptionSuccess.vue';
+import { SUCCESS_MESSAGES, employeeDoneKey, submitReducer, successAutoCloseMs } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
     token: { type: String, required: true },
@@ -22,8 +23,14 @@ const doneKey = computed(() => employeeDoneKey(tenant.value.key, props.token));
 
 const alreadyAnswered = ref(false);
 const mounted = ref(false);
-const submitting = ref(false);
-const errorMessage = ref('');
+const state = ref(submitReducer(null, {}));
+const submitting = computed(() => state.value.phase === 'sending');
+const errorMessage = computed(() => state.value.error);
+/** Sucesso no lugar da antiga página de agradecimento; «Continuar» leva à tela «Você já respondeu» (nada de sistema). */
+const showSuccess = ref(false);
+const dispatch = (event) => {
+    state.value = submitReducer(state.value, event);
+};
 
 onMounted(() => {
     try {
@@ -35,23 +42,27 @@ onMounted(() => {
 });
 
 function submit(payload) {
-    submitting.value = true;
-    errorMessage.value = '';
+    dispatch({ type: 'submit' });
     router.post(props.flow.submit_url, payload, {
+        preserveState: true,
+        preserveScroll: true,
         onSuccess: () => {
             try {
                 window.localStorage.setItem(doneKey.value, '1');
             } catch {
                 // Sem localStorage (navegação privada): segue sem a trava local.
             }
+            dispatch({ type: 'success' });
+            showSuccess.value = true;
         },
-        onError: (errors) => {
-            errorMessage.value = Object.values(errors)[0] || 'Não foi possível enviar. Tente de novo.';
-        },
-        onFinish: () => {
-            submitting.value = false;
-        },
+        onError: (errors) => dispatch({ type: 'error', message: Object.values(errors)[0] }),
+        onFinish: () => dispatch({ type: 'finish' }),
     });
+}
+
+function closeSuccess() {
+    showSuccess.value = false;
+    alreadyAnswered.value = true;
 }
 </script>
 
@@ -60,7 +71,7 @@ function submit(payload) {
 
     <div class="min-h-screen bg-black">
         <div
-            v-if="mounted && alreadyAnswered"
+            v-if="mounted && alreadyAnswered && !showSuccess"
             class="flex min-h-screen items-center justify-center px-6 text-center text-white"
             data-testid="perception-already-answered"
         >
@@ -71,8 +82,15 @@ function submit(payload) {
             </div>
         </div>
 
+        <PerceptionSuccess
+            v-if="showSuccess"
+            :message="SUCCESS_MESSAGES.employee"
+            :auto-close-ms="successAutoCloseMs('employee')"
+            :primary-color="tenant.primary_color || ''"
+            @close="closeSuccess"
+        />
         <PerceptionFlow
-            v-else-if="mounted"
+            v-else-if="mounted && !alreadyAnswered"
             :flow="flow"
             :brand-name="brandName"
             :brand-logo="brandLogo"
