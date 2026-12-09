@@ -11,6 +11,7 @@ use App\Models\TenantAccessAuditLog;
 use App\Models\User;
 use App\Models\UserWorkspace;
 use App\Support\WorkspaceManager;
+use App\Tenancy\TenantAccessProvisioner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
@@ -49,9 +50,23 @@ class TenantAccessSyncTest extends TestCase
         $this->passeg = Company::query()->create(['name' => 'PASSEG Segurança e Medicina do Trabalho', 'cnpj' => self::CNPJ, 'is_active' => true]);
     }
 
-    public function test_cnpj_da_passeg_vem_do_env(): void
+    public function test_cnpj_padrao_vincula_so_a_empresa_passeg_de_producao(): void
     {
-        $this->assertStringContainsString("env('PASSEG_COMPANY_CNPJ')", file_get_contents(config_path('tenants.php')));
+        // Valor padrão do config, sem variável de ambiente (como no Coolify).
+        $default = (require config_path('tenants.php'))['tenants']['passeg']['client_company_cnpj'];
+        $this->assertSame('14.281.966/0001-59', $default);
+        config(['tenants.tenants.passeg.client_company_cnpj' => $default]);
+
+        $provisioner = app(TenantAccessProvisioner::class);
+        $passeg = Company::query()->create(['name' => 'PASSEG SEGURANCA E MEDICINA DO TRABALHO LTDA', 'cnpj' => '14281966000159', 'is_active' => true]);
+        $other = Company::query()->create(['name' => 'Outra Cliente', 'cnpj' => '14.281.966/0002-30', 'is_active' => true]);
+        $noCnpj = Company::query()->create(['name' => 'PASSEG (sem CNPJ)', 'is_active' => true]);
+
+        // Comparação só pelos dígitos: config com máscara, empresa sem.
+        $this->assertSame('passeg', $provisioner->linkedTenantFor($passeg)?->key);
+        $this->assertNull($provisioner->linkedTenantFor($other));
+        $this->assertNull($provisioner->linkedTenantFor($noCnpj), 'O nome não vincula');
+        $this->assertNull($provisioner->linkedTenantFor($this->passeg), 'CNPJ diferente não vincula');
     }
 
     public function test_sync_provisions_only_active_accesses_without_login_and_is_idempotent(): void
