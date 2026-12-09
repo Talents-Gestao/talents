@@ -351,15 +351,20 @@ onBeforeUnmount(() => {
                 <!-- Início: precisa de um clique para tocar com som -->
                 <div
                     v-if="stage === 'intro' && !videoFailed"
-                    class="absolute inset-0 flex flex-col items-center justify-center gap-6 bg-black/55 px-6 text-center"
+                    class="absolute inset-0 flex flex-col items-center justify-center gap-8 bg-black/55 px-6 text-center"
                 >
-                    <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="h-12 w-auto max-w-[220px] object-contain" />
-                    <div>
-                        <p class="text-sm font-medium uppercase tracking-[0.2em] text-white/70">{{ subtitle || brandName }}</p>
-                        <p class="mt-3 max-w-xl text-2xl font-semibold leading-snug sm:text-3xl">
-                            Antes de começar, assista a uma mensagem rápida.
-                        </p>
-                    </div>
+                    <!-- Logo em branco só nesta tela (não há versão negativa nos arquivos): brightness(0) invert(1). Sem logo, o nome em texto. -->
+                    <img
+                        v-if="brandLogo"
+                        :src="brandLogo"
+                        :alt="brandName"
+                        class="perception-intro-logo h-14 w-auto max-w-[280px] object-contain md:h-20 md:max-w-[360px]"
+                        data-testid="perception-intro-logo"
+                    />
+                    <p v-else-if="brandName" class="text-4xl font-semibold tracking-tight text-white" data-testid="perception-intro-name">{{ brandName }}</p>
+                    <p class="max-w-xl text-2xl font-semibold leading-snug sm:text-3xl">
+                        Antes de começar, assista a uma mensagem rápida.
+                    </p>
                     <button
                         type="button"
                         class="perception-play inline-flex min-h-[52px] items-center gap-3 rounded-full bg-white px-8 text-base font-semibold text-black shadow-lg transition hover:scale-[1.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
@@ -528,6 +533,9 @@ onBeforeUnmount(() => {
     background: rgba(18, 6, 32, 0.55);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
+}
+.perception-intro-logo {
+    filter: brightness(0) invert(1);
 }
 .perception-stage--box {
     left: 50%;
