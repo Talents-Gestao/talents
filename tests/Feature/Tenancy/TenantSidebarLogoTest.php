@@ -25,7 +25,7 @@ class TenantSidebarLogoTest extends TestCase
         $this->assertFileExists(public_path('brands/passeg/logo.png'));
         $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
 
-        $this->actingAsMfa($owner)->get('/passeg/admin/dashboard')
+        $this->actingAsMfa($owner)->get('/passeg/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenant.key', 'passeg')

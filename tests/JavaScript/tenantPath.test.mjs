@@ -25,3 +25,14 @@ test('põe o prefixo em caminho fixo, sem duplicar', () => {
     assert.equal(withTenantBase('https://x.com/admin', '/passeg'), 'https://x.com/admin');
     assert.equal(withTenantBase('//cdn/x', '/passeg'), '//cdn/x');
 });
+
+test('lê o Ziggy declarado como const pelo @routes (não fica em globalThis) e devolve o prefixo', async () => {
+    const vm = await import('node:vm');
+    const { ziggyBasePath, restoreZiggyBase } = await import('../../resources/js/utils/tenantPath.js');
+    // Igual ao <script> do @routes: const no escopo global, sem propriedade em globalThis.
+    vm.runInThisContext('const Ziggy = { url: "https://talentsgestao.com/passeg", routes: {} };');
+    assert.equal(globalThis.Ziggy, undefined);
+    assert.equal(ziggyBasePath(), '/passeg');
+    assert.equal(restoreZiggyBase('/admin/companies', 'admin.companies.index', false), '/passeg/admin/companies');
+    assert.equal(restoreZiggyBase('/admin/companies', 'admin.companies.index', false, { url: 'https://talentsgestao.com' }), '/admin/companies');
+});

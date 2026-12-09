@@ -19,6 +19,7 @@ use App\Jobs\RemindUpcomingTaskDueDatesJob;
 use App\Tenancy\Middleware\EnsureUserBelongsToTenant;
 use App\Tenancy\Middleware\IdentifyTenant;
 use App\Tenancy\Middleware\OnlyInDefaultTenant;
+use App\Tenancy\Middleware\RestrictTenantAdminModules;
 use App\Tenancy\TenantManager;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -80,6 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'complaints.company' => EnsureComplaintCompanySelected::class,
             'suggestions.company' => EnsureSuggestionCompanySelected::class,
             'tenant.landing' => OnlyInDefaultTenant::class,
+            'tenant.modules' => RestrictTenantAdminModules::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

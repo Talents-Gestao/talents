@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\AdminPermissionModule;
 use App\Enums\PermissionAction;
 use App\Models\User;
+use App\Tenancy\TenantModules;
 use Symfony\Component\HttpFoundation\Response;
 
 class AdminHomeResolver
@@ -22,6 +23,11 @@ class AdminHomeResolver
         // Home admin exige view do módulo Painel (sempre concedida a super_admin ativo).
         if (! $user->canAccessAdmin(AdminPermissionModule::Dashboard, PermissionAction::View)) {
             return null;
+        }
+
+        // Inquilino com módulos restritos (PASSEG): sem Home de métricas, a primeira tela é Clientes.
+        if (TenantModules::restricted() && TenantModules::has('companies')) {
+            return 'admin.companies.index';
         }
 
         return 'admin.dashboard';

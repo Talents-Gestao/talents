@@ -6,10 +6,17 @@ import { formatCpf, maskCpf } from '@/utils/formatCpf';
 import axios from 'axios';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { useTenant } from '@/composables/useTenant';
 
 const props = defineProps({
     settings: { type: Object, required: true },
 });
+
+// Sem Comercial no inquilino (PASSEG): volta para Configuração › Geral.
+const { allowsAdminRoute } = useTenant();
+const hasCommercialSettings = allowsAdminRoute('admin.comercial.settings.edit');
+const backHref = hasCommercialSettings ? `${route('admin.comercial.settings.edit')}?tab=empresa` : route('admin.settings.edit');
+const backLabel = hasCommercialSettings ? 'Configurações comerciais' : 'Configuração';
 
 const page = usePage();
 
@@ -106,8 +113,8 @@ const submit = () => {
     <AdminLayout>
         <template #header>
             <FormPageHeader
-                :back-href="`${route('admin.comercial.settings.edit')}?tab=empresa`"
-                back-label="Configurações comerciais"
+                :back-href="backHref"
+                :back-label="backLabel"
                 :title="`Empresa ${$org} — dados institucionais (CONTRATADA)`"
                 subtitle="Estes dados alimentam os placeholders dos contratos comerciais (empresa_nome, empresa_cnpj, empresa_representacao, etc.)."
             />
@@ -292,10 +299,10 @@ const submit = () => {
 
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <Link
-                    :href="`${route('admin.comercial.settings.edit')}?tab=empresa`"
+                    :href="backHref"
                     class="text-sm font-semibold text-talents-700 hover:underline"
                 >
-                    Voltar para Comercial → Configurações
+                    {{ hasCommercialSettings ? 'Voltar para Comercial → Configurações' : 'Voltar para Configuração' }}
                 </Link>
                 <button
                     type="submit"

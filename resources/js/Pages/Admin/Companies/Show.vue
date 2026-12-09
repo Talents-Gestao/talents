@@ -11,6 +11,7 @@ import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useTenant } from '@/composables/useTenant';
 import {
     BuildingOffice2Icon,
     ChevronDownIcon,
@@ -78,6 +79,8 @@ const props = defineProps({
 
 const { canAdmin } = useAdminPermissions();
 
+// Inquilino com módulos restritos (PASSEG): Ponto e Avaliações não existem lá.
+const { allowsAdminRoute } = useTenant();
 const showDeleteModal = ref(false);
 const showDeleteSurveyModal = ref(false);
 const surveyToDelete = ref(null);
@@ -162,7 +165,7 @@ const openShortcutSection = (section) => {
 const tabs = computed(() => {
     const items = [{ id: 'empresa', label: 'Empresa' }];
 
-    if (canAdmin('rhid')) {
+    if (canAdmin('rhid') && allowsAdminRoute('admin.ponto.index')) {
         items.push({ id: 'ponto', label: 'Gestão de ponto' });
     }
 
@@ -398,6 +401,7 @@ const removeRegulation = async (id) => {
                             }}
                         </button>
                         <Link
+                            v-if="allowsAdminRoute('admin.client-evaluations.create')"
                             :href="route('admin.client-evaluations.create', { company_id: company.id })"
                             class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/25 transition hover:bg-white/25"
                         >
