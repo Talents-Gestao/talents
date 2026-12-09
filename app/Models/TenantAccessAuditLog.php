@@ -25,7 +25,10 @@ class TenantAccessAuditLog extends Model
 
     public const ACTION_INVITATION_RESENT = 'invitation_resent';
 
-    /** Provisionamento ou convite falhou (detalhe em `details`; a rotina tenta de novo). */
+    /** Catálogos do NR-1 copiados sozinhos para o inquilino (TenantCatalogCopier::ensureAutomatic; uma vez). */
+    public const ACTION_CATALOGS_COPIED = 'catalogs_copied';
+
+    /** Provisionamento, convite ou cópia de catálogos falhou (detalhe em `details`; a rotina tenta de novo). */
     public const ACTION_FAILED = 'failed';
 
     protected $fillable = [

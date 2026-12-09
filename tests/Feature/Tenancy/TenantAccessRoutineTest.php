@@ -120,7 +120,8 @@ class TenantAccessRoutineTest extends TestCase
 
         $this->assertSame(0, $this->inPasseg(fn () => User::query()->count()));
         $this->assertSame([], $this->sent);
-        $this->assertSame(0, TenantAccessAuditLog::query()->count());
+        // Nenhum Acesso tocado (a cópia automática de catálogos do NR-1 tem auditoria própria).
+        $this->assertSame(0, TenantAccessAuditLog::query()->where('action', '!=', TenantAccessAuditLog::ACTION_CATALOGS_COPIED)->count());
     }
 
     public function test_routine_running_inside_the_passeg_tenant_does_nothing(): void
