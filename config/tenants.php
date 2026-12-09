@@ -42,11 +42,10 @@ return [
             // da empresa PASSEG cadastrada em Clientes na produção (PASSEG SEGURANCA E MEDICINA DO TRABALHO LTDA);
             // PASSEG_COMPANY_CNPJ só sobrescreve (não precisa existir no Coolify).
             'client_company_cnpj' => env('PASSEG_COMPANY_CNPJ', '14.281.966/0001-59'),
-            // Admin do inquilino (App\Tenancy\TenantModules): o menu mostra só o NR-1, e as rotas do admin existem só
-            // para o NR-1 e a gestão das empresas clientes (sem item no menu, aberta pelo fluxo do NR-1). O resto,
-            // Configuração inclusive, responde 404, também para o Owner. Sem as chaves (Talents), tudo como sempre.
-            // Marca (cor e logo) só por aqui, em 'brand'.
-            'menu' => ['nr1'],
+            // Admin do inquilino (App\Tenancy\TenantModules): o menu mostra Clientes e NR-1, e as rotas do admin existem
+            // só para eles. O resto, Configuração inclusive, responde 404, também para o Owner. Sem as chaves (Talents),
+            // tudo como sempre. Marca (cor e logo) só por aqui, em 'brand'.
+            'menu' => ['companies', 'nr1'],
             'allowed_modules' => ['nr1', 'companies'],
             'brand' => [
                 'name' => 'PASSEG',
