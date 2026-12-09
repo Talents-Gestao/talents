@@ -63,8 +63,8 @@ class TenantBrandOutputTest extends TestCase
         $this->assertStringNotContainsString('Talents', $html);
         $this->assertStringNotContainsString('talentsgestao', $html);
         $this->assertStringNotContainsString('images/logo.png', $html);
-        // Sem logo cadastrado: o nome em texto, sem imagem quebrada.
-        $this->assertStringNotContainsString('<img', $html);
+        // Sem logo enviado pelo Owner: o logo padrão da PASSEG.
+        $this->assertStringContainsString('/brands/passeg/logo.png', $html);
     }
 
     public function test_passeg_sender_uses_the_brand_name_then_the_configured_sender_and_reply_to(): void
@@ -127,18 +127,24 @@ class TenantBrandOutputTest extends TestCase
         // A Talents continua com o logo dela, sem ler a marca da PASSEG.
         $this->assertNotSame($logoUri, TalentsLogoDataUri::get());
 
-        // Remover o logo: volta ao nome em texto.
+        // Remover o logo: volta ao logo padrão da PASSEG (public/brands/passeg/logo.png).
         $this->actingAsMfa($owner)->post('/passeg/admin/settings/marca', [
             'name' => 'PASSEG', 'primary_color' => '#1B2A4A', 'remove_logo' => true,
         ])->assertRedirect();
-        $this->inPasseg(function () use ($row) {
-            $this->assertNull(TenantBrand::logoDataUri());
+        $this->inPasseg(function () use ($row, $logoUri) {
+            $default = TenantBrand::logoDataUri();
+            $this->assertStringStartsWith('data:image/png;base64,', (string) $default);
+            $this->assertNotSame($logoUri, $default);
+            $this->assertStringEndsWith('/brands/passeg/logo.png', (string) TenantBrand::current()['logo_url']);
             $this->assertFalse(Storage::disk('public')->exists($row->logo_path));
         });
     }
 
     public function test_pdf_without_logo_or_with_a_missing_file_shows_the_name_and_renders(): void
     {
+        // Sem logo nenhum (nem o padrão): o PDF mostra o nome.
+        config(['tenants.tenants.passeg.brand.logo' => null]);
+
         foreach ([null, 'brand/nao-existe.png'] as $logoPath) {
             $html = $this->inPasseg(function () use ($logoPath) {
                 TenantBrandSetting::query()->delete();
@@ -165,7 +171,8 @@ class TenantBrandOutputTest extends TestCase
                 ->where('brandSettings.name', 'PASSEG')
                 ->where('brandSettings.primary_color', '#1B2A4A')
                 ->where('brandSettings.secondary_color', '#93C983')
-                ->where('brandSettings.logo_url', null));
+                ->where('brandSettings.logo_url', fn ($url) => str_ends_with((string) $url, '/brands/passeg/logo.png'))
+                ->where('brandSettings.has_uploaded_logo', false));
 
         $this->actingAsMfa($passegOwner)->postJson('/passeg/admin/settings/marca', [
             'name' => '', 'primary_color' => 'azul', 'reply_to_email' => 'x',

@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Storage;
  *
  * Padrão em config/tenants.php. Fora do inquilino padrão, o Owner ajusta a marca em Configuração → Marca
  * (`tenant_brand_settings`, campo vazio = padrão). A Talents nunca lê essa tabela: a marca dela é a do config.
+ *
+ * Logo: o enviado pelo Owner; senão o padrão do config (`brand.logo`, em public/, só se o arquivo existir); senão
+ * nenhum (a barra mostra a inicial). `icon_url` é a versão quadrada do padrão (`brand.icon`, opcional) para a barra
+ * recolhida; com logo enviado, não há ícone (nunca mistura o enviado com o padrão).
  */
 final class TenantBrand
 {
@@ -34,7 +38,7 @@ final class TenantBrand
     ];
 
     /**
-     * @return array{key: string, is_default: bool, base_path: string, name: string, legal_name: string, primary_color: string|null, secondary_color: string|null, logo_url: string|null, website: string|null, contact_email: string|null}
+     * @return array{key: string, is_default: bool, base_path: string, name: string, legal_name: string, primary_color: string|null, secondary_color: string|null, logo_url: string|null, icon_url: string|null, website: string|null, contact_email: string|null}
      */
     public static function current(): array
     {
@@ -45,7 +49,7 @@ final class TenantBrand
 
     /**
      * @param  array<string, string|null>  $overrides  valores gravados pelo Owner (só do inquilino corrente)
-     * @return array{key: string, is_default: bool, base_path: string, name: string, legal_name: string, primary_color: string|null, secondary_color: string|null, logo_url: string|null, website: string|null, contact_email: string|null}
+     * @return array{key: string, is_default: bool, base_path: string, name: string, legal_name: string, primary_color: string|null, secondary_color: string|null, logo_url: string|null, icon_url: string|null, website: string|null, contact_email: string|null}
      */
     public static function for(Tenant $tenant, array $overrides = []): array
     {
@@ -53,7 +57,8 @@ final class TenantBrand
         $pick = fn (string $key) => self::string($overrides[$key] ?? null) ?? self::string($brand[$key] ?? null);
 
         $uploadedLogo = self::string($overrides['logo_path'] ?? null);
-        $configLogo = self::string($brand['logo'] ?? null);
+        $configLogo = self::defaultAsset($tenant, 'logo');
+        $configIcon = $uploadedLogo === null ? self::defaultAsset($tenant, 'icon') : null;
 
         return [
             'key' => $tenant->key,
@@ -68,6 +73,7 @@ final class TenantBrand
                 $configLogo !== null => asset($configLogo),
                 default => null,
             },
+            'icon_url' => $configIcon !== null ? asset($configIcon) : null,
             'website' => $pick('website'),
             'contact_email' => $pick('contact_email'),
         ];
@@ -161,11 +167,12 @@ final class TenantBrand
 
         if ($uploaded !== null) {
             $disk = Storage::disk('public');
-
-            return $disk->exists($uploaded) ? self::dataUri((string) $disk->get($uploaded)) : null;
+            if ($disk->exists($uploaded)) {
+                return self::dataUri((string) $disk->get($uploaded));
+            }
         }
 
-        $configLogo = self::string($tenant->brand['logo'] ?? null);
+        $configLogo = self::defaultAsset($tenant, 'logo');
         if ($configLogo === null) {
             return null;
         }
@@ -230,6 +237,21 @@ final class TenantBrand
     public static function forgetCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * Arquivo padrão da marca (`brand.logo` ou `brand.icon`, relativo a public/). Na Talents, o valor do config como
+     * sempre. Nos demais inquilinos, lido do config na hora e só quando o arquivo existe (o ícone é opcional).
+     */
+    private static function defaultAsset(Tenant $tenant, string $field): ?string
+    {
+        if ($tenant->isDefault) {
+            return self::string($tenant->brand[$field] ?? null);
+        }
+
+        $path = self::string(config("tenants.tenants.{$tenant->key}.brand.{$field}"));
+
+        return $path !== null && is_file(public_path($path)) ? $path : null;
     }
 
     /** @return array<string, string|null> */

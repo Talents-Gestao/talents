@@ -47,7 +47,10 @@ return [
                 'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',
                 'primary_color' => '#1B2A4A',
                 'secondary_color' => '#93C983',
-                'logo' => null,
+                // Logo padrão (public/); o enviado pelo Owner em Configuração › Marca o substitui. Só vale se o
+                // arquivo existir. icon: versão quadrada para a barra recolhida (opcional; sem ela, o logo inteiro).
+                'logo' => 'brands/passeg/logo.png',
+                'icon' => 'brands/passeg/icon.png',
                 'website' => null,
                 'contact_email' => null,
             ],

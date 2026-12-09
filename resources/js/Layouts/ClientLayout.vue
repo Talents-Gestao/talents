@@ -127,7 +127,8 @@ const mapaPropositoActive = computed(() => currentPath.value.startsWith('/client
                 :brand-title="portalBrand?.name || orgName"
                 :brand-subtitle="portalBrand || !isDefaultTenant ? '' : 'GESTÃO DE PESSOAS'"
                 :accent-color="portalBrand?.primary_color || (isDefaultTenant ? '' : tenant.primary_color || '')"
-                :wide-logo="Boolean(portalBrand?.logo_url)"
+                :wide-logo="Boolean(portalBrand?.logo_url || (!isDefaultTenant && tenant.logo_url))"
+                :collapsed-src="portalBrand?.logo_url || isDefaultTenant ? '' : (tenant.icon_url || '')"
             />
         </template>
 

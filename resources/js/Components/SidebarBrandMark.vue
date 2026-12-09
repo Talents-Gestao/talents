@@ -36,10 +36,18 @@ const props = defineProps({
         type: String,
         default: '',
     },
-    /** Logo horizontal da empresa (portal white-label): até 160×40 px, sem o nome ao lado; recolhida, o logo reduzido. */
+    /**
+     * Logo horizontal (marca do inquilino, portal white-label): no mesmo bloco de 40 px de altura do logo da Talents,
+     * sem o nome ao lado, contido na largura útil da barra (sem cortar nem esticar). Recolhida: `collapsedSrc`
+     * (versão quadrada), ou o logo inteiro contido na área do ícone.
+     */
     wideLogo: {
         type: Boolean,
         default: false,
+    },
+    collapsedSrc: {
+        type: String,
+        default: '',
     },
 });
 
@@ -59,16 +67,25 @@ const linkTag = computed(() => (props.fullReload ? 'a' : Link));
         :is="linkTag"
         v-if="wideLogo"
         :href="href"
-        class="group flex h-12 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-xl px-1 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/40"
-        :title="brandTitle"
+        class="group flex h-10 w-full min-w-0 cursor-pointer items-center overflow-hidden rounded-xl transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/40"
+        :title="collapsed ? brandTitle : undefined"
         :aria-label="`Ir para a home de ${brandTitle}`"
+        data-brand-logo
         @click="onNavigate"
     >
+        <span v-if="collapsed" class="flex h-10 w-full min-w-0 max-w-[2.7rem] items-center justify-center">
+            <img
+                :src="collapsedSrc || iconSrc"
+                :alt="brandTitle"
+                class="block max-h-full max-w-full object-contain"
+                :class="collapsedSrc ? 'h-10 w-10' : 'h-auto w-full'"
+            />
+        </span>
         <img
+            v-else
             :src="iconSrc"
             :alt="brandTitle"
-            class="block h-10 object-contain object-left transition-[max-width] duration-200"
-            :class="collapsed ? 'max-w-[2.7rem]' : 'max-w-[160px]'"
+            class="block h-10 w-auto max-w-full object-contain object-left"
         />
     </component>
     <component
