@@ -6,20 +6,20 @@
  */
 .nr1-shell {
     /* Cores da marca e semânticas */
-    --n1-ink: #282334;
+    --n1-ink: rgb(var(--brand-282334));
     --n1-mut: #786d83;
-    --n1-purple: #623277;
-    --n1-purple2: #9661b3;
-    --n1-deep: #281733;
-    --n1-lav: #f5ecfa;
+    --n1-purple: rgb(var(--brand-623277));
+    --n1-purple2: rgb(var(--brand-9661b3));
+    --n1-deep: rgb(var(--brand-281733));
+    --n1-lav: rgb(var(--brand-f5ecfa));
     --n1-bg: #f7f6fb;
-    --n1-line: #eae6f1;
+    --n1-line: rgb(var(--brand-eae6f1));
     --n1-teal: #168a80;
     --n1-gold: #bc791f;
     --n1-rose: #ce567d;
     --n1-blue: #3662b5;
-    --n1-hero: linear-gradient(115deg, #51256b, #7d3b94 62%, #9c599f);
-    --n1-primary: linear-gradient(105deg, #63347f, #9455ae);
+    --n1-hero: var(--brand-hero);
+    --n1-primary: linear-gradient(105deg, rgb(var(--brand-63347f)), rgb(var(--brand-9455ae)));
 
     /* Escala tipográfica: título da página, título de seção, subtítulo, corpo e legenda */
     --n1-text-page: 30px;
@@ -63,30 +63,30 @@
     --n1-radius-lg: 16px;
     --n1-radius-xl: 24px;
     --n1-radius-full: 999px;
-    --n1-border: #e7e0ed;
-    --n1-border-strong: #d9cfe2;
+    --n1-border: rgb(var(--brand-e7e0ed));
+    --n1-border-strong: rgb(var(--brand-d9cfe2));
 
     /* Superfícies tonais (Material 3): fundo, base dos cartões e contêineres em tons de lavanda */
     --n1-surface: #ffffff;
     --n1-surface-dim: #f7f6fb;
     --n1-surface-container-low: #fbf8fd;
-    --n1-surface-container: #f5ecfa;
-    --n1-surface-container-high: #ebdcf5;
+    --n1-surface-container: rgb(var(--brand-f5ecfa));
+    --n1-surface-container-high: rgb(var(--brand-ebdcf5));
     --n1-on-surface: var(--n1-ink);
     --n1-on-surface-variant: var(--n1-mut);
 
     /* Elevação: 0 plano, 1 cartão, 2 cartão em destaque, 3 menus e popovers, 4 modal */
     --n1-elevation-0: none;
-    --n1-elevation-1: 0 1px 2px rgba(40, 23, 51, 0.05), 0 2px 10px rgba(53, 25, 86, 0.04);
-    --n1-elevation-2: 0 2px 4px rgba(40, 23, 51, 0.05), 0 10px 28px rgba(53, 25, 86, 0.08);
-    --n1-elevation-3: 0 12px 32px rgba(53, 25, 86, 0.14);
-    --n1-elevation-4: 0 24px 64px rgba(43, 21, 58, 0.3);
+    --n1-elevation-1: 0 1px 2px rgb(var(--brand-281733) / 0.05), 0 2px 10px rgb(var(--brand-351956) / 0.04);
+    --n1-elevation-2: 0 2px 4px rgb(var(--brand-281733) / 0.05), 0 10px 28px rgb(var(--brand-351956) / 0.08);
+    --n1-elevation-3: 0 12px 32px rgb(var(--brand-351956) / 0.14);
+    --n1-elevation-4: 0 24px 64px rgb(var(--brand-2b153a) / 0.3);
     --n1-shadow: var(--n1-elevation-1);
 
     /* Estados: camadas de hover e pressionado, anel de foco visível e desabilitado */
-    --n1-state-hover: rgba(98, 50, 119, 0.08);
-    --n1-state-pressed: rgba(98, 50, 119, 0.14);
-    --n1-focus-ring: #7a3f94;
+    --n1-state-hover: rgb(var(--brand-623277) / 0.08);
+    --n1-state-pressed: rgb(var(--brand-623277) / 0.14);
+    --n1-focus-ring: rgb(var(--brand-7a3f94));
     --n1-focus-width: 3px;
     --n1-focus-offset: 2px;
     --n1-disabled-opacity: 0.55;
@@ -176,7 +176,7 @@
     border-radius: var(--n1-radius-lg);
 }
 .nr1-shell .n1-hero .n1-eyebrow {
-    color: #e4c7ef;
+    color: rgb(var(--brand-e4c7ef));
 }
 .nr1-shell .n1-cap {
     color: var(--n1-mut);

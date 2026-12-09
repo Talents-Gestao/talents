@@ -297,7 +297,7 @@ function closeDayModal() {
                             <StrategicKindBadge :kind="row.kind" :label="kindLabels[row.kind] ?? row.kind" compact />
                             <span
                                 v-if="row.recurrence && recurrenceLabels?.[row.recurrence]"
-                                class="text-xs font-medium text-violet-600"
+                                class="text-xs font-medium text-brand-7c3aed"
                             >
                                 ↻ {{ recurrenceLabels[row.recurrence] }}
                             </span>

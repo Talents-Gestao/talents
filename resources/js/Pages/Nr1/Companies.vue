@@ -75,13 +75,13 @@ onBeforeUnmount(() => {
             <!-- Faixa de destaque no estilo do banner do painel -->
             <section
                 class="relative overflow-hidden rounded-3xl px-6 py-7 text-white shadow-sm sm:px-8 sm:py-8"
-                style="background: linear-gradient(115deg, #51256b, #7d3b94 62%, #9c599f)"
+                style="background: var(--brand-hero)"
                 aria-labelledby="nr1-picker-title"
             >
                 <span class="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/[0.07]" aria-hidden="true" />
                 <span class="pointer-events-none absolute -bottom-20 right-24 h-44 w-44 rounded-full bg-white/[0.06]" aria-hidden="true" />
                 <span class="pointer-events-none absolute right-10 top-8 hidden h-16 w-16 rotate-45 rounded-2xl border border-white/15 sm:block" aria-hidden="true" />
-                <p class="relative text-[11px] font-bold uppercase tracking-[0.16em] text-[#ecd6f5]">Inteligência de pessoas · NR-1</p>
+                <p class="relative text-[11px] font-bold uppercase tracking-[0.16em] text-brand-ecd6f5">Inteligência de pessoas · NR-1</p>
                 <h1 id="nr1-picker-title" class="relative mt-2 text-2xl font-extrabold tracking-tight sm:text-[28px]">NR-1 · Escolha a empresa</h1>
                 <p class="relative mt-1.5 max-w-xl text-sm text-white/90">Abra o painel na campanha mais recente ou escolha outra.</p>
             </section>
@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
 
                 <!-- Vazio: nenhuma empresa com campanha NR-1 -->
                 <div v-if="!companies?.length" class="mt-8 flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-                    <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f3eaf9] text-[#7a3f94]" aria-hidden="true">
+                    <span class="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-f3eaf9 text-brand-7a3f94" aria-hidden="true">
                         <BuildingOffice2Icon class="h-7 w-7" />
                     </span>
                     <p class="mt-4 font-semibold text-slate-900">Nenhuma empresa tem campanha NR-1 ainda.</p>

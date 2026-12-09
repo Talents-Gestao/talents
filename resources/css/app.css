@@ -56,16 +56,16 @@
         @apply min-h-screen;
         background-color: #faf8fc;
         background-image:
-            radial-gradient(ellipse 120% 80% at 50% -20%, rgb(237 228 246 / 0.75), transparent 58%),
-            radial-gradient(ellipse 90% 50% at 100% 38%, rgb(179 136 217 / 0.12), transparent 52%),
+            radial-gradient(ellipse 120% 80% at 50% -20%, rgb(var(--brand-ede4f6) / 0.75), transparent 58%),
+            radial-gradient(ellipse 90% 50% at 100% 38%, rgb(var(--brand-b388d9) / 0.12), transparent 52%),
             linear-gradient(
                 180deg,
                 rgb(250 248 252) 0%,
                 rgb(255 255 255) 40%,
                 rgb(252 250 254) 70%,
-                rgb(245 240 250) 100%
+                rgb(var(--brand-f5f0fa)) 100%
             ),
-            linear-gradient(90deg, rgb(253 242 248 / 0.55) 0%, rgb(232 220 242 / 0.35) 48%, rgb(238 242 255 / 0.4) 100%);
+            linear-gradient(90deg, rgb(253 242 248 / 0.55) 0%, rgb(var(--brand-e8dcf2) / 0.35) 48%, rgb(238 242 255 / 0.4) 100%);
         background-attachment: fixed;
     }
 
@@ -174,7 +174,7 @@
      * (`*-accent-*`) só no Dashboard Admin (Client usa painéis base).
      */
     .dashboard-panel {
-        @apply relative overflow-hidden rounded-3xl border border-slate-200/60 bg-[#fffcfe] p-5 shadow-[0_8px_30px_-12px_rgba(88,28,135,0.12),0_2px_6px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-14px_rgba(88,28,135,0.18),0_4px_10px_rgba(15,23,42,0.05)] sm:p-6;
+        @apply relative overflow-hidden rounded-3xl border border-slate-200/60 bg-[#fffcfe] p-5 shadow-[0_8px_30px_-12px_rgb(var(--brand-581c87)/0.12),0_2px_6px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-14px_rgb(var(--brand-581c87)/0.18),0_4px_10px_rgba(15,23,42,0.05)] sm:p-6;
         background-image:
             radial-gradient(ellipse 80% 60% at 100% 0%, rgb(253 242 248 / 0.55), transparent 55%),
             radial-gradient(ellipse 70% 50% at 0% 100%, rgb(245 243 255 / 0.45), transparent 50%),
@@ -182,7 +182,7 @@
     }
 
     .dashboard-panel-compact {
-        @apply relative overflow-hidden rounded-3xl border border-slate-200/60 bg-[#fffcfe] p-4 shadow-[0_6px_24px_-10px_rgba(88,28,135,0.1),0_1px_3px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-talents-300/70 hover:shadow-[0_16px_36px_-12px_rgba(88,28,135,0.2),0_0_0_1px_rgba(139,92,246,0.12)] sm:p-5;
+        @apply relative overflow-hidden rounded-3xl border border-slate-200/60 bg-[#fffcfe] p-4 shadow-[0_6px_24px_-10px_rgb(var(--brand-581c87)/0.1),0_1px_3px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-talents-300/70 hover:shadow-[0_16px_36px_-12px_rgb(var(--brand-581c87)/0.2),0_0_0_1px_rgb(var(--brand-8b5cf6)/0.12)] sm:p-5;
         background-image:
             radial-gradient(ellipse 90% 70% at 100% -10%, rgb(245 243 255 / 0.7), transparent 55%),
             linear-gradient(160deg, #ffffff 0%, #fffcfe 100%);

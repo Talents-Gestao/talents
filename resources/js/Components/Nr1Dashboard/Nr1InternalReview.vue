@@ -17,7 +17,7 @@ const submit = () => {
 </script>
 
 <template>
-    <section class="rounded-xl border border-purple-200 bg-purple-50/40 p-5 shadow-sm" aria-labelledby="internal-review-title">
+    <section class="rounded-xl border border-brand-e9d5ff bg-brand-faf5ff/40 p-5 shadow-sm" aria-labelledby="internal-review-title">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 id="internal-review-title" class="text-base font-semibold text-talents-900">Revisão interna da {{ $org }}</h2>
             <span class="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700">Somente consultoria</span>
@@ -69,7 +69,7 @@ const submit = () => {
             </div>
         </form>
 
-        <div v-if="review.history.length" class="mt-5 border-t border-purple-100 pt-3">
+        <div v-if="review.history.length" class="mt-5 border-t border-brand-f3e8ff pt-3">
             <h3 class="text-sm font-semibold text-gray-900">Histórico</h3>
             <ol class="mt-2 space-y-2">
                 <li v-for="row in review.history" :key="row.id" class="rounded-lg border border-gray-200 bg-white p-3 text-sm">

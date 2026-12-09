@@ -890,7 +890,7 @@ const submitGoal = () => {
                                         :label="seller.name"
                                         :value="seller.percent"
                                         :display-value="`${formatMoney(seller.current_cents)} · ${formatGoalShare(seller.percent)}`"
-                                        bar-class="bg-violet-600"
+                                        bar-class="bg-brand-7c3aed"
                                     />
                                 </li>
                             </ul>

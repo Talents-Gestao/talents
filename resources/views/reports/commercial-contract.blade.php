@@ -25,7 +25,7 @@
         }
         .top-stripe {
             height: 3mm;
-            background: {{ $tenantBrand['doc']['#4a2070'] }};
+            background: {{ $tenantBrand['doc']['4a2070'] }};
             margin: 0 0 8px;
             width: 100%;
         }
@@ -80,14 +80,14 @@
             text-align: center;
             font-size: 10px;
             font-weight: 700;
-            color: {{ $tenantBrand['doc']['#510e62'] }};
+            color: {{ $tenantBrand['doc']['510e62'] }};
             margin: 0 0 10px;
             line-height: 1.5;
         }
         .footer-contacts {
             text-align: center;
             font-size: 7px;
-            color: {{ $tenantBrand['doc']['#510e62'] }};
+            color: {{ $tenantBrand['doc']['510e62'] }};
             margin: 0 0 10px;
             line-height: 1.7;
             font-weight: 700;
@@ -101,7 +101,7 @@
         }
         .footer-band {
             width: 100%;
-            background: {{ $tenantBrand['doc']['#4a2070'] }};
+            background: {{ $tenantBrand['doc']['4a2070'] }};
             color: #fff;
             font-size: 9px;
             padding: 8px 0;

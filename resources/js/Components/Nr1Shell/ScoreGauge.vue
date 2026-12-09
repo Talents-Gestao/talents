@@ -32,7 +32,7 @@ const level = computed(() => levelOf(props.risk));
 <template>
     <figure class="n1-gauge" :aria-label="`Índice geral ${scoreLabel} de 5, faixa ${bandLabel}. Faixas: ${bandLabels.green} de 1,00 a 2,33; ${bandLabels.yellow} de 2,34 a 3,66; ${bandLabels.red} de 3,67 a 5,00.`">
         <svg viewBox="0 0 140 78" role="img" aria-hidden="true">
-            <path :d="arc(1, 5)" fill="none" stroke="#ece6f2" stroke-width="11" stroke-linecap="round" />
+            <path :d="arc(1, 5)" fill="none" style="stroke: rgb(var(--brand-ece6f2))" stroke-width="11" stroke-linecap="round" />
             <path :d="arc(1.05, 2.33)" fill="none" stroke="#5fb99a" stroke-width="9" stroke-linecap="round" />
             <path :d="arc(2.38, 3.62)" fill="none" stroke="#e8b04e" stroke-width="9" stroke-linecap="round" />
             <path :d="arc(3.71, 4.95)" fill="none" stroke="#e08a99" stroke-width="9" stroke-linecap="round" />

@@ -1,4 +1,5 @@
 <script setup>
+import { brandColor } from '@/utils/brandPalette';
 import ApexChart from '@/Components/Charts/ApexChart.vue';
 import ClientLayout from '@/Layouts/ClientLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
@@ -24,8 +25,8 @@ const chartOptions = computed(() => ({
     plotOptions: {
         radar: {
             polygons: {
-                strokeColors: '#d4b8e4',
-                connectorColors: '#e8dcf2',
+                strokeColors: brandColor('d4b8e4'),
+                connectorColors: brandColor('e8dcf2'),
             },
         },
     },

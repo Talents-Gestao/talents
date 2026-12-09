@@ -7,8 +7,8 @@
         @page { margin: 14mm 12mm 16mm 12mm; }
         * { box-sizing: border-box; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1e293b; margin: 0; line-height: 1.45; }
-        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin: 8px 0 4px; }
-        h2 { font-size: 13px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin: 18px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin: 8px 0 4px; }
+        h2 { font-size: 13px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin: 18px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
         .muted { color: #64748b; font-size: 10px; }
         .header { text-align: center; margin-bottom: 12px; }
         .header img { max-height: 48px; width: auto; }

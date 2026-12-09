@@ -5,7 +5,7 @@
     <title>Encaminhamento técnico - {{ $survey->title }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #222; }
-        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         h2 { font-size: 14px; margin-top: 16px; }
         .muted { color: #666; font-size: 11px; }
         .scenario { margin: 12px 0; padding: 10px; border: 1px solid #ccc; background: #f9f9f9; }

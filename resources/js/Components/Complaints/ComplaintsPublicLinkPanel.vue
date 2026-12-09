@@ -68,7 +68,7 @@ const copyLink = async () => {
                     class="hidden shrink-0 rounded-xl p-2.5 ring-1 sm:flex"
                     :class="variant === 'compact'
                         ? 'bg-white text-talents-700 ring-talents-200/80'
-                        : 'bg-violet-50 text-violet-700 ring-violet-100'"
+                        : 'bg-brand-f5f3ff text-brand-6d28d9 ring-brand-ede9fe'"
                     aria-hidden="true"
                 >
                     <LinkIcon class="h-5 w-5" />

@@ -37,7 +37,7 @@
             left: 5mm;
             right: 5mm;
             bottom: 5mm;
-            border: 1.5px solid {{ $tenantBrand['doc']['#4a2070'] }};
+            border: 1.5px solid {{ $tenantBrand['doc']['4a2070'] }};
             z-index: 0;
         }
 
@@ -94,7 +94,7 @@
             text-align: center;
             font-size: 10.5px;
             font-weight: 700;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
             margin: 0 0 3px;
             letter-spacing: 0.01em;
         }
@@ -116,7 +116,7 @@
 
         .footer-band {
             width: 100%;
-            background: {{ $tenantBrand['doc']['#4a2070'] }};
+            background: {{ $tenantBrand['doc']['4a2070'] }};
             color: #fff;
             font-size: 9px;
             padding: 6px 0;
@@ -156,7 +156,7 @@
         }
 
         .cover-title {
-            border-left: 3pt solid {{ $tenantBrand['doc']['#4a2070'] }};
+            border-left: 3pt solid {{ $tenantBrand['doc']['4a2070'] }};
             padding: 1mm 0 1mm 5mm;
             margin: 0 0 7mm;
         }
@@ -165,7 +165,7 @@
             font-size: 20pt;
             line-height: 1.15;
             font-weight: bold;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
             margin: 0;
         }
 
@@ -200,8 +200,8 @@
         }
 
         .price-summary {
-            background: {{ $tenantBrand['doc']['#f7f4fa'] }};
-            border: 0.75pt solid {{ $tenantBrand['doc']['#e4d8ef'] }};
+            background: {{ $tenantBrand['doc']['f7f4fa'] }};
+            border: 0.75pt solid {{ $tenantBrand['doc']['e4d8ef'] }};
             padding: 4mm 5mm;
         }
 
@@ -210,7 +210,7 @@
             font-weight: bold;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
             margin: 0 0 1mm;
         }
 
@@ -218,13 +218,13 @@
             font-size: 26pt;
             line-height: 1.15;
             font-weight: bold;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
         }
 
         .price-main .price-unit {
             font-size: 12pt;
             font-weight: bold;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
         }
 
         .price-sub {
@@ -248,10 +248,10 @@
         h2.section-title {
             font-size: 11pt;
             font-weight: bold;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
             margin: 0 0 3mm;
             padding: 0 0 1.5mm;
-            border-bottom: 0.75pt solid {{ $tenantBrand['doc']['#e4d8ef'] }};
+            border-bottom: 0.75pt solid {{ $tenantBrand['doc']['e4d8ef'] }};
             page-break-after: avoid;
         }
 
@@ -321,14 +321,14 @@
 
         table.service-heading td.service-num {
             width: 7mm;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
             white-space: nowrap;
         }
 
         table.service-heading td.service-value {
             text-align: right;
             white-space: nowrap;
-            color: {{ $tenantBrand['doc']['#4a2070'] }};
+            color: {{ $tenantBrand['doc']['4a2070'] }};
             padding-left: 4mm;
         }
 
@@ -417,8 +417,8 @@
         }
 
         .price-card {
-            background: {{ $tenantBrand['doc']['#f7f4fa'] }};
-            border: 0.75pt solid {{ $tenantBrand['doc']['#e4d8ef'] }};
+            background: {{ $tenantBrand['doc']['f7f4fa'] }};
+            border: 0.75pt solid {{ $tenantBrand['doc']['e4d8ef'] }};
             padding: 5mm 6mm;
             page-break-inside: avoid;
         }

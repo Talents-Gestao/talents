@@ -1,4 +1,5 @@
 <script setup>
+import { brandColor } from '@/utils/brandPalette';
 import ApexChart from '@/Components/Charts/ApexChart.vue';
 import { computed } from 'vue';
 
@@ -10,7 +11,7 @@ const props = defineProps({
     },
     color: {
         type: String,
-        default: '#632a7e',
+        default: () => brandColor('632a7e'),
     },
 });
 

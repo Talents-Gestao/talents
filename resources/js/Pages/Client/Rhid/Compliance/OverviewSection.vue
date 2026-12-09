@@ -1,4 +1,5 @@
 <script setup>
+import { brandColor } from '@/utils/brandPalette';
 import ApexChart from '@/Components/Charts/ApexChart.vue';
 import EspelhoAutoImportPanel from '@/Components/Rhid/EspelhoAutoImportPanel.vue';
 import PontoPeopleSnapshot from '@/Components/Rhid/PontoPeopleSnapshot.vue';
@@ -78,7 +79,7 @@ const onAutoImported = () => {
 };
 
 const PALETTE = {
-    veryLight: '#f5f0fa',
+    veryLight: brandColor('f5f0fa'),
     rose: '#e11d48',
     slate500: '#64748b',
     slate700: '#334155',

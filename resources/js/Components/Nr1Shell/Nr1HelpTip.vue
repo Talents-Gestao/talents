@@ -116,11 +116,11 @@ onBeforeUnmount(hide);
 }
 .n1-helptip .n1-helptip-btn:hover,
 .nr1-shell .n1-helptip .n1b.n1-helptip-btn:hover {
-    color: #5b2a86;
+    color: rgb(var(--brand-5b2a86));
 }
 .n1-helptip .n1-helptip-btn:focus-visible,
 .nr1-shell .n1-helptip .n1b.n1-helptip-btn:focus-visible {
-    outline: 2px solid #8b5cf6;
+    outline: 2px solid rgb(var(--brand-8b5cf6));
     outline-offset: 2px;
 }
 .n1-helptip-btn svg {
@@ -133,7 +133,7 @@ onBeforeUnmount(hide);
     width: 288px;
     max-width: calc(100vw - 24px);
     border-radius: 10px;
-    background: #1f1630;
+    background: rgb(var(--brand-1f1630));
     color: #fff;
     padding: 9px 12px;
     font-size: 12.5px;

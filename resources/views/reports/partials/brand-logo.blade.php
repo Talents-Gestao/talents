@@ -2,5 +2,5 @@
 @if (! empty($logo))
     <img src="{{ $logo }}" alt="{{ $tenantBrand['name'] }}">
 @else
-    <span style="font-size: 20px; font-weight: bold; letter-spacing: 1px; color: {{ $tenantBrand['doc']['#4a2070'] }};">{{ $tenantBrand['name'] }}</span>
+    <span style="font-size: 20px; font-weight: bold; letter-spacing: 1px; color: {{ $tenantBrand['doc']['4a2070'] }};">{{ $tenantBrand['name'] }}</span>
 @endif

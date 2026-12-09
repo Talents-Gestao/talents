@@ -100,7 +100,8 @@ final class BrandTheme
     /** Regra `:root{…}` pronta para o <style> do layout (principal e, se houver, secundária), ou null. */
     public static function rootCss(?string $hex, ?string $secondaryHex = null): ?string
     {
-        $vars = (self::vars($hex) ?? []) + (self::secondaryVars($secondaryHex, $hex) ?? []);
+        // Escala e primária (--talents-*, --primary*), secundária e os tons de marca --brand-* (BrandPalette).
+        $vars = (self::vars($hex) ?? []) + (self::secondaryVars($secondaryHex, $hex) ?? []) + (BrandPalette::vars($hex) ?? []);
         if ($vars === []) {
             return null;
         }

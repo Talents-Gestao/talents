@@ -4,17 +4,17 @@
     <meta charset="utf-8">
     <title>Inventário de Riscos Psicossocial - {{ $snapshot['survey']['title'] }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: {{ $tenantBrand['doc']['#2a1042'] }}; }
-        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; margin-bottom: 4px; }
-        h2 { font-size: 13px; margin-top: 18px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
-        h3 { font-size: 11px; margin: 10px 0 4px; color: {{ $tenantBrand['doc']['#4a2070'] }}; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: {{ $tenantBrand['doc']['2a1042'] }}; }
+        h1 { font-size: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; margin-bottom: 4px; }
+        h2 { font-size: 13px; margin-top: 18px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
+        h3 { font-size: 11px; margin: 10px 0 4px; color: {{ $tenantBrand['doc']['4a2070'] }}; }
         .muted { color: #666; font-size: 9.5px; }
-        .box { margin: 10px 0; padding: 8px 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['#f9f6fc'] }}; }
+        .box { margin: 10px 0; padding: 8px 10px; border: 1px solid #ddd; background: {{ $tenantBrand['doc']['f9f6fc'] }}; }
         .warning { margin: 10px 0; padding: 8px 10px; border: 1px solid #f59e0b; background: #fef3c7; font-weight: bold; }
         .alert { margin: 10px 0; padding: 8px 10px; border: 1px solid #ef4444; background: #fee2e2; }
         table { width: 100%; border-collapse: collapse; margin-top: 6px; }
         th, td { border: 1px solid #ddd; padding: 5px; text-align: left; vertical-align: top; }
-        th { background: {{ $tenantBrand['doc']['#f5f0fa'] }}; font-size: 9.5px; }
+        th { background: {{ $tenantBrand['doc']['f5f0fa'] }}; font-size: 9.5px; }
         td.num { text-align: right; white-space: nowrap; }
         .small td, .small th { font-size: 8.5px; padding: 3px; }
         .footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 9px; color: #555; }

@@ -195,7 +195,7 @@ class TenantBrandOutputTest extends TestCase
         $brand = TenantBrand::current();
         $this->assertSame('Talents', $brand['name']);
         $this->assertSame('#632a7e', TenantBrand::palette()['primary']);
-        $this->assertSame('#4a2070', TenantBrand::documentColors()['#4a2070']);
+        $this->assertSame('#4a2070', TenantBrand::documentColors()['4a2070']);
         $this->assertSame(['from_name' => null, 'reply_to' => null], TenantBrand::mailIdentity());
     }
 

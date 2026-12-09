@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
             data-testid="perception-success"
             @keydown="onKeydown"
         >
-            <section class="perception-success-card w-full max-w-[420px] rounded-3xl bg-white px-8 pb-8 pt-10 text-center shadow-[0_24px_60px_-24px_rgba(18,6,32,0.45)]">
+            <section class="perception-success-card w-full max-w-[420px] rounded-3xl bg-white px-8 pb-8 pt-10 text-center shadow-[0_24px_60px_-24px_rgb(var(--brand-120620)/0.45)]">
                 <div class="perception-success-check mx-auto flex h-[88px] w-[88px] items-center justify-center rounded-full bg-success text-white" aria-hidden="true">
                     <svg class="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
                         <path class="perception-success-path" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .perception-success-overlay {
-    background: rgba(18, 6, 32, 0.55);
+    background: rgb(var(--brand-120620) / 0.55);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     opacity: 0;

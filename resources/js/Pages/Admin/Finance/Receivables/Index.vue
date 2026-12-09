@@ -524,7 +524,7 @@ const submitEdit = () => {
                                     class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
                                     :class="
                                         row.item.source === 'sale'
-                                            ? 'bg-violet-50 text-violet-800'
+                                            ? 'bg-brand-f5f3ff text-brand-5b21b6'
                                             : 'bg-sky-50 text-sky-800'
                                     "
                                 >
