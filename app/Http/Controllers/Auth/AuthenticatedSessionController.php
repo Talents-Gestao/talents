@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Mfa\MfaService;
 use App\Support\CompanyPortal;
 use App\Support\WorkspaceManager;
+use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -94,6 +95,11 @@ class AuthenticatedSessionController extends Controller
 
         if (is_string($portalSlug) && $portalSlug !== '') {
             return redirect()->route('portal.login', ['slug' => $portalSlug]);
+        }
+
+        // Inquilino com prefixo (/passeg): direto ao login dele (route() já leva o prefixo); a Talents segue na raiz.
+        if (! app(TenantManager::class)->current()->isDefault) {
+            return redirect()->route('login');
         }
 
         return redirect('/');

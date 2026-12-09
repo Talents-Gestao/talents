@@ -347,7 +347,7 @@ O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas n
 
 - Aviso antes da expiração, com antecedência configurada em `SESSION_WARNING_MINUTES` (padrão 5).
 - Após expirar, o login mostra «Sessão expirada».
-- `POST /logout` encerra a sessão; o portal da empresa volta para o login com marca.
+- `POST /logout` encerra só a sessão do inquilino da requisição (cookie e token CSRF dele); o portal da empresa volta para o login com marca; no `/passeg` volta para `/passeg/login`; a Talents, para a raiz. O `route()` do navegador mantém o prefixo do inquilino (`ziggyRelative`/`tenantPath`), senão o POST ia ao `/logout` do outro lado e dava 419.
 
 ### 3.5 Verificação em duas etapas (MFA, TOTP)
 
@@ -4583,7 +4583,7 @@ Valores gravados no banco e rótulos exibidos (`label()`), extraídos de `app/En
 | `TaskCardRecurrence` | `daily` (Diariamente) · `weekly` (Semanalmente) · `monthly` (Mensalmente) · `annual` (Anualmente) |
 | `TaskCardVisibility` | `internal` (Interno) · `company` (Visível à empresa) · `inherit` (Seguir a lista) |
 | `TaskListVisibility` | `internal` (Interno (só Talents)) · `company` (Visível à empresa) |
-| `UserRole` | `super_admin` (Administrador Talents) · `company_admin` (Administrador da empresa) · `company_user` (Usuário da empresa) · `external_reviewer` (Revisor externo; obsoleto desde 04/12/2026, login recusado) |
+| `UserRole` | `super_admin` (Administrador + nome do inquilino: «Administrador Talents», «Administrador PASSEG») · `company_admin` (Administrador da empresa) · `company_user` (Usuário da empresa) · `external_reviewer` (Revisor externo; obsoleto desde 04/12/2026, login recusado) |
 | `WorkspaceType` | `talents` (Equipe Talents) · `company` (Empresa) · `external_review` (Revisão externa; obsoleto desde 04/12/2026, vínculo ignorado) |
 
 ---

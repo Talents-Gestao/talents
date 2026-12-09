@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Tenancy\TenantManager;
+
 enum UserRole: string
 {
     case SuperAdmin = 'super_admin';
@@ -13,7 +15,8 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Administrador Talents',
+            // Equipe interna do inquilino corrente: «Administrador Talents» na Talents, «Administrador PASSEG» no /passeg.
+            self::SuperAdmin => 'Administrador '.app(TenantManager::class)->current()->name(),
             self::CompanyAdmin => 'Administrador da empresa',
             self::CompanyUser => 'Usuário da empresa',
             self::ExternalReviewer => 'Revisor externo',
