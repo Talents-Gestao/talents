@@ -1,8 +1,11 @@
 <script setup>
 /**
- * Fluxo das boas-vindas (PRD 7.14): overlay preto em tela cheia → vídeo (sem pular) → crossfade para o
+ * Fluxo das boas-vindas (PRD 7.14): overlay → vídeo (sem pular) → crossfade para o
  * questionário (uma pergunta por vez, avanço automático, «Voltar»). Usado pelo modal do empresário e pela página
  * pública dos colaboradores. Sem botão de fechar, sem ESC nem clique fora; foco preso no diálogo.
+ *
+ * `overlay`: «soft» (modal do empresário) deixa a página visível ao fundo (escuro translúcido + blur) e mostra o
+ * vídeo num modal centralizado de até 90vw × 90vh; «solid» (página pública dos colaboradores) é preto em tela cheia.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { lockBackgroundScroll, unlockBackgroundScroll } from '@/utils/lockBackgroundScroll';
@@ -25,6 +28,7 @@ const props = defineProps({
     /** Linha abaixo do logo (ex.: nome da empresa na página dos colaboradores). */
     subtitle: { type: String, default: '' },
     title: { type: String, default: 'Boas-vindas' },
+    overlay: { type: String, default: 'solid', validator: (value) => ['soft', 'solid'].includes(value) },
     submitting: { type: Boolean, default: false },
     errorMessage: { type: String, default: '' },
 });
@@ -44,7 +48,40 @@ const stage = ref('intro');
 const videoFailed = ref(!props.flow?.video?.src);
 const videoCompleted = ref(false);
 const videoProgress = ref(0);
+/** Proporção do vídeo (largura/altura), lida dos metadados; 16:9 até carregar. */
+const videoRatio = ref(16 / 9);
 let maxWatched = 0;
+const soft = computed(() => props.overlay === 'soft');
+const boxStyle = computed(() => (soft.value
+    ? { aspectRatio: String(videoRatio.value), width: `min(90vw, calc(90vh * ${videoRatio.value}))` }
+    : null));
+
+/** Diagnóstico: código do MediaError e a URL tentada (códigos 1 abortado, 2 rede, 3 decodificação, 4 formato/URL). */
+function logVideoFailure(origin, event) {
+    const video = videoRef.value;
+    const error = video?.error ?? null;
+    console.error('[boas-vindas] falha no vídeo', {
+        origin,
+        url: video?.currentSrc || props.flow?.video?.src || null,
+        code: error?.code ?? null,
+        message: error?.message ?? null,
+        networkState: video?.networkState ?? null,
+        readyState: video?.readyState ?? null,
+        eventType: event?.type ?? null,
+    });
+}
+
+function onVideoError(event) {
+    logVideoFailure('error', event);
+    videoFailed.value = true;
+}
+
+function onMetadata() {
+    const video = videoRef.value;
+    if (video?.videoWidth && video?.videoHeight) {
+        videoRatio.value = video.videoWidth / video.videoHeight;
+    }
+}
 
 const questions = computed(() => props.flow?.questions ?? []);
 const scale = computed(() => props.flow?.scale ?? []);
@@ -74,8 +111,12 @@ function startVideo() {
         }
         const played = video.play();
         if (played && typeof played.catch === 'function') {
-            played.catch(() => {
-                videoFailed.value = true;
+            played.catch((error) => {
+                console.error('[boas-vindas] play() recusado', { name: error?.name, message: error?.message, url: video.currentSrc || props.flow?.video?.src });
+                // AbortError = carga interrompida por outro play/pause; não é falha do arquivo.
+                if (error?.name !== 'AbortError') {
+                    videoFailed.value = true;
+                }
             });
         }
         video.focus?.();
@@ -253,8 +294,8 @@ onBeforeUnmount(() => {
             role="dialog"
             aria-modal="true"
             :aria-labelledby="headingId"
-            class="perception-overlay fixed inset-0 z-[200] flex flex-col bg-black text-white"
-            :class="{ 'is-visible': visible }"
+            class="perception-overlay fixed inset-0 z-[200] flex flex-col text-white"
+            :class="[{ 'is-visible': visible }, soft ? 'perception-overlay--soft' : 'bg-black']"
             data-testid="perception-flow"
             @keydown="onDialogKeydown"
         >
@@ -262,13 +303,14 @@ onBeforeUnmount(() => {
 
             <!-- Vídeo -->
             <section
-                class="perception-stage absolute inset-0 flex items-center justify-center"
-                :class="{ 'is-leaving': stage === 'questions' }"
+                class="perception-stage absolute flex items-center justify-center"
+                :class="[{ 'is-leaving': stage === 'questions' }, soft ? 'perception-stage--box overflow-hidden rounded-2xl bg-black shadow-2xl' : 'inset-0']"
+                :style="boxStyle"
                 :aria-hidden="stage === 'questions'"
             >
                 <!-- Laterais: o próprio vídeo ampliado, desfocado e escurecido (vídeo vertical no desktop). Sem ele com movimento reduzido. -->
                 <video
-                    v-if="flow.video?.src && !videoFailed && !reducedMotion"
+                    v-if="flow.video?.src && !videoFailed && !reducedMotion && !soft"
                     ref="backdropRef"
                     class="perception-backdrop pointer-events-none absolute inset-0 h-full w-full object-cover"
                     :poster="flow.video.poster || undefined"
@@ -295,10 +337,11 @@ onBeforeUnmount(() => {
                     @play="syncBackdrop(true)"
                     @pause="syncBackdrop(false)"
                     @ended="onEnded"
-                    @error="videoFailed = true"
+                    @loadedmetadata="onMetadata"
+                    @error="onVideoError"
                     @contextmenu.prevent
                 >
-                    <source :src="flow.video.src" type="video/mp4" @error="videoFailed = true" />
+                    <source :src="flow.video.src" type="video/mp4" @error="onVideoError" />
                     <track v-if="flow.video.captions" kind="captions" srclang="pt-BR" label="Português" :src="flow.video.captions" default />
                 </video>
                 <div v-else-if="flow.video?.poster" class="absolute inset-0 bg-black">
@@ -363,7 +406,8 @@ onBeforeUnmount(() => {
             <!-- Questionário -->
             <section
                 v-if="stage === 'questions'"
-                class="perception-questions absolute inset-0 overflow-y-auto bg-gradient-to-b from-neutral-950 via-black to-neutral-950"
+                class="perception-questions absolute inset-0 overflow-y-auto"
+                :class="soft ? '' : 'bg-gradient-to-b from-neutral-950 via-black to-neutral-950'"
             >
                 <div class="flex min-h-full items-stretch justify-center sm:items-center sm:px-6 sm:py-10">
                     <div class="perception-card flex w-full max-w-[720px] flex-col bg-white text-slate-900 shadow-2xl sm:rounded-[28px]">
@@ -478,6 +522,19 @@ onBeforeUnmount(() => {
 }
 .perception-overlay.is-visible {
     opacity: 1;
+}
+/* Modal do empresário: a página continua visível ao fundo (roxo bem escuro, 55%, desfoque leve). */
+.perception-overlay--soft {
+    background: rgba(18, 6, 32, 0.55);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+.perception-stage--box {
+    left: 50%;
+    top: 50%;
+    max-width: 90vw;
+    max-height: 90vh;
+    translate: -50% -50%;
 }
 .perception-stage {
     transition: opacity 600ms ease;

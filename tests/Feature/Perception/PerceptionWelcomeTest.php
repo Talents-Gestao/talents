@@ -373,6 +373,44 @@ class PerceptionWelcomeTest extends TestCase
         return PerceptionEmployeeLink::query()->where('company_id', $company->id)->firstOrFail()->token_encrypted;
     }
 
+    public function test_videos_e_posters_das_boas_vindas_existem_em_public_com_o_tipo_certo(): void
+    {
+        foreach (['owner', 'employee'] as $audience) {
+            $video = (array) config("perception.{$audience}.video");
+
+            foreach (['src' => 'video/mp4', 'poster' => 'image/jpeg'] as $key => $mime) {
+                $path = public_path((string) $video[$key]);
+
+                $this->assertFileExists($path, "{$audience}.video.{$key} não está em public/ (não foi para o deploy?)");
+                $this->assertGreaterThan(0, filesize($path));
+                $this->assertSame($mime, mime_content_type($path));
+            }
+
+            // O MP4 precisa de faststart (moov antes de mdat) para tocar por Range sem baixar tudo.
+            $head = (string) file_get_contents(public_path((string) $video['src']), false, null, 0, 65536);
+            $moov = strpos($head, 'moov');
+            $mdat = strpos($head, 'mdat');
+            $this->assertNotFalse($moov, "{$audience}.video.src sem faststart");
+            $this->assertTrue($mdat === false || $moov < $mdat, "{$audience}.video.src com mdat antes do moov");
+        }
+    }
+
+    public function test_arquivos_de_video_nao_sao_excluidos_do_git_nem_da_imagem_docker(): void
+    {
+        $ignored = array_merge(
+            file(base_path('.gitignore'), FILE_IGNORE_NEW_LINES) ?: [],
+            file(base_path('.dockerignore'), FILE_IGNORE_NEW_LINES) ?: [],
+        );
+
+        foreach ($ignored as $line) {
+            $line = trim($line);
+            $this->assertFalse(
+                $line !== '' && $line[0] !== '#' && (str_contains($line, 'videos') || str_contains($line, '.mp4') || $line === 'public' || $line === '/public'),
+                "Regra de ignore exclui os vídeos: {$line}"
+            );
+        }
+    }
+
     private function seedEmployeeResponses(Company $company, int $count, int $value): void
     {
         for ($i = 0; $i < $count; $i++) {
