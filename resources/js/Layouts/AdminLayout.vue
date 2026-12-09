@@ -311,7 +311,9 @@ const isComercialSettingsTab = (tab) => {
                 :href="route('admin.dashboard')"
                 :collapsed="collapsed"
                 isolated-icon
+                :wide-logo="Boolean(tenant.logo_url)"
                 :icon-src="tenant.logo_url || ''"
+                :collapsed-src="tenant.icon_url || ''"
                 :brand-title="orgName"
                 brand-subtitle=""
                 :accent-color="tenant.primary_color || ''"
