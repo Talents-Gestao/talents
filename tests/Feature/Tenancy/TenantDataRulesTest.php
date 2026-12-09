@@ -121,8 +121,8 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/Concerns/BelongsToTenant.php',
             // Só leitura, olha os dois inquilinos de propósito (tenants:check-consistency).
             'app/Tenancy/TenantConsistency.php',
-            // Grava linhas do inquilino de destino com tenant_key explícito.
-            'app/Console/Commands/Tenants/TenantsCopyCatalogsCommand.php',
+            // Grava linhas do inquilino de destino com tenant_key explícito (tenants:copy-catalogs e a rotina agendada).
+            'app/Tenancy/TenantCatalogCopier.php',
         ];
         $found = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
@@ -150,7 +150,8 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/Middleware/IdentifyTenant.php',
             'app/Tenancy/TenantAccessProvisioner.php',
             'app/Providers/AppServiceProvider.php',
-            'app/Console/Commands/Tenants/TenantsCopyCatalogsCommand.php',
+            // Cópia de catálogos da Talents para o inquilino (só lê a Talents, só escreve o destino).
+            'app/Tenancy/TenantCatalogCopier.php',
             'app/Console/Commands/Tenants/TenantsCreateOwnerCommand.php',
             'app/Console/Commands/Tenants/TenantsRunCommand.php',
         ];

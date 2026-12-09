@@ -9,6 +9,7 @@ use App\Models\ActionPlanItem;
 use App\Models\Survey;
 use App\Models\SurveyResult;
 use App\Models\User;
+use App\Support\Perception\PerceptionQuestionnaire;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as LaravelRoute;
@@ -137,10 +138,18 @@ class Nr1V11PublicationGateTest extends TestCase
             route('client.surveys.show', $campaign->survey),
             route('client.surveys.edit', $campaign->survey),
         ] as $url) {
-            $props = json_encode(
-                $this->actingAs($admin)->get($url)->assertOk()->viewData('page')['props'],
-                JSON_UNESCAPED_UNICODE,
-            );
+            $page = $this->actingAs($admin)->get($url)->assertOk()->viewData('page')['props'];
+            // Boas-vindas do empresário (PRD 7.14): enunciados fixos de config/perception.php, que citam as dimensões
+            // pelo nome, sem nenhum dado da campanha. Confere que é exatamente esse texto fixo e tira da varredura.
+            foreach (['welcome', 'welcome_preview'] as $key) {
+                if (isset($page[$key])) {
+                    $static = PerceptionQuestionnaire::payload(PerceptionQuestionnaire::OWNER);
+                    $this->assertSame($static, array_intersect_key($page[$key], $static), "{$url}: «{$key}» deixou de ser só o questionário fixo.");
+                    $this->assertSame([], array_diff(array_keys($page[$key]), [...array_keys($static), 'submit_url']), "{$url}: «{$key}» ganhou dados além do questionário.");
+                }
+                unset($page[$key]);
+            }
+            $props = json_encode($page, JSON_UNESCAPED_UNICODE);
             foreach ($forbidden as $needle) {
                 $this->assertStringNotContainsString($needle, $props, "{$url} expôs «{$needle}» antes de Publicado.");
             }
