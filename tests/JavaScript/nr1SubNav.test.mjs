@@ -45,7 +45,8 @@ describe('lista da sub-sidebar por tipo de campanha', () => {
     it('every accent of the sub-nav has its classes', () => {
         const src = read('resources/js/Components/Nr1Shell/Nr1SubNav.vue');
         for (const accent of ['lilac', 'gold', 'blue', 'coral', 'green', 'gray', 'teal']) {
-            assert.match(src, new RegExp(`\\n\\s+${accent}: 'bg-\\[#`), accent);
+            // Cor fixa (semântica) ou token da marca (lilás: bg-brand-…, tokens.css).
+            assert.match(src, new RegExp(`\\n\\s+${accent}: 'bg-(\\[#|brand-[0-9a-f]{6})`), accent);
         }
     });
 });

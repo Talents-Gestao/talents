@@ -28,7 +28,7 @@ import {
 
 const { canAdmin, canAdminAny } = useAdminPermissions();
 const page = usePage();
-const { orgName, basePath, path: tenantPath, isDefaultTenant, tenant, restrictedModules, hasModule } = useTenant();
+const { orgName, basePath, path: tenantPath, isDefaultTenant, tenant, restrictedModules, hasModule, inMenu } = useTenant();
 /** Item «NR-1» (perfil Talents, Nr1Shell::adminMenuUrl): ativo em qualquer /nr1/*. */
 const nr1AdminUrl = computed(() => page.props.nr1Shell?.adminUrl ?? null);
 const nr1Active = computed(() => isNr1Path(page.url, basePath.value));
@@ -321,19 +321,19 @@ const isComercialSettingsTab = (tab) => {
         </template>
 
         <template #navigation="{ collapsed, compact }">
-            <!-- Inquilino com módulos restritos (PASSEG): só NR-1, Clientes e Configuração (App\Tenancy\TenantModules). -->
+            <!-- Inquilino com módulos restritos (PASSEG): só os módulos de tenants.*.menu, lá só o NR-1 (App\Tenancy\TenantModules). -->
             <template v-if="restrictedModules">
                 <SidebarNavItem
-                    v-if="hasModule('nr1') && nr1AdminUrl"
+                    v-if="inMenu('nr1') && hasModule('nr1') && nr1AdminUrl"
                     :href="nr1AdminUrl"
-                    :active="nr1Active"
+                    :active="nr1Active || (!inMenu('companies') && route().current('admin.companies.*'))"
                     :icon="ShieldCheckIcon"
                     label="NR-1"
                     :collapsed="collapsed"
                     :compact="compact"
                 />
                 <SidebarNavItem
-                    v-if="hasModule('companies') && canAdmin('companies')"
+                    v-if="inMenu('companies') && hasModule('companies') && canAdmin('companies')"
                     :href="route('admin.companies.index')"
                     :active="route().current('admin.companies.*') || route().current('admin.colaboradores.*')"
                     :icon="BuildingOffice2Icon"
@@ -342,7 +342,7 @@ const isComercialSettingsTab = (tab) => {
                     :compact="compact"
                 />
                 <SidebarNavGroup
-                    v-if="hasModule('settings') && canAdminAny(['settings', 'equipe', 'empresa_talents'])"
+                    v-if="inMenu('settings') && hasModule('settings') && canAdminAny(['settings', 'equipe', 'empresa_talents'])"
                     label="Configuração"
                     :icon="Cog6ToothIcon"
                     :collapsed="collapsed"

@@ -242,6 +242,12 @@ final class TenantBrand
     /** @return array<string, string|null> */
     private static function overrides(): array
     {
+        // Sem a tela de marca no inquilino (Configuração fora de tenants.*.allowed_modules, caso da PASSEG), a marca
+        // vem só do config: um registro antigo da tabela não vale mais.
+        if (! TenantModules::allowsAdminRoute('admin.settings.brand.update')) {
+            return [];
+        }
+
         try {
             return Cache::rememberForever(self::CACHE_KEY, fn (): array => TenantBrandSetting::query()->first()?->only([
                 'name', 'legal_name', 'primary_color', 'secondary_color', 'logo_path', 'website', 'contact_email',

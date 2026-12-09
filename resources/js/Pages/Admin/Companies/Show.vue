@@ -80,7 +80,7 @@ const props = defineProps({
 const { canAdmin } = useAdminPermissions();
 
 // Inquilino com módulos restritos (PASSEG): Ponto e Avaliações não existem lá.
-const { allowsAdminRoute } = useTenant();
+const { allowsAdminRoute, restrictedModules } = useTenant();
 const showDeleteModal = ref(false);
 const showDeleteSurveyModal = ref(false);
 const surveyToDelete = ref(null);
@@ -151,7 +151,12 @@ const allShortcuts = computed(() => {
         return extra ? { ...item, ...extra } : item;
     });
 
-    return [...operational, ...configShortcuts];
+    // Assinaturas (planos) e Direcionamento Estratégico (satisfação) não são do NR-1: fora no inquilino restrito.
+    const config = restrictedModules.value
+        ? configShortcuts.filter((item) => !['assinaturas', 'direcionamento'].includes(item.key))
+        : configShortcuts;
+
+    return [...operational, ...config];
 });
 
 const openShortcutSection = (section) => {
@@ -170,8 +175,13 @@ const tabs = computed(() => {
     }
 
     if (canAdmin('companies')) {
-        items.push({ id: 'colaboradores', label: 'Colaboradores' });
-        items.push({ id: 'regulamento', label: 'Regulamento interno' });
+        // Colaboradores e Regulamento interno não existem no inquilino só com NR-1 (PASSEG).
+        if (allowsAdminRoute('admin.colaboradores.index')) {
+            items.push({ id: 'colaboradores', label: 'Colaboradores' });
+        }
+        if (allowsAdminRoute('admin.regulamento-interno.index')) {
+            items.push({ id: 'regulamento', label: 'Regulamento interno' });
+        }
         items.push({ id: 'contatos', label: 'Contatos' });
     }
 

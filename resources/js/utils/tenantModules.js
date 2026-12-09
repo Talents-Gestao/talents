@@ -1,7 +1,7 @@
 /**
- * Módulos do admin no inquilino (prop `tenant.admin_routes`, App\Tenancy\TenantModules). `null` = sem restrição
- * (Talents). Mesmo critério do servidor (Str::is: `*` casa qualquer trecho). Testado em
- * tests/JavaScript/tenantModules.test.mjs.
+ * Módulos do admin no inquilino (props `tenant.admin_routes` e `tenant.admin_routes_excluded`,
+ * App\Tenancy\TenantModules). `null` = sem restrição (Talents). Mesmo critério do servidor (Str::is: `*` casa
+ * qualquer trecho). Testado em tests/JavaScript/tenantModules.test.mjs.
  */
 
 /** O nome de rota casa com algum padrão («admin.companies.*»)? */
@@ -11,11 +11,14 @@ export function matchesRoutePattern(name, pattern) {
     return new RegExp(`^${escaped}$`).test(String(name ?? ''));
 }
 
-/** Rota do admin liberada no inquilino? Sem lista (null/undefined), tudo liberado. */
-export function adminRouteAllowed(name, patterns) {
+/** Rota do admin liberada no inquilino? Sem lista (null/undefined), tudo liberado. Exclusões vencem. */
+export function adminRouteAllowed(name, patterns, excluded = null) {
     if (!Array.isArray(patterns)) {
         return true;
     }
 
-    return patterns.some((pattern) => matchesRoutePattern(name, pattern));
+    const allowed = patterns.some((pattern) => matchesRoutePattern(name, pattern));
+    const blocked = Array.isArray(excluded) && excluded.some((pattern) => matchesRoutePattern(name, pattern));
+
+    return allowed && !blocked;
 }

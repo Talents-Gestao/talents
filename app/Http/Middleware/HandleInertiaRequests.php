@@ -124,7 +124,9 @@ class HandleInertiaRequests extends Middleware
             'tenant' => [
                 ...TenantBrand::current(),
                 'modules' => TenantModules::current(),
+                'menu' => TenantModules::menu(),
                 'admin_routes' => TenantModules::adminRoutePatterns(),
+                'admin_routes_excluded' => TenantModules::excludedAdminRoutePatterns(),
             ],
             // Boas-vindas do empresário (PRD 7.14): vídeo + questionário até o usuário salvar as respostas; null quando não precisa.
             'welcome' => fn () => app(PerceptionWelcome::class)->sharedPayload($user),

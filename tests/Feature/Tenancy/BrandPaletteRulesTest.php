@@ -128,8 +128,26 @@ class BrandPaletteRulesTest extends TestCase
         $this->assertStringNotContainsString('content="#632a7e"', $passeg);
     }
 
-    public function test_passeg_owner_override_changes_the_injected_tones(): void
+    public function test_passeg_colors_come_only_from_config_and_an_old_brand_row_is_ignored(): void
     {
+        $this->inPasseg(function () {
+            TenantBrandSetting::query()->create(['name' => 'PASSEG', 'primary_color' => '#0b6e4f']);
+            TenantBrand::forgetCache();
+        });
+
+        $passeg = $this->get('/passeg/login')->assertOk()->getContent();
+        $this->assertStringContainsString('--brand-632a7e:27 42 74', $passeg);
+        $this->assertStringNotContainsString('--brand-632a7e:11 110 79', $passeg);
+
+        $this->assertSame(
+            strtolower((string) config('tenants.tenants.passeg.brand.primary_color')),
+            strtolower((string) $this->inPasseg(fn () => TenantBrand::current()['primary_color'])),
+        );
+    }
+
+    public function test_owner_override_changes_the_injected_tones_in_a_tenant_with_the_brand_screen(): void
+    {
+        config(['tenants.tenants.passeg.allowed_modules' => ['nr1', 'companies', 'settings']]);
         $this->inPasseg(function () {
             TenantBrandSetting::query()->create(['name' => 'PASSEG', 'primary_color' => '#0b6e4f']);
             TenantBrand::forgetCache();

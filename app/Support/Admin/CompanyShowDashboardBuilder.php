@@ -96,10 +96,12 @@ final class CompanyShowDashboardBuilder
     {
         $companyId = $company->id;
 
-        // Rota que decide se o atalho existe no inquilino (PASSEG: só Clientes, NR-1 e Configuração). Sem entrada,
+        // Rota que decide se o atalho existe no inquilino (PASSEG: só NR-1 e gestão das empresas). Sem entrada,
         // o atalho é da própria ficha da empresa.
         $guard = [
             'ponto' => 'admin.ponto.index',
+            'colaboradores' => 'admin.colaboradores.index',
+            'regulamento' => 'admin.regulamento-interno.index',
             'mapa' => 'admin.mapa-proposito.index',
             'avaliacoes' => 'admin.client-evaluations.create',
             'ferias' => 'admin.ferias.index',

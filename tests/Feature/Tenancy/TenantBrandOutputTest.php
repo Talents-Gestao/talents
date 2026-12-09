@@ -36,6 +36,10 @@ class TenantBrandOutputTest extends TestCase
     {
         parent::setUp();
 
+        // Tela de marca e registro do Owner: o mecanismo vale para inquilino com Configuração. A PASSEG hoje não tem
+        // (marca só pelo config; PassegAdminModulesTest), então aqui ela ganha Configuração.
+        config(['tenants.tenants.passeg.allowed_modules' => ['nr1', 'companies', 'settings']]);
+
         Event::listen(MessageSending::class, fn (MessageSending $event) => $this->sent[] = $event->message);
     }
 

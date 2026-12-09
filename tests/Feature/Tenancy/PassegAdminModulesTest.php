@@ -25,7 +25,7 @@ class PassegAdminModulesTest extends TestCase
     use RefreshDatabase;
     use UsesPassegTenant;
 
-    public function test_passeg_shares_only_the_three_modules_and_talents_shares_none(): void
+    public function test_passeg_menu_has_only_nr1_and_talents_has_no_restriction(): void
     {
         $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
         $talentsOwner = User::factory()->talentsOwner()->mfaVerified()->create();
@@ -33,32 +33,37 @@ class PassegAdminModulesTest extends TestCase
         $this->actingAsMfa($passegOwner)->get('/passeg/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenant.modules', ['companies', 'nr1', 'settings'])
+                ->where('tenant.menu', ['nr1'])
+                ->where('tenant.modules', ['nr1', 'companies'])
                 ->where('tenant.admin_routes', fn ($routes) => collect($routes)->contains('admin.companies.*')
-                    && ! collect($routes)->contains(fn ($p) => str_starts_with((string) $p, 'admin.financeiro')))
-                ->where('auth.user.admin_home_url', '/passeg/admin/companies'));
+                    && ! collect($routes)->contains(fn ($p) => str_starts_with((string) $p, 'admin.financeiro'))
+                    && ! collect($routes)->contains(fn ($p) => str_starts_with((string) $p, 'admin.settings')))
+                ->where('tenant.admin_routes_excluded', fn ($routes) => collect($routes)->contains('admin.companies.rhid-metrics'))
+                ->where('auth.user.admin_home_url', '/passeg/nr1/empresas'));
 
         $this->actingAsMfa($talentsOwner)->get('/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenant.modules', null)
+                ->where('tenant.menu', null)
                 ->where('tenant.admin_routes', null)
+                ->where('tenant.admin_routes_excluded', null)
                 ->where('auth.user.admin_home_url', '/admin/dashboard'));
     }
 
-    public function test_first_screen_after_login_is_clientes_and_home_leads_there(): void
+    public function test_first_screen_after_login_is_the_nr1_company_choice_and_home_leads_there(): void
     {
         $this->inPasseg(fn () => User::factory()->talentsOwner()->create([
             'email' => 'dona@passeg.test', 'password' => Hash::make('Senha-Passeg-2026!'), 'password_set_at' => now(),
         ]));
 
         $login = $this->post('/passeg/login', ['email' => 'dona@passeg.test', 'password' => 'Senha-Passeg-2026!']);
-        $this->assertStringEndsWith('/passeg/admin/companies', (string) $login->headers->get('Location'));
+        $this->assertStringEndsWith('/passeg/nr1/empresas', (string) $login->headers->get('Location'));
 
         $owner = $this->inPasseg(fn () => User::query()->where('email', 'dona@passeg.test')->firstOrFail());
         $home = $this->actingAsMfa($owner)->get('/passeg/admin/dashboard');
         $home->assertRedirect();
-        $this->assertStringEndsWith('/passeg/admin/companies', (string) $home->headers->get('Location'));
+        $this->assertStringEndsWith('/passeg/nr1/empresas', (string) $home->headers->get('Location'));
     }
 
     /**
@@ -139,12 +144,23 @@ class PassegAdminModulesTest extends TestCase
             '/passeg/admin/tarefas/quadros', '/passeg/admin/calendario-estrategico', '/passeg/admin/survey-templates',
             '/passeg/admin/frases-do-dia', '/passeg/admin/comercial/processos', '/passeg/admin/avaliacoes-clientes',
             '/passeg/admin/interessados-landing', '/passeg/admin/contratacao/vagas', '/passeg/admin/ponto',
+            // Configuração inteira (Geral, IA, Equipe, Empresa) e o que saiu da gestão de empresas.
+            '/passeg/admin/settings', '/passeg/admin/ai-settings', '/passeg/admin/users', '/passeg/admin/empresa-talents',
+            '/passeg/admin/colaboradores', '/passeg/admin/regulamento-interno', '/passeg/admin/plans',
+            '/passeg/admin/methodology-templates',
         ] as $url) {
             $this->actingAsMfa($owner)->get($url)->assertNotFound();
         }
         $this->actingAsMfa($owner)->post('/passeg/admin/frases-do-dia', ['text' => 'x'])->assertNotFound();
+        // Marca só pelo config: a tela de marca (e o envio dela) não existe no /passeg.
+        $this->actingAsMfa($owner)->post('/passeg/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertNotFound();
 
-        foreach (['/passeg/admin/companies', '/passeg/admin/settings', '/passeg/admin/users', '/passeg/admin/empresa-talents'] as $url) {
+        $company = $this->inPasseg(fn () => Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]));
+        $this->actingAsMfa($owner)->get("/passeg/admin/companies/{$company->id}/rhid-metrics")->assertNotFound();
+
+        // Gestão das empresas e NR-1: abertos pelo fluxo do NR-1, sem item no menu.
+        foreach (['/passeg/admin/companies', '/passeg/admin/companies/create', "/passeg/admin/companies/{$company->id}",
+            "/passeg/admin/companies/{$company->id}/users", '/passeg/nr1/empresas'] as $url) {
             $this->actingAsMfa($owner)->get($url)->assertOk();
         }
     }
@@ -162,7 +178,8 @@ class PassegAdminModulesTest extends TestCase
                 $keys = collect($shortcuts)->pluck('key')->all();
                 $hrefs = collect($shortcuts)->pluck('href')->all();
 
-                return array_intersect($keys, ['ponto', 'mapa', 'avaliacoes', 'ferias', 'destaques', 'denuncias']) === []
+                return array_intersect($keys, ['ponto', 'colaboradores', 'regulamento', 'mapa', 'avaliacoes', 'ferias', 'destaques', 'denuncias']) === []
+                    && in_array('nr1', $keys, true)
                     && in_array('users', $keys, true)
                     && collect($hrefs)->every(fn ($h) => str_contains((string) $h, '/passeg/'));
             }));

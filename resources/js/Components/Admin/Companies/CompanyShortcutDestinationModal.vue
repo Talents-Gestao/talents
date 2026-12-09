@@ -3,6 +3,7 @@ import ComplaintsPublicLinkPanel from '@/Components/Complaints/ComplaintsPublicL
 import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { useTenant } from '@/composables/useTenant';
 import { collectiveBargainingMonthLabel } from '@/utils/collectiveBargainingMonths';
 import { formatCnpj } from '@/utils/formatCnpj';
 import { ChevronRightIcon } from '@heroicons/vue/24/outline';
@@ -78,6 +79,9 @@ const roleLabel = (role) => {
     return map[String(role || '').toLowerCase()] ?? role ?? '—';
 };
 
+// No inquilino só com NR-1 (PASSEG), destinos de módulos que ele não tem não aparecem.
+const { allowsAdminRoute } = useTenant();
+
 const isLinked = (collection, id) => (collection || []).some((item) => item.id === id);
 
 const destinations = computed(() => {
@@ -102,7 +106,7 @@ const destinations = computed(() => {
                 href: route('admin.companies.edit', companyId),
             });
         }
-        if (canAdmin('plans')) {
+        if (canAdmin('plans') && allowsAdminRoute('admin.plans.index')) {
             items.push({
                 key: 'plans',
                 label: 'Catálogo de planos',
@@ -113,7 +117,7 @@ const destinations = computed(() => {
     }
 
     if (props.section === 'direcionamento') {
-        if (canAdmin('plans')) {
+        if (canAdmin('plans') && allowsAdminRoute('admin.plans.index')) {
             items.push({
                 key: 'plans',
                 label: 'Planos',
@@ -121,7 +125,7 @@ const destinations = computed(() => {
                 href: route('admin.plans.index'),
             });
         }
-        if (canAdmin('methodology')) {
+        if (canAdmin('methodology') && allowsAdminRoute('admin.methodology-templates.index')) {
             items.push({
                 key: 'templates',
                 label: 'Templates de satisfação',
@@ -131,7 +135,7 @@ const destinations = computed(() => {
         }
     }
 
-    if (props.section === 'mapeamentos' && canAdmin('survey_templates')) {
+    if (props.section === 'mapeamentos' && canAdmin('survey_templates') && allowsAdminRoute('admin.survey-templates.index')) {
         items.push({
             key: 'catalog',
             label: 'Catálogo de templates NR-1',
@@ -156,7 +160,7 @@ const destinations = computed(() => {
         }
     }
 
-    if (props.section === 'mapa_proposito' && canAdmin('companies')) {
+    if (props.section === 'mapa_proposito' && canAdmin('companies') && allowsAdminRoute('admin.mapa-proposito.index')) {
         items.push({
             key: 'dashboard',
             label: 'Dashboard de resultados',

@@ -42,7 +42,7 @@ class TenantIsolationTest extends TestCase
 
         // Senha da PASSEG entra na PASSEG e cai no admin dela (/passeg/...), na primeira tela de lá (Clientes).
         $response = $this->post('/passeg/login', ['email' => 'ana@exemplo.com', 'password' => 'senha-passeg']);
-        $this->assertSame($this->base().'/passeg/admin/companies', (string) $response->headers->get('Location'));
+        $this->assertSame($this->base().'/passeg/nr1/empresas', (string) $response->headers->get('Location'));
     }
 
     public function test_passeg_password_does_not_open_talents(): void
@@ -257,7 +257,7 @@ class TenantIsolationTest extends TestCase
         $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
         $this->actingAs($owner)->get('/passeg')->assertRedirect($this->base().'/passeg/dashboard');
-        $this->actingAs($owner)->get('/passeg/dashboard')->assertRedirect($this->base().'/passeg/admin/companies');
+        $this->actingAs($owner)->get('/passeg/dashboard')->assertRedirect($this->base().'/passeg/nr1/empresas');
     }
 
     public function test_talents_portal_for_passeg_client_stays_in_talents(): void

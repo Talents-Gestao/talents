@@ -25,9 +25,9 @@ class AdminHomeResolver
             return null;
         }
 
-        // Inquilino com módulos restritos (PASSEG): sem Home de métricas, a primeira tela é Clientes.
-        if (TenantModules::restricted() && TenantModules::has('companies')) {
-            return 'admin.companies.index';
+        // Inquilino com módulos restritos (PASSEG): sem Home de métricas, a primeira tela é a escolha da empresa no NR-1.
+        if (($home = TenantModules::homeRouteName()) !== null) {
+            return $home;
         }
 
         return 'admin.dashboard';

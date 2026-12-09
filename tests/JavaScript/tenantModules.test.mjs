@@ -24,3 +24,13 @@ test('padrão sem curinga casa só o nome exato; ponto não é curinga', () => {
     assert.equal(matchesRoutePattern('admin.dashboard.monthly-goal.update', 'admin.dashboard'), false);
     assert.equal(matchesRoutePattern('adminXcompanies.index', 'admin.companies.*'), false);
 });
+
+test('exclusões vencem dentro de um módulo liberado (PASSEG: métricas de ponto e metodologia)', () => {
+    const allowed = ['admin.dashboard', 'admin.companies.*', 'admin.nr1-videos.*'];
+    const excluded = ['admin.companies.rhid-metrics', 'admin.companies.methodology-templates.*'];
+    assert.equal(adminRouteAllowed('admin.companies.show', allowed, excluded), true);
+    assert.equal(adminRouteAllowed('admin.companies.rhid-metrics', allowed, excluded), false);
+    assert.equal(adminRouteAllowed('admin.companies.methodology-templates.attach', allowed, excluded), false);
+    assert.equal(adminRouteAllowed('admin.settings.edit', allowed, excluded), false);
+    assert.equal(adminRouteAllowed('admin.companies.rhid-metrics', null, excluded), true);
+});
