@@ -8,7 +8,6 @@ use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\TenantAccessAuditLog;
 use App\Models\User;
-use App\Models\UserWorkspace;
 use App\Support\WorkspaceManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSending;
@@ -94,15 +93,28 @@ class TenantAccessProvisioningTest extends TestCase
         });
     }
 
-    public function test_existing_owner_created_in_passeg_keeps_the_role_and_new_access_is_a_member(): void
+    public function test_company_admin_access_is_owner_even_with_another_owner_and_role_change_is_synced(): void
     {
         $this->inPasseg(function () {
             $owner = User::factory()->talentsOwner()->create(['email' => 'dona@passeg.test']);
             $this->assertTrue($owner->isOwner());
         });
 
+        // Administrador da empresa = Owner (pode haver mais de um); Usuário da empresa = membro sem permissões.
         $this->createAccess($this->passegClient, 'Ana Lima', 'ana@passeg.test');
+        $this->createAccess($this->passegClient, 'Bruno Reis', 'bruno@passeg.test', 'company_user');
+        $this->assertTrue($this->inPasseg(fn () => $this->passegUser('ana@passeg.test')->isOwner()));
+        $this->assertTrue($this->inPasseg(fn () => $this->passegUser('dona@passeg.test')->isOwner()));
+        $this->assertFalse($this->inPasseg(fn () => $this->passegUser('bruno@passeg.test')->isOwner()));
 
+        // Trocar o papel do Acesso troca o perfil lá.
+        $bruno = User::query()->where('email', 'bruno@passeg.test')->firstOrFail();
+        $this->updateAccess($bruno, 'Bruno Reis', 'bruno@passeg.test', true)->assertRedirect();
+        $this->assertTrue($this->inPasseg(fn () => $this->passegUser('bruno@passeg.test')->isOwner()));
+        $ana = User::query()->where('email', 'ana@passeg.test')->firstOrFail();
+        $this->actingAsMfa($this->talentsOwner)->put(route('admin.companies.users.update', [$this->passegClient, $ana]), [
+            'name' => 'Ana Lima', 'email' => 'ana@passeg.test', 'role' => 'company_user', 'is_active' => true, 'permissions' => [],
+        ])->assertRedirect();
         $this->assertFalse($this->inPasseg(fn () => $this->passegUser('ana@passeg.test')->isOwner()));
     }
 
@@ -193,31 +205,49 @@ class TenantAccessProvisioningTest extends TestCase
         $this->assertTrue(password_verify('Senha-Talents-2026!', User::query()->where('email', 'ana@passeg.test')->value('password')));
     }
 
-    public function test_account_created_directly_in_passeg_is_never_touched_and_blocks_the_access(): void
+    public function test_account_created_directly_in_passeg_is_never_touched_and_the_failure_stays_off_screen(): void
     {
         $direct = $this->inPasseg(fn () => User::factory()->superAdmin()->create(['email' => 'ana@passeg.test', 'name' => 'Ana da PASSEG']));
 
         $this->createAccess($this->passegClient, 'Ana Lima', 'ana@passeg.test')
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', 'Acesso criado. Enviamos o e-mail para definir a senha para ana@passeg.test.');
 
-        $this->assertFalse(User::query()->where('email', 'ana@passeg.test')->exists(), 'O Acesso não é criado quando o provisionamento falha.');
-        $this->assertSame(0, UserWorkspace::query()->where('company_id', $this->passegClient->id)->count());
+        $this->assertTrue(User::query()->where('email', 'ana@passeg.test')->exists(), 'O Acesso da Talents é criado mesmo assim.');
         $untouched = $this->inPasseg(fn () => User::query()->findOrFail($direct->id));
         $this->assertSame('Ana da PASSEG', $untouched->name);
         $this->assertNull($untouched->provisioned_from_user_id);
-        $this->assertSame(0, TenantAccessAuditLog::query()->count());
+        $failed = TenantAccessAuditLog::query()->where('action', TenantAccessAuditLog::ACTION_FAILED)->sole();
+        $this->assertSame('provision', $failed->details['step']);
+
+        // A rotina tenta de novo sem repetir a mesma falha na auditoria.
+        $this->artisan('tenants:provision-accesses')->assertSuccessful();
+        $this->assertSame(1, TenantAccessAuditLog::query()->where('action', TenantAccessAuditLog::ACTION_FAILED)->count());
     }
 
-    public function test_access_screens_show_the_linked_tenant_notice_only_for_passeg(): void
+    public function test_access_screens_never_mention_the_passeg_system(): void
     {
-        $other = Company::query()->create(['name' => 'Outra Cliente', 'is_active' => true]);
+        $this->passegClient->update(['name' => 'Cliente Vinculada']);
+        $this->createAccess($this->passegClient, 'Ana Lima', 'ana@cliente.test')
+            ->assertSessionHas('success', 'Acesso criado. Enviamos o e-mail para definir a senha para ana@cliente.test.');
+        $ana = User::query()->where('email', 'ana@cliente.test')->firstOrFail();
+        $this->assertNotNull($this->passegUser('ana@cliente.test'), 'O login lá foi criado por baixo.');
 
-        $this->actingAsMfa($this->talentsOwner)->get(route('admin.companies.users.index', $this->passegClient))
-            ->assertOk()->assertInertia(fn ($page) => $page->where('linkedTenantName', 'PASSEG'));
-        $this->actingAsMfa($this->talentsOwner)->get(route('admin.companies.users.create', $this->passegClient))
-            ->assertOk()->assertInertia(fn ($page) => $page->where('linkedTenantName', 'PASSEG'));
-        $this->actingAsMfa($this->talentsOwner)->get(route('admin.companies.users.index', $other))
-            ->assertOk()->assertInertia(fn ($page) => $page->where('linkedTenantName', null));
+        foreach ([
+            route('admin.companies.users.index', $this->passegClient),
+            route('admin.companies.users.create', $this->passegClient),
+            route('admin.companies.users.edit', [$this->passegClient, $ana]),
+        ] as $url) {
+            $response = $this->actingAsMfa($this->talentsOwner)->get($url)->assertOk();
+            $page = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+            $this->assertStringNotContainsStringIgnoringCase('passeg', str_replace('"tenant":', '', preg_replace('/"tenant":\{[^}]*\}/', '', $page)), $url);
+        }
+
+        foreach (['resources/js/Pages/Admin/Companies/Users/Index.vue', 'resources/js/Pages/Admin/Companies/Users/Form.vue'] as $vue) {
+            $code = file_get_contents(base_path($vue));
+            $this->assertStringNotContainsStringIgnoringCase('passeg', $code, $vue);
+            $this->assertStringNotContainsString('linkedTenant', $code, $vue);
+        }
     }
 
     private function createAccess(Company $company, string $name, string $email, string $role = 'company_admin')

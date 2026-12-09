@@ -97,5 +97,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('tenants:run', ['nr1:generate-action-measures'])
             ->hourly()
             ->timezone('America/Sao_Paulo');
+        // Acessos da empresa vinculada (PASSEG) → login no inquilino; só no inquilino padrão, idempotente.
+        $schedule->command('tenants:provision-accesses')
+            ->everyTenMinutes()
+            ->withoutOverlapping();
     })
     ->create();

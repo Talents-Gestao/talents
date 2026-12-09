@@ -84,7 +84,7 @@ class AccessInvitationTest extends TestCase
     public function test_passeg_access_gets_the_portal_and_the_system_invitations_with_different_subjects(): void
     {
         $this->createAccess($this->passeg, 'bia@passeg.test')
-            ->assertSessionHas('success', 'Acesso criado. Enviamos o convite do portal e o convite do sistema PASSEG para bia@passeg.test.');
+            ->assertSessionHas('success', 'Acesso criado. Enviamos o e-mail para definir a senha para bia@passeg.test.');
 
         $subjects = array_column($this->sent, 'subject');
         $this->assertCount(2, $this->sent);
@@ -104,12 +104,12 @@ class AccessInvitationTest extends TestCase
         $this->assertCount(1, $this->sent);
     }
 
-    public function test_passeg_sync_does_not_resend_a_pending_system_invitation(): void
+    public function test_routine_does_not_resend_a_pending_system_invitation(): void
     {
         $this->createAccess($this->passeg, 'bia@passeg.test');
         $this->sent = [];
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.tenant-access.sync', $this->passeg))->assertRedirect();
+        $this->artisan('tenants:provision-accesses')->assertSuccessful();
 
         $this->assertSame([], $this->sent);
     }
@@ -149,19 +149,15 @@ class AccessInvitationTest extends TestCase
         $this->assertSame(['ana@alfa.test'], array_column($this->sent, 'to'));
     }
 
-    public function test_passeg_system_resend_is_also_limited_and_stays_in_the_passeg_tenant(): void
+    public function test_invitation_sent_mark_stays_in_each_tenant(): void
     {
         $this->createAccess($this->passeg, 'bia@passeg.test');
         $bia = User::query()->where('email', 'bia@passeg.test')->firstOrFail();
-        $this->sent = [];
-
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.tenant-access.invitation', [$this->passeg, $bia]))
-            ->assertRedirect();
-        $this->assertSame([], $this->sent);
 
         // Isolamento: cada lado guarda o próprio envio; a conta do /passeg não aparece na Talents e vice-versa.
         $passegUser = $this->inPasseg(fn () => User::query()->where('email', 'bia@passeg.test')->firstOrFail());
         $this->assertNotNull($passegUser->invitation_sent_at);
+        $this->assertNotNull($bia->invitation_sent_at);
         $this->assertSame('passeg', $passegUser->tenant_key);
         $this->assertSame(1, User::query()->where('email', 'bia@passeg.test')->count());
         $this->assertNotSame($bia->id, $passegUser->id);

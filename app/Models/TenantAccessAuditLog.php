@@ -25,6 +25,9 @@ class TenantAccessAuditLog extends Model
 
     public const ACTION_INVITATION_RESENT = 'invitation_resent';
 
+    /** Provisionamento ou convite falhou (detalhe em `details`; a rotina tenta de novo). */
+    public const ACTION_FAILED = 'failed';
+
     protected $fillable = [
         'target_tenant', 'action', 'company_id', 'source_user_id', 'target_user_id', 'actor_user_id', 'details',
     ];
