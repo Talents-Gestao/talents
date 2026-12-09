@@ -119,6 +119,15 @@ class PassegCsrfLogoutTest extends TestCase
         $this->browserCall($passegSession, 'POST', '/logout')->assertStatus(419);
     }
 
+    public function test_user_menu_label_uses_the_tenant_name(): void
+    {
+        $passeg = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
+        $talents = User::factory()->talentsOwner()->create();
+
+        $this->assertSame('Administrador PASSEG', $this->inPasseg(fn () => $passeg->contextRole()->label()));
+        $this->assertSame('Administrador Talents', $talents->contextRole()->label());
+    }
+
     public function test_no_post_screen_of_passeg_answers_419_with_an_authenticated_session_and_valid_token(): void
     {
         Queue::fake();
