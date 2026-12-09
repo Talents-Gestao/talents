@@ -108,13 +108,13 @@ A PASSEG passa a usar o **mesmo banco** da Talents, com `tenant_key` em cada reg
 ### Acesso da empresa PASSEG vira login no /passeg (pedido de 08/12/2026, não commitado até autorização)
 
 - **Serviço único:** `App\Tenancy\TenantAccessProvisioner`, chamado pelo `Admin\CompanyUserController` (criar, editar, excluir), dentro da transação do Acesso. Vínculo `users.provisioned_from_user_id` (sem chave estrangeira; único por inquilino). Auditoria `tenant_access_audit_logs` no lado da Talents (origem guardada sem chave estrangeira, para a trilha sobreviver à exclusão da conta).
-- **Empresa vinculada:** pelo CNPJ em `config/tenants.php` (`passeg.client_company_cnpj`, padrão `14.281.966/0001-59`, a empresa id 6 em produção; `PASSEG_COMPANY_CNPJ` só sobrescreve), comparado só pelos dígitos com o cadastrado na empresa. A PASSEG do banco local (`12.345.678/0001-90`, do `CommercialDemoSeeder`) não fica vinculada. Na tela de Acessos da PASSEG: coluna «PASSEG», «Sincronizar», «Definir como Owner» e «Reenviar convite»; o primeiro Owner sai da sincronização, sem comando.
+- **Empresa vinculada:** pelo CNPJ em `config/tenants.php` (`passeg.client_company_cnpj`, padrão `14.281.966/0001-59`, a empresa id 6 em produção; `PASSEG_COMPANY_CNPJ` só sobrescreve), comparado só pelos dígitos com o cadastrado na empresa. A PASSEG do banco local (`12.345.678/0001-90`, do `CommercialDemoSeeder`) não fica vinculada. Fluxo invisível desde 09/12/2026: a tela de Acessos da PASSEG é igual à das outras empresas; o login é criado logo após salvar o Acesso e pela rotina `tenants:provision-accesses` (a cada 10 min); Administrador da empresa = Owner, Usuário = sem permissões; falhas só no log e na auditoria (`failed`).
 - **Decisões (opção mais segura):**
-  - e-mail já usado por conta criada direto no `/passeg` recusa o Acesso (erro no campo e-mail), em vez de assumir a conta de lá;
+  - e-mail já usado por conta criada direto no `/passeg`: o Acesso é salvo, o login não é criado e a falha fica na auditoria (nunca assume a conta de lá);
   - excluir ou desativar o Acesso desativa o login mesmo que seja o último Owner ativo da PASSEG (remover acesso prevalece; o Owner pode ser reposto por outro Acesso ou pelo `tenants:create-owner`);
   - reativar o Acesso reativa a conta e o vínculo da PASSEG, mesmo que o Owner da PASSEG a tenha desativado pela Equipe de lá;
   - só o `/admin` provisiona: usuário criado pelo Administrador da empresa PASSEG no portal (`/client/users`) não vira login no `/passeg`;
-  - Acesso anterior à funcionalidade ganha o login na próxima edição (o `sync` cria quando não existe).
+  - Acesso anterior à funcionalidade ganha o login na próxima rodada da rotina ou na próxima edição.
 - **Testes:** `TenantAccessProvisioningTest` (Owner no primeiro e membro sem permissões nos demais, convite com a marca e o link `/passeg`, outra empresa não cria nada, CNPJ não configurado não cria nada, desativar/reativar/editar/excluir sincronizam com auditoria, senha da Talents recusada no `/passeg` antes e depois do convite, conta criada direto no `/passeg` intocada e Acesso recusado, aviso nas telas); `TenantDataRulesTest` garante que só o provisionador troca de inquilino fora dos pontos de sistema.
 
 ### Pendente da gestão
