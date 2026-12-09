@@ -282,7 +282,7 @@ nav a:hover{color:#fff}
 
 @media (max-width:960px){
   .burger{display:block}
-  nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:flex-start;gap:0;background:var(--noite);padding:8px 5% 24px;border-top:1px solid var(--linha)}
+  nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:flex-start;gap:0;background:var(--noite);padding:8px 5% 24px;border-top:1px solid var(--linha);max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain}
   nav.open{display:flex}
   nav a{padding:14px 0;width:100%;border-bottom:1px solid var(--linha);font-size:1.05rem}
   nav .nav-login{margin:16px 0 0;border:1px solid rgba(255,255,255,.35);text-align:center}
@@ -428,6 +428,14 @@ nav a:hover{color:#fff}
 
 
 
+/* Menu mobile aberto: trava a rolagem e esconde o botão do WhatsApp */
+body.menu-aberto{overflow:hidden}
+body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
+@media (max-width:960px){
+  .whats-float{right:16px;bottom:16px;width:52px;height:52px}
+  .whats-float svg{width:26px;height:26px}
+  .final{padding-bottom:calc(48px + 52px + 16px)}
+}
 /* WhatsApp pulsando */
 .whats-float::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #1F9D57;animation:pulso 2.4s ease-out infinite}
 @keyframes pulso{from{transform:scale(1);opacity:.8}to{transform:scale(1.7);opacity:0}}
@@ -452,6 +460,13 @@ nav a:hover{color:#fff}
 .fr.lid h3{color:#fff}
 .fr.lid p{color:#D8CCE5}
 .fr.lid .olhares li{background:#fff;color:var(--noite)}
+@media (max-width:760px){
+  .fr-grid.dois{grid-template-columns:minmax(0,1fr);gap:20px}
+  .fr-grid.dois>.fr{min-width:0;padding:28px 24px}
+  .fr-grid.dois .fr h3{overflow-wrap:anywhere}
+  .fr .olhares{flex-wrap:wrap;min-width:0}
+  .fr .olhares li{max-width:100%}
+}
 .quote .nao{max-width:980px;margin-inline:auto}
 .dp.num-card{gap:8px;justify-content:flex-start}
 .dp.num-card::after{content:none}
@@ -1047,8 +1062,10 @@ function mtDecode(code){
   const onScroll=()=>topo.classList.toggle('solid',scrollY>40);
   addEventListener('scroll',onScroll,{passive:true});onScroll();
   const bt=document.getElementById('burger'),mn=document.getElementById('menu');
-  bt.addEventListener('click',()=>{const o=mn.classList.toggle('open');bt.setAttribute('aria-expanded',o);bt.setAttribute('aria-label',o?'Fechar menu':'Abrir menu')});
-  mn.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{mn.classList.remove('open');bt.setAttribute('aria-expanded',false)}));
+  const setMenu=o=>{mn.classList.toggle('open',o);document.body.classList.toggle('menu-aberto',o);bt.setAttribute('aria-expanded',o);bt.setAttribute('aria-label',o?'Fechar menu':'Abrir menu')};
+  bt.addEventListener('click',()=>setMenu(!mn.classList.contains('open')));
+  mn.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));
+  matchMedia('(min-width:961px)').addEventListener('change',e=>{if(e.matches)setMenu(false)});
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
   document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 </script>

@@ -156,3 +156,47 @@ export function shareLinks(url, companyName) {
         email: `mailto:?subject=${encodeURIComponent('Sua opinião sobre o nosso ambiente de trabalho')}&body=${encodeURIComponent(message)}`,
     };
 }
+
+/** Mensagem do modal de sucesso, por público. */
+export const SUCCESS_MESSAGES = {
+    owner: 'Obrigado por responder! Suas respostas foram registradas.',
+    employee: 'Obrigado por responder! Suas respostas são anônimas e ajudam a empresa a melhorar o ambiente de trabalho.',
+};
+
+/** Fecha sozinho só no modal do empresário/admin (6 s); a página dos colaboradores não fecha. */
+export function successAutoCloseMs(audience) {
+    return audience === 'owner' ? 6000 : null;
+}
+
+/**
+ * Estado do envio das respostas. O modal de sucesso só aparece depois que o servidor confirma; em erro o
+ * questionário continua na tela, com as respostas e a mensagem, e o botão vira «Tentar novamente».
+ *
+ * @param {{ phase: 'questions'|'sending'|'success', error: string }} state
+ * @param {{ type: 'submit'|'success'|'error'|'finish', message?: string }} event
+ */
+export function submitReducer(state, event) {
+    const current = state ?? { phase: 'questions', error: '' };
+    switch (event?.type) {
+        case 'submit':
+            return current.phase === 'success' ? current : { phase: 'sending', error: '' };
+        case 'success':
+            return { phase: 'success', error: '' };
+        case 'error':
+            return { phase: 'questions', error: event.message || 'Não foi possível enviar. Tente de novo.' };
+        case 'finish':
+            // Terminou sem sucesso nem erro de validação (falha de rede, erro do servidor): volta ao questionário.
+            return current.phase === 'sending' ? { phase: 'questions', error: current.error || 'Não foi possível enviar. Tente de novo.' } : current;
+        default:
+            return current;
+    }
+}
+
+/** Rótulo do botão de envio. */
+export function submitLabel(submitting, errorMessage) {
+    if (submitting) {
+        return 'Enviando…';
+    }
+
+    return errorMessage ? 'Tentar novamente' : 'Enviar';
+}

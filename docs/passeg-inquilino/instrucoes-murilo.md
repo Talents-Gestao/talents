@@ -30,12 +30,7 @@
    ```bash
    docker compose exec app php artisan tenants:check-consistency
    ```
-6. **Criar o primeiro Owner da PASSEG** (nome e e-mail definidos pela gestão; o mesmo e-mail pode já existir na Talents):
-   ```bash
-   docker compose exec app php artisan tenants:create-owner passeg --name="Nome" --email=pessoa@passeg.com.br
-   ```
-   O convite sai pelo SMTP do `.env` (o da Talents) até a PASSEG configurar o SMTP dela em `/passeg/admin/settings`. Com `--no-mail`, o link aparece no terminal.
-7. **Banco `talents_passeg`:** se chegou a ser criado em algum ambiente, não é mais lido por nada. Pode ser apagado (`DROP DATABASE talents_passeg;`) depois de conferir que está vazio; não há o que migrar dele.
+6. **Banco `talents_passeg`:** se chegou a ser criado em algum ambiente, não é mais lido por nada. Pode ser apagado (`DROP DATABASE talents_passeg;`) depois de conferir que está vazio; não há o que migrar dele.
 
 ## A cada deploy
 

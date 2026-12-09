@@ -43,11 +43,20 @@ class CompanyUserController extends Controller
         $users = $this->companyUsersQuery($company)->get();
         // «Ativo» = mesma fonte do líder de Feedbacks e demais seletores: conta ativa e vínculo ativo na empresa.
         $activeIds = User::query()->withActiveCompanyAccess($company->id)->pluck('users.id')->flip();
+        $tenant = $this->tenantAccess->linkedTenantFor($company);
+        $tenantState = $tenant ? $this->tenantAccess->states($company, $users) : null;
 
         return Inertia::render('Admin/Companies/Users/Index', [
             'company' => $company->only('id', 'name'),
-            'linkedTenantName' => $this->tenantAccess->linkedTenantFor($company)?->name(),
-            'users' => $users->map(function (User $u) use ($activeIds) {
+            'linkedTenantName' => $tenant?->name(),
+            // Só para a empresa vinculada (PASSEG): endereço, o que «Sincronizar» faria e quem é o Owner de lá.
+            'tenantAccess' => $tenant ? [
+                'name' => $tenant->name(),
+                'address' => preg_replace('#^https?://#', '', url($tenant->basePath())),
+                'plan' => $this->tenantAccess->plan($company),
+                'owner_user_id' => $tenantState['owner'],
+            ] : null,
+            'users' => $users->map(function (User $u) use ($activeIds, $tenantState) {
                 $workspace = $u->workspaces->first();
 
                 return [
@@ -57,6 +66,7 @@ class CompanyUserController extends Controller
                     'role' => $workspace?->role->value ?? $u->role->value,
                     'is_active' => $activeIds->has($u->id),
                     'pending_registration' => ! $u->hasCompletedRegistration(),
+                    'tenant_state' => $tenantState['states'][$u->id] ?? null,
                 ];
             }),
         ]);

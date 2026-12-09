@@ -10,10 +10,66 @@ import { orgName } from '@/utils/orgName';
 const props = defineProps({
     company: Object,
     linkedTenantName: { type: String, default: null },
+    /** Só na empresa vinculada a um sistema (PASSEG): { name, address, plan, owner_user_id }. */
+    tenantAccess: { type: Object, default: null },
     users: Array,
 });
 
 const resendingId = ref(null);
+const busy = ref(false);
+
+const stateLabel = { linked: 'Vinculado', pending: 'Convite pendente', unsynced: 'Não sincronizado' };
+const stateClass = { linked: 'text-emerald-700', pending: 'text-amber-700', unsynced: 'text-slate-500' };
+
+const run = (routeName, params) => {
+    busy.value = true;
+    router.post(route(routeName, params), {}, {
+        preserveScroll: true,
+        onFinish: () => {
+            busy.value = false;
+        },
+    });
+};
+
+const syncTenant = async () => {
+    const plan = props.tenantAccess?.plan ?? [];
+    const name = props.tenantAccess?.name;
+    if (!plan.length) {
+        await confirmDialog({
+            title: 'Nada para sincronizar',
+            message: `Todos os acessos ativos desta empresa já têm login no sistema ${name}.`,
+            confirmLabel: 'Entendi',
+        });
+
+        return;
+    }
+    const lines = plan.map((p) => {
+        if (p.action === 'conflict') {
+            return `• ${p.name} (${p.email}): não será criado, ${p.message}`;
+        }
+
+        return `• ${p.name} (${p.email}): criar login${p.owner ? ' como Owner' : ' como membro da equipe, sem permissões'} e enviar convite`;
+    });
+    const ok = await confirmDialog(
+        `Sincronizar com o sistema ${name}?\n\nO que vai acontecer:\n${lines.join('\n')}\n\nQuem já tem login não é alterado.`,
+    );
+    if (ok) {
+        run('admin.companies.tenant-access.sync', props.company.id);
+    }
+};
+
+const makeTenantOwner = async (user) => {
+    const name = props.tenantAccess?.name;
+    if (await confirmDialog(`Definir ${user.name} como Owner do sistema ${name}?\n\nO Owner atual passa a membro da equipe, sem permissões, e a troca fica registrada.`)) {
+        run('admin.companies.tenant-access.owner', [props.company.id, user.id]);
+    }
+};
+
+const resendTenantInvitation = async (user) => {
+    if (await confirmDialog(`Reenviar o convite do sistema ${props.tenantAccess?.name} para ${user.email}?`)) {
+        run('admin.companies.tenant-access.invitation', [props.company.id, user.id]);
+    }
+};
 
 const roleLabel = (role) => {
     const map = {
@@ -66,16 +122,28 @@ const resendInvitation = async (user) => {
                     <p class="text-sm text-gray-600">{{ company.name }}</p>
                     <p class="mt-1 text-sm text-gray-500">Pessoas que entram no sistema. Para quem recebe feedback, use a aba Colaboradores.</p>
                     <p
-                        v-if="linkedTenantName"
+                        v-if="tenantAccess"
                         class="mt-2 inline-flex rounded-md bg-amber-50 px-2.5 py-1 text-sm font-medium text-amber-800 ring-1 ring-amber-200"
                         data-testid="linked-tenant-notice"
                     >
-                        Também dá acesso ao sistema {{ linkedTenantName }}: cada acesso desta empresa vira um login lá, com senha própria definida pelo convite.
+                        Estes acessos também entram no sistema {{ tenantAccess.name }} ({{ tenantAccess.address }}). Cada um vira um login lá, com senha própria definida pelo convite.
                     </p>
                 </div>
-                <Link :href="route('admin.companies.users.create', company.id)">
-                    <PrimaryButton>Novo acesso</PrimaryButton>
-                </Link>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button
+                        v-if="tenantAccess"
+                        type="button"
+                        class="rounded-md border border-talents-300 bg-white px-4 py-2 text-sm font-semibold text-talents-700 hover:bg-talents-50 disabled:opacity-50"
+                        :disabled="busy"
+                        data-testid="tenant-sync"
+                        @click="syncTenant"
+                    >
+                        Sincronizar com o sistema {{ tenantAccess.name }}
+                    </button>
+                    <Link :href="route('admin.companies.users.create', company.id)">
+                        <PrimaryButton>Novo acesso</PrimaryButton>
+                    </Link>
+                </div>
             </div>
         </template>
 
@@ -88,6 +156,7 @@ const resendInvitation = async (user) => {
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">E-mail</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Papel</th>
                             <th class="px-4 py-2 text-left font-semibold text-slate-700">Estado</th>
+                            <th v-if="tenantAccess" class="px-4 py-2 text-left font-semibold text-slate-700">{{ tenantAccess.name }}</th>
                             <th class="px-4 py-2 text-right font-semibold text-slate-700">Ações</th>
                         </tr>
                     </thead>
@@ -102,7 +171,33 @@ const resendInvitation = async (user) => {
                                     {{ u.is_active ? 'Ativo' : 'Inativo' }}
                                 </span>
                             </td>
+                            <td v-if="tenantAccess" class="px-4 py-2" data-testid="tenant-state">
+                                <span :class="stateClass[u.tenant_state]">{{ stateLabel[u.tenant_state] ?? '—' }}</span>
+                                <span
+                                    v-if="tenantAccess.owner_user_id === u.id"
+                                    class="ml-2 rounded-full bg-talents-100 px-2 py-0.5 text-xs font-semibold text-talents-800"
+                                >Owner</span>
+                            </td>
                             <td class="px-4 py-2 text-right space-x-3">
+                                <template v-if="tenantAccess && u.tenant_state !== 'unsynced'">
+                                    <button
+                                        v-if="tenantAccess.owner_user_id !== u.id && u.is_active"
+                                        type="button"
+                                        class="font-medium text-talents-700 hover:underline disabled:opacity-50"
+                                        :disabled="busy"
+                                        @click="makeTenantOwner(u)"
+                                    >
+                                        Definir como Owner da {{ tenantAccess.name }}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="font-medium text-talents-700 hover:underline disabled:opacity-50"
+                                        :disabled="busy"
+                                        @click="resendTenantInvitation(u)"
+                                    >
+                                        Reenviar convite {{ tenantAccess.name }}
+                                    </button>
+                                </template>
                                 <button
                                     type="button"
                                     class="font-medium hover:underline disabled:opacity-50"
@@ -129,7 +224,7 @@ const resendInvitation = async (user) => {
                                 </button>
                             </td>
                         </tr>
-                        <TableEmptyRow v-if="!users.length" :colspan="5" message="Nenhum acesso cadastrado." />
+                        <TableEmptyRow v-if="!users.length" :colspan="tenantAccess ? 6 : 5" message="Nenhum acesso cadastrado." />
                     </tbody>
                 </table>
             </div>

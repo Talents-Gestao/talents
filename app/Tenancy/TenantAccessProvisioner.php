@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Models\UserWorkspace;
 use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -31,6 +33,10 @@ use Illuminate\Support\Str;
  * - desativar ou excluir o Acesso desativa o login (conta e vínculo), sem apagar dados; reativar reativa; editar
  *   nome ou e-mail atualiza;
  * - cada ação grava {@see TenantAccessAuditLog} no lado de quem agiu.
+ *
+ * Tela Clientes › PASSEG › Acessos: {@see states()} (coluna «PASSEG»), {@see plan()} e {@see syncAll()} (botão
+ * «Sincronizar», idempotente: só quem ainda não tem login), {@see setOwner()} (um Owner por vez, troca auditada) e
+ * {@see resendInvitation()}.
  *
  * Os métodos rodam dentro da transação de quem chama (o Acesso e o login nascem ou caem juntos); o convite é
  * enviado à parte, depois da transação ({@see sendInvitation()}).
@@ -194,6 +200,194 @@ class TenantAccessProvisioner
             $token = InvitationPassword::createToken($user);
             Mail::to($user->email)->send(new UserInvitationMail($user, null, InvitationPassword::setPasswordUrl($user, $token)));
         });
+    }
+
+    /**
+     * Acessos ativos da empresa que ainda não têm login no inquilino, na ordem em que foram criados.
+     *
+     * @return Collection<int, User>
+     */
+    public function unsyncedSources(Company $company): Collection
+    {
+        $tenant = $this->linkedTenantFor($company);
+        if ($tenant === null) {
+            return collect();
+        }
+
+        $active = User::query()->withActiveCompanyAccess($company->id)->orderBy('users.id')->get();
+        $linked = $this->tenants->run($tenant, fn () => User::query()
+            ->whereIn('provisioned_from_user_id', $active->pluck('id'))
+            ->pluck('provisioned_from_user_id')
+            ->flip());
+
+        return $active->reject(fn (User $u) => $linked->has($u->id))->values();
+    }
+
+    /**
+     * Estado de cada Acesso no inquilino: linked (login com senha definida), pending (login criado, convite não
+     * usado) ou unsynced (sem login). `owner` é o Acesso cujo login é o Owner do inquilino (null se o Owner foi
+     * criado direto lá).
+     *
+     * @param  Collection<int, User>  $sources
+     * @return array{states: array<int, string>, owner: int|null}
+     */
+    public function states(Company $company, Collection $sources): array
+    {
+        $tenant = $this->linkedTenantFor($company);
+        if ($tenant === null) {
+            return ['states' => [], 'owner' => null];
+        }
+
+        return $this->tenants->run($tenant, function () use ($sources) {
+            $linked = User::query()->whereIn('provisioned_from_user_id', $sources->pluck('id'))->get()->keyBy('provisioned_from_user_id');
+            $ownerSource = null;
+            foreach ($linked as $sourceId => $user) {
+                if ($user->is_active && $this->workspaces->talentsWorkspaceFor($user)?->is_owner) {
+                    $ownerSource = (int) $sourceId;
+                }
+            }
+
+            $states = [];
+            foreach ($sources as $source) {
+                $user = $linked->get($source->id);
+                $states[$source->id] = $user === null ? 'unsynced' : ($user->hasCompletedRegistration() ? 'linked' : 'pending');
+            }
+
+            return ['states' => $states, 'owner' => $ownerSource];
+        });
+    }
+
+    /**
+     * O que «Sincronizar» vai fazer, sem gravar nada: um item por Acesso ativo ainda sem login.
+     *
+     * @return list<array{id: int, name: string, email: string, action: string, owner: bool, message: string|null}>
+     */
+    public function plan(Company $company): array
+    {
+        $tenant = $this->linkedTenantFor($company);
+        $sources = $this->unsyncedSources($company);
+        if ($tenant === null || $sources->isEmpty()) {
+            return [];
+        }
+
+        return $this->tenants->run($tenant, function () use ($sources) {
+            $ownerTaken = $this->hasActiveOwner();
+            $plan = [];
+            foreach ($sources as $source) {
+                $conflict = User::query()->whereRaw('lower(email) = ?', [Str::lower($source->email)])->exists();
+                $owner = ! $conflict && ! $ownerTaken;
+                $ownerTaken = $ownerTaken || $owner;
+                $plan[] = [
+                    'id' => $source->id,
+                    'name' => $source->name,
+                    'email' => $source->email,
+                    'action' => $conflict ? 'conflict' : 'create',
+                    'owner' => $owner,
+                    'message' => $conflict ? 'já existe uma conta com este e-mail criada direto no sistema; não será alterada' : null,
+                ];
+            }
+
+            return $plan;
+        });
+    }
+
+    /**
+     * Provisiona os Acessos ativos ainda sem login (idempotente: quem já tem login não é tocado). Cada pessoa em
+     * sua transação; e-mail já usado por conta criada direto no inquilino fica de fora e é relatado. Os convites
+     * saem à parte ({@see sendInvitation()}).
+     *
+     * @return array{created: list<array{tenant: Tenant, user: User, created: bool, owner: bool}>, conflicts: list<array{email: string, message: string}>}
+     */
+    public function syncAll(Company $company, ?User $actor): array
+    {
+        $report = ['created' => [], 'conflicts' => []];
+
+        foreach ($this->unsyncedSources($company) as $source) {
+            try {
+                $provisioned = DB::transaction(fn () => $this->provision($source, $company, true, $actor));
+            } catch (TenantAccessProvisioningException $e) {
+                $report['conflicts'][] = ['email' => $source->email, 'message' => $e->getMessage()];
+
+                continue;
+            }
+            if ($provisioned !== null && $provisioned['created']) {
+                $report['created'][] = $provisioned;
+            }
+        }
+
+        return $report;
+    }
+
+    /**
+     * Define o login deste Acesso como o Owner do inquilino (um por vez; o anterior vira membro, sem
+     * permissões até o novo Owner conceder). O Acesso precisa estar sincronizado e ativo.
+     *
+     * @throws TenantAccessProvisioningException
+     */
+    public function setOwner(User $source, Company $company, ?User $actor): void
+    {
+        $tenant = $this->linkedTenantFor($company);
+        if ($tenant === null) {
+            throw new TenantAccessProvisioningException('Esta empresa não está vinculada a um sistema.');
+        }
+
+        $result = $this->tenants->run($tenant, function () use ($source) {
+            $user = $this->linkedUser($source);
+            if ($user === null) {
+                throw new TenantAccessProvisioningException('Sincronize este acesso com o sistema '.TenantBrand::name().' antes de defini-lo como Owner.');
+            }
+            $workspace = $this->workspaces->talentsWorkspaceFor($user);
+            if (! $user->is_active || ! $workspace?->is_active) {
+                throw new TenantAccessProvisioningException('O acesso precisa estar ativo para ser Owner do sistema '.TenantBrand::name().'.');
+            }
+            if ($workspace->is_owner) {
+                return null;
+            }
+
+            return DB::transaction(function () use ($user, $workspace) {
+                $previous = UserWorkspace::query()
+                    ->where('workspace_type', WorkspaceType::Talents)
+                    ->where('is_owner', true)
+                    ->with('user')
+                    ->get();
+
+                foreach ($previous as $old) {
+                    $old->update(['is_owner' => false]);
+                    if ($old->user) {
+                        $this->workspaces->syncLegacyUserColumns($old->user, $old);
+                    }
+                }
+                $workspace->update(['is_owner' => true]);
+                $this->workspaces->syncLegacyUserColumns($user, $workspace);
+
+                return ['user' => $user, 'previous' => $previous->pluck('user.email')->filter()->values()->all()];
+            });
+        });
+
+        if ($result === null) {
+            return;
+        }
+
+        $this->audit($tenant, TenantAccessAuditLog::ACTION_OWNER_CHANGED, $company, $source, $result['user'], $actor, [
+            'previous_owners' => $result['previous'],
+        ]);
+    }
+
+    /**
+     * Reenvia o convite do inquilino (marca e link dele) ao login deste Acesso.
+     *
+     * @throws TenantAccessProvisioningException
+     */
+    public function resendInvitation(User $source, Company $company, ?User $actor): void
+    {
+        $tenant = $this->linkedTenantFor($company);
+        $user = $tenant === null ? null : $this->tenants->run($tenant, fn () => $this->linkedUser($source));
+        if ($tenant === null || $user === null) {
+            throw new TenantAccessProvisioningException('Sincronize este acesso com o sistema antes de reenviar o convite.');
+        }
+
+        $this->sendInvitation(['tenant' => $tenant, 'user' => $user]);
+        $this->audit($tenant, TenantAccessAuditLog::ACTION_INVITATION_RESENT, $company, $source, $user, $actor, []);
     }
 
     /** Usuário do inquilino corrente criado pelo Acesso de $source. */

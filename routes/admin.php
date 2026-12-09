@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\CompanyEmployeeController;
 use App\Http\Controllers\Admin\CompanyNoticeController as AdminCompanyNoticeController;
 use App\Http\Controllers\Admin\CompanyPerceptionController;
 use App\Http\Controllers\Admin\CompanySurveyController;
+use App\Http\Controllers\Admin\CompanyTenantAccessController;
 use App\Http\Controllers\Admin\CompanyUserController;
 use App\Http\Controllers\Admin\ComplaintCompanySelectController;
 use App\Http\Controllers\Admin\DailyQuoteController;
@@ -326,6 +327,12 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin')->name('a
             ->middleware('admin.can:companies,edit')->name('companies.perception.deactivate');
         Route::post('companies/{company}/boas-vindas/regerar', [CompanyPerceptionController::class, 'regenerate'])
             ->middleware('admin.can:companies,edit')->name('companies.perception.regenerate');
+        Route::post('companies/{company}/acessos-sistema/sincronizar', [CompanyTenantAccessController::class, 'sync'])
+            ->middleware('admin.can:companies,edit')->name('companies.tenant-access.sync');
+        Route::post('companies/{company}/users/{user}/sistema/owner', [CompanyTenantAccessController::class, 'owner'])
+            ->middleware('admin.can:companies,edit')->name('companies.tenant-access.owner');
+        Route::post('companies/{company}/users/{user}/sistema/convite', [CompanyTenantAccessController::class, 'invitation'])
+            ->middleware('admin.can:companies,edit')->name('companies.tenant-access.invitation');
         Route::get('companies/{company}/users', [CompanyUserController::class, 'index'])->name('companies.users.index');
         Route::get('companies/{company}/users/create', [CompanyUserController::class, 'create'])->name('companies.users.create');
         Route::post('companies/{company}/users', [CompanyUserController::class, 'store'])->name('companies.users.store');

@@ -182,9 +182,9 @@ class PerceptionWelcomeTest extends TestCase
                 ->where('flow.video.src', asset('videos/colaborador.mp4')));
 
         $this->post("/colaboradores/{$token}", $this->employeePayload(4))
-            ->assertRedirect(route('perception.employee.thanks', ['token' => $token]));
-        $this->get("/colaboradores/{$token}/obrigado")->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Perception/Thanks')->where('company.name', 'Empresa Alfa'));
+            ->assertRedirect(route('perception.employee.show', ['token' => $token]));
+        // A antiga página de agradecimento deu lugar ao modal de sucesso; o endereço volta ao link.
+        $this->get("/colaboradores/{$token}/obrigado")->assertRedirect(route('perception.employee.show', ['token' => $token]));
 
         $response = PerceptionEmployeeResponse::query()->sole();
         $this->assertSame($this->company->id, $response->company_id);

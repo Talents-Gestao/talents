@@ -51,16 +51,16 @@ class PublicEmployeeController extends Controller
             'completed_month' => Nr1GroupPrivacy::month(now()),
         ]);
 
-        return redirect()->route('perception.employee.thanks', ['token' => $token]);
+        // O modal de sucesso aparece na própria página (sem página de agradecimento separada).
+        return redirect()->route('perception.employee.show', ['token' => $token]);
     }
 
-    public function thanks(string $token): Response
+    /** Endereço antigo da página de agradecimento: volta ao link (que mostra «Você já respondeu» neste navegador). */
+    public function thanks(string $token): RedirectResponse
     {
-        $link = $this->links->findActiveOrFail($token);
+        $this->links->findActiveOrFail($token);
 
-        return Inertia::render('Perception/Thanks', [
-            'company' => $this->companyPayload($link),
-        ]);
+        return redirect()->route('perception.employee.show', ['token' => $token]);
     }
 
     /**
