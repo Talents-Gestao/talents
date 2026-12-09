@@ -36,6 +36,7 @@ class LandingHomeTest extends TestCase
         $this->assertStringContainsString('/landing/video-ceo-poster.jpg', $html);
         $this->assertStringContainsString('/landing/logos/', $html);
         $this->assertStringContainsString('https://wa.me/', $html);
+        $this->assertStringContainsString('<a href="/login" class="nav-login">Entrar</a>', $html);
         $this->assertStringNotContainsString('assets/', $html);
         $this->assertStringNotContainsString('claude:search', $html);
         $this->assertStringNotContainsString('data-page=', $html, 'A home não é uma página Inertia.');
