@@ -5,6 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talents | Contratação Estratégica de Lideranças em Jundiaí e Região</title>
+<link rel="icon" href="/landing/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/landing/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=2">
 <meta name="description" content="Talents Gestão de Pessoas, empresa do Hub Pasqualino: Contratação Estratégica de Lideranças em Jundiaí e Região, com avaliação técnica, comportamental e cultural e garantia de 90 dias.">
 <meta property="og:title" content="Talents | Contratação Estratégica de Lideranças em Jundiaí e Região">
 <meta property="og:description" content="Especialistas em Contratação Estratégica de Lideranças em Jundiaí e Região. Uma empresa do Hub Pasqualino.">
@@ -1358,10 +1361,6 @@ if(v&&b){
   });
   v.addEventListener('ended',()=>{v.muted=true;v.loop=true;v.play().catch(()=>{});b.setAttribute('aria-pressed','false');rot('Ativar áudio');});
 }}
-</script>
-<script>
-/* favicon: a borboleta da Talents */
-{const s=document.getElementById('borboleta');if(s){const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-264 0 1584 1584">'+s.innerHTML.replace(/var\(--b\d,(#[0-9A-Fa-f]{6})\)/g,'$1')+'</svg>';let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(svg);}}
 </script>
 </body>
 </html>

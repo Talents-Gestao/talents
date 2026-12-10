@@ -14,8 +14,9 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
-        <link rel="icon" href="/pwa-icon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/pwa-icon.svg">
+        <link rel="icon" href="/landing/favicon.ico?v=2" sizes="48x48">
+        <link rel="icon" href="/landing/favicon.svg?v=2" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=2">
         <link rel="manifest" href="{{ asset('build/manifest.webmanifest') }}">
 
         {{-- Páginas públicas (SSR): título, descrição, canônica, Open Graph e JSON-LD vêm do servidor Node. --}}
