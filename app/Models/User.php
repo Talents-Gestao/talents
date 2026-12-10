@@ -7,6 +7,7 @@ use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Enums\UserRole;
 use App\Enums\WorkspaceType;
+use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
 use App\Tenancy\Concerns\BelongsToTenant;
 use Database\Factories\UserFactory;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Password;
 
 class User extends Authenticatable
 {
@@ -58,6 +60,18 @@ class User extends Authenticatable
             'commission_percent' => 'float',
             'is_owner' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Convites e links de senha são guardados por e-mail (e o convite não expira): ao trocar o e-mail, os do
+        // endereço antigo são apagados, senão ficariam órfãos e valeriam para uma conta criada depois com ele.
+        static::updating(function (User $user): void {
+            if ($user->isDirty('email') && filled($user->getOriginal('email'))) {
+                $previous = (clone $user)->forceFill(['email' => $user->getOriginal('email')]);
+                Password::broker(InvitationPassword::BROKER)->deleteToken($previous);
+            }
+        });
     }
 
     public function setActiveWorkspace(?UserWorkspace $workspace): void

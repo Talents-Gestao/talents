@@ -903,6 +903,8 @@ Lead incluído manualmente também gera aviso «novo lead».
 1. Talents cria a empresa com o e-mail de contato.
 2. O sistema cria o primeiro usuário `company_admin` com workspace da empresa e envia `CompanyAdminInvitationMail`.
 3. «Reenviar convite» (`POST …/resend-invitation`) gera novo link.
+
+**Troca do e-mail do administrador** (campo «E-mail do administrador da empresa», que é também o contato, `companies.contact_email`): se o campo mudar e o cadastro do administrador estiver pendente, o login (`users.email`) muda junto, na mesma transação, e o convite do e-mail antigo deixa de valer; nada é enviado sozinho. E-mail já usado por outro usuário do inquilino é recusado sem gravar nada. Com o cadastro concluído, ou com o administrador tendo acesso fora da empresa, o login não muda e a tela avisa. Qualquer troca de `users.email` apaga os tokens de senha e convite do endereço anterior.
 4. A empresa recebe a assinatura escolhida e os módulos marcados no cadastro (pré-preenchidos por ela); o portal segue os módulos da empresa (2.4).
 
 **Detalhe da empresa (`Show`)** — abas:

@@ -13,6 +13,7 @@ const props = defineProps({
     companies: Object,
     filters: Object,
     pendingRegistrationIds: { type: Array, default: () => [] },
+    registrationAdminEmails: { type: Object, default: () => ({}) },
 });
 
 const pendingRegistrationIdSet = new Set(props.pendingRegistrationIds.map((id) => Number(id)));
@@ -25,7 +26,7 @@ const resendInvitation = async (company) => {
     if (resendingId.value || !hasPendingRegistration(company.id)) {
         return;
     }
-    const email = company.contact_email || 'o e-mail de contato';
+    const email = props.registrationAdminEmails[company.id] || company.contact_email || 'o e-mail de contato';
     if (!(await confirmDialog(`Reenviar o convite de cadastro para ${email}?`))) {
         return;
     }

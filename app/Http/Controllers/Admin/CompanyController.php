@@ -14,18 +14,22 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SurveyTemplate;
 use App\Models\User;
+use App\Models\UserWorkspace;
 use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
 use App\Support\Companies\CompanyModuleAccess;
 use App\Support\Hiring\CompanyContactsPayload;
 use App\Support\WorkspaceManager;
+use App\Tenancy\TenantAccessProvisioner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -35,6 +39,7 @@ class CompanyController extends Controller
 {
     public function __construct(
         private ResendCompanyInvitation $resendCompanyInvitation,
+        private TenantAccessProvisioner $tenantAccess,
         private WorkspaceManager $workspaceManager,
     ) {}
 
@@ -69,6 +74,8 @@ class CompanyController extends Controller
             'companies' => $companies,
             'filters' => $request->only(['search']),
             'pendingRegistrationIds' => $pendingRegistrationIds,
+            'registrationAdminEmails' => $companies->getCollection()
+                ->mapWithKeys(fn (Company $company) => [$company->id => $company->registrationAdmin()?->email]),
         ]);
     }
 
@@ -331,7 +338,21 @@ class CompanyController extends Controller
 
         $data = array_merge(Arr::except($data, 'modules'), CompanyModuleAccess::columnsForUpdate($data['modules'] ?? []));
 
-        $company->update($data);
+        $admin = $company->registrationAdmin();
+        [$followsEmail, $keptLoginReason] = $this->adminLoginChange($company, $admin, $data['contact_email'] ?? null);
+
+        DB::transaction(function () use ($company, $data, $admin, $followsEmail) {
+            $company->update($data);
+
+            if ($followsEmail) {
+                // O convite do e-mail antigo é apagado pelo modelo User; o novo só sai em «Reenviar convite».
+                $admin->forceFill(['email' => $data['contact_email'], 'invitation_sent_at' => null])->save();
+            }
+        });
+
+        if ($followsEmail) {
+            $this->tenantAccess->reconcile($admin->fresh(), $company, $request->user());
+        }
 
         DB::transaction(function () use ($company, $planId) {
             if (empty($planId)) {
@@ -357,7 +378,48 @@ class CompanyController extends Controller
             ]);
         });
 
-        return redirect()->route('admin.companies.show', $company)->with('success', 'Empresa atualizada.');
+        $redirect = redirect()->route('admin.companies.show', $company);
+
+        if ($keptLoginReason !== null) {
+            return $redirect->with('warning', "Empresa atualizada. O e-mail de login do administrador ({$admin->email}) não foi alterado: {$keptLoginReason}");
+        }
+
+        return $redirect->with('success', $followsEmail
+            ? "Empresa atualizada. O login do administrador passou a ser {$admin->email}. Use «Reenviar convite» para enviar o cadastro."
+            : 'Empresa atualizada.');
+    }
+
+    /**
+     * O login do administrador acompanha o e-mail da empresa só quando o campo muda nesta edição e o cadastro dele
+     * ainda está pendente.
+     *
+     * @return array{0: bool, 1: string|null} se o login muda e, quando o campo mudou e o login fica, o motivo
+     */
+    private function adminLoginChange(Company $company, ?User $admin, ?string $email): array
+    {
+        $email = Str::lower(trim((string) $email));
+
+        if ($admin === null || $email === '' || $email === Str::lower((string) $company->contact_email) || $email === Str::lower($admin->email)) {
+            return [false, null];
+        }
+
+        if ($admin->hasCompletedRegistration()) {
+            return [false, 'o cadastro dele já foi concluído.'];
+        }
+
+        $elsewhere = UserWorkspace::query()
+            ->where('user_id', $admin->id)
+            ->where(fn ($q) => $q->whereNull('company_id')->orWhere('company_id', '!=', $company->id))
+            ->exists();
+        if ($elsewhere) {
+            return [false, 'ele também tem acesso fora desta empresa. Altere o e-mail em Usuários da empresa.'];
+        }
+
+        if (User::query()->whereRaw('lower(email) = ?', [$email])->whereKeyNot($admin->id)->exists()) {
+            throw ValidationException::withMessages(['contact_email' => 'Este e-mail já está em uso por outro usuário.']);
+        }
+
+        return [true, null];
     }
 
     public function destroy(Company $company): RedirectResponse
