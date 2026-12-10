@@ -7,10 +7,16 @@ Orientação para o Claude Code neste repositório. O contexto completo do produ
 - **Branch única: `develop`.** Todo trabalho (tarefa, ajuste, correção, fase) é feito direto na `develop`, em commits pequenos e com mensagem clara por assunto. Uma tarefa com várias fases continua na `develop`, sem branch por fase.
 - **Proibido criar branches** (de tarefa, de feature, de correção, temporárias ou de teste) e proibido trocar de branch por conta própria (`git checkout -b`, `git switch -c`, `git branch <nome>` não devem ser usados).
 - Antes de alterar qualquer arquivo, confirmar com `git branch --show-current` que está na `develop`. Se não estiver, **parar e avisar o usuário**; não trocar sozinho.
-- O usuário abre um único PR `develop` → `main`.
+- Existe um único PR `develop` → `main`.
 - Esta regra **prevalece** sobre `.cursor/rules/git-commit-push.mdc`, `git-pull-request.mdc` e `uma-branch-por-demanda.mdc`.
-- Nunca commitar, fazer push, merge, rebase ou abrir PR sem autorização explícita do usuário na conversa.
+- Nunca commitar, fazer merge ou rebase sem autorização explícita do usuário na conversa.
 - Ao pedir autorização, mostrar `git status` e a lista exata de arquivos que entrarão no commit.
+- **Todo commit na `develop` é seguido, na mesma tarefa e sem pedir, de push para `origin/develop` e do PR `develop` → `main`** (regra permanente):
+  1. Conferir se já há PR aberto (`gh pr list --base main --head develop --state open`). Se houver, não abrir outro (o push já o atualiza).
+  2. Antes de abrir, mostrar `git diff --stat origin/main...origin/develop`. Com arquivo fora do escopo (`docs/` que não é da tarefa, `.env`, `HandleInertiaRequests.php`, `WelcomeModal.vue`, os 4 controllers só formatados pelo Pint), **não abrir**: relatar e parar.
+  3. Abrir com `gh pr create --base main --head develop`, título curto em português no padrão dos commits e corpo com: commits incluídos (`git log --oneline origin/main..origin/develop`), arquivos principais, como testar, riscos ou pendências (variáveis de ambiente, migrations, SMTP, ações no Coolify).
+  4. No relatório final, informar a URL do PR e se foi criado ou só atualizado.
+- **Nunca** fazer merge, auto-merge nem aprovar o PR: o merge é manual e só depois de autorização explícita do usuário.
 - Usar sempre `git add <caminhos explícitos>`; nunca `git add -A` nem `git add .`.
 - Depois de cada merge da `develop` na `main`, sincronizar a `develop` com a `main` antes de continuar.
 - Mais de uma sessão pode trabalhar na mesma pasta e na `develop`: commitar só os próprios arquivos, com caminhos explícitos, e conferir `git status`/`git log` antes de build, suíte ou push.
