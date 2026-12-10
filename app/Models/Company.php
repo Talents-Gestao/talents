@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PermissionModule;
 use App\Enums\StrategicCalendarViewPeriod;
 use App\Enums\UserRole;
+use App\Support\Companies\CompanyModuleAccess;
 use App\Support\PortugueseLabels;
 use App\Support\StrategicCalendarPeriod;
 use App\Tenancy\Concerns\BelongsToTenant;
@@ -57,6 +58,9 @@ class Company extends Model
         'ferias_access',
         'desligamento_access',
         'acompanhamento_access',
+        'nr1_access',
+        'sugestoes_access',
+        'metodologia_access',
         'portal_slug',
         'portal_enabled',
         'brand_name',
@@ -69,6 +73,7 @@ class Company extends Model
         'rhid_password',
         'logo_path',
         'logo_disk',
+        'module_access_backup',
     ];
 
     protected function casts(): array
@@ -86,6 +91,10 @@ class Company extends Model
             'ferias_access' => 'boolean',
             'desligamento_access' => 'boolean',
             'acompanhamento_access' => 'boolean',
+            'nr1_access' => 'boolean',
+            'sugestoes_access' => 'boolean',
+            'metodologia_access' => 'boolean',
+            'module_access_backup' => 'array',
             'portal_enabled' => 'boolean',
         ];
     }
@@ -250,28 +259,20 @@ class Company extends Model
         return $this->hasMany(ClientEvaluation::class);
     }
 
-    /**
-     * Direcionamento Estratégico disponível quando a assinatura ativa inclui o módulo "metodologia" no plano.
-     */
-    public function hasMethodologyEnabled(): bool
+    /** Módulos da empresa: ver {@see CompanyModuleAccess}. */
+    public function hasNr1Enabled(): bool
     {
-        return in_array(Module::KEY_METODOLOGIA, $this->activePlanModuleKeys(), true);
+        return CompanyModuleAccess::enabled($this, Module::KEY_NR1);
     }
 
-    /**
-     * Calendário estratégico: override na empresa ou módulo no plano da assinatura ativa.
-     */
+    public function hasMethodologyEnabled(): bool
+    {
+        return CompanyModuleAccess::enabled($this, Module::KEY_METODOLOGIA);
+    }
+
     public function hasStrategicCalendarEnabled(): bool
     {
-        if ($this->strategic_calendar_access === false) {
-            return false;
-        }
-
-        if ($this->strategic_calendar_access === true) {
-            return true;
-        }
-
-        return in_array(Module::KEY_CALENDARIO_ESTRATEGICO, $this->activePlanModuleKeys(), true);
+        return CompanyModuleAccess::enabled($this, Module::KEY_CALENDARIO_ESTRATEGICO);
     }
 
     /**
@@ -284,109 +285,44 @@ class Company extends Model
         return StrategicCalendarPeriod::forCompany($this, $now);
     }
 
-    /**
-     * Módulo Tarefas: override na empresa ou chave no plano da assinatura ativa.
-     */
     public function hasTasksEnabled(): bool
     {
-        if ($this->tasks_access === false) {
-            return false;
-        }
-
-        if ($this->tasks_access === true) {
-            return true;
-        }
-
-        return $this->subscriptionHasModuleKey(Module::KEY_TAREFAS);
+        return CompanyModuleAccess::enabled($this, Module::KEY_TAREFAS);
     }
 
-    /**
-     * Módulo RHID: override na empresa ou chave no plano da assinatura ativa.
-     */
     public function hasRhidEnabled(): bool
     {
-        if ($this->rhid_access === false) {
-            return false;
-        }
-
-        if ($this->rhid_access === true) {
-            return true;
-        }
-
-        return $this->subscriptionHasModuleKey(Module::KEY_RHID);
+        return CompanyModuleAccess::enabled($this, Module::KEY_RHID);
     }
 
-    /**
-     * Canal de denúncias: override na empresa ou chave no plano da assinatura ativa.
-     */
     public function hasComplaintsEnabled(): bool
     {
-        if ($this->denuncias_access === false) {
-            return false;
-        }
-
-        if ($this->denuncias_access === true) {
-            return true;
-        }
-
-        return $this->subscriptionHasModuleKey(Module::KEY_DENUNCIAS);
+        return CompanyModuleAccess::enabled($this, Module::KEY_DENUNCIAS);
     }
 
-    /**
-     * Canal de sugestões e dúvidas: chave «sugestoes» no plano da assinatura ativa.
-     */
     public function hasSuggestionsEnabled(): bool
     {
-        return $this->subscriptionHasModuleKey(Module::KEY_SUGESTOES);
+        return CompanyModuleAccess::enabled($this, Module::KEY_SUGESTOES);
     }
 
-    /**
-     * Feedbacks internos: liberado para toda empresa, sem depender de assinatura ou plano.
-     * Só fica desligado quando a Talents força o bloqueio (`feedbacks_access = false`);
-     * `null` (padrão) e `true` habilitam. O status ativo da empresa é filtrado por quem consulta.
-     */
     public function hasFeedbacksEnabled(): bool
     {
-        return $this->feedbacks_access !== false;
+        return CompanyModuleAccess::enabled($this, Module::KEY_FEEDBACKS);
     }
 
     public function hasFeriasEnabled(): bool
     {
-        if ($this->ferias_access === false) {
-            return false;
-        }
-
-        if ($this->ferias_access === true) {
-            return true;
-        }
-
-        return $this->subscriptionHasModuleKey(Module::KEY_FERIAS);
+        return CompanyModuleAccess::enabled($this, Module::KEY_FERIAS);
     }
 
     public function hasDesligamentoEnabled(): bool
     {
-        if ($this->desligamento_access === false) {
-            return false;
-        }
-
-        if ($this->desligamento_access === true) {
-            return true;
-        }
-
-        return $this->subscriptionHasModuleKey(Module::KEY_DESLIGAMENTO);
+        return CompanyModuleAccess::enabled($this, Module::KEY_DESLIGAMENTO);
     }
 
     public function hasAcompanhamentoEnabled(): bool
     {
-        if ($this->acompanhamento_access === false) {
-            return false;
-        }
-
-        if ($this->acompanhamento_access === true) {
-            return true;
-        }
-
-        return $this->subscriptionHasModuleKey(Module::KEY_ACOMPANHAMENTO);
+        return CompanyModuleAccess::enabled($this, Module::KEY_ACOMPANHAMENTO);
     }
 
     public function activeSubscription(): ?Subscription
@@ -444,7 +380,7 @@ class Company extends Model
             PermissionModule::DepartamentosCargos,
             PermissionModule::Relatorios,
             PermissionModule::ConfiguracoesEmpresa,
-            PermissionModule::Usuarios => $this->subscriptionHasModuleKey(Module::KEY_NR1),
+            PermissionModule::Usuarios => $this->hasNr1Enabled(),
             PermissionModule::Capacitacao => false,
             PermissionModule::Metodologia => $this->hasMethodologyEnabled(),
             PermissionModule::CalendarioEstrategico => $this->hasStrategicCalendarEnabled(),

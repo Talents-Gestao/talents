@@ -49,6 +49,9 @@ return [
             // E-mail: sem SMTP próprio, sai pelo SMTP da Talents (TenantMailFallback). Opcional: 'mail' => ['from_address' => '...']
             // fixa o endereço de envio do inquilino; sem isso vale o endereço do SMTP da Talents.
             'allowed_modules' => ['nr1', 'companies'],
+            // Módulos da empresa cliente que o inquilino marca no cadastro e na edição (CompanyModuleAccess); os demais
+            // nascem desligados e o servidor ignora o que for enviado. Sem a chave (Talents), todos.
+            'company_modules' => ['nr1'],
             'brand' => [
                 'name' => 'PASSEG',
                 'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',
