@@ -70,7 +70,7 @@ class Nr1ShellHeaderTest extends TestCase
         $owner = User::factory()->talentsOwner()->create();
 
         $this->actingAs($owner)->get(route('nr1.visao-geral'))->assertInertia(fn (Assert $p) => $p
-            ->where('context.company.name', $c->company->name)->has('context.company.logo_url')->where('shell.backLabel', '← Voltar à empresa'));
+            ->where('context.company.name', $c->company->name)->missing('context.company.logo_url')->where('shell.backLabel', '← Voltar à empresa'));
 
         $page = $this->get(route('nr1.jornada', $c->survey->public_token))->assertOk();
         $props = $page->viewData('page')['props'];

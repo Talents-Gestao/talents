@@ -123,12 +123,12 @@ const mapaPropositoActive = computed(() => currentPath.value.startsWith('/client
                 :href="route('client.dashboard')"
                 :collapsed="collapsed"
                 isolated-icon
-                :icon-src="portalBrand?.logo_url || (isDefaultTenant ? '/images/logo-icon.png' : tenant.logo_url || '')"
+                :icon-src="isDefaultTenant ? '/images/logo-icon.png' : tenant.logo_url || ''"
                 :brand-title="portalBrand?.name || orgName"
                 :brand-subtitle="portalBrand || !isDefaultTenant ? '' : 'GESTÃO DE PESSOAS'"
                 :accent-color="portalBrand?.primary_color || (isDefaultTenant ? '' : tenant.primary_color || '')"
-                :wide-logo="Boolean(portalBrand?.logo_url || (!isDefaultTenant && tenant.logo_url))"
-                :collapsed-src="portalBrand?.logo_url || isDefaultTenant ? '' : (tenant.icon_url || '')"
+                :wide-logo="Boolean(!isDefaultTenant && tenant.logo_url)"
+                :collapsed-src="isDefaultTenant ? '' : (tenant.icon_url || '')"
             />
         </template>
 

@@ -28,23 +28,23 @@ class CompanyPortal
     }
 
     /**
-     * Marca de uma empresa no portal (nome, logo, cores): único ponto que decide.
+     * Marca de uma empresa no portal (nome, cores): único ponto que decide.
      *
      * A personalização por cliente está desativada: o portal usa sempre a identidade da Talents (sem tema no
-     * <head>, logo e título da aba padrão). As colunas brand_*, logo_path e os dados salvos continuam no banco,
+     * <head>, logo e título da aba padrão). As colunas brand_* e os dados salvos continuam no banco,
      * sem leitura aqui; BrandTheme e brandTheme.js ficam para a marca do inquilino.
      *
-     * @return array{name: string|null, logo_url: string|null, primary_color: string|null, secondary_color: string|null}
+     * @return array{name: string|null, primary_color: string|null, secondary_color: string|null}
      */
     public static function brandFor(Company $company): array
     {
-        return ['name' => null, 'logo_url' => null, 'primary_color' => null, 'secondary_color' => null];
+        return ['name' => null, 'primary_color' => null, 'secondary_color' => null];
     }
 
     /**
      * Marca do workspace ativo e URL de retorno quando a entrada foi pelo portal.
      *
-     * @return array{slug: string, name: string|null, logo_url: string|null, primary_color: string|null, secondary_color: string|null, login_url: string|null}|null
+     * @return array{slug: string, name: string|null, primary_color: string|null, secondary_color: string|null, login_url: string|null}|null
      */
     public static function shareForRequest(Request $request, ?User $user): ?array
     {
@@ -66,7 +66,7 @@ class CompanyPortal
 
         return [
             'slug' => $showBrand ? (string) $company->portal_slug : (string) $sessionSlug,
-            ...($showBrand ? self::brandFor($company) : ['name' => null, 'logo_url' => null, 'primary_color' => null, 'secondary_color' => null]),
+            ...($showBrand ? self::brandFor($company) : ['name' => null, 'primary_color' => null, 'secondary_color' => null]),
             'login_url' => $sessionSlug !== null
                 ? route('portal.login', ['slug' => $sessionSlug], absolute: false)
                 : null,

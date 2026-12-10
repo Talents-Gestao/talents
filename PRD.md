@@ -269,7 +269,7 @@ A checagem de rota é `EnsureModulePermission` (`can.module:{módulo}[,ação]`)
 | Login | Usa o mesmo formulário de login; só aceita usuário com workspace ativo naquela empresa. Credencial válida de outra empresa recebe a mesma mensagem de falha (não revela existência) |
 | Sessão | Guarda o slug (`CompanyPortal::SESSION_KEY`) para o «Sair» voltar ao `/entrar/{slug}` |
 | Slug inexistente ou portal desligado | 404 |
-| Marca por cliente (desativada) | O portal e o `/entrar/{slug}` usam sempre a identidade da Talents: sem tema no `<head>`, logo e título da aba padrão. O único ponto que decide a marca, `CompanyPortal::brandFor`, devolve nome, logo e cores nulos. As colunas `brand_name`, `brand_primary_color`, `brand_secondary_color` e `logo_path` e os valores salvos continuam no banco, sem leitura. `App\Support\BrandTheme`, `utils/brandTheme.js`, as variáveis `--talents-*`/`--brand-secondary*` e a injeção no `app.blade.php` ficam para a marca do inquilino. As telas usam os tokens `talents-*`, que no tema padrão dão o roxo da Talents |
+| Marca por cliente (desativada) | O portal e o `/entrar/{slug}` usam sempre a identidade da Talents: sem tema no `<head>`, logo e título da aba padrão. O único ponto que decide a marca, `CompanyPortal::brandFor`, devolve nome e cores nulos. As colunas `brand_name`, `brand_primary_color`, `brand_secondary_color` e `logo_path` e os valores salvos continuam no banco, sem leitura. `App\Support\BrandTheme`, `utils/brandTheme.js`, as variáveis `--talents-*`/`--brand-secondary*` e a injeção no `app.blade.php` ficam para a marca do inquilino. As telas usam os tokens `talents-*`, que no tema padrão dão o roxo da Talents |
 
 ### 2.6 Perfis do painel NR-1
 
@@ -894,9 +894,9 @@ Lead incluído manualmente também gera aviso «novo lead».
 
 **Lista:** nome, CNPJ, status, paginação.
 
-**Criar empresa (campos):** nome (obrigatório), e-mail de contato (obrigatório; recebe o convite do primeiro `company_admin`), Instagram, razão social, CNPJ (com **consulta ReceitaWS** em `GET /admin/companies/lookup-cnpj`), segmento, ramo de atividade, mês da data-base (convenção coletiva), endereço (rua, bairro, cidade, UF, CEP), regime tributário, estimativa de funcionários, plano, ativo e logo (até 2 MB).
+**Criar empresa (campos):** nome (obrigatório), e-mail de contato (obrigatório; recebe o convite do primeiro `company_admin`), Instagram, razão social, CNPJ (com **consulta ReceitaWS** em `GET /admin/companies/lookup-cnpj`), segmento, ramo de atividade, mês da data-base (convenção coletiva), endereço (rua, bairro, cidade, UF, CEP), regime tributário, estimativa de funcionários, plano, ativo. A empresa cliente não tem logo.
 
-**Editar empresa:** os mesmos campos, mais modos de acesso por módulo (2.4: calendário, tarefas, RHID, denúncias, férias, desligamento, acompanhamento), o seletor «Feedbacks internos» («Habilitado (padrão)» grava `null`, «Forçar desabilitado» grava `false`; ajuda «Liberado para todas as empresas. Use "Forçar desabilitado" para bloquear esta empresa.»; campo `feedbacks_access_mode`, opcional no `update`, valores `enabled`/`disabled`), remover logo e **Portal de entrada** («Portal ativo» e `portal_slug`; a marca por cliente está desativada, 2.5).
+**Editar empresa:** os mesmos campos, mais modos de acesso por módulo (2.4: calendário, tarefas, RHID, denúncias, férias, desligamento, acompanhamento), o seletor «Feedbacks internos» («Habilitado (padrão)» grava `null`, «Forçar desabilitado» grava `false`; ajuda «Liberado para todas as empresas. Use "Forçar desabilitado" para bloquear esta empresa.»; campo `feedbacks_access_mode`, opcional no `update`, valores `enabled`/`disabled`) e **Portal de entrada** («Portal ativo» e `portal_slug`; a marca por cliente está desativada, 2.5).
 
 **Fluxo de criação**
 
@@ -2674,7 +2674,6 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 |------|--------|
 | Servidor (PHP e nginx) | 512 MB por requisição |
 | Áudio de entrevista | até 500 MB (`config('interview.max_upload_mb')`) |
-| Logo da empresa | 2 MB |
 | Anexos NR-1 (parecer, relatórios, evidências, material de treinamento) | 20 MB cada |
 | Anexo interno de candidato (PDF, PNG, JPG ou JPEG, tipo conferido pelo conteúdo) | 5 MB |
 

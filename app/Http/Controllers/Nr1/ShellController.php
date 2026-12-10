@@ -157,7 +157,7 @@ class ShellController extends Controller
             'current' => $section,
             'published' => $published,
             'context' => [
-                'company' => ['id' => $company->id, 'name' => $company->name, 'logo_url' => $company->logo_url],
+                'company' => ['id' => $company->id, 'name' => $company->name],
                 'survey' => [
                     'id' => $survey->id,
                     'title' => $survey->title,
@@ -393,7 +393,7 @@ class ShellController extends Controller
         $insufficient = $survey !== null && $this->sampleHidden($survey, (int) $respondents, $profile);
 
         return [
-            'company' => $context->company ? ['id' => $context->company->id, 'name' => $context->company->name, 'logo_url' => $context->company->logo_url] : null,
+            'company' => $context->company ? ['id' => $context->company->id, 'name' => $context->company->name] : null,
             'survey' => $survey ? [
                 'id' => $survey->id,
                 'title' => $survey->title,
