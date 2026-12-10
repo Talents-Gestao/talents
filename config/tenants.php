@@ -52,6 +52,8 @@ return [
             // Módulos da empresa cliente que o inquilino marca no cadastro e na edição (CompanyModuleAccess); os demais
             // nascem desligados e o servidor ignora o que for enviado. Sem a chave (Talents), todos.
             'company_modules' => ['nr1'],
+            // Obrigatórios: ficam sempre ligados, marcados e bloqueados na tela e forçados no servidor.
+            'required_company_modules' => ['nr1'],
             'brand' => [
                 'name' => 'PASSEG',
                 'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',

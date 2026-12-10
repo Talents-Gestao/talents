@@ -60,7 +60,17 @@ final class CompanyModuleAccess
         return $allowed === null ? $keys : array_values(array_intersect($keys, $allowed));
     }
 
-    /** @return list<array{key: string, label: string, help: string, from_plan: bool}> */
+    /**
+     * Módulos que o inquilino corrente não deixa desligar (PASSEG: NR-1).
+     *
+     * @return list<string>
+     */
+    public static function requiredKeys(): array
+    {
+        return array_values(array_intersect(self::editableKeys(), TenantModules::requiredCompanyModules()));
+    }
+
+    /** @return list<array{key: string, label: string, help: string, from_plan: bool, required: bool}> */
     public static function options(): array
     {
         return array_map(fn (string $key) => [
@@ -68,6 +78,7 @@ final class CompanyModuleAccess
             'label' => self::MODULES[$key]['label'],
             'help' => self::MODULES[$key]['help'],
             'from_plan' => self::MODULES[$key]['from_plan'],
+            'required' => in_array($key, self::requiredKeys(), true),
         ], self::editableKeys());
     }
 
@@ -76,7 +87,7 @@ final class CompanyModuleAccess
     {
         $state = [];
         foreach (self::editableKeys() as $key) {
-            $state[$key] = self::enabled($company, $key);
+            $state[$key] = in_array($key, self::requiredKeys(), true) || self::enabled($company, $key);
         }
 
         return $state;
@@ -100,7 +111,7 @@ final class CompanyModuleAccess
 
     /**
      * Colunas de uma empresa nova. Sem marcação enviada (ex.: conversão de lead), vale o plano. Num inquilino restrito,
-     * o que ele não edita nasce desligado e o que edita nasce ligado.
+     * o que ele não edita nasce desligado, o que edita nasce ligado e o obrigatório fica ligado mesmo que venha falso.
      *
      * @param  array<string, mixed>|null  $requested  chave => marcado
      * @return array<string, bool>
@@ -114,16 +125,16 @@ final class CompanyModuleAccess
 
         foreach (self::MODULES as $key => $module) {
             $default = $restricted || ! $module['from_plan'] || in_array($key, $planKeys, true);
-            $columns[$module['column']] = in_array($key, $editable, true)
-                ? (bool) ($requested[$key] ?? $default)
-                : false;
+            $columns[$module['column']] = in_array($key, self::requiredKeys(), true)
+                || (in_array($key, $editable, true) && (bool) ($requested[$key] ?? $default));
         }
 
         return $columns;
     }
 
     /**
-     * Colunas a gravar na edição: só os módulos que o inquilino edita; o resto enviado é ignorado.
+     * Colunas a gravar na edição: só os módulos que o inquilino edita; o resto enviado é ignorado. O obrigatório é
+     * gravado ligado mesmo que venha falso ou não venha.
      *
      * @param  array<string, mixed>  $requested  chave => marcado
      * @return array<string, bool>
@@ -132,8 +143,9 @@ final class CompanyModuleAccess
     {
         $columns = [];
         foreach (self::editableKeys() as $key) {
-            if (array_key_exists($key, $requested)) {
-                $columns[self::MODULES[$key]['column']] = (bool) $requested[$key];
+            $required = in_array($key, self::requiredKeys(), true);
+            if ($required || array_key_exists($key, $requested)) {
+                $columns[self::MODULES[$key]['column']] = $required || (bool) $requested[$key];
             }
         }
 

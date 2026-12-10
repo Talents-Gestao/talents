@@ -1,7 +1,7 @@
 /**
  * Marcação dos módulos nos formulários de empresa (PRD 2.4). O plano só pré-preenche: voltar ao plano que estava salvo
  * restaura o que estava salvo; outro plano (ou nenhum) marca os módulos dele e não mexe nos que não vêm de plano
- * (Feedbacks internos). Lógica pura, testada em tests/JavaScript/companyModules.test.mjs.
+ * (Feedbacks internos). Módulo obrigatório do inquilino fica sempre marcado. Lógica pura, testada em tests/JavaScript/companyModules.test.mjs.
  */
 export function modulesForPlan({ options, current, planId, savedPlanId, saved, planModules }) {
     const restored = (planId ?? null) === (savedPlanId ?? null);
@@ -13,7 +13,8 @@ export function modulesForPlan({ options, current, planId, savedPlanId, saved, p
     const keys = planId === null || planId === undefined ? [] : (planModules[planId] ?? []);
     const modules = {};
     for (const option of options) {
-        modules[option.key] = option.from_plan ? keys.includes(option.key) : Boolean(current[option.key]);
+        const fromPlan = option.from_plan ? keys.includes(option.key) : Boolean(current[option.key]);
+        modules[option.key] = Boolean(option.required) || fromPlan;
     }
 
     return { modules, restored };

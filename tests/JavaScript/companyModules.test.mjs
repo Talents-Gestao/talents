@@ -26,6 +26,11 @@ test('voltar ao plano salvo restaura o que estava salvo', () => {
     assert.deepEqual(modules, saved);
 });
 
+test('módulo obrigatório fica marcado com ou sem assinatura', () => {
+    const result = modulesForPlan({ options: [{ key: 'nr1', from_plan: true, required: true }], current: { nr1: true }, planId: null, savedPlanId: 1, saved: { nr1: true }, planModules });
+    assert.deepEqual(result.modules, { nr1: true });
+});
+
 test('o aviso só aparece quando havia ajuste manual a perder', () => {
     assert.equal(planChangeNotice({ touched: false, restored: false }), null);
     assert.equal(planChangeNotice({ touched: false, restored: true }), null);

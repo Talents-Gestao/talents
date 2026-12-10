@@ -298,7 +298,8 @@ class CompanyController extends Controller
             'tax_regime' => ['nullable', 'string', 'max:255'],
             'employee_count_estimate' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['boolean'],
-            'modules' => ['required', 'array'],
+            // Onde há módulo obrigatório (PASSEG), o campo pode faltar: o servidor grava o obrigatório de todo jeito.
+            'modules' => [Rule::requiredIf(CompanyModuleAccess::requiredKeys() === []), 'array'],
             'modules.*' => ['boolean'],
             'plan_id' => ['nullable', 'exists:plans,id'],
             'portal_slug' => [
@@ -328,7 +329,7 @@ class CompanyController extends Controller
             $data['address_state'] = strtoupper($data['address_state']);
         }
 
-        $data = array_merge(Arr::except($data, 'modules'), CompanyModuleAccess::columnsForUpdate($data['modules']));
+        $data = array_merge(Arr::except($data, 'modules'), CompanyModuleAccess::columnsForUpdate($data['modules'] ?? []));
 
         $company->update($data);
 
