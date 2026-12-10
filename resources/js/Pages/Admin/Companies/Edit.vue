@@ -81,7 +81,10 @@ const submit = () => {
                     <TextInput id="name" v-model="form.name" class="mt-1 block w-full" required />
                 </div>
                 <div>
-                    <InputLabel for="contact_email" value="E-mail de contato / administrador" />
+                    <InputLabel for="contact_email" value="E-mail do administrador da empresa" />
+                    <p class="mt-0.5 text-xs text-gray-500">
+                        Também é o e-mail de contato da empresa. Com o cadastro pendente, alterar aqui muda o e-mail de login; depois de concluído, o login não muda.
+                    </p>
                     <TextInput id="contact_email" v-model="form.contact_email" type="email" class="mt-1 block w-full" autocomplete="email" />
                 </div>
             </div>
