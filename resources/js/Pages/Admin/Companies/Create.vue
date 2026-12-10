@@ -1,4 +1,6 @@
 <script setup>
+import ModuleCheckboxes from '@/Components/Companies/ModuleCheckboxes.vue';
+import { useCompanyModules } from '@/composables/useCompanyModules';
 import FormPageHeader from '@/Components/FormPageHeader.vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import InputError from '@/Components/InputError.vue';
@@ -12,7 +14,12 @@ import axios from 'axios';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-defineProps({ plans: Array });
+const props = defineProps({
+    plans: Array,
+    moduleOptions: { type: Array, default: () => [] },
+    modules: { type: Object, default: () => ({}) },
+    planModules: { type: Object, default: () => ({}) },
+});
 
 const form = useForm({
     name: '',
@@ -31,7 +38,15 @@ const form = useForm({
     tax_regime: '',
     employee_count_estimate: null,
     plan_id: null,
+    modules: { ...props.modules },
     is_active: true,
+});
+
+const { notice, toggle } = useCompanyModules(form, {
+    options: props.moduleOptions,
+    saved: { ...props.modules },
+    savedPlanId: null,
+    planModules: props.planModules,
 });
 
 const lookupLoading = ref(false);
@@ -251,6 +266,8 @@ const submit = () => {
                     <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }}</option>
                 </select>
             </div>
+            <ModuleCheckboxes :options="moduleOptions" :model-value="form.modules" :notice="notice" @toggle="toggle" />
+            <InputError :message="form.errors.modules" />
             <PrimaryButton :disabled="form.processing">Salvar</PrimaryButton>
         </form>
     </AdminLayout>

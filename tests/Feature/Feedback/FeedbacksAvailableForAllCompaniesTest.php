@@ -9,6 +9,7 @@ use App\Models\Module;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Support\Companies\CompanyModuleAccess;
 use App\Support\Feedback\FeedbackCompanyContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -92,7 +93,7 @@ class FeedbacksAvailableForAllCompaniesTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('Client/Feedbacks/Index'));
     }
 
-    public function test_company_edit_selector_saves_null_and_false(): void
+    public function test_company_edit_checkbox_saves_yes_and_no(): void
     {
         $company = Company::query()->create([
             'name' => 'Empresa Seletor',
@@ -102,19 +103,12 @@ class FeedbacksAvailableForAllCompaniesTest extends TestCase
         ]);
         $super = User::factory()->talentsOwner()->create();
 
-        $this->actingAs($super)
-            ->put(route('admin.companies.update', $company), $this->updatePayload($company, 'disabled'))
-            ->assertSessionHasNoErrors();
-        $this->assertFalse($company->fresh()->feedbacks_access);
-
-        $this->actingAs($super)
-            ->put(route('admin.companies.update', $company), $this->updatePayload($company, 'enabled'))
-            ->assertSessionHasNoErrors();
-        $this->assertNull($company->fresh()->feedbacks_access);
-
-        $this->actingAs($super)
-            ->put(route('admin.companies.update', $company), $this->updatePayload($company, 'inherit'))
-            ->assertSessionHasErrors('feedbacks_access_mode');
+        foreach ([false, true] as $enabled) {
+            $this->actingAs($super)
+                ->put(route('admin.companies.update', $company), $this->updatePayload($company, $enabled))
+                ->assertSessionHasNoErrors();
+            $this->assertSame($enabled, $company->fresh()->feedbacks_access);
+        }
     }
 
     /**
@@ -144,19 +138,12 @@ class FeedbacksAvailableForAllCompaniesTest extends TestCase
     /**
      * @return array<string, mixed>
      */
-    private function updatePayload(Company $company, string $feedbacksMode): array
+    private function updatePayload(Company $company, bool $feedbacks): array
     {
         return [
             'name' => $company->name,
             'is_active' => true,
-            'strategic_calendar_access_mode' => 'inherit',
-            'tasks_access_mode' => 'inherit',
-            'rhid_access_mode' => 'inherit',
-            'denuncias_access_mode' => 'inherit',
-            'ferias_access_mode' => 'inherit',
-            'feedbacks_access_mode' => $feedbacksMode,
-            'desligamento_access_mode' => 'inherit',
-            'acompanhamento_access_mode' => 'inherit',
+            'modules' => ['feedbacks' => $feedbacks] + CompanyModuleAccess::state($company),
         ];
     }
 

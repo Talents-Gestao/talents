@@ -77,6 +77,26 @@ final class TenantModules
         return self::listFromConfig('menu') ?? self::current();
     }
 
+    /**
+     * Módulos da empresa cliente que o inquilino edita, ou null sem restrição.
+     *
+     * @return list<string>|null
+     */
+    public static function companyModules(): ?array
+    {
+        return self::listFromConfig('company_modules');
+    }
+
+    /**
+     * Módulos que toda empresa do inquilino tem, sem opção de desmarcar.
+     *
+     * @return list<string>
+     */
+    public static function requiredCompanyModules(): array
+    {
+        return self::listFromConfig('required_company_modules') ?? [];
+    }
+
     public static function restricted(): bool
     {
         return self::current() !== null;

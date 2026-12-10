@@ -9,6 +9,7 @@ use App\Mail\CompanyAdminInvitationMail;
 use App\Models\Company;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Support\Companies\CompanyModuleAccess;
 use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +57,10 @@ final class CreateCompanyWithAdmin
                 'employee_count_estimate' => $data['employee_count_estimate'] ?? null,
                 'is_active' => $data['is_active'] ?? true,
                 'complaints_public_token' => (string) Str::uuid(),
-            ]);
+            ] + CompanyModuleAccess::columnsForNewCompany(
+                empty($data['plan_id']) ? null : (int) $data['plan_id'],
+                $data['modules'] ?? null,
+            ));
 
             if (! empty($data['plan_id'])) {
                 Subscription::create([

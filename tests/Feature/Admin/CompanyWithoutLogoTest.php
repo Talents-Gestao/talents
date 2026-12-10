@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\Companies\CompanyModuleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -38,13 +39,7 @@ class CompanyWithoutLogoTest extends TestCase
             ->put(route('admin.companies.update', $company), [
                 'name' => 'Empresa Renomeada',
                 'is_active' => true,
-                'strategic_calendar_access_mode' => 'inherit',
-                'tasks_access_mode' => 'inherit',
-                'rhid_access_mode' => 'inherit',
-                'denuncias_access_mode' => 'inherit',
-                'ferias_access_mode' => 'inherit',
-                'desligamento_access_mode' => 'inherit',
-                'acompanhamento_access_mode' => 'inherit',
+                'modules' => CompanyModuleAccess::state($company),
                 'logo' => UploadedFile::fake()->create('qualquer.exe', 5000),
                 'remove_logo' => true,
             ])

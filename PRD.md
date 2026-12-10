@@ -240,25 +240,25 @@ A checagem de rota é `EnsureModulePermission` (`can.module:{módulo}[,ação]`)
 
 | Módulo (`PermissionModule`) | Rótulo | Habilitado na empresa quando… | Restrição adicional |
 |-----------------------------|--------|-------------------------------|---------------------|
-| `pesquisas` | Pesquisas NR1 | plano ativo tem o módulo `nr1` | — |
-| `planos_acao` | Planos de ação | plano tem `nr1` | — |
-| `relatorios` | Relatórios e exportações | plano tem `nr1` | ação `validate` autoriza validar documentos e registrar ciência/integração PGR |
-| `departamentos_cargos` | Setores e cargos | plano tem `nr1` | — |
-| `configuracoes_empresa` | Configurações da empresa | plano tem `nr1` | sem tela própria hoje |
-| `usuarios` | Usuários | plano tem `nr1` | só `company_admin` |
-| `calendario_estrategico` | Calendário estratégico | `strategic_calendar_access` = sim, ou herda do plano | — |
-| `tarefas` | Tarefas | `tasks_access` = sim, ou herda do plano | — |
-| `rhid` | RHID / Ponto | `rhid_access` = sim, ou herda do plano | — |
-| `denuncias` | Denúncias | `denuncias_access` = sim, ou herda do plano | — |
-| `sugestoes` | Canal de sugestões e dúvidas | plano tem `sugestoes` | — |
-| `feedbacks` | Feedbacks internos | sempre, para toda empresa (não depende de assinatura nem do plano); só `feedbacks_access` = `false` desliga | `company_user` conforme a matriz de permissões |
-| `ferias` | Férias | `ferias_access` = sim, ou herda do plano | só `company_admin` |
-| `desligamento` | Pesquisa de Desligamento | `desligamento_access` = sim, ou herda do plano | — |
-| `acompanhamento` | Acompanhamento | `acompanhamento_access` = sim, ou herda do plano | contador no menu só para `company_admin` |
-| `metodologia` | Direcionamento Estratégico | plano tem `metodologia` | rotas do portal comentadas (Oculto) |
+| `pesquisas` | Pesquisas NR1 | `nr1_access` = sim | — |
+| `planos_acao` | Planos de ação | `nr1_access` = sim | — |
+| `relatorios` | Relatórios e exportações | `nr1_access` = sim | ação `validate` autoriza validar documentos e registrar ciência/integração PGR |
+| `departamentos_cargos` | Setores e cargos | `nr1_access` = sim | — |
+| `configuracoes_empresa` | Configurações da empresa | `nr1_access` = sim | sem tela própria hoje |
+| `usuarios` | Usuários | `nr1_access` = sim | só `company_admin` |
+| `calendario_estrategico` | Calendário estratégico | `strategic_calendar_access` = sim | — |
+| `tarefas` | Tarefas | `tasks_access` = sim | — |
+| `rhid` | RHID / Ponto | `rhid_access` = sim | — |
+| `denuncias` | Denúncias | `denuncias_access` = sim | — |
+| `sugestoes` | Canal de sugestões e dúvidas | `sugestoes_access` = sim | — |
+| `feedbacks` | Feedbacks internos | `feedbacks_access` = sim (marcado por padrão em empresa nova, com ou sem assinatura) | `company_user` conforme a matriz de permissões |
+| `ferias` | Férias | `ferias_access` = sim | só `company_admin` |
+| `desligamento` | Pesquisa de Desligamento | `desligamento_access` = sim | — |
+| `acompanhamento` | Acompanhamento | `acompanhamento_access` = sim | contador no menu só para `company_admin` |
+| `metodologia` | Direcionamento Estratégico | `metodologia_access` = sim | rotas do portal comentadas (Oculto) |
 | `capacitacao` | Capacitação | nunca (`false` fixo) | fora da matriz |
 
-**Modo de acesso por empresa.** Na edição da empresa, cada módulo com flag própria tem três opções (`*_access_mode`): `inherit` (segue o plano), `enabled` (liga mesmo fora do plano) e `disabled` (desliga mesmo que o plano tenha). No banco isso vira `null`, `true` ou `false` na coluna `*_access`. **Exceção: Feedbacks internos** é liberado para todas as empresas e o seletor tem só duas opções, «Habilitado (padrão)» (`feedbacks_access = null`) e «Forçar desabilitado» (`false`); `Company::hasFeedbacksEnabled()` não consulta o plano (um `true` antigo continua valendo como habilitado).
+**Módulos por empresa (sim ou não).** Na ficha (Nova empresa e Editar empresa) cada módulo é um checkbox, gravado na coluna booleana `*_access` da empresa (`App\Support\Companies\CompanyModuleAccess`). A assinatura só **pré-preenche** as marcações: escolher outra marca os módulos dela, «Sem assinatura» desmarca os que vêm de assinatura (o admin pode remarcar antes de salvar), voltar à assinatura salva restaura o que estava salvo, e um aviso aparece quando havia ajuste manual a perder. Feedbacks internos não vem da assinatura: nasce marcado e a troca não mexe nele. Depois de salvo, o valor é da empresa: editar os módulos de uma assinatura não altera empresas já cadastradas (a tela da assinatura avisa). Coluna nula (registro gravado fora do formulário) ainda segue a assinatura ativa. No inquilino PASSEG só o NR-1 aparece (`config/tenants.php`, `company_modules`) e ele é **obrigatório** (`required_company_modules`): checkbox marcado e bloqueado; na criação e na edição o servidor grava o NR-1 ligado mesmo que venha falso ou não venha, e ignora os outros módulos. A conversão dos três estados anteriores (migration `2026_12_10_120000`) gravou o estado efetivo de cada empresa: forçado habilitado ficou marcado, forçado desabilitado ficou desmarcado e «segue a assinatura» ficou com o valor da assinatura ativa (Feedbacks: marcado); o valor anterior fica em `module_access_backup` para o rollback, e `companies:check-module-access` compara (só leitura).
 
 ### 2.5 Portal próprio da empresa (marca)
 
@@ -896,14 +896,14 @@ Lead incluído manualmente também gera aviso «novo lead».
 
 **Criar empresa (campos):** nome (obrigatório), e-mail de contato (obrigatório; recebe o convite do primeiro `company_admin`), Instagram, razão social, CNPJ (com **consulta ReceitaWS** em `GET /admin/companies/lookup-cnpj`), segmento, ramo de atividade, mês da data-base (convenção coletiva), endereço (rua, bairro, cidade, UF, CEP), regime tributário, estimativa de funcionários, plano, ativo. A empresa cliente não tem logo.
 
-**Editar empresa:** os mesmos campos, mais modos de acesso por módulo (2.4: calendário, tarefas, RHID, denúncias, férias, desligamento, acompanhamento), o seletor «Feedbacks internos» («Habilitado (padrão)» grava `null`, «Forçar desabilitado» grava `false`; ajuda «Liberado para todas as empresas. Use "Forçar desabilitado" para bloquear esta empresa.»; campo `feedbacks_access_mode`, opcional no `update`, valores `enabled`/`disabled`) e **Portal de entrada** («Portal ativo» e `portal_slug`; a marca por cliente está desativada, 2.5).
+**Editar empresa:** os mesmos campos, mais os checkboxes de módulos (2.4; campo `modules`, também em Nova empresa) e **Portal de entrada** («Portal ativo» e `portal_slug`; a marca por cliente está desativada, 2.5).
 
 **Fluxo de criação**
 
 1. Talents cria a empresa com o e-mail de contato.
 2. O sistema cria o primeiro usuário `company_admin` com workspace da empresa e envia `CompanyAdminInvitationMail`.
 3. «Reenviar convite» (`POST …/resend-invitation`) gera novo link.
-4. A empresa recebe assinatura do plano escolhido; os módulos aparecem no portal conforme 2.4.
+4. A empresa recebe a assinatura escolhida e os módulos marcados no cadastro (pré-preenchidos por ela); o portal segue os módulos da empresa (2.4).
 
 **Detalhe da empresa (`Show`)** — abas:
 
@@ -2222,7 +2222,7 @@ A empresa vê só a fase macro do processo e os comentários. Vagas, candidatos,
 
 ### 9.8 Feedbacks internos (`/client/feedbacks`)
 
-**Acesso:** `feedbacks`. O módulo está habilitado para toda empresa, sem depender de assinatura ou plano; só fica fora quando a Talents marca «Forçar desabilitado» na edição da empresa (`feedbacks_access = false`), e aí menu e rotas recusam com 403. O `company_admin` acessa por ter o módulo habilitado; o `company_user` segue a matriz de permissões (2.4). **Páginas:** `Client/Feedbacks/*` dentro de `FeedbacksLayout`.
+**Acesso:** `feedbacks`. O módulo está habilitado para toda empresa, sem depender de assinatura ou plano; só fica fora quando a Talents desmarca «Feedbacks internos» na ficha da empresa (`feedbacks_access = false`), e aí menu e rotas recusam com 403. O `company_admin` acessa por ter o módulo habilitado; o `company_user` segue a matriz de permissões (2.4). **Páginas:** `Client/Feedbacks/*` dentro de `FeedbacksLayout`.
 
 #### 9.8.1 Telas
 
@@ -4299,7 +4299,7 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 
 | Tabela | Colunas |
 |--------|---------|
-| `companies` | `id`, `name`, `legal_name`, `cnpj`, `segment`, `employee_count_estimate`, `is_active`, `tax_regime`, `address_street`, `address_neighborhood`, `address_city`, `address_state`, `address_zip`, `contact_email`, `complaints_public_token`, `rhid_base_url`, `rhid_email`, `rhid_password`, `rhid_domain`, `strategic_calendar_access`, `tasks_access`, `rhid_access`, `denuncias_access`, `activity_branch`, `collective_bargaining_month`, `feedbacks_access`, `feedback_ai_monthly_limit_cents` (limite mensal de IA de Feedbacks; nulo = padrão), `ferias_access`, `desligamento_access`, `acompanhamento_access`, `instagram`, `logo_path`, `logo_disk`, `portal_slug`, `portal_enabled`, `brand_name`, `brand_primary_color`, `brand_secondary_color` (campos `brand_*` e `logo_path` sem leitura: marca por cliente desativada, 2.5), `created_at/updated_at` |
+| `companies` | `id`, `name`, `legal_name`, `cnpj`, `segment`, `employee_count_estimate`, `is_active`, `tax_regime`, `address_street`, `address_neighborhood`, `address_city`, `address_state`, `address_zip`, `contact_email`, `complaints_public_token`, `rhid_base_url`, `rhid_email`, `rhid_password`, `rhid_domain`, `strategic_calendar_access`, `tasks_access`, `rhid_access`, `denuncias_access`, `activity_branch`, `collective_bargaining_month`, `feedbacks_access`, `feedback_ai_monthly_limit_cents` (limite mensal de IA de Feedbacks; nulo = padrão), `ferias_access`, `desligamento_access`, `acompanhamento_access`, `nr1_access`, `sugestoes_access`, `metodologia_access`, `module_access_backup`, `instagram`, `logo_path`, `logo_disk`, `portal_slug`, `portal_enabled`, `brand_name`, `brand_primary_color`, `brand_secondary_color` (campos `brand_*` e `logo_path` sem leitura: marca por cliente desativada, 2.5), `created_at/updated_at` |
 | `modules` | `id`, `key`, `name`, `description`, `created_at/updated_at` |
 | `plans` | `id`, `name`, `slug`, `price_monthly_cents`, `max_employees`, `max_surveys_per_year`, `is_active`, `strategic_calendar_view_period`, `created_at/updated_at` |
 | `module_plan` | `id`, `plan_id`, `module_id`, `created_at/updated_at` |
@@ -4609,8 +4609,8 @@ Extraído das validações inline dos controllers (`$request->validate`). «obri
 | `Admin/CampaignAdminController.php::updateEligible` | eligible_count (obrig.; integer; máx 1000000); eligible_source (obrig.; string; máx 255; mín 3) |
 | `Admin/CampaignAdminController.php::generateInvitations` | audience (opc.); count (obrig.; integer; mín 1) |
 | `Admin/CompanyController.php::lookupCnpj` | cnpj (obrig.; string) |
-| `Admin/CompanyController.php::store` | name (obrig.; string; máx 255); contact_email (obrig.; email; máx 255); instagram (opc.; string; máx 255); legal_name (opc.; string; máx 255); cnpj (opc.; string; máx 18); segment (opc.; string; máx 120); activity_branch (opc.; string; máx 120); collective_bargaining_month (opc.; integer); address_street (opc.; string; máx 255); address_neighborhood (opc.; string; máx 120); address_city (opc.; string; máx 120); address_state (opc.; string; máx 2); address_zip (opc.; string; máx 12); tax_regime (opc.; string; máx 255); employee_count_estimate (opc.; integer; mín 0); plan_id (opc.); is_active (opc.; boolean); logo (opc.; file; máx 2048) |
-| `Admin/CompanyController.php::update` | name (obrig.; string; máx 255); contact_email (opc.; email; máx 255); instagram (opc.; string; máx 255); legal_name (opc.; string; máx 255); cnpj (opc.; string; máx 18); segment (opc.; string; máx 120); activity_branch (opc.; string; máx 120); collective_bargaining_month (opc.; integer); address_street (opc.; string; máx 255); address_neighborhood (opc.; string; máx 120); address_city (opc.; string; máx 120); address_state (opc.; string; máx 2); address_zip (opc.; string; máx 12); tax_regime (opc.; string; máx 255); employee_count_estimate (opc.; integer; mín 0); is_active (opc.; boolean); strategic_calendar_access_mode (obrig.; lista fixa); tasks_access_mode (obrig.; lista fixa); rhid_access_mode (obrig.; lista fixa); denuncias_access_mode (obrig.; lista fixa); ferias_access_mode (obrig.; lista fixa); desligamento_access_mode (obrig.; lista fixa); acompanhamento_access_mode (obrig.; lista fixa); plan_id (opc.); logo (opc.; file; máx 2048); remove_logo (opc.; boolean); portal_slug (opc.); portal_enabled (opc.; boolean); brand_name (opc.; máx 255); brand_primary_color e brand_secondary_color (opc.; `#RRGGBB`) |
+| `Admin/CompanyController.php::store` | name (obrig.; string; máx 255); contact_email (obrig.; email; máx 255); instagram (opc.; string; máx 255); legal_name (opc.; string; máx 255); cnpj (opc.; string; máx 18); segment (opc.; string; máx 120); activity_branch (opc.; string; máx 120); collective_bargaining_month (opc.; integer); address_street (opc.; string; máx 255); address_neighborhood (opc.; string; máx 120); address_city (opc.; string; máx 120); address_state (opc.; string; máx 2); address_zip (opc.; string; máx 12); tax_regime (opc.; string; máx 255); employee_count_estimate (opc.; integer; mín 0); plan_id (opc.); modules (opc.; lista chave => booleano); is_active (opc.; boolean); logo (opc.; file; máx 2048) |
+| `Admin/CompanyController.php::update` | name (obrig.; string; máx 255); contact_email (opc.; email; máx 255); instagram (opc.; string; máx 255); legal_name (opc.; string; máx 255); cnpj (opc.; string; máx 18); segment (opc.; string; máx 120); activity_branch (opc.; string; máx 120); collective_bargaining_month (opc.; integer); address_street (opc.; string; máx 255); address_neighborhood (opc.; string; máx 120); address_city (opc.; string; máx 120); address_state (opc.; string; máx 2); address_zip (opc.; string; máx 12); tax_regime (opc.; string; máx 255); employee_count_estimate (opc.; integer; mín 0); is_active (opc.; boolean); modules (obrig. na edição, opc. no cadastro; lista chave => booleano; num inquilino restrito, chaves fora de `company_modules` são ignoradas); plan_id (opc.); logo (opc.; file; máx 2048); remove_logo (opc.; boolean); portal_slug (opc.); portal_enabled (opc.; boolean); brand_name (opc.; máx 255); brand_primary_color e brand_secondary_color (opc.; `#RRGGBB`) |
 | `Admin/CompanyEmployeeController.php::lookupCep` | cep (obrig.; string; máx 16) |
 | `Admin/CompanyNoticeController.php::store` | company_id (obrig.); title (obrig.; string; máx 255); body (obrig.; string; máx 5000) |
 | `Admin/ComplaintCompanySelectController.php::store` | company_id (obrig.; integer) |

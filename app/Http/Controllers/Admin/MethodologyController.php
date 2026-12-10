@@ -14,9 +14,11 @@ class MethodologyController extends Controller
     public function index(): Response
     {
         $companiesWithMethodology = Company::query()
-            ->whereHas('subscriptions', function ($q) {
-                $q->where('status', 'active')
-                    ->whereHas('plan.modules', fn ($mq) => $mq->where('modules.key', Module::KEY_METODOLOGIA));
+            ->where(function ($query) {
+                $query->where('metodologia_access', true)
+                    ->orWhere(fn ($unset) => $unset->whereNull('metodologia_access')
+                        ->whereHas('subscriptions', fn ($q) => $q->where('status', 'active')
+                            ->whereHas('plan.modules', fn ($mq) => $mq->where('modules.key', Module::KEY_METODOLOGIA))));
             })
             ->count();
 
