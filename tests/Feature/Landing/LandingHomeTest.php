@@ -30,7 +30,7 @@ class LandingHomeTest extends TestCase
         $html = (string) $response->getContent();
 
         $this->assertStringStartsWith('<!DOCTYPE html>', $html);
-        $this->assertStringContainsString('Ouvir a Suzane', $html);
+        $this->assertStringContainsString('Ativar áudio', $html);
         $this->assertStringContainsString('/landing/video-ceo.webm', $html);
         $this->assertStringContainsString('/landing/video-ceo.mp4', $html);
         $this->assertStringContainsString('/landing/video-ceo-poster.jpg', $html);
@@ -74,6 +74,6 @@ class LandingHomeTest extends TestCase
     public function test_home_so_existe_na_talents(): void
     {
         $this->get('/passeg')->assertRedirect();
-        $this->assertStringNotContainsString('Ouvir a Suzane', (string) $this->get('/passeg')->getContent());
+        $this->assertStringNotContainsString('Ativar áudio', (string) $this->get('/passeg')->getContent());
     }
 }
