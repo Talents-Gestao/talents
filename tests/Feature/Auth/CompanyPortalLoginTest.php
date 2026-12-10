@@ -9,6 +9,7 @@ use App\Enums\WorkspaceType;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserWorkspace;
+use App\Support\Companies\CompanyModuleAccess;
 use App\Support\CompanyPortal;
 use App\Support\WorkspaceManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -140,13 +141,7 @@ class CompanyPortalLoginTest extends TestCase
             ->put(route('admin.companies.update', $company), [
                 'name' => 'Passeg',
                 'is_active' => true,
-                'strategic_calendar_access_mode' => 'inherit',
-                'tasks_access_mode' => 'inherit',
-                'rhid_access_mode' => 'inherit',
-                'denuncias_access_mode' => 'inherit',
-                'ferias_access_mode' => 'inherit',
-                'desligamento_access_mode' => 'inherit',
-                'acompanhamento_access_mode' => 'inherit',
+                'modules' => CompanyModuleAccess::state($company),
                 'portal_enabled' => true,
                 'portal_slug' => 'Passeg',
                 'brand_name' => 'Passeg Pessoas',
@@ -171,13 +166,7 @@ class CompanyPortalLoginTest extends TestCase
             ->put(route('admin.companies.update', $company), [
                 'name' => $company->name,
                 'is_active' => true,
-                'strategic_calendar_access_mode' => 'inherit',
-                'tasks_access_mode' => 'inherit',
-                'rhid_access_mode' => 'inherit',
-                'denuncias_access_mode' => 'inherit',
-                'ferias_access_mode' => 'inherit',
-                'desligamento_access_mode' => 'inherit',
-                'acompanhamento_access_mode' => 'inherit',
+                'modules' => CompanyModuleAccess::state($company),
                 'portal_enabled' => true,
                 'portal_slug' => '',
             ])

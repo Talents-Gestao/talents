@@ -17,11 +17,13 @@ use App\Models\User;
 use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
+use App\Support\Companies\CompanyModuleAccess;
 use App\Support\Hiring\CompanyContactsPayload;
 use App\Support\WorkspaceManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -74,6 +76,9 @@ class CompanyController extends Controller
     {
         return Inertia::render('Admin/Companies/Create', [
             'plans' => Plan::query()->where('is_active', true)->get(['id', 'name', 'slug']),
+            'moduleOptions' => CompanyModuleAccess::options(),
+            'modules' => CompanyModuleAccess::newCompanyDefaults(),
+            'planModules' => $this->planModules(),
         ]);
     }
 
@@ -114,6 +119,8 @@ class CompanyController extends Controller
             'employee_count_estimate' => ['nullable', 'integer', 'min:0'],
             'plan_id' => ['nullable', 'exists:plans,id'],
             'is_active' => ['boolean'],
+            'modules' => ['sometimes', 'array'],
+            'modules.*' => ['boolean'],
         ]);
 
         $result = $createCompany->execute($data);
@@ -251,7 +258,22 @@ class CompanyController extends Controller
             'company' => $company,
             'activePlanId' => $activePlanId,
             'plans' => $plans,
+            'moduleOptions' => CompanyModuleAccess::options(),
+            'modules' => CompanyModuleAccess::state($company),
+            'planModules' => $this->planModules(),
         ]);
+    }
+
+    /**
+     * Módulos de cada plano, para o formulário pré-preencher as marcações.
+     *
+     * @return array<int, list<string>>
+     */
+    private function planModules(): array
+    {
+        return Plan::query()->with('modules')->get()
+            ->mapWithKeys(fn (Plan $plan) => [$plan->id => $plan->modules->pluck('key')->all()])
+            ->all();
     }
 
     public function update(Request $request, Company $company): RedirectResponse
@@ -276,14 +298,8 @@ class CompanyController extends Controller
             'tax_regime' => ['nullable', 'string', 'max:255'],
             'employee_count_estimate' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['boolean'],
-            'strategic_calendar_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
-            'tasks_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
-            'rhid_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
-            'denuncias_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
-            'ferias_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
-            'feedbacks_access_mode' => ['sometimes', 'required', Rule::in(['enabled', 'disabled'])],
-            'desligamento_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
-            'acompanhamento_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
+            'modules' => ['required', 'array'],
+            'modules.*' => ['boolean'],
             'plan_id' => ['nullable', 'exists:plans,id'],
             'portal_slug' => [
                 'nullable',
@@ -312,67 +328,7 @@ class CompanyController extends Controller
             $data['address_state'] = strtoupper($data['address_state']);
         }
 
-        $mode = $data['strategic_calendar_access_mode'];
-        unset($data['strategic_calendar_access_mode']);
-        $data['strategic_calendar_access'] = match ($mode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
-
-        $tasksMode = $data['tasks_access_mode'];
-        unset($data['tasks_access_mode']);
-        $data['tasks_access'] = match ($tasksMode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
-
-        $rhidMode = $data['rhid_access_mode'];
-        unset($data['rhid_access_mode']);
-        $data['rhid_access'] = match ($rhidMode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
-
-        $denunciasMode = $data['denuncias_access_mode'];
-        unset($data['denuncias_access_mode']);
-        $data['denuncias_access'] = match ($denunciasMode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
-
-        $feriasMode = $data['ferias_access_mode'];
-        unset($data['ferias_access_mode']);
-        $data['ferias_access'] = match ($feriasMode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
-
-        // Feedbacks internos é liberado para todas: null = habilitado (padrão), false = bloqueado.
-        if (array_key_exists('feedbacks_access_mode', $data)) {
-            $data['feedbacks_access'] = $data['feedbacks_access_mode'] === 'disabled' ? false : null;
-            unset($data['feedbacks_access_mode']);
-        }
-
-        $desligamentoMode = $data['desligamento_access_mode'];
-        unset($data['desligamento_access_mode']);
-        $data['desligamento_access'] = match ($desligamentoMode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
-
-        $acompanhamentoMode = $data['acompanhamento_access_mode'];
-        unset($data['acompanhamento_access_mode']);
-        $data['acompanhamento_access'] = match ($acompanhamentoMode) {
-            'enabled' => true,
-            'disabled' => false,
-            default => null,
-        };
+        $data = array_merge(Arr::except($data, 'modules'), CompanyModuleAccess::columnsForUpdate($data['modules']));
 
         $company->update($data);
 

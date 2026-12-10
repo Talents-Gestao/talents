@@ -365,8 +365,8 @@ const surveysWithoutPanel = computed(() => {
                 >
                     {{
                         planIncludesMetodologia
-                            ? 'Plano ativo inclui Direcionamento Estratégico.'
-                            : 'A assinatura ativa não inclui Direcionamento Estratégico — ajuste a assinatura da empresa.'
+                            ? 'A empresa tem o módulo Direcionamento Estratégico.'
+                            : 'A empresa não tem o módulo Direcionamento Estratégico — marque-o na edição da empresa.'
                     }}
                 </p>
                 <h3 class="mt-5 text-xs font-medium uppercase tracking-wide text-slate-400">

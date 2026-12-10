@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Support\Companies\CompanyModuleAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -29,13 +30,7 @@ class CompanyActivityFieldsTest extends TestCase
                 'activity_branch' => 'Comércio varejista',
                 'collective_bargaining_month' => 7,
                 'is_active' => true,
-                'strategic_calendar_access_mode' => 'inherit',
-                'tasks_access_mode' => 'inherit',
-                'rhid_access_mode' => 'inherit',
-                'denuncias_access_mode' => 'inherit',
-                'ferias_access_mode' => 'inherit',
-                'desligamento_access_mode' => 'inherit',
-                'acompanhamento_access_mode' => 'inherit',
+                'modules' => CompanyModuleAccess::state($company),
             ])
             ->assertRedirect(route('admin.companies.show', $company));
 
@@ -61,10 +56,7 @@ class CompanyActivityFieldsTest extends TestCase
                 'name' => $company->name,
                 'collective_bargaining_month' => 13,
                 'is_active' => true,
-                'strategic_calendar_access_mode' => 'inherit',
-                'tasks_access_mode' => 'inherit',
-                'rhid_access_mode' => 'inherit',
-                'denuncias_access_mode' => 'inherit',
+                'modules' => CompanyModuleAccess::state($company),
             ])
             ->assertSessionHasErrors('collective_bargaining_month');
     }

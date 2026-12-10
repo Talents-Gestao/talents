@@ -12,9 +12,16 @@ Orientação para o Claude Code neste repositório. O contexto completo do produ
 - Nunca commitar, fazer merge ou rebase sem autorização explícita do usuário na conversa.
 - Ao pedir autorização, mostrar `git status` e a lista exata de arquivos que entrarão no commit.
 - **Todo commit na `develop` é seguido, na mesma tarefa e sem pedir, de push para `origin/develop` e do PR `develop` → `main`** (regra permanente):
+  - **Ressalva: não subimos código quebrado.** Antes de qualquer commit, rodar as verificações que se aplicam ao que mudou e mostrar o resultado no relatório. Se alguma falhar, **não commitar, não fazer push e não abrir PR**: corrigir ou, se não der, relatar o erro e parar. Verificação não rodada é dita, com o motivo, sem afirmar que está tudo funcionando.
+    - Build do front (`npm run build`) sem erro.
+    - Backend: `php artisan route:list` sem erro e `php -l` nos PHP tocados.
+    - Testes das áreas tocadas e os de Tenancy/Admin, em lotes; funcionalidade nova ou correção de bug leva teste novo. A suíte completa roda antes de o usuário autorizar o merge.
+    - Com migration: `php artisan migrate` (e rollback, se reversível) em banco local ou de teste, nunca em produção.
+    - UI: console do navegador sem erro e sem imagem ou link quebrado, em 1440px e 390px.
+    - Pint, ESLint ou equivalente sem erro **nos arquivos tocados** (não reformatar arquivos fora da tarefa).
   1. Conferir se já há PR aberto (`gh pr list --base main --head develop --state open`). Se houver, não abrir outro (o push já o atualiza).
   2. Antes de abrir, mostrar `git diff --stat origin/main...origin/develop`. Com arquivo fora do escopo (`docs/` que não é da tarefa, `.env`, `HandleInertiaRequests.php`, `WelcomeModal.vue`, os 4 controllers só formatados pelo Pint), **não abrir**: relatar e parar.
-  3. Abrir com `gh pr create --base main --head develop`, título curto em português no padrão dos commits e corpo com: commits incluídos (`git log --oneline origin/main..origin/develop`), arquivos principais, como testar, riscos ou pendências (variáveis de ambiente, migrations, SMTP, ações no Coolify).
+  3. Abrir com `gh pr create --base main --head develop`, título curto em português no padrão dos commits e corpo com: commits incluídos (`git log --oneline origin/main..origin/develop`), arquivos principais, como testar, resultado das verificações, riscos ou pendências (variáveis de ambiente, migrations, SMTP, ações no Coolify).
   4. No relatório final, informar a URL do PR e se foi criado ou só atualizado.
 - **Nunca** fazer merge, auto-merge nem aprovar o PR: o merge é manual e só depois de autorização explícita do usuário.
 - Usar sempre `git add <caminhos explícitos>`; nunca `git add -A` nem `git add .`.
@@ -84,7 +91,7 @@ Arquivos de rota carregados em `bootstrap/app.php`: `web.php` (+ `auth.php`), `a
 
 **Permissões do admin:** `EnsureSuperAdmin` + `admin.can:{módulo}[,ação]` (`EnsureAdminPermission`, `AdminPermissionModule`, `AdminUserPermission`). Ações: `view`, `create`, `edit`, `delete`, `validate`. `|` na rota = OR. O Owner (`is_owner`) ignora a matriz. Grants legados (`financeiro`, `comercial`, `solides`, `entrevistas`, `companies`) expandem para os filhos (`legacyExpansionMap`). Módulo novo sem backfill só aparece para o Owner até ser concedido em Configuração → Equipe (ex.: `nr1_oportunidades`).
 
-**Permissões do portal:** duas condições sempre: módulo **habilitado na empresa** (`Company::hasModuleEnabled`: módulos NR-1 vêm do plano com a chave `nr1`; outros por plano ou override `*_access` = herdar/ligar/desligar) **e** permissão do usuário (`can.module:{módulo}[,ação]`, `EnsureModulePermission`; `company_admin` tem todas as dos módulos habilitados). Férias, Avaliações e Usuários exigem `company_admin`. `relatorios:validate` valida documentos NR-1. `capacitacao` é sempre falso; `metodologia` tem rotas comentadas no portal.
+**Permissões do portal:** duas condições sempre: módulo **habilitado na empresa** (`Company::hasModuleEnabled`: sim ou não por empresa nas colunas `*_access`, via `CompanyModuleAccess`; a assinatura só pré-preenche o formulário e o cadastro, e editar a assinatura não propaga; coluna nula ainda segue a assinatura ativa; no inquilino PASSEG só o NR-1, `company_modules`) **e** permissão do usuário (`can.module:{módulo}[,ação]`, `EnsureModulePermission`; `company_admin` tem todas as dos módulos habilitados). Férias, Avaliações e Usuários exigem `company_admin`. `relatorios:validate` valida documentos NR-1. `capacitacao` é sempre falso; `metodologia` tem rotas comentadas no portal.
 
 **Admin «por empresa selecionada»:** Feedbacks, Férias, Desligamento, Denúncias e Sugestões no admin reaproveitam os controllers do portal (concerns `Resolves*Routes`) e exigem empresa escolhida na sessão (`Ensure*CompanySelected`).
 

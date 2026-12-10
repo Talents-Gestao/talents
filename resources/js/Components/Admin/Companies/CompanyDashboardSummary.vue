@@ -72,8 +72,8 @@ const alerts = computed(() => {
         items.push({
             key: 'metodologia',
             tone: 'amber',
-            title: 'Direcionamento sem assinatura',
-            body: 'Há templates de satisfação vinculados, mas a assinatura ativa não inclui Direcionamento Estratégico.',
+            title: 'Direcionamento sem o módulo',
+            body: 'Há templates de satisfação vinculados, mas a empresa não tem o módulo Direcionamento Estratégico.',
         });
     }
 

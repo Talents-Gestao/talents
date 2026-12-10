@@ -1,4 +1,6 @@
 <script setup>
+import ModuleCheckboxes from '@/Components/Companies/ModuleCheckboxes.vue';
+import { useCompanyModules } from '@/composables/useCompanyModules';
 import FormPageHeader from '@/Components/FormPageHeader.vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import InputError from '@/Components/InputError.vue';
@@ -13,58 +15,10 @@ const props = defineProps({
     company: Object,
     plans: { type: Array, default: () => [] },
     activePlanId: { default: null },
+    moduleOptions: { type: Array, default: () => [] },
+    modules: { type: Object, default: () => ({}) },
+    planModules: { type: Object, default: () => ({}) },
 });
-
-const accessMode = () => {
-    const v = props.company.strategic_calendar_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
-
-const tasksAccessMode = () => {
-    const v = props.company.tasks_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
-
-const rhidAccessMode = () => {
-    const v = props.company.rhid_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
-
-const denunciasAccessMode = () => {
-    const v = props.company.denuncias_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
-
-const feriasAccessMode = () => {
-    const v = props.company.ferias_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
-
-const desligamentoAccessMode = () => {
-    const v = props.company.desligamento_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
-
-const feedbacksAccessMode = () => (props.company.feedbacks_access === false ? 'disabled' : 'enabled');
-
-const acompanhamentoAccessMode = () => {
-    const v = props.company.acompanhamento_access;
-    if (v === true) return 'enabled';
-    if (v === false) return 'disabled';
-    return 'inherit';
-};
 
 const form = useForm({
     name: props.company.name,
@@ -83,17 +37,17 @@ const form = useForm({
     tax_regime: props.company.tax_regime ?? '',
     employee_count_estimate: props.company.employee_count_estimate,
     is_active: props.company.is_active,
-    strategic_calendar_access_mode: accessMode(),
-    tasks_access_mode: tasksAccessMode(),
-    rhid_access_mode: rhidAccessMode(),
-    denuncias_access_mode: denunciasAccessMode(),
-    ferias_access_mode: feriasAccessMode(),
-    feedbacks_access_mode: feedbacksAccessMode(),
-    desligamento_access_mode: desligamentoAccessMode(),
-    acompanhamento_access_mode: acompanhamentoAccessMode(),
+    modules: { ...props.modules },
     plan_id: props.activePlanId ?? null,
     portal_slug: props.company.portal_slug ?? '',
     portal_enabled: Boolean(props.company.portal_enabled),
+});
+
+const { notice, toggle } = useCompanyModules(form, {
+    options: props.moduleOptions,
+    saved: { ...props.modules },
+    savedPlanId: props.activePlanId ?? null,
+    planModules: props.planModules,
 });
 
 const onCnpjInput = (event) => {
@@ -249,125 +203,8 @@ const submit = () => {
                     <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }}</option>
                 </select>
             </div>
-            <div>
-                <InputLabel for="strategic_calendar_access_mode" value="Calendário estratégico" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo na assinatura). Você pode forçar habilitado ou desabilitado para esta empresa.
-                </p>
-                <select
-                    id="strategic_calendar_access_mode"
-                    v-model="form.strategic_calendar_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="tasks_access_mode" value="Tarefas (Kanban)" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo «tarefas»). Pode forçar por empresa.
-                </p>
-                <select
-                    id="tasks_access_mode"
-                    v-model="form.tasks_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="rhid_access_mode" value="RHID / Ponto" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo «rhid»). Pode forçar por empresa.
-                </p>
-                <select
-                    id="rhid_access_mode"
-                    v-model="form.rhid_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="denuncias_access_mode" value="Canal de denúncias" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo «denuncias»). Pode forçar por empresa.
-                </p>
-                <select
-                    id="denuncias_access_mode"
-                    v-model="form.denuncias_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="ferias_access_mode" value="Férias" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo «férias»). Pode forçar por empresa.
-                </p>
-                <select
-                    id="ferias_access_mode"
-                    v-model="form.ferias_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="feedbacks_access_mode" value="Feedbacks internos" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Liberado para todas as empresas. Use "Forçar desabilitado" para bloquear esta empresa.
-                </p>
-                <select
-                    id="feedbacks_access_mode"
-                    v-model="form.feedbacks_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="enabled">Habilitado (padrão)</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="desligamento_access_mode" value="Pesquisa de Desligamento" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo «desligamento»). Pode forçar por empresa.
-                </p>
-                <select
-                    id="desligamento_access_mode"
-                    v-model="form.desligamento_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
-            <div>
-                <InputLabel for="acompanhamento_access_mode" value="Acompanhamento" />
-                <p class="mt-0.5 text-xs text-gray-500">
-                    Por padrão segue a assinatura (módulo «acompanhamento»). Pode forçar por empresa.
-                </p>
-                <select
-                    id="acompanhamento_access_mode"
-                    v-model="form.acompanhamento_access_mode"
-                    class="mt-1 block w-full max-w-md rounded-md border border-gray-300 text-sm shadow-sm focus:border-talents-500 focus:ring-talents-500"
-                >
-                    <option value="inherit">Seguir a assinatura</option>
-                    <option value="enabled">Forçar habilitado</option>
-                    <option value="disabled">Forçar desabilitado</option>
-                </select>
-            </div>
+            <ModuleCheckboxes :options="moduleOptions" :model-value="form.modules" :notice="notice" @toggle="toggle" />
+            <InputError :message="form.errors.modules" />
             <div class="space-y-4 border-t border-slate-200 pt-4">
                 <div>
                     <h3 class="text-sm font-semibold text-slate-900">Portal de entrada</h3>

@@ -69,6 +69,9 @@ const toggleModule = (id) => {
                     Aplica-se ao portal do cliente quando a assinatura inclui o módulo Calendário estratégico.
                 </p>
             </div>
+                <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200" data-testid="plan-modules-notice">
+                    Editar os módulos de uma assinatura não altera as empresas já cadastradas: cada empresa tem os próprios módulos, marcados na ficha dela. A assinatura preenche as marcações quando é escolhida no cadastro ou na edição da empresa.
+                </p>
             <div>
                 <p class="text-sm text-gray-600">Módulos</p>
                 <div class="mt-2 space-y-2">
