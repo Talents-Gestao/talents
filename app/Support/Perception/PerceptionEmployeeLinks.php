@@ -93,7 +93,7 @@ final class PerceptionEmployeeLinks
     /**
      * Resumo do link para o card do portal e a tela do admin.
      *
-     * @return array{released: bool, active: bool, url: string|null, released_at: string|null, released_by: string|null, regenerated_at: string|null, responses_count: int}
+     * @return array{released: bool, active: bool, url: string|null, released_at: string|null, released_by: string|null, regenerated_at: string|null, responses_count: int, questionnaire_ready: bool}
      */
     public function summary(Company $company): array
     {
@@ -107,6 +107,7 @@ final class PerceptionEmployeeLinks
             'released_by' => $link?->releasedBy?->name,
             'regenerated_at' => $link?->regenerated_at?->toIso8601String(),
             'responses_count' => PerceptionEmployeeResponse::query()->where('company_id', $company->id)->count(),
+            'questionnaire_ready' => PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE),
         ];
     }
 

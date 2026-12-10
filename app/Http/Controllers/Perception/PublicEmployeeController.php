@@ -12,6 +12,7 @@ use App\Support\Perception\PerceptionEmployeeLinks;
 use App\Support\Perception\PerceptionQuestionnaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -27,6 +28,11 @@ class PublicEmployeeController extends Controller
     {
         $link = $this->links->findActiveOrFail($token);
 
+        // Textos ainda não aprovados nunca chegam ao colaborador: nem vídeo nem perguntas, só a página de espera.
+        if (! PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE)) {
+            return Inertia::render('Perception/Preparing', ['company' => $this->companyPayload($link)]);
+        }
+
         return Inertia::render('Perception/Employee', [
             'token' => $token,
             'company' => $this->companyPayload($link),
@@ -39,6 +45,13 @@ class PublicEmployeeController extends Controller
     public function store(Request $request, string $token): RedirectResponse
     {
         $link = $this->links->findActiveOrFail($token);
+
+        // Erro de formulário (e não redirecionamento simples): uma página já aberta não pode tomar a recusa por sucesso.
+        if (! PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE)) {
+            throw ValidationException::withMessages([
+                'answers' => 'O questionário está em preparação. Tente novamente mais tarde.',
+            ]);
+        }
 
         $data = $request->validate(
             PerceptionQuestionnaire::rules(PerceptionQuestionnaire::EMPLOYEE),

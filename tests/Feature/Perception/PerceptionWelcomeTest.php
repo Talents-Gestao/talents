@@ -11,6 +11,7 @@ use App\Support\Perception\PerceptionEmployeeLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Tests\Concerns\UsesPassegTenant;
 use Tests\TestCase;
 
@@ -39,6 +40,93 @@ class PerceptionWelcomeTest extends TestCase
     {
         parent::setUp();
         $this->company = Company::query()->create(['name' => 'Empresa Alfa', 'is_active' => true]);
+        $this->useEmployeeTexts('Pergunta de teste');
+    }
+
+    /** Textos de teste do questionário do colaborador: o fluxo não depende do que está no config. */
+    private function useEmployeeTexts(string $question, string $intro = 'Enunciado de teste'): void
+    {
+        config([
+            'perception.employee.intro' => $intro,
+            'perception.employee.questions' => array_map(
+                fn (string $dimension) => ['dimension' => $dimension, 'text' => $question],
+                self::DIMENSIONS,
+            ),
+        ]);
+    }
+
+    // ---- Questionário em preparação ----------------------------------------------------------------------------------
+
+    public function test_provisional_texts_never_reach_the_employee_in_either_tenant(): void
+    {
+        $paths = [
+            '/colaboradores/'.$this->releaseLinkFor($this->company),
+            '/passeg/colaboradores/'.$this->releasePassegLink(),
+        ];
+
+        foreach ([['[TEXTO PROVISÓRIO] Pergunta', 'Enunciado de teste'], ['Pergunta', '[TEXTO PROVISÓRIO] Enunciado']] as [$question, $intro]) {
+            $this->useEmployeeTexts($question, $intro);
+
+            foreach ($paths as $path) {
+                $response = $this->get($path)->assertOk()
+                    ->assertInertia(fn ($page) => $page
+                        ->component('Perception/Preparing')
+                        ->missing('flow')
+                        ->missing('token'));
+                $this->assertStringNotContainsString('PROVIS', (string) $response->getContent());
+
+                // O erro é lido na própria resposta: a sessão de cada inquilino é separada.
+                $refused = $this->from($path)->post($path, $this->employeePayload())->assertRedirect($path);
+                $this->assertInstanceOf(ValidationException::class, $refused->exception);
+                $this->assertArrayHasKey('answers', $refused->exception->errors());
+            }
+        }
+
+        $this->assertSame(0, DB::table('perception_employee_responses')->count(), 'Nada é gravado em nenhum inquilino.');
+    }
+
+    public function test_ready_questionnaire_is_shown_and_saved_in_either_tenant(): void
+    {
+        $paths = [
+            'talents' => '/colaboradores/'.$this->releaseLinkFor($this->company),
+            'passeg' => '/passeg/colaboradores/'.$this->releasePassegLink(),
+        ];
+
+        foreach ($paths as $tenant => $path) {
+            $this->get($path)->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->component('Perception/Employee')
+                    ->where('tenant.key', $tenant)
+                    ->where('flow.questions.0.text', 'Pergunta de teste'));
+            $this->post($path, $this->employeePayload())->assertSessionHasNoErrors()->assertRedirect();
+        }
+
+        $this->assertSame(2, DB::table('perception_employee_responses')->count());
+    }
+
+    public function test_invite_card_says_when_the_team_questionnaire_is_not_ready(): void
+    {
+        $this->releaseLinkFor($this->company);
+        $admin = User::query()->where('email', 'admin-alfa@exemplo.test')->firstOrFail();
+
+        foreach (['Pergunta de teste' => true, '[TEXTO PROVISÓRIO] Pergunta' => false] as $question => $ready) {
+            $this->useEmployeeTexts($question);
+
+            $this->actingAs($admin)->get(route('client.dashboard'))
+                ->assertInertia(fn ($page) => $page
+                    ->where('teamInvite.questionnaire_ready', $ready)
+                    ->where('teamInvite.url', fn ($url) => str_contains((string) $url, '/colaboradores/')));
+        }
+    }
+
+    private function releasePassegLink(): string
+    {
+        return $this->inPasseg(function () {
+            $company = Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]);
+            $admin = User::factory()->companyAdmin($company->id)->create();
+
+            return app(PerceptionEmployeeLinks::class)->release($company, $admin)->token_encrypted;
+        });
     }
 
     // ---- Modal do empresário -------------------------------------------------------------------------------------
