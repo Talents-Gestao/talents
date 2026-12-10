@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\SafelyDecryptsAttributes;
 use App\Tenancy\Concerns\BelongsToTenant;
+use App\Tenancy\TenantMailFallback;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Schema;
@@ -84,6 +85,15 @@ class MailSetting extends Model
             return;
         }
 
+        static::applyToConfig($row, $password);
+    }
+
+    /**
+     * Grava o SMTP da linha na configuração do processo (a senha só vive em memória, nunca em log).
+     * Usado também pelo fallback explícito da Talents para inquilinos sem SMTP ({@see TenantMailFallback}).
+     */
+    public static function applyToConfig(self $row, string $password): void
+    {
         $encryption = $row->encryption;
         if ($encryption === '') {
             $encryption = null;

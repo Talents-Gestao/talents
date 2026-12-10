@@ -5,6 +5,7 @@ namespace App\Tenancy;
 use App\Models\MailSetting;
 use Closure;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Facade;
@@ -402,14 +403,31 @@ class TenantManager
     }
 
     /**
-     * PENDENTE DE DECISÃO DA GESTÃO (docs/passeg-inquilino/progresso.md): inquilino sem SMTP próprio envia pelo SMTP
-     * do .env (o da Talents), com o nome da marca dele como remetente (aplicado logo depois, em applyMailSettings).
-     * Único ponto desse comportamento: quando a gestão decidir (SMTP próprio obrigatório, bloqueio de envio etc.),
-     * a mudança é só aqui.
+     * Inquilino sem SMTP próprio envia pelo SMTP salvo no painel do inquilino principal (Talents), com o nome da marca
+     * dele como remetente (aplicado logo depois, em applyMailSettings). Sem SMTP no principal também, fica o MAIL_*
+     * do .env. Endereço do remetente: o de `tenants.{chave}.mail.from_address`, se configurado; senão o do principal.
+     * Único ponto desse comportamento; a leitura entre inquilinos fica em {@see TenantMailFallback}.
      */
     private function useEnvSmtpForTenant(): void
     {
-        // Mantém o mailer e o endereço de envio do .env, como já configurados para o processo.
+        if (! TenantMailFallback::apply($this->default(), $this->baselineEncrypter())) {
+            return;
+        }
+
+        $config = $this->app['config'];
+        $own = $config->get('tenants.tenants.'.$this->current()->key.'.mail', []);
+        if (is_array($own) && filled($own['from_address'] ?? null)) {
+            $config->set('mail.from.address', (string) $own['from_address']);
+        }
+    }
+
+    /** Encrypter com a chave do inquilino principal (a APP_KEY original), para ler o SMTP dele. */
+    private function baselineEncrypter(): Encrypter
+    {
+        $key = (string) ($this->baseline['app_key'] ?? $this->app['config']->get('app.key'));
+        $raw = str_starts_with($key, 'base64:') ? base64_decode(substr($key, 7)) : $key;
+
+        return new Encrypter((string) $raw, (string) $this->app['config']->get('app.cipher', 'AES-256-CBC'));
     }
 
     private function shareLogContext(Tenant $tenant): void

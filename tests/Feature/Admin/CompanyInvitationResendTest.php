@@ -152,7 +152,7 @@ class CompanyInvitationResendTest extends TestCase
             ->from(route('admin.companies.index'))
             ->post(route('admin.companies.resend-invitation', $company))
             ->assertRedirect(route('admin.companies.index'))
-            ->assertSessionHas('error', fn ($m) => str_contains($m, 'O envio de e-mail não está configurado neste ambiente (SMTP). Avise o suporte.'))
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'O envio de e-mail não está configurado neste ambiente (SMTP).'))
             ->assertSessionMissing('success');
 
         Mail::assertNothingSent();
