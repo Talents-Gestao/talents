@@ -328,16 +328,6 @@ const removeRegulation = async (id) => {
                 <div class="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-start gap-4">
-                            <div
-                                v-if="company.logo_url"
-                                class="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-white/30 sm:h-20 sm:w-20"
-                            >
-                                <img
-                                    :src="company.logo_url"
-                                    :alt="`Logo de ${company.name}`"
-                                    class="h-full w-full object-cover"
-                                />
-                            </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span

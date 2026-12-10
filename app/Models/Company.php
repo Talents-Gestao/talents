@@ -14,9 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class Company extends Model
 {
@@ -33,8 +30,6 @@ class Company extends Model
         'name',
         'contact_email',
         'instagram',
-        'logo_path',
-        'logo_disk',
         'legal_name',
         'cnpj',
         'segment',
@@ -69,12 +64,11 @@ class Company extends Model
         'brand_secondary_color',
     ];
 
-    protected $appends = [
-        'logo_url',
-    ];
-
+    // logo_path e logo_disk: colunas sem uso (o logo da empresa foi removido); ficam no banco e fora do payload.
     protected $hidden = [
         'rhid_password',
+        'logo_path',
+        'logo_disk',
     ];
 
     protected function casts(): array
@@ -117,55 +111,6 @@ class Company extends Model
         $brand = is_string($this->brand_name) ? trim($this->brand_name) : '';
 
         return $brand !== '' ? $brand : $this->name;
-    }
-
-    /**
-     * URL pública do logo (disco public), ou null.
-     */
-    protected function logoUrl(): Attribute
-    {
-        return Attribute::get(function (): ?string {
-            if ($this->logo_path === null || $this->logo_path === '') {
-                return null;
-            }
-
-            return Storage::disk($this->logo_disk ?: 'public')->url($this->logo_path);
-        });
-    }
-
-    public function storeLogo(UploadedFile $file): void
-    {
-        $this->deleteLogo();
-
-        $extension = strtolower($file->getClientOriginalExtension() ?: 'webp');
-        if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            $extension = 'webp';
-        }
-
-        $filename = $this->id.'-'.Str::lower(Str::random(8)).'.'.$extension;
-        $path = $file->storeAs('companies/logos', $filename, 'public');
-
-        $this->forceFill([
-            'logo_path' => $path,
-            'logo_disk' => 'public',
-        ])->save();
-    }
-
-    public function deleteLogo(): void
-    {
-        if ($this->logo_path === null || $this->logo_path === '') {
-            return;
-        }
-
-        $disk = $this->logo_disk ?: 'public';
-        if (Storage::disk($disk)->exists($this->logo_path)) {
-            Storage::disk($disk)->delete($this->logo_path);
-        }
-
-        $this->forceFill([
-            'logo_path' => null,
-            'logo_disk' => null,
-        ])->save();
     }
 
     /** Contatos da empresa para comunicações da Talents (aba «Contatos» do admin). */

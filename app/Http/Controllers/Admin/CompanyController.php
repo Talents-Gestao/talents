@@ -22,7 +22,6 @@ use App\Support\WorkspaceManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -115,21 +114,10 @@ class CompanyController extends Controller
             'employee_count_estimate' => ['nullable', 'integer', 'min:0'],
             'plan_id' => ['nullable', 'exists:plans,id'],
             'is_active' => ['boolean'],
-            'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ], [
-            'logo.mimes' => 'O logo deve ser JPG, PNG ou WebP.',
-            'logo.max' => 'O logo deve ter no máximo 2 MB.',
         ]);
-
-        $logo = $request->file('logo');
-        unset($data['logo']);
 
         $result = $createCompany->execute($data);
         $company = $result['company'];
-
-        if ($logo instanceof UploadedFile) {
-            $company->storeLogo($logo);
-        }
 
         $mailMessage = $result['invitation_error'] === null
             ? ' Empresa criada. O primeiro administrador da empresa receberá um e-mail com o link para definir a senha e acessar o portal.'
@@ -297,8 +285,6 @@ class CompanyController extends Controller
             'desligamento_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
             'acompanhamento_access_mode' => ['required', Rule::in(['inherit', 'enabled', 'disabled'])],
             'plan_id' => ['nullable', 'exists:plans,id'],
-            'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'remove_logo' => ['sometimes', 'boolean'],
             'portal_slug' => [
                 'nullable',
                 'string',
@@ -312,18 +298,12 @@ class CompanyController extends Controller
             'brand_primary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'brand_secondary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ], [
-            'logo.mimes' => 'O logo deve ser JPG, PNG ou WebP.',
-            'logo.max' => 'O logo deve ter no máximo 2 MB.',
             'portal_slug.unique' => 'Este identificador de portal já está em uso.',
             'portal_slug.regex' => 'Use apenas letras minúsculas, números e hífens.',
             'portal_slug.required' => 'Informe o identificador para ativar o portal.',
             'brand_primary_color.regex' => 'A cor deve estar no formato #RRGGBB.',
             'brand_secondary_color.regex' => 'A cor deve estar no formato #RRGGBB.',
         ]);
-
-        $logo = $request->file('logo');
-        $removeLogo = $request->boolean('remove_logo');
-        unset($data['logo'], $data['remove_logo']);
 
         $planId = $data['plan_id'] ?? null;
         unset($data['plan_id']);
@@ -396,12 +376,6 @@ class CompanyController extends Controller
 
         $company->update($data);
 
-        if ($logo instanceof UploadedFile) {
-            $company->storeLogo($logo);
-        } elseif ($removeLogo) {
-            $company->deleteLogo();
-        }
-
         DB::transaction(function () use ($company, $planId) {
             if (empty($planId)) {
                 $company->subscriptions()->where('status', 'active')->update(['status' => 'cancelled']);
@@ -433,7 +407,6 @@ class CompanyController extends Controller
     {
         DB::transaction(function () use ($company) {
             User::query()->where('company_id', $company->id)->delete();
-            $company->deleteLogo();
             $company->delete();
         });
 

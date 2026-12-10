@@ -73,7 +73,7 @@ class CompanyPortalLoginController extends Controller
     }
 
     /**
-     * @return array{slug: string, name: string|null, logo_url: string|null, primary_color: string|null, secondary_color: string|null, login_url: string}
+     * @return array{slug: string, name: string|null, primary_color: string|null, secondary_color: string|null, login_url: string}
      */
     private function loginPayload(Company $company): array
     {
