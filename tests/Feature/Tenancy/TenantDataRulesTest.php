@@ -123,6 +123,8 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/TenantConsistency.php',
             // Grava linhas do inquilino de destino com tenant_key explícito (tenants:copy-catalogs e a rotina agendada).
             'app/Tenancy/TenantCatalogCopier.php',
+            // Só leitura: o SMTP do inquilino principal, usado pelo inquilino que não tem o seu (TenantMailFallbackTest).
+            'app/Tenancy/TenantMailFallback.php',
         ];
         $found = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {

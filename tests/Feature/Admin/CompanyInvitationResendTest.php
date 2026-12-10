@@ -125,6 +125,56 @@ class CompanyInvitationResendTest extends TestCase
         $this->assertTrue(Hash::check('nova-senha-123', $admin->password));
     }
 
+    /** @return array{0: Company, 1: User} */
+    private function pendingCompanyAndOwner(): array
+    {
+        $company = Company::query()->create([
+            'name' => 'Empresa Pendente',
+            'contact_email' => 'admin@empresa.test',
+            'cnpj' => '22.222.222/0001-22',
+            'is_active' => true,
+            'complaints_public_token' => (string) Str::uuid(),
+        ]);
+        User::factory()->companyAdmin($company->id)->pendingRegistration()->create(['email' => 'admin@empresa.test']);
+
+        return [$company, User::factory()->talentsOwner()->create()];
+    }
+
+    public function test_in_production_with_log_mailer_resend_fails_without_creating_a_token(): void
+    {
+        Mail::fake();
+        [$company, $owner] = $this->pendingCompanyAndOwner();
+
+        $this->app->detectEnvironment(fn () => 'production');
+        config(['mail.default' => 'log']);
+
+        $this->actingAs($owner)
+            ->from(route('admin.companies.index'))
+            ->post(route('admin.companies.resend-invitation', $company))
+            ->assertRedirect(route('admin.companies.index'))
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'O envio de e-mail não está configurado neste ambiente (SMTP).'))
+            ->assertSessionMissing('success');
+
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
+    public function test_in_local_environment_with_log_mailer_resend_keeps_working(): void
+    {
+        Mail::fake();
+        [$company, $owner] = $this->pendingCompanyAndOwner();
+
+        $this->app->detectEnvironment(fn () => 'local');
+        config(['mail.default' => 'log']);
+
+        $this->actingAs($owner)
+            ->post(route('admin.companies.resend-invitation', $company))
+            ->assertSessionHas('success');
+
+        Mail::assertSent(CompanyAdminInvitationMail::class, fn ($mail) => $mail->hasTo('admin@empresa.test'));
+        $this->assertDatabaseCount('password_reset_tokens', 1);
+    }
+
     public function test_resend_company_user_invitation_uses_admin_mail_for_company_admin(): void
     {
         Mail::fake();

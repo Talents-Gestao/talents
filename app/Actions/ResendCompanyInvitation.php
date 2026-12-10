@@ -18,6 +18,12 @@ class ResendCompanyInvitation
             throw new RuntimeException('Não foi encontrado um administrador para esta empresa.');
         }
 
+        // Em produção, driver efetivo log/array não entrega nada (nem o SMTP próprio, nem o da Talents, nem o .env):
+        // não gera token nem finge sucesso.
+        if (app()->environment('production') && in_array(config('mail.default'), ['log', 'array'], true)) {
+            throw new RuntimeException('O envio de e-mail não está configurado neste ambiente (SMTP).');
+        }
+
         $token = InvitationPassword::createToken($admin);
         $resetUrl = InvitationPassword::setPasswordUrl($admin, $token);
 

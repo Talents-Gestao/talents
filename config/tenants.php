@@ -46,6 +46,8 @@ return [
             // só para eles. O resto, Configuração inclusive, responde 404, também para o Owner. Sem as chaves (Talents),
             // tudo como sempre. Marca (cor e logo) só por aqui, em 'brand'.
             'menu' => ['companies', 'nr1'],
+            // E-mail: sem SMTP próprio, sai pelo SMTP da Talents (TenantMailFallback). Opcional: 'mail' => ['from_address' => '...']
+            // fixa o endereço de envio do inquilino; sem isso vale o endereço do SMTP da Talents.
             'allowed_modules' => ['nr1', 'companies'],
             'brand' => [
                 'name' => 'PASSEG',
