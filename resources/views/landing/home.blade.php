@@ -561,8 +561,6 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
 .pl-q3 .pl-q-cta{background:var(--roxo);color:#fff}.pl-q3 .pl-q-cta:hover{background:#542168}
 .pl-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 14px 34px -10px rgba(26,11,41,.35);border:6px solid #fff;outline:2px solid #E4D7F1}
 .pl-centro svg{width:118px;height:auto}
-.pl-lema{text-align:center;margin-top:44px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;color:var(--noite)}
-.pl-lema em{font-style:normal;color:var(--roxo)}
 @media (max-width:900px){.pilares{padding:64px 0}.pl-quad{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:0}.pl-q,.pl-q1,.pl-q2,.pl-q3,.pl-q4{padding:26px 22px;border-radius:22px}.pl-centro{position:static;transform:none;width:120px;height:120px;margin:0 auto 4px;grid-row:1}.pl-centro svg{width:92px}}
 
 /* ===== Branding book Talents: Montserrat (Bold títulos, Medium subtítulos, Regular textos) e paleta oficial ===== */
@@ -634,7 +632,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
     <div class="hero-in">
       <div>
         <span class="kicker hi" style="--d:0s">Contratação Estratégica · Jundiaí (SP) e região</span>
-        <h1 class="serif split" data-d="0">Contratação Estratégica de Lideranças para <em>decisões que movem o negócio.</em></h1>
+        <h1 class="serif split" data-d="0">Contratação estratégica de lideranças para <em>decisões que movem o negócio.</em></h1>
         <p class="lead hi" style="--d:.15s">Apoiamos empresas na escolha de profissionais alinhados <b>às necessidades, à cultura e aos objetivos do negócio</b>, com destaque para <b>lideranças</b>. Somos uma empresa do <b>Hub Pasqualino</b>.</p>
         <div class="ctas hi" style="--d:.25s">
           <a href="#contato" class="btn btn-light mag">Fale conosco →</a>
@@ -759,7 +757,6 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       </article>
       <div class="pl-centro" aria-hidden="true"><svg viewBox="0 0 2946 1188"><use href="#logo-talents"/></svg></div>
     </div>
-    <p class="pl-lema reveal">Pessoas no centro. <em>Resultados em movimento.</em></p>
   </div>
 </section>
 
