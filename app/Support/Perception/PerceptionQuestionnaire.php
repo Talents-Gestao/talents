@@ -45,6 +45,21 @@ final class PerceptionQuestionnaire
         return (string) (config("perception.dimensions.{$dimension}") ?? $dimension);
     }
 
+    /** Falso enquanto o enunciado ou alguma pergunta do público ainda tiver texto marcado como «PROVISÓRIO». */
+    public static function isReady(string $audience): bool
+    {
+        self::assertAudience($audience);
+        $texts = [(string) config("perception.{$audience}.intro"), ...array_column(self::questions($audience), 'text')];
+
+        foreach ($texts as $text) {
+            if (str_contains($text, 'PROVISÓRIO')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * Dados do fluxo para a tela: vídeo, enunciado, perguntas e escala.
      *

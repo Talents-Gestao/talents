@@ -74,6 +74,14 @@ function post(url, confirmText) {
             </span>
         </div>
 
+        <p
+            v-if="invite.questionnaire_ready === false"
+            class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200"
+            data-testid="team-invite-preparing"
+        >
+            O questionário da equipe está em preparação; quem abrir o link verá uma página de espera.
+        </p>
+
         <!-- Antes da liberação -->
         <div v-if="!invite.released" class="mt-5 rounded-xl bg-talents-50 px-4 py-4 text-sm text-talents-900" data-testid="team-invite-pending">
             <p>{{ pendingText }}</p>
