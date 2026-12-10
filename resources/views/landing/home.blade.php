@@ -5,34 +5,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talents | Contratação Estratégica de Lideranças em Jundiaí e Região</title>
-<meta name="description" content="Talents Gestão de Pessoas, empresa do Grupo Pasqualino: Contratação Estratégica de Lideranças em Jundiaí e Região, com avaliação técnica, comportamental e cultural e garantia de 90 dias.">
+<meta name="description" content="Talents Gestão de Pessoas, empresa do Hub Pasqualino: Contratação Estratégica de Lideranças em Jundiaí e Região, com avaliação técnica, comportamental e cultural e garantia de 90 dias.">
 <meta property="og:title" content="Talents | Contratação Estratégica de Lideranças em Jundiaí e Região">
-<meta property="og:description" content="Especialistas em Contratação Estratégica de Lideranças em Jundiaí e Região. Uma empresa do Grupo Pasqualino.">
+<meta property="og:description" content="Especialistas em Contratação Estratégica de Lideranças em Jundiaí e Região. Uma empresa do Hub Pasqualino.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://talentsgestao.com/">
-<meta name="theme-color" content="#1A0B29">
+<meta name="theme-color" content="#542168">
 <link rel="canonical" href="https://talentsgestao.com/">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"ProfessionalService","name":"Talents — Gestão de Pessoas","url":"https://talentsgestao.com/","email":"contato@talentsgestao.com","telephone":"+55-11-3109-6837","address":{"@type":"PostalAddress","addressLocality":"Várzea Paulista","addressRegion":"SP","addressCountry":"BR"},"description":"Contratação Estratégica e de Lideranças, com soluções complementares em gestão de pessoas. Empresa do Grupo Pasqualino.","areaServed":"Jundiaí e Região, SP","parentOrganization":{"@type":"Organization","name":"Grupo Pasqualino"}}
+{"@context":"https://schema.org","@type":"ProfessionalService","name":"Talents — Gestão de Pessoas","url":"https://talentsgestao.com/","email":"contato@talentsgestao.com","telephone":"+55-11-3109-6837","address":{"@type":"PostalAddress","addressLocality":"Várzea Paulista","addressRegion":"SP","addressCountry":"BR"},"description":"Contratação Estratégica e de Lideranças, com soluções complementares em gestão de pessoas. Empresa do Hub Pasqualino.","areaServed":"Jundiaí e Região, SP","parentOrganization":{"@type":"Organization","name":"Hub Pasqualino"}}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400;1,9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --noite:#1A0B29;
-  --noite-2:#24113A;
-  --roxo:#6C3A9A;
-  --lavanda:#C9A8EA;
-  --lavanda-2:#E9DDF6;
-  --creme:#FBF8F3;
-  --tinta:#221A2B;
-  --cinza:#6B6175;
+  --noite:#542168;
+  --noite-2:#46195A;
+  --roxo:#823493;
+  --roxo-2:#7C51A0;
+  --lavanda:#BEA1F7;
+  --lavanda-2:#ECE3FD;
+  --creme:#F2F2F2;
+  --tinta:#2B2B2B;
+  --cinza:#5F5866;
   --linha:rgba(255,255,255,.12);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:Figtree,system-ui,sans-serif;background:var(--creme);color:var(--tinta);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+body{font-family:Montserrat,system-ui,sans-serif;background:var(--creme);color:var(--tinta);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 svg{display:block}
 .wrap{width:min(1200px,90%);margin-inline:auto}
@@ -81,7 +82,7 @@ nav a:hover{color:#fff}
 .ceo-foto img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
 .ceo-video{aspect-ratio:3/4}
 .ceo-foto video{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block}
-.som{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(26,11,41,.62);backdrop-filter:blur(8px);color:#fff;font:600 .9rem Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.som{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(26,11,41,.62);backdrop-filter:blur(8px);color:#fff;font:600 .9rem Montserrat,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .som:hover{background:rgba(108,58,154,.85)}
 .som:focus-visible{outline:3px solid var(--lavanda);outline-offset:3px}
 .som svg{width:18px;height:18px}
@@ -173,6 +174,12 @@ nav a:hover{color:#fff}
 .quote .nao{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 28px;margin-top:40px;color:#BBAACB;font-size:.95rem}
 .quote .nao span::before{content:"— ";color:var(--lavanda)}
 
+
+.depo-video{margin:0;max-width:880px;background:var(--noite);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px -30px rgba(26,11,41,.55)}
+.depo-video video{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:cover}
+.depo-video figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:18px 24px;color:#fff}
+.depo-video figcaption b{font-size:1.02rem}
+.depo-video figcaption span{font-size:.88rem;color:#BBAACB}
 /* Depoimentos e cases de clientes */
 .depo-grid.nums2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:640px){.depo-grid.nums2{grid-template-columns:minmax(0,1fr)}}
@@ -265,7 +272,7 @@ nav a:hover{color:#fff}
 .faq details{border-bottom:1px solid #DDD1E8}
 .faq summary{list-style:none;cursor:pointer;padding:26px 0;display:flex;justify-content:space-between;gap:24px;font-family:Fraunces,serif;font-size:1.3rem;color:var(--noite);line-height:1.3}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";font-family:Figtree;font-size:1.6rem;line-height:1;color:var(--roxo);transition:transform .3s}
+.faq summary::after{content:"+";font-family:Montserrat;font-size:1.6rem;line-height:1;color:var(--roxo);transition:transform .3s}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq summary:focus-visible{outline:2px solid var(--lavanda);outline-offset:4px}
 .faq details p{color:var(--cinza);padding:0 40px 26px 0}
@@ -325,7 +332,7 @@ nav a:hover{color:#fff}
 .sobre-txt b{color:var(--noite)}
 .para-quem{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .para-quem span{font-size:.82rem;font-weight:600;color:var(--roxo);background:var(--lavanda-2);padding:7px 12px;border-radius:999px}
-.ben-titulo{font-family:Figtree,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--cinza);margin-bottom:18px;display:flex;align-items:center;gap:14px}
+.ben-titulo{font-family:Montserrat,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--cinza);margin-bottom:18px;display:flex;align-items:center;gap:14px}
 .ben-titulo::after{content:"";flex:1;height:1px;background:#DDD1E8}
 .ben-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .ben{background:#fff;border:1px solid #ECE3F3;border-radius:18px;padding:24px;transition:transform .3s,box-shadow .3s,border-color .3s}
@@ -428,6 +435,7 @@ nav a:hover{color:#fff}
 
 
 
+/* WhatsApp pulsando */
 /* Menu mobile aberto: trava a rolagem e esconde o botão do WhatsApp */
 body.menu-aberto{overflow:hidden}
 body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
@@ -436,7 +444,6 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
   .whats-float svg{width:26px;height:26px}
   .final{padding-bottom:calc(48px + 52px + 16px)}
 }
-/* WhatsApp pulsando */
 .whats-float::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #1F9D57;animation:pulso 2.4s ease-out infinite}
 @keyframes pulso{from{transform:scale(1);opacity:.8}to{transform:scale(1.7);opacity:0}}
 
@@ -520,6 +527,75 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
 @media (max-width:560px){.cc-campos,.cc-res{padding:24px 20px}}
 @media (prefers-reduced-motion:reduce){.cc-br{transition:none}}
 @media (max-width:960px){#solucoes{padding-top:64px;padding-bottom:64px}}
+.est .fase{margin:0 0 4px}
+.est .num{margin-bottom:16px}
+.cc-det{white-space:pre-line}
+
+/* 4 pilares — borboleta interativa */
+.pilares{padding:96px 0;background:#fff;border-top:1px solid #EEE6F4}
+.pl-head{max-width:720px;margin-bottom:40px}
+.pl-head h2{font-size:clamp(2rem,3.6vw,3rem);color:var(--noite);margin:14px 0 12px}
+.pl-head h2 em{color:var(--roxo)}
+.pl-head p{color:var(--cinza)}
+.pl-quad{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pl-q{border-radius:24px;padding:30px 30px 26px;display:flex;flex-direction:column;color:#fff}
+.pl-q1{background:linear-gradient(135deg,#6C3A9A,#3B1A5C);border-top-left-radius:48px}
+.pl-q2{background:linear-gradient(225deg,#A35EA5,#6C3A9A);border-top-right-radius:48px}
+.pl-q3{background:#F4EEFA;color:var(--noite);border:1px solid #E4D7F1;border-bottom-left-radius:48px}
+.pl-q4{background:linear-gradient(315deg,#1A0B29,#3B1A5C);border-bottom-right-radius:48px}
+.pl-q1,.pl-q3{padding-right:80px}.pl-q2,.pl-q4{padding-left:80px}
+.pl-q-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.pl-q-n{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#542168;font-weight:800;font-size:1.05rem;flex:none}
+.pl-q3 .pl-q-n{background:var(--roxo);color:#fff}
+.pl-q-v{font-size:.75rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--lavanda)}
+.pl-q3 .pl-q-v{color:var(--roxo)}
+.pl-q h3{font-family:Fraunces,serif;font-weight:600;font-size:clamp(1.3rem,2vw,1.6rem);line-height:1.2;margin:0 0 14px}
+.pl-q ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:7px}
+.pl-q li{position:relative;padding-left:20px;font-size:.98rem}
+.pl-q li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--lavanda)}
+.pl-q3 li::before{background:var(--roxo)}
+.pl-q-o{margin:auto 0 16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.22);font-size:.95rem}
+.pl-q3 .pl-q-o{border-top-color:#DCCDEB}
+.pl-q-cta{align-self:flex-start;font-weight:700;font-size:.92rem;padding:10px 18px;border-radius:999px;background:#fff;color:var(--noite);text-decoration:none;transition:background .2s}
+.pl-q-cta:hover{background:var(--lavanda)}
+.pl-q3 .pl-q-cta{background:var(--roxo);color:#fff}.pl-q3 .pl-q-cta:hover{background:#542168}
+.pl-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 14px 34px -10px rgba(26,11,41,.35);border:6px solid #fff;outline:2px solid #E4D7F1}
+.pl-centro svg{width:118px;height:auto}
+.pl-lema{text-align:center;margin-top:44px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.85rem;color:var(--noite)}
+.pl-lema em{font-style:normal;color:var(--roxo)}
+@media (max-width:900px){.pilares{padding:64px 0}.pl-quad{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:0}.pl-q,.pl-q1,.pl-q2,.pl-q3,.pl-q4{padding:26px 22px;border-radius:22px}.pl-centro{position:static;transform:none;width:120px;height:120px;margin:0 auto 4px;grid-row:1}.pl-centro svg{width:92px}}
+
+/* ===== Branding book Talents: Montserrat (Bold títulos, Medium subtítulos, Regular textos) e paleta oficial ===== */
+*,*::before,*::after{font-family:Montserrat,system-ui,sans-serif!important}
+.serif,h1,h2,h3{font-weight:700!important;letter-spacing:-.015em;line-height:1.15}
+.serif em,h1 em,h2 em,h3 em{font-style:normal}
+.hero h1{font-size:clamp(2rem,3.6vw,3.1rem)}
+.faq summary{font-weight:500;font-size:1.15rem}
+.dp blockquote{font-weight:400;font-size:1.02rem}
+.ceo-card strong{font-size:1.4rem}
+.est .num{font-weight:700;font-size:3rem}
+.dp.num-card>b{font-weight:700!important}
+.hero{background:radial-gradient(1000px 600px at 80% 30%,rgba(130,52,147,.65) 0%,transparent 60%),linear-gradient(160deg,#542168 0%,#46195A 100%)}
+.topo.solid{background:rgba(84,33,104,.94)}
+.ceo-foto{background:#46195A}
+.ceo-card,.hero.on .ceo-card{background:#46195A!important;border-color:rgba(190,161,247,.55)!important}
+.logo-full{--l2:#BEA1F7}
+.ceo-marca{--b2:#BEA1F7}
+.progresso{background:linear-gradient(90deg,#823493,#BEA1F7,#fff)}
+.ben-ic{background:linear-gradient(140deg,#823493,#542168);box-shadow:0 10px 20px -10px rgba(130,52,147,.8)}
+.dp .av{background:linear-gradient(135deg,#823493,#7C51A0)}
+.sobre .split em .w>span,.manifesto .split em .w>span{background-image:linear-gradient(100deg,#823493 20%,#BEA1F7 40%,#823493 60%)}
+.spot::before{background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(130,52,147,.14),transparent 45%)}
+.fr.lid{background:radial-gradient(500px 300px at 90% 0%,#823493,transparent 70%),#542168}
+.pl-q1{background:linear-gradient(135deg,#823493,#542168)}
+.pl-q2{background:linear-gradient(225deg,#7C51A0,#823493)}
+.pl-q3{background:#F2F2F2;border-color:#E2D6F7}
+.pl-q4{background:linear-gradient(315deg,#2B2B2B,#542168)}
+.dp.num-card.destaque{background:linear-gradient(150deg,#823493,#542168)}
+.cc-br.a{background:#7C51A0}
+.final{background:linear-gradient(160deg,#542168 0%,#3A1748 60%,#2B2B2B 100%)}
+.mt-top,.mt-ok .ic{background:linear-gradient(135deg,#823493,#542168)}
+.mt{background:rgba(43,43,43,.62)}
 </style>
 <noscript><style>.hi,.ceo-card,.ceo-conq li,.reveal{opacity:1 !important;transform:none !important}.ceo-foto{clip-path:none !important}.ceo-foto img{transform:none !important}</style></noscript>
 @endverbatim
@@ -557,9 +633,9 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
 
     <div class="hero-in">
       <div>
-        <span class="kicker hi" style="--d:0s">Contratação Estratégica · Jundiaí e Região</span>
+        <span class="kicker hi" style="--d:0s">Contratação Estratégica · Jundiaí (SP) e região</span>
         <h1 class="serif split" data-d="0">Contratação Estratégica de Lideranças para <em>decisões que movem o negócio.</em></h1>
-        <p class="lead hi" style="--d:.15s">Apoiamos empresas na escolha de profissionais alinhados <b>às necessidades, à cultura e aos objetivos do negócio</b>, com destaque para <b>lideranças</b>. Somos uma empresa do <b>Grupo Pasqualino</b>.</p>
+        <p class="lead hi" style="--d:.15s">Apoiamos empresas na escolha de profissionais alinhados <b>às necessidades, à cultura e aos objetivos do negócio</b>, com destaque para <b>lideranças</b>. Somos uma empresa do <b>Hub Pasqualino</b>.</p>
         <div class="ctas hi" style="--d:.25s">
           <a href="#contato" class="btn btn-light mag">Fale conosco →</a>
           <a href="#metodo" class="btn btn-line mag">Como trabalhamos</a>
@@ -571,7 +647,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
             <source src="/landing/video-ceo.webm" type="video/webm">
             <source src="/landing/video-ceo.mp4" type="video/mp4">
           </video>
-          <button class="som" id="som" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Ouvir a Suzane</span></button>
+          <button class="som" id="som" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Ativar áudio</span></button>
         </div>
         <figcaption class="ceo-card">
           <svg class="ceo-marca" viewBox="0 0 1056 1584" aria-hidden="true"><use href="#borboleta"/></svg>
@@ -580,7 +656,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
           <ul class="ceo-conq">
             <li><b>13 anos</b> de atuação em gestão de pessoas</li>
             <li><b>Psicóloga organizacional</b>, especialista em contratação de lideranças</li>
-            <li>À frente da Talents, empresa do <b>Grupo Pasqualino</b></li>
+            <li>À frente da Talents, empresa do <b>Hub Pasqualino</b></li>
             <li>Palestrante no <b>Pasqualino Conecta</b> (Jundiaí, 2025)</li>
           </ul>
         </figcaption>
@@ -594,7 +670,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
   <div class="wrap">
     <div class="sobre-top">
       <div class="reveal">
-        <span class="kicker">Um ponto de partida</span>
+        <span class="kicker">Ponto de partida</span>
         <h2 class="serif split">O melhor currículo nem sempre representa <em>a melhor contratação.</em></h2>
       </div>
       <div class="sobre-txt reveal">
@@ -625,14 +701,14 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
     <div class="head reveal">
       <div>
         <span class="kicker">Quem somos</span>
-        <h2 class="serif" style="margin-top:14px">Especialistas em <em>Contratação Estratégica.</em></h2>
+        <h2 class="serif" style="margin-top:14px">Especialistas em<br><em>Contratação Estratégica.</em></h2>
       </div>
       <p>Atuamos em diferentes níveis de contratação, com destaque para lideranças, e oferecemos soluções complementares em gestão de pessoas.</p>
     </div>
     <div class="fr-grid dois" id="fr-slider" aria-roledescription="carousel" aria-label="Soluções principais">
-      <article class="fr reveal spot" aria-roledescription="slide" aria-label="1 de 2"><span class="kicker">Solução principal</span><h3>Contratação Estratégica</h3><p>Identificamos e avaliamos profissionais a partir de quatro olhares, para apoiar decisões de contratação mais criteriosas e seguras.</p>
+      <article class="fr reveal spot" aria-roledescription="slide" aria-label="1 de 2"><span class="kicker">Solução principal</span><h3>Contratação estratégica</h3><p>Identificamos e avaliamos profissionais a partir de quatro olhares, para apoiar decisões de contratação mais criteriosas e seguras, sendo elas:</p>
         <ul class="olhares"><li>Necessidades do negócio</li><li>Competências técnicas</li><li>Perfil comportamental</li><li>Cultura organizacional</li></ul></article>
-      <article class="fr lid reveal spot" aria-roledescription="slide" aria-label="2 de 2"><span class="kicker">Nosso diferencial</span><h3>Contratação Estratégica de Lideranças</h3><p>Uma liderança influencia diretamente o desempenho das equipes, a cultura e os resultados do negócio. Por isso, sua contratação exige critérios que vão além da experiência técnica.</p>
+      <article class="fr lid reveal spot" aria-roledescription="slide" aria-label="2 de 2"><span class="kicker">Nosso diferencial</span><h3>Contratação estratégica de lideranças</h3><p>Uma liderança influencia diretamente o desempenho das equipes, a cultura e os resultados do negócio. Por isso, sua contratação exige critérios que vão além da experiência técnica:</p>
         <ul class="olhares"><li>Competências de gestão</li><li>Tomada de decisão</li><li>Perfil comportamental</li><li>Alinhamento aos objetivos</li></ul></article>
     </div>
 
@@ -645,21 +721,63 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
   </div>
 </section>
 
+<section class="pilares" id="pilares">
+  <div class="wrap">
+    <div class="pl-head reveal">
+      <span class="kicker">Nosso jeito de trabalhar</span>
+      <h2 class="serif">4 pilares para <em>transformar pessoas</em> e fortalecer empresas.</h2>
+      <p>Da compreensão do comportamento à proteção da saúde da equipe:<br>veja como apoiamos sua empresa em cada etapa.</p>
+    </div>
+    <div class="pl-quad reveal">
+      <article class="pl-q pl-q1">
+        <div class="pl-q-top"><span class="pl-q-n">1</span><span class="pl-q-v">Compreender</span></div>
+        <h3>Metamorfose comportamental</h3>
+        <ul><li>Mapeamento comportamental</li><li>Análise comportamental</li><li>Imersão comportamental</li><li>Direcionamento individual</li></ul>
+        <p class="pl-q-o"><strong>Objetivo:</strong> compreender o potencial humano.</p>
+        <a class="pl-q-cta" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20o%20pilar%20%22Metamorfose%20Comportamental%22%20e%20quero%20saber%20mais." target="_blank" rel="noopener">Quero saber mais →</a>
+      </article>
+      <article class="pl-q pl-q2">
+        <div class="pl-q-top"><span class="pl-q-n">2</span><span class="pl-q-v">Contratar</span></div>
+        <h3>Contratação de Talentos</h3>
+        <ul><li>Análise salarial</li><li>Engenharia de cargo</li><li>Contratação estratégica</li><li>Avaliação comportamental</li></ul>
+        <p class="pl-q-o"><strong>Objetivo:</strong> atrair as pessoas certas.</p>
+        <a class="pl-q-cta" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20o%20pilar%20%22Contrata%C3%A7%C3%A3o%20de%20Talentos%22%20e%20quero%20saber%20mais." target="_blank" rel="noopener">Quero saber mais →</a>
+      </article>
+      <article class="pl-q pl-q3">
+        <div class="pl-q-top"><span class="pl-q-n">3</span><span class="pl-q-v">Desenvolver</span></div>
+        <h3>Direcionamento estratégico</h3>
+        <ul><li>Diagnóstico empresarial</li><li>Voz do time</li><li>Desenvolvimento de lideranças</li><li>Cultura organizacional</li></ul>
+        <p class="pl-q-o"><strong>Objetivo:</strong> desenvolver pessoas e negócios.</p>
+        <a class="pl-q-cta" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20o%20pilar%20%22Direcionamento%20Estrat%C3%A9gico%22%20e%20quero%20saber%20mais." target="_blank" rel="noopener">Quero saber mais →</a>
+      </article>
+      <article class="pl-q pl-q4">
+        <div class="pl-q-top"><span class="pl-q-n">4</span><span class="pl-q-v">Proteger</span></div>
+        <h3>Gestão de riscos psicossociais (NR&#8209;1)</h3>
+        <ul><li>Diagnóstico NR-1</li><li>Pesquisa psicossocial</li><li>Plano de ação</li><li>Treinamentos</li><li>Monitoramento</li></ul>
+        <p class="pl-q-o"><strong>Objetivo:</strong> promover ambientes saudáveis e seguros.</p>
+        <a class="pl-q-cta" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20o%20pilar%20%22Gest%C3%A3o%20de%20Riscos%20Psicossociais%20%28NR-1%29%22%20e%20quero%20saber%20mais." target="_blank" rel="noopener">Quero saber mais →</a>
+      </article>
+      <div class="pl-centro" aria-hidden="true"><svg viewBox="0 0 2946 1188"><use href="#logo-talents"/></svg></div>
+    </div>
+    <p class="pl-lema reveal">Pessoas no centro. <em>Resultados em movimento.</em></p>
+  </div>
+</section>
+
 <section class="estagios" id="metodo">
   <div class="wrap">
     <div class="head reveal">
-      <h2 class="serif">Uma boa contratação <em>começa antes da busca.</em></h2>
+      <h2 class="serif">Uma boa contratação<br><em>começa antes da busca.</em></h2>
       <p>Um método claro, do diagnóstico ao acompanhamento. Você participa de cada etapa e decide com mais segurança.</p>
     </div>
     <div class="linha-fases" aria-hidden="true"><i></i></div>
     <div class="est-grid">
-      <div class="est reveal"><div class="num">01</div><div class="fase">Etapa 1</div><h3>Diagnóstico</h3><p>Entendemos a empresa, a vaga, a cultura e o perfil necessário.</p></div>
-      <div class="est reveal"><div class="num">02</div><div class="fase">Etapa 2</div><h3>Avaliação</h3><p>Identificamos e avaliamos profissionais em competências técnicas e comportamentais.</p></div>
-      <div class="est reveal"><div class="num">03</div><div class="fase">Etapa 3</div><h3>Apresentação</h3><p>Apresentamos profissionais avaliados conforme os critérios definidos com você.</p></div>
-      <div class="est reveal"><div class="num">04</div><div class="fase">Etapa 4</div><h3>Acompanhamento</h3><p>Acompanhamos a adaptação após a contratação, conforme o serviço contratado.</p></div>
+      <div class="est reveal"><div class="fase">Etapa</div><div class="num">01</div><h3>Diagnóstico</h3><p>Entendemos a empresa, a vaga, a cultura e o perfil necessário.</p></div>
+      <div class="est reveal"><div class="fase">Etapa</div><div class="num">02</div><h3>Avaliação</h3><p>Identificamos e avaliamos profissionais em competências técnicas e comportamentais.</p></div>
+      <div class="est reveal"><div class="fase">Etapa</div><div class="num">03</div><h3>Apresentação</h3><p>Apresentamos profissionais avaliados conforme os critérios definidos com você.</p></div>
+      <div class="est reveal"><div class="fase">Etapa</div><div class="num">04</div><h3>Acompanhamento</h3><p>Acompanhamos a adaptação após a contratação, conforme o serviço contratado.</p></div>
     </div>
     <div class="garantia reveal"><span class="brilho" aria-hidden="true"></span>
-      <h3 class="serif">Garantia de 90 dias, <em>com reposição da vaga se necessário.</em></h3>
+      <h3 class="serif">Garantia de 90 dias,<br><em>com reposição da vaga se necessário.</em></h3>
       <a href="#contato" class="btn btn-light mag">Fale conosco →</a>
     </div>
   </div>
@@ -669,7 +787,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
   <div class="wrap">
     <div class="head">
       <h2 class="serif">Quanto custa <em>contratar errado</em> ou deixar a vaga parada?</h2>
-      <p>Responda quatro perguntas sobre a liderança que você precisa. A conta é feita na hora, só com os seus números.</p>
+      <p>Responda quatro perguntas sobre a vaga que você precisa. A conta é feita na hora, só com os seus números.</p>
     </div>
     <div class="cc-grid">
       <form class="cc-campos" onsubmit="return false">
@@ -706,20 +824,12 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       $('cc-ba').style.width=(A/M*100)+'%';$('cc-bb').style.width=(B/M*100)+'%';$('cc-bt').style.width=(T/M*100)+'%';$('cc-lt').textContent=brl(T);
       $('cc-la').textContent=brl(A);$('cc-lb').textContent=brl(B);$('cc-big').textContent=brl(B);
       $('cc-sub').textContent=T&&B?'Isso é '+(B/T).toLocaleString('pt-BR',{maximumFractionDigits:1})+' vezes o investimento em uma Contratação Estratégica.':'Preencha os campos para ver a conta.';
-      $('cc-det').textContent='Como chegamos lá: '+mb+' meses de salário pago sem retorno ('+brl(mb*s)+'), mais '+brl(mb*p)+' que deixam de entrar nesse período, mais '+brl(A)+' enquanto a vaga fica aberta de novo. Não inclui encargos, rescisão nem o tempo da equipe, então o custo real tende a ser maior. A Contratação Estratégica equivale a 1 salário do cargo: 50% na entrada ('+brl(T/2)+') e 50% ao final dos 90 dias de garantia ('+brl(T/2)+').';
+      $('cc-det').textContent='Como chegamos lá: '+mb+' meses de salário pago sem retorno ('+brl(mb*s)+'), mais '+brl(mb*p)+' que deixam de entrar nesse período, mais '+brl(A)+' enquanto a vaga fica aberta de novo. Não inclui encargos, rescisão nem o tempo da equipe, então o custo real tende a ser maior.\n\nA contratação estratégica equivale a 1 salário do cargo: 50% na assinatura do contrato ('+brl(T/2)+') e 50% após a admissão do profissional ('+brl(T/2)+'). A garantia de 90 dias com reposição continua valendo.';
       $('cc-cta').href='https://wa.me/551131096837?text='+encodeURIComponent('Olá! Fiz a conta no site da Talents: uma contratação errada para a nossa vaga de liderança poderia custar cerca de '+brl(B)+'. Quero agendar um diagnóstico.');
     };
     ids.forEach(i=>{$(i).value=EX[i];$(i).addEventListener('input',()=>{$('cc-exn').style.display='none';calc()})});
     calc();
   }</script>
-</section>
-
-<section class="quote">
-  <div class="wrap reveal">
-    <span class="kicker" style="color:var(--lavanda)">Por que a Talents</span>
-    <blockquote class="split" style="margin-top:22px">“Uma parceira estratégica, <em>não uma fornecedora de currículos.</em>”</blockquote>
-    <div class="nao"><span>Método claro, do diagnóstico ao acompanhamento</span><span>Avaliação comportamental e cultural, além da técnica</span><span>Especialização em lideranças e cargos estratégicos</span><span>Proximidade regional e respaldo do Grupo Pasqualino</span></div>
-  </div>
 </section>
 
 <section class="pessoas" id="rh">
@@ -747,12 +857,12 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
         <span class="kicker">Nosso primeiro ano</span>
         <h2 class="serif" style="margin-top:14px">Em apenas <em>1 ano de Talents.</em></h2>
       </div>
-      <p><b style="color:var(--noite)">Por trás desses números:</b> 13 anos de atuação da Suzane Pasqualino em gestão de pessoas e o respaldo do Grupo Pasqualino.</p>
+      <p><b style="color:var(--noite)">Por trás desses números:</b> 13 anos de atuação da Suzane Pasqualino em gestão de pessoas e o respaldo do Hub Pasqualino.</p>
     </div>
 
     <div class="depo-grid nums2">
-      <div class="dp num-card reveal"><b class="serif">80</b><span class="rot">contratações realizadas</span><span class="sub">Número aproximado, em diferentes níveis e funções.</span></div>
-      <div class="dp num-card reveal"><b class="serif">21</b><span class="rot">clientes atendidos</span><span class="sub">Empresas que confiaram à Talents suas decisões de contratação.</span></div>
+      <div class="dp num-card reveal"><b class="serif">+80</b><span class="rot">contratações realizadas</span><span class="sub">Em diferentes níveis e funções.</span></div>
+      <div class="dp num-card reveal"><b class="serif">+20</b><span class="rot">clientes atendidos</span><span class="sub">Empresas que confiaram à Talents suas decisões de contratação.</span></div>
     </div>
 
     <h3 class="ben-titulo reveal" style="margin-top:64px">O que dizem nossos clientes no Google</h3>
@@ -760,6 +870,13 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       <figure class="dp google reveal"><span class="estrelas" role="img" aria-label="5 de 5 estrelas">★★★★★</span><blockquote>Excelente trabalho realizado pela Talents, com a avaliação de perfil dos candidatos encontramos a pessoa ideal para a vaga que tínhamos disponível. Equipe cuidadosa e muito eficiente. Nota 10!</blockquote><footer><span class="av">M</span><span class="quem"><b>Michele Camila Chinelatto</b><span>Avaliação no Google</span></span></footer></figure>
       <figure class="dp google reveal"><span class="estrelas" role="img" aria-label="5 de 5 estrelas">★★★★★</span><blockquote>O que dizer da Talents?!?! A melhor no conceito na Gestão de Pessoas e contratações dos melhores profissionais para a sua empresa.</blockquote><footer><span class="av">F</span><span class="quem"><b>Fernanda da Silva</b><span>Avaliação no Google</span></span></footer></figure>
     </div>
+    <h3 class="ben-titulo reveal" style="margin-top:56px">Histórias de quem cresceu com a gente</h3>
+    <figure class="depo-video reveal">
+      <video controls playsinline preload="none" poster="/landing/depo-juliano-poster.jpg" aria-label="Depoimento em vídeo de Juliano, gerente operacional da Pasqualino Contabilidade">
+        <source src="/landing/depo-juliano.webm" type="video/webm"><source src="/landing/depo-juliano.mp4" type="video/mp4">
+      </video>
+      <figcaption><b>Juliano</b><span>Gerente operacional · Pasqualino Contabilidade, empresa do Hub Pasqualino</span></figcaption>
+    </figure>
   </div>
 </section>
 
@@ -771,13 +888,13 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       <p>Não encontrou sua dúvida? <a href="#contato">Fale com a gente →</a></p>
     </div>
     <div class="faq-list reveal">
-      <details><summary>Como funciona o processo?</summary><p>Em quatro etapas: diagnóstico da empresa, da vaga e da cultura; avaliação dos profissionais em competências técnicas e comportamentais; apresentação dos profissionais avaliados conforme os critérios definidos com você; e acompanhamento da adaptação após a contratação.</p></details>
+      <details><summary>Como funciona o processo?</summary><p>Em quatro etapas: diagnóstico da empresa, da vaga e da cultura; avaliação dos profissionais em competências técnicas e comportamentais; apresentação dos profissionais avaliados conforme os critérios definidos com você e acompanhamento da adaptação após a contratação.</p></details>
       <details><summary>Como funciona a garantia de 90 dias?</summary><p>Acompanhamos o profissional contratado nos primeiros 90 dias. Se for necessário, fazemos a reposição da vaga.</p></details>
-      <details><summary>Já temos RH interno. A Talents faz sentido para nós?</summary><p>Sim. Atuamos como apoio especializado, sem substituir a estrutura que já existe: em vagas estratégicas e de liderança, na avaliação comportamental e cultural e nos picos de demanda.</p></details>
+      <details><summary>Já temos RH interno. A Talents faz sentido para nós?</summary><p>Sim! Atuamos como apoio especializado, sem substituir a estrutura que já existe: em vagas estratégicas e de liderança, na avaliação comportamental e cultural e nos picos de demanda.</p></details>
       <details><summary>Como vocês consideram os valores da nossa empresa?</summary><p>A cultura organizacional é um dos quatro olhares da nossa avaliação e é entendida no diagnóstico, antes da busca começar. O objetivo é uma decisão de contratação mais estruturada e segura.</p></details>
       <details><summary>Precisamos de alguém de confiança, com visão de dono. Dá para avaliar isso?</summary><p>Transformamos essa expectativa em critérios claros, como autonomia, iniciativa e responsabilidade, e avaliamos os profissionais a partir deles.</p></details>
-      <details><summary>Não vamos contratar agora. Ainda vale conversar?</summary><p>Vale. Além da contratação, apoiamos o desenvolvimento de lideranças e equipes, o mapeamento comportamental, a cultura organizacional e a estruturação de RH.</p></details>
-      <details><summary>Onde a Talents atua?</summary><p>Em Jundiaí e região, com atuação próxima das empresas e o respaldo do Grupo Pasqualino.</p></details>
+      <details><summary>Não vamos contratar agora. Ainda vale conversar?</summary><p>Vale! Além da contratação, apoiamos o desenvolvimento de lideranças e equipes, o mapeamento comportamental, a cultura organizacional e a estruturação de RH.</p></details>
+      <details><summary>Onde a Talents atua?</summary><p>Em Jundiaí (SP) e região, com atuação próxima das empresas e o respaldo do Hub Pasqualino.</p></details>
     </div>
   </div>
 </section>
@@ -788,7 +905,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       <div>
         <span class="kicker">Para profissionais</span>
         <h2 class="serif">Vagas em aberto</h2>
-        <p>Oportunidades que a Talents está conduzindo agora. Clique em "Quero me candidatar" para fazer seu cadastro e o Mapeamento comportamental Talents, que leva cerca de 10 minutos.</p>
+        <p>Oportunidades que a Talents está conduzindo agora.<br>Clique em "Quero me candidatar" para fazer seu cadastro e o mapeamento comportamental Talents, que leva cerca de 4 minutos.</p>
       </div>
       <a href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener" class="btn btn-dark">Ver todas as vagas →</a>
     </div>
@@ -856,7 +973,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
       </form>
     </div>
     <div class="rod">
-      <span>© 2026 Talents — Gestão de Pessoas · Uma empresa do Grupo Pasqualino · Jundiaí e Região · (11) 3109-6837</span>
+      <span>© 2026 Talents — Gestão de Pessoas · Uma empresa do Hub Pasqualino · Jundiaí (SP) e Região · (11) 3109-6837</span>
       <span style="display:flex;gap:22px;flex-wrap:wrap"><a href="https://www.instagram.com/talentsgestao/" target="_blank" rel="noopener">@talentsgestao</a><a href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener">Vagas</a><a href="/login">Área do cliente</a><a href="/politica-de-privacidade">Privacidade</a></span>
     </div>
   </div>
@@ -922,19 +1039,19 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
 
       <form class="mt-step on" id="mt-s1" novalidate>
         <h3>Vamos começar a sua candidatura</h3>
-        <p class="mt-lead">Preencha seus dados de contato. Em seguida, você responde ao Mapeamento comportamental Talents, que leva cerca de 10 minutos. Não existem respostas certas ou erradas: cada jeito de trabalhar tem seus pontos fortes.</p>
+        <p class="mt-lead">Preencha seus dados de contato. Em seguida, você responde ao Mapeamento comportamental Talents, que leva cerca de 4 minutos. Não existem respostas certas ou erradas: cada jeito de trabalhar tem seus pontos fortes.</p>
         <label class="mt-f">Vaga<select name="vaga" id="mt-vaga" required></select></label>
         <label class="mt-f">Nome completo<input name="nome" required autocomplete="name" maxlength="90"></label>
         <label class="mt-f">WhatsApp<input name="whats" type="tel" required autocomplete="tel" placeholder="(11) 90000-0000" maxlength="20"></label>
         <label class="mt-f">E-mail<input name="email" type="email" required autocomplete="email" maxlength="120"></label>
         <label class="mt-cons"><input type="checkbox" name="lgpd" id="mt-lgpd" required>
-          <span>Autorizo a Talents a usar meus dados e respostas apenas para este processo seletivo. Os dados ficam guardados por até 12 meses e posso pedir a exclusão a qualquer momento pelo WhatsApp (11) 3109-6837. <a href="/politica-de-privacidade" target="_blank" rel="noopener">Política de privacidade</a></span></label>
+          <span>Autorizo a Talents a usar meus dados e respostas apenas para este processo seletivo. Os dados ficam guardados por até 12 meses e posso pedir a exclusão a qualquer momento pelo WhatsApp (11) 3109-6837. <a href="https://talentsgestao.com/politica-de-privacidade" target="_blank" rel="noopener">Política de privacidade</a></span></label>
         <p class="mt-err" id="mt-err1" role="alert"></p>
         <div class="mt-actions"><span></span><button class="mt-btn" type="submit" id="mt-go" disabled>Continuar →</button></div>
       </form>
 
       <div class="mt-step" id="mt-s2">
-        <span class="mt-qn" id="mt-qn">Grupo 1 de 24</span>
+        <span class="mt-qn" id="mt-qn">Grupo 1 de 16</span>
         <h3 id="mt-qt"></h3>
         <p class="mt-tip">Marque a frase que <b>mais</b> descreve você e a que <b>menos</b> descreve você.</p>
         <div class="mt-head" aria-hidden="true"><span>Frase</span><span>Mais</span><span>Menos</span></div>
@@ -958,7 +1075,7 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
 </div>
 
 <script>
-// Mapeamento comportamental Talents — 24 grupos de frases (conteúdo original da Talents).
+// Mapeamento comportamental Talents — 16 grupos de frases (conteúdo original da Talents).
 // Cada frase tem uma dimensão interna: D, I, S ou C (referência teórica DISC).
 const MT_Q=[
 {t:"No trabalho, eu costumo…",o:[["D","Tomar a iniciativa quando algo precisa ser resolvido"],["I","Puxar conversa e animar o ambiente"],["S","Manter um ritmo constante e confiável"],["C","Conferir os detalhes antes de entregar"]]},
@@ -970,20 +1087,12 @@ const MT_Q=[
 {t:"Quando preciso convencer alguém…",o:[["I","Uso entusiasmo e bons exemplos"],["C","Apresento dados e fatos"],["S","Escuto primeiro e busco um acordo"],["D","Vou direto ao ponto"]]},
 {t:"Em relação a mudanças…",o:[["S","Prefiro que sejam planejadas e explicadas com antecedência"],["D","Encaro como oportunidade de avançar"],["I","Fico animado com as novidades"],["C","Quero entender bem o motivo e o impacto"]]},
 {t:"Meu jeito de me comunicar é…",o:[["D","Objetivo e firme"],["I","Expressivo e caloroso"],["C","Preciso e bem pensado"],["S","Tranquilo e acolhedor"]]},
-{t:"Para organizar o meu dia…",o:[["C","Sigo listas, prazos e prioridades claras"],["S","Mantenho uma rotina que funciona"],["D","Foco no que traz mais resultado"],["I","Deixo espaço para conversas e imprevistos"]]},
 {t:"Quando um colega precisa de ajuda…",o:[["S","Ofereço apoio com paciência, sem pressa"],["I","Encorajo e levanto o ânimo"],["C","Explico o passo a passo com cuidado"],["D","Mostro uma solução prática"]]},
-{t:"Em uma reunião, eu normalmente…",o:[["I","Trago ideias e participo bastante"],["D","Levo a conversa para as decisões"],["S","Escuto com atenção e contribuo quando é preciso"],["C","Faço perguntas para esclarecer os pontos"]]},
 {t:"Eu me sinto mais à vontade quando…",o:[["D","Tenho autonomia para decidir"],["C","Tenho informações claras e completas"],["I","Estou cercado de pessoas"],["S","Sei o que esperar do dia"]]},
-{t:"Diante de uma regra que parece não funcionar…",o:[["C","Sigo a regra e sugiro melhorias com argumentos"],["D","Questiono e proponho outro caminho"],["S","Respeito e converso com cuidado sobre ela"],["I","Converso com as pessoas para buscar uma alternativa"]]},
-{t:"Quando recebo um feedback de melhoria…",o:[["S","Reflito com calma antes de responder"],["C","Quero entender exatamente onde posso melhorar"],["D","Penso logo em como corrigir e seguir em frente"],["I","Gosto de conversar abertamente sobre ele"]]},
-{t:"Eu ganho energia quando…",o:[["I","Conheço gente nova"],["S","Ajudo as pessoas ao meu redor"],["D","Supero um obstáculo"],["C","Aprendo algo a fundo"]]},
 {t:"Quando o prazo está apertado…",o:[["D","Acelero e priorizo o essencial"],["C","Organizo as etapas para não perder qualidade"],["I","Mobilizo as pessoas para darmos conta juntos"],["S","Mantenho a constância e sigo firme até terminar"]]},
-{t:"Uma palavra que combina comigo:",o:[["C","Precisão"],["S","Lealdade"],["I","Simpatia"],["D","Coragem"]]},
 {t:"Ao tomar uma decisão importante…",o:[["S","Penso em como ela vai afetar as pessoas"],["D","Confio no meu julgamento e decido"],["C","Comparo as opções com cuidado"],["I","Ouço a opinião de várias pessoas"]]},
 {t:"O tipo de atividade que mais combina comigo:",o:[["I","Atender, apresentar e me relacionar"],["C","Analisar, conferir e organizar"],["S","Acompanhar processos do começo ao fim"],["D","Resolver desafios e liderar iniciativas"]]},
 {t:"Quando surge um desentendimento no time…",o:[["D","Trato o assunto de frente"],["I","Tento aliviar o clima e reaproximar as pessoas"],["S","Busco a paz e a escuta de todos"],["C","Procuro os fatos para entender o que aconteceu"]]},
-{t:"Um bom dia de trabalho, para mim, é quando…",o:[["C","Tudo saiu certo e no padrão"],["D","Atingi uma meta importante"],["S","O dia correu tranquilo e eu ajudei alguém"],["I","Troquei ideias e me diverti com a equipe"]]},
-{t:"Quando aprendo algo novo…",o:[["I","Gosto de aprender junto com outras pessoas"],["S","Prefiro praticar com calma até me sentir seguro"],["C","Estudo os detalhes e o porquê de cada coisa"],["D","Coloco logo em prática"]]},
 {t:"O que as pessoas mais valorizam em mim:",o:[["S","Minha confiabilidade"],["C","Meu cuidado com a qualidade"],["D","Minha capacidade de fazer acontecer"],["I","Meu bom humor e minha comunicação"]]}
 ];
 // Código de respostas: cada pergunta vira 1 caractere (par "mais"/"menos"), mais 2 de verificação.
@@ -992,13 +1101,13 @@ function mtEncode(ans){ // ans: [{m:"D",l:"S"},…]
   let s="",sum=0;
   ans.forEach((a,i)=>{const mi=MT_DIMS.indexOf(a.m);let li=MT_DIMS.indexOf(a.l);const k=mi*3+(li>mi?li-1:li);s+=MT_AL[k];sum+=(k+1)*(i+7);});
   s+=MT_CK[sum%32]+MT_CK[(sum>>5)%32];
-  return "TAL-"+s.slice(0,6)+"-"+s.slice(6,12)+"-"+s.slice(12,18)+"-"+s.slice(18,24)+"-"+s.slice(24);
+  const n=ans.length;return "TAL-"+s.slice(0,n).match(/.{1,4}/g).join("-")+"-"+s.slice(n);
 }
 function mtDecode(code){
-  const mm=String(code).toUpperCase().match(/TAL-([A-Z0-9][A-Z0-9\-]{24,})/);if(!mm)return null;const s=mm[1].replace(/[^A-Z0-9]/g,"");
-  if(s.length<26)return null;
-  const body=s.slice(0,24),ck=s.slice(24,26);let sum=0;const ans=[];
-  for(let i=0;i<24;i++){const k=MT_AL.indexOf(body[i]);if(k<0)return null;const mi=Math.floor(k/3);let li=k%3;if(li>=mi)li++;ans.push({m:MT_DIMS[mi],l:MT_DIMS[li]});sum+=(k+1)*(i+7);}
+  const mm=String(code).toUpperCase().match(/TAL-([A-Z0-9][A-Z0-9\-]{16,})/);if(!mm)return null;const s=mm[1].replace(/[^A-Z0-9]/g,"");
+  const n=s.length===18?16:s.length===26?24:0;if(!n)return null; // 16 grupos (atual) ou 24 (versão anterior)
+  const body=s.slice(0,n),ck=s.slice(n,n+2);let sum=0;const ans=[];
+  for(let i=0;i<n;i++){const k=MT_AL.indexOf(body[i]);if(k<0)return null;const mi=Math.floor(k/3);let li=k%3;if(li>=mi)li++;ans.push({m:MT_DIMS[mi],l:MT_DIMS[li]});sum+=(k+1)*(i+7);}
   if(MT_CK[sum%32]+MT_CK[(sum>>5)%32]!==ck)return null;
   return ans;
 }
@@ -1013,7 +1122,7 @@ function mtDecode(code){
 
   function setStep(n){['mt-s1','mt-s2','mt-s3'].forEach((id,i)=>$(id).classList.toggle('on',i===n-1));
     $('mt-sub').textContent=n===2?'Mapeamento · etapa 2 de 3':n===3?'Envio · etapa 3 de 3':'Candidatura · etapa 1 de 3';}
-  function prog(){ $('mt-prog').style.width=(dados?(8+92*ans.filter(a=>a&&a.m&&a.l).length/24):3)+'%'; }
+  function prog(){ $('mt-prog').style.width=(dados?(8+92*ans.filter(a=>a&&a.m&&a.l).length/MT_Q.length):3)+'%'; }
   function open(vaga){lastFocus=document.activeElement;mt.hidden=false;mt.classList.add('open');document.body.style.overflow='hidden';
     if(!dados){setStep(1);if(vaga)sel.value=vaga;}prog();setTimeout(()=>(dados?$('mt-next'):s1.nome).focus(),50);}
   function close(){mt.classList.remove('open');mt.hidden=true;document.body.style.overflow='';if(lastFocus)lastFocus.focus();}
@@ -1039,7 +1148,7 @@ function mtDecode(code){
     q=0;setStep(2);renderQ();});
 
   function renderQ(){const Q=MT_Q[q],a=ans[q]||{};
-    $('mt-qn').textContent='Grupo '+(q+1)+' de 24';$('mt-qt').textContent=Q.t;
+    $('mt-qn').textContent='Grupo '+(q+1)+' de '+MT_Q.length;$('mt-qt').textContent=Q.t;
     const box=$('mt-opts');box.innerHTML='';
     Q.o.forEach(([d,txt],i)=>{const row=document.createElement('div');row.className='mt-opt'+(a.m===d?' mais':'')+(a.l===d?' menos':'');
       const s=document.createElement('span');s.textContent=txt;row.appendChild(s);
@@ -1048,10 +1157,10 @@ function mtDecode(code){
         b.onclick=()=>{const cur=ans[q]||{};cur[k]=d;const o=k==='m'?'l':'m';if(cur[o]===d)delete cur[o];ans[q]=cur;renderQ();};
         row.appendChild(b);});
       box.appendChild(row);});
-    $('mt-next').disabled=!(a.m&&a.l);$('mt-next').textContent=q===23?'Concluir →':'Próxima →';
+    $('mt-next').disabled=!(a.m&&a.l);$('mt-next').textContent=q===MT_Q.length-1?'Concluir →':'Próxima →';
     $('mt-err2').textContent='';prog();}
   $('mt-next').onclick=()=>{const a=ans[q];if(!(a&&a.m&&a.l))return $('mt-err2').textContent='Marque uma frase em "mais" e outra em "menos".';
-    if(q<23){q++;renderQ();$('mt-qt').scrollIntoView({block:'nearest'});$('mt-next').focus();}else finish();};
+    if(q<MT_Q.length-1){q++;renderQ();$('mt-qt').scrollIntoView({block:'nearest'});$('mt-next').focus();}else finish();};
   $('mt-back').onclick=()=>{if(q>0){q--;renderQ();}else{setStep(1);}};
 
   function finish(){const code=mtEncode(ans);
@@ -1248,10 +1357,14 @@ if(v&&b){
     v.muted=!ligar;v.loop=!ligar;
     if(ligar)v.currentTime=0;
     const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});
-    b.setAttribute('aria-pressed',String(ligar));rot(ligar?'Silenciar':'Ouvir a Suzane');
+    b.setAttribute('aria-pressed',String(ligar));rot(ligar?'Silenciar':'Ativar áudio');
   });
-  v.addEventListener('ended',()=>{v.muted=true;v.loop=true;v.play().catch(()=>{});b.setAttribute('aria-pressed','false');rot('Ouvir a Suzane');});
+  v.addEventListener('ended',()=>{v.muted=true;v.loop=true;v.play().catch(()=>{});b.setAttribute('aria-pressed','false');rot('Ativar áudio');});
 }}
+</script>
+<script>
+/* favicon: a borboleta da Talents */
+{const s=document.getElementById('borboleta');if(s){const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-264 0 1584 1584">'+s.innerHTML.replace(/var\(--b\d,(#[0-9A-Fa-f]{6})\)/g,'$1')+'</svg>';let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(svg);}}
 </script>
 </body>
 </html>
