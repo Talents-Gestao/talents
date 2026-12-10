@@ -5,6 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talents | Contratação Estratégica de Lideranças em Jundiaí e Região</title>
+<link rel="icon" href="/landing/favicon.ico?v=2" sizes="48x48">
+<link rel="icon" href="/landing/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=2">
 <meta name="description" content="Talents Gestão de Pessoas, empresa do Hub Pasqualino: Contratação Estratégica de Lideranças em Jundiaí e Região, com avaliação técnica, comportamental e cultural e garantia de 90 dias.">
 <meta property="og:title" content="Talents | Contratação Estratégica de Lideranças em Jundiaí e Região">
 <meta property="og:description" content="Especialistas em Contratação Estratégica de Lideranças em Jundiaí e Região. Uma empresa do Hub Pasqualino.">
@@ -911,25 +914,25 @@ body.menu-aberto .whats-float{opacity:0;visibility:hidden;pointer-events:none}
         <h3>Atendente de Loja</h3>
         <p class="vaga-info"><span>Várzea Paulista - SP</span><span>R$ 2.132</span></p>
         <p class="vaga-tags"><span>Presencial</span><span>Júnior</span></p>
-        <a class="btn btn-wa" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20a%20vaga%20de%20Atendente%20de%20Loja%20%28V%C3%A1rzea%20Paulista%20-%20SP%29%20e%20gostaria%20de%20me%20candidatar." target="_blank" rel="noopener">Quero me candidatar →</a>
+        <a class="btn btn-wa" href="https://talents.vagas.solides.com.br/vaga/963231" target="_blank" rel="noopener noreferrer">Quero me candidatar →</a>
       </article>
       <article class="vaga">
         <h3>Recepcionista</h3>
         <p class="vaga-info"><span>Várzea Paulista - SP</span><span>R$ 2.010</span></p>
         <p class="vaga-tags"><span>Presencial</span></p>
-        <a class="btn btn-wa" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20a%20vaga%20de%20Recepcionista%20%28V%C3%A1rzea%20Paulista%20-%20SP%29%20e%20gostaria%20de%20me%20candidatar." target="_blank" rel="noopener">Quero me candidatar →</a>
+        <a class="btn btn-wa" href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener noreferrer">Quero me candidatar →</a>
       </article>
       <article class="vaga">
         <h3>Auxiliar de Departamento Pessoal Júnior | Pasqualino Contabilidade</h3>
         <p class="vaga-info"><span>Várzea Paulista - SP</span><span>R$ 2.205</span></p>
         <p class="vaga-tags"><span>Presencial</span><span>Júnior</span></p>
-        <a class="btn btn-wa" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20a%20vaga%20de%20Auxiliar%20de%20Departamento%20Pessoal%20J%C3%BAnior%20%7C%20Pasqualino%20Contabilidade%20%28V%C3%A1rzea%20Paulista%20-%20SP%29%20e%20gostaria%20de%20me%20candidatar." target="_blank" rel="noopener">Quero me candidatar →</a>
+        <a class="btn btn-wa" href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener noreferrer">Quero me candidatar →</a>
       </article>
       <article class="vaga">
         <h3>Auxiliar Contábil Júnior | Pasqualino Contabilidade</h3>
         <p class="vaga-info"><span>Várzea Paulista - SP</span><span>R$ 2.205</span></p>
         <p class="vaga-tags"><span>Presencial</span><span>Júnior</span></p>
-        <a class="btn btn-wa" href="https://wa.me/551131096837?text=Ol%C3%A1%21%20Vi%20no%20site%20da%20Talents%20a%20vaga%20de%20Auxiliar%20Cont%C3%A1bil%20J%C3%BAnior%20%7C%20Pasqualino%20Contabilidade%20%28V%C3%A1rzea%20Paulista%20-%20SP%29%20e%20gostaria%20de%20me%20candidatar." target="_blank" rel="noopener">Quero me candidatar →</a>
+        <a class="btn btn-wa" href="https://talents.vagas.solides.com.br/" target="_blank" rel="noopener noreferrer">Quero me candidatar →</a>
       </article>
     </div>
   </div>
@@ -1125,12 +1128,6 @@ function mtDecode(code){
   function close(){mt.classList.remove('open');mt.hidden=true;document.body.style.overflow='';if(lastFocus)lastFocus.focus();}
   $('mt-x').onclick=close; mt.addEventListener('click',e=>{if(e.target===mt)close()});
   addEventListener('keydown',e=>{if(e.key==='Escape'&&mt.classList.contains('open'))close()});
-
-  document.querySelectorAll('#vagas .vaga').forEach(card=>{
-    const a=card.querySelector('.btn-wa'), v=card.querySelector('h3').textContent.trim();
-    a.removeAttribute('target');a.setAttribute('href','#mapeamento');a.setAttribute('role','button');
-    a.addEventListener('click',e=>{e.preventDefault();open(v)});
-  });
 
   $('mt-lgpd').addEventListener('change',e=>$('mt-go').disabled=!e.target.checked);
   s1.addEventListener('submit',e=>{e.preventDefault();const f=s1,err=$('mt-err1');
@@ -1358,10 +1355,6 @@ if(v&&b){
   });
   v.addEventListener('ended',()=>{v.muted=true;v.loop=true;v.play().catch(()=>{});b.setAttribute('aria-pressed','false');rot('Ativar áudio');});
 }}
-</script>
-<script>
-/* favicon: a borboleta da Talents */
-{const s=document.getElementById('borboleta');if(s){const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-264 0 1584 1584">'+s.innerHTML.replace(/var\(--b\d,(#[0-9A-Fa-f]{6})\)/g,'$1')+'</svg>';let l=document.querySelector('link[rel="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(svg);}}
 </script>
 </body>
 </html>

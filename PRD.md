@@ -369,7 +369,7 @@ Nada do MFA trava Financeiro, Comercial, RHID ou Tarefas para quem não se inscr
 
 ### 3.6 Perfil do usuário
 
-Em `/profile` o usuário altera nome e e-mail (`ProfileUpdateRequest`), troca a senha (exige a atual) e pode excluir a própria conta (exige senha). O cartão do usuário no rodapé da sidebar leva ao perfil.
+Em `/profile` o usuário altera nome e e-mail (`ProfileUpdateRequest`), troca a senha (exige a atual) e pode excluir a própria conta (exige senha). O cartão do usuário no rodapé da sidebar leva ao perfil. Num inquilino (`/passeg`), o perfil fica sob o prefixo (`/passeg/profile`) e usa a moldura dele (`AdminLayout` para a equipe interna, `ClientLayout` para a empresa), com os mesmos módulos e a marca do inquilino; na Talents segue no `AuthenticatedLayout`.
 
 ---
 

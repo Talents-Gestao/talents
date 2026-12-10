@@ -1,10 +1,15 @@
 <script setup>
 import FormPageHeader from '@/Components/FormPageHeader.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ClientLayout from '@/Layouts/ClientLayout.vue';
+import { useTenant } from '@/composables/useTenant';
+import { profileLayoutKind } from '@/utils/profileLayout';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 defineProps({
     mustVerifyEmail: {
@@ -14,12 +19,20 @@ defineProps({
         type: String,
     },
 });
+
+// No /passeg o perfil usa a moldura do inquilino (sidebar, módulos e marca); na Talents, o layout de sempre.
+const layouts = { admin: AdminLayout, client: ClientLayout, authenticated: AuthenticatedLayout };
+const page = usePage();
+const { isDefaultTenant } = useTenant();
+const layout = computed(
+    () => layouts[profileLayoutKind({ isDefaultTenant: isDefaultTenant.value, role: page.props.auth?.user?.role })],
+);
 </script>
 
 <template>
     <Head title="Perfil" />
 
-    <AuthenticatedLayout>
+    <component :is="layout">
         <template #header>
             <FormPageHeader :back-href="route('dashboard')" title="Perfil" />
         </template>
@@ -41,5 +54,5 @@ defineProps({
                 <DeleteUserForm class="max-w-xl" />
             </div>
         </div>
-    </AuthenticatedLayout>
+    </component>
 </template>

@@ -33,7 +33,7 @@ class PassegAdminModulesTest extends TestCase
         $this->actingAsMfa($passegOwner)->get('/passeg/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('tenant.menu', ['nr1'])
+                ->where('tenant.menu', ['companies', 'nr1'])
                 ->where('tenant.modules', ['nr1', 'companies'])
                 ->where('tenant.admin_routes', fn ($routes) => collect($routes)->contains('admin.companies.*')
                     && ! collect($routes)->contains(fn ($p) => str_starts_with((string) $p, 'admin.financeiro'))
