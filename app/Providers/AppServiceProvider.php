@@ -11,10 +11,14 @@ use App\Policies\TaskBoardPolicy;
 use App\Policies\TaskCardPolicy;
 use App\Policies\TaskCommentPolicy;
 use App\Support\Landing\PublicPagesSsrGateway;
+use App\Support\Mail\PasswordResetMessage;
+use App\Support\Mail\VerifyEmailMessage;
 use App\Tenancy\TenantAwareUrlGenerator;
 use App\Tenancy\TenantBrand;
 use App\Tenancy\TenantManager;
 use App\Tenancy\TenantPresenceVerifier;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\MigrationEnded;
@@ -113,6 +117,7 @@ class AppServiceProvider extends ServiceProvider
             fn ($view) => $view->with('tenantBrand', TenantBrand::current() + [
                 'palette' => TenantBrand::palette(),
                 'doc' => TenantBrand::documentColors(),
+                'email' => TenantBrand::email(),
             ]),
         );
 
@@ -136,6 +141,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configurePublicRouteRateLimiting();
         $this->configureTenantAwareQueue();
+
+        // E-mails que vêm do framework saem no layout único (mesmos link, assunto e textos).
+        ResetPassword::toMailUsing(fn (object $notifiable, string $token) => (new PasswordResetMessage($token))->message($notifiable));
+        VerifyEmail::toMailUsing(fn (object $notifiable, string $url) => (new VerifyEmailMessage)->message($url));
 
         // Migrations: filtro por inquilino só nas tabelas que já têm tenant_key (backfills antigos numa instalação nova).
         Event::listen(MigrationsStarted::class, fn () => TenantManager::migrating(true));

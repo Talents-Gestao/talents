@@ -194,6 +194,10 @@ class TenantManager
     {
         $tenant = is_string($tenant) ? $this->findOrFail($tenant) : $tenant;
         $previous = $this->current();
+        // A sessão já aberta da requisição continua a mesma depois de uma passagem temporária por outro inquilino:
+        // a troca renova o session.store, e sem isto o que se grava depois (mensagens, erros) iria para um store novo.
+        $session = $this->app->resolved('session.store') ? $this->app['session.store'] : null;
+        $sessionManager = $this->app->resolved('session') ? $this->app['session'] : null;
         $this->switchTo($tenant);
 
         try {
@@ -209,6 +213,15 @@ class TenantManager
             return $result;
         } finally {
             $this->switchTo($previous);
+
+            if ($session !== null && $session->isStarted() && $previous->key !== $tenant->key) {
+                if ($sessionManager !== null) {
+                    $this->app->instance('session', $sessionManager);
+                }
+                $this->app->instance('session.store', $session);
+                Facade::clearResolvedInstance('session');
+                Facade::clearResolvedInstance('session.store');
+            }
         }
     }
 

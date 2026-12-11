@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\SmtpTestMail;
 use App\Models\MailSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,10 +72,7 @@ class MailSettingsController extends Controller
         MailSetting::applyToRuntimeConfig();
 
         try {
-            Mail::raw('Este é um e-mail de teste das configurações SMTP do Talents.', function ($message) use ($request) {
-                $message->to($request->string('test_to')->toString())
-                    ->subject('Talents — teste de SMTP');
-            });
+            Mail::to($request->string('test_to')->toString())->send(new SmtpTestMail);
 
             return back()->with('success', 'E-mail de teste enviado. Verifique a caixa de entrada (e spam).');
         } catch (\Throwable $e) {

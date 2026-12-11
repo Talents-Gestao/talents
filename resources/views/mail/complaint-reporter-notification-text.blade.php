@@ -1,8 +1,10 @@
+<x-email.plain>
 Olá,
 
-{{ $bodyLine }}
+{!! $bodyLine !!}
 
-Empresa: {{ $companyName }}
-Protocolo: {{ $protocol }}
+Empresa: {!! $companyName !!}
+Protocolo: {!! $protocol !!}
 
-Acompanhar: {{ $trackUrl }}
+Acompanhar: {!! $trackUrl !!}
+</x-email.plain>

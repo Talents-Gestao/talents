@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 /**
  * Pré-visualização dos e-mails com dados fictícios, só em ambiente local (a rota nem é registrada fora dele, e o
  * controller recusa por garantia). `/dev/mail-preview` lista; `/dev/mail-preview/{mail}` mostra o HTML; `?formato=texto`
- * mostra a versão texto.
+ * mostra a versão texto. Sob o prefixo do inquilino (`/passeg/dev/mail-preview`), sai com a marca dele.
  */
 class MailPreviewController extends Controller
 {
@@ -42,6 +42,6 @@ class MailPreviewController extends Controller
             return response(MailPreviewSamples::renderText($mailable), 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
         }
 
-        return response($mailable->render());
+        return response(MailPreviewSamples::renderHtml($mailable));
     }
 }

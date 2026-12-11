@@ -34,10 +34,10 @@ class TalentsMailLayoutTest extends TestCase
 
     public function test_every_mailable_has_a_sample_and_renders_html_and_text_in_the_shared_layout(): void
     {
-        $samples = MailPreviewSamples::all();
+        $samples = MailPreviewSamples::mailables();
         $covered = collect($samples)->map(fn (array $sample) => get_class(($sample['make'])()))->unique()->values();
         $mailables = collect(glob(app_path('Mail/*.php')))->map(fn (string $file) => 'App\\Mail\\'.basename($file, '.php'))->sort()->values();
-        $this->assertCount(11, $mailables); // ExternalReviewerInvitationMail saiu com a revisão externa (04/12/2026).
+        $this->assertCount(12, $mailables); // ExternalReviewerInvitationMail saiu com a revisão externa (04/12/2026).
         $this->assertSame($mailables->all(), $covered->sort()->values()->all(), 'Todo Mailable tem exemplo na pré-visualização.');
 
         foreach ($samples as $key => $sample) {
@@ -48,7 +48,8 @@ class TalentsMailLayoutTest extends TestCase
 
             $html = $mailable->render();
             $this->assertStringContainsString('<table role="presentation"', $html, $key);
-            $this->assertStringContainsString('src="'.url('images/logo.png').'"', $html, $key);
+            $this->assertStringContainsString('src="'.url('mail/talents-branco.png').'"', $html, $key);
+            $this->assertStringContainsString('bgcolor="#542168"', $html, $key);
             $this->assertStringContainsString('alt="Talents"', $html, $key);
             $this->assertStringContainsString('Talents Gestão de Pessoas', $html, $key);
             $this->assertStringContainsString('max-width: 600px', $html, $key);

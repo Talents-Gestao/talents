@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Company\CreateCompanyWithAdmin;
+use App\Actions\Company\DeleteCompany;
 use App\Actions\ResendCompanyInvitation;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -19,6 +20,7 @@ use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
 use App\Support\Companies\CompanyModuleAccess;
+use App\Support\EmailAddress;
 use App\Support\Hiring\CompanyContactsPayload;
 use App\Support\WorkspaceManager;
 use App\Tenancy\TenantAccessProvisioner;
@@ -107,10 +109,18 @@ class CompanyController extends Controller
     public function store(Request $request, CreateCompanyWithAdmin $createCompany): RedirectResponse
     {
         $request->merge($this->normalizeCompanyActivityFields($request->all()));
+        if ($request->filled('contact_email')) {
+            $request->merge(['contact_email' => EmailAddress::normalize($request->input('contact_email'))]);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'contact_email' => ['required', 'string', 'max:255', 'email', 'unique:users,email'],
+            // Sem diferença de maiúsculas: «Ana@X.com» é a conta de «ana@x.com» (o unique: compara o texto exato).
+            'contact_email' => ['required', 'string', 'max:255', 'email', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (EmailAddress::users($value)->exists()) {
+                    $fail('Este e-mail já está em uso.');
+                }
+            }],
             'instagram' => ['nullable', 'string', 'max:255'],
             'legal_name' => ['nullable', 'string', 'max:255'],
             'cnpj' => ['nullable', 'string', 'max:18'],
@@ -287,6 +297,9 @@ class CompanyController extends Controller
     {
         $request->merge($this->normalizeCompanyActivityFields($request->all()));
         $request->merge($this->normalizeCompanyPortalFields($request->all()));
+        if ($request->filled('contact_email')) {
+            $request->merge(['contact_email' => EmailAddress::normalize($request->input('contact_email'))]);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -415,21 +428,28 @@ class CompanyController extends Controller
             return [false, 'ele também tem acesso fora desta empresa. Altere o e-mail em Usuários da empresa.'];
         }
 
-        if (User::query()->whereRaw('lower(email) = ?', [$email])->whereKeyNot($admin->id)->exists()) {
+        if (EmailAddress::users($email)->whereKeyNot($admin->id)->exists()) {
             throw ValidationException::withMessages(['contact_email' => 'Este e-mail já está em uso por outro usuário.']);
         }
 
         return [true, null];
     }
 
-    public function destroy(Company $company): RedirectResponse
+    public function destroy(Request $request, Company $company, DeleteCompany $deleteCompany): RedirectResponse
     {
-        DB::transaction(function () use ($company) {
-            User::query()->where('company_id', $company->id)->delete();
-            $company->delete();
-        });
+        // Mensagem na sessão da própria requisição: a desativação na PASSEG passa por outro inquilino.
+        try {
+            $deleteCompany->execute($company, $request->user());
+        } catch (\Throwable $e) {
+            report($e);
+            $request->session()->flash('error', 'Não foi possível excluir a empresa. Nada foi alterado; tente de novo em instantes.');
 
-        return redirect()->route('admin.companies.index')->with('success', 'Empresa removida.');
+            return redirect()->back();
+        }
+
+        $request->session()->flash('success', 'Empresa removida.');
+
+        return redirect()->route('admin.companies.index');
     }
 
     public function resendInvitation(Company $company): RedirectResponse

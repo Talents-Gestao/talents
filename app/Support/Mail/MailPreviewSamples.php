@@ -14,6 +14,7 @@ use App\Mail\LandingInterestMail;
 use App\Mail\MfaResetMail;
 use App\Mail\MfaSecurityMail;
 use App\Mail\Nr1NoticeMail;
+use App\Mail\SmtpTestMail;
 use App\Mail\UserInvitationMail;
 use App\Models\ClientEvaluation;
 use App\Models\Company;
@@ -21,8 +22,18 @@ use App\Models\CompanyEmployee;
 use App\Models\Complaint;
 use App\Models\FeedbackSession;
 use App\Models\FeedbackSessionSignature;
+use App\Models\TaskBoard;
+use App\Models\TaskCard;
+use App\Models\TaskComment;
+use App\Models\TaskList;
 use App\Models\User;
+use App\Notifications\TaskCardMemberAssignedNotification;
+use App\Notifications\TaskCommentMentionNotification;
+use App\Notifications\TaskDueReminderNotification;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Mailable;
+use Illuminate\Notifications\Messages\MailMessage;
 
 /**
  * Exemplos fictícios de cada e-mail, para a pré-visualização local (`/dev/mail-preview`) e os testes de renderização.
@@ -31,9 +42,45 @@ use Illuminate\Mail\Mailable;
 class MailPreviewSamples
 {
     /**
-     * @return array<string, array{label: string, make: callable(): Mailable}>
+     * Tudo o que o sistema envia: os Mailables e as mensagens das Notifications (inclusive as do framework).
+     *
+     * @return array<string, array{label: string, make: callable(): (Mailable|MailMessage)}>
      */
     public static function all(): array
+    {
+        return self::mailables() + self::notifications();
+    }
+
+    /**
+     * @return array<string, array{label: string, make: callable(): MailMessage}>
+     */
+    public static function notifications(): array
+    {
+        $user = fn (): User => (new User)->forceFill([
+            'id' => 1, 'name' => 'Ana Souza', 'email' => 'ana.souza@exemplo.com.br',
+        ]);
+        $card = function (): TaskCard {
+            $card = (new TaskCard)->forceFill(['id' => 1, 'title' => 'Revisar contrato', 'due_date' => '2026-12-15']);
+            $list = new TaskList;
+            $list->setRelation('board', (new TaskBoard)->forceFill(['id' => 7, 'company_id' => 1]));
+            $card->setRelation('list', $list);
+
+            return $card;
+        };
+
+        return [
+            'task-assigned' => ['label' => 'Tarefas: atribuição a um cartão', 'make' => fn () => (new TaskCardMemberAssignedNotification($card(), $user()))->toMail($user())],
+            'task-mention' => ['label' => 'Tarefas: menção em comentário', 'make' => fn () => (new TaskCommentMentionNotification((new TaskComment)->forceFill(['body' => 'Pode conferir a cláusula 4?']), $card(), $user()))->toMail($user())],
+            'task-due' => ['label' => 'Tarefas: lembrete de vencimento', 'make' => fn () => (new TaskDueReminderNotification($card()))->toMail($user())],
+            'password-reset' => ['label' => 'Esqueci minha senha (ResetPassword)', 'make' => fn () => (new ResetPassword('token-exemplo'))->toMail($user())],
+            'verify-email' => ['label' => 'Verificação de e-mail (VerifyEmail)', 'make' => fn () => (new VerifyEmail)->toMail($user())],
+        ];
+    }
+
+    /**
+     * @return array<string, array{label: string, make: callable(): Mailable}>
+     */
+    public static function mailables(): array
     {
         $company = fn (): Company => (new Company)->forceFill([
             'id' => 1, 'name' => 'Companhia Exemplo', 'legal_name' => 'Companhia Exemplo Ltda',
@@ -60,6 +107,7 @@ class MailPreviewSamples
         ];
 
         return [
+            'smtp-test' => ['label' => 'Teste de SMTP (SmtpTestMail)', 'make' => fn () => new SmtpTestMail],
             'user-invitation' => ['label' => 'Convite de usuário (UserInvitationMail)', 'make' => fn () => new UserInvitationMail($user(), $company(), url('/reset-password/exemplo'))],
             'user-invitation-reset' => ['label' => 'Redefinição de senha (UserInvitationMail)', 'make' => fn () => new UserInvitationMail($user(true), null, url('/reset-password/exemplo'))],
             'company-admin-invitation' => ['label' => 'Acesso ao portal da empresa (CompanyAdminInvitationMail)', 'make' => fn () => new CompanyAdminInvitationMail($user(), $company(), url('/reset-password/exemplo'))],
@@ -133,9 +181,19 @@ class MailPreviewSamples
         ];
     }
 
-    /** Versão texto do e-mail (a mesma view `text` que o envio usa). */
-    public static function renderText(Mailable $mailable): string
+    /** Versão HTML, como o envio a gera. */
+    public static function renderHtml(Mailable|MailMessage $mailable): string
     {
+        return (string) $mailable->render();
+    }
+
+    /** Versão texto do e-mail (a mesma view `text` que o envio usa). */
+    public static function renderText(Mailable|MailMessage $mailable): string
+    {
+        if ($mailable instanceof MailMessage) {
+            return view($mailable->view[1], $mailable->data())->render();
+        }
+
         $content = $mailable->content();
 
         return view($content->text, array_merge($mailable->buildViewData(), $content->with))->render();

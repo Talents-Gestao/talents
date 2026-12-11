@@ -38,6 +38,7 @@ class TaskCardMemberAssignedNotification extends Notification implements ShouldQ
         return (new MailMessage)
             ->subject('Talents — Você foi atribuído a um cartão')
             ->line($this->assignedBy->name.' atribuiu-lhe o cartão «'.$this->card->title.'».')
-            ->action('Abrir quadro', $url);
+            ->action('Abrir quadro', $url)
+            ->view(['mail.notification', 'mail.notification-text']);
     }
 }
