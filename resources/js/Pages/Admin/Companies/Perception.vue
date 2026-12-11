@@ -3,10 +3,12 @@ import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import TeamInviteCard from '@/Components/Perception/TeamInviteCard.vue';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
+import { ownerLinkNote } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
     company: { type: Object, required: true },
     link: { type: Object, required: true },
+    ownerLink: { type: Object, required: true },
     ownerResponsesCount: { type: Number, default: 0 },
     results: { type: Object, required: true },
 });
@@ -42,10 +44,35 @@ const formatAverage = (value) => Number(value).toLocaleString('pt-BR', { minimum
                     :deactivate-url="canEdit ? route('admin.companies.perception.deactivate', company.id) : null"
                     :regenerate-url="canEdit ? route('admin.companies.perception.regenerate', company.id) : null"
                 />
+                <TeamInviteCard
+                    :invite="ownerLink"
+                    :company-name="company.name"
+                    :qr-url="ownerLink.qr_url"
+                    title="Link do empresário"
+                    description="Um link para o empresário assistir ao vídeo, responder as 7 perguntas e seguir para a pesquisa NR-1."
+                    id-prefix="owner-invite"
+                    input-label="Link do empresário"
+                    qr-alt="QR code do link do empresário"
+                    qr-filename="qr-empresario.svg"
+                    :share-message="`Olá! Este é o link para responder às perguntas e à pesquisa da ${company.name}:`"
+                    share-subject="Pesquisa da empresa"
+                    count-singular="conclusão das 7 perguntas"
+                    count-plural="conclusões das 7 perguntas"
+                    release-label="Gerar link"
+                    pending-text="Gere o link para o empresário responder pelo celular ou computador, sem precisar entrar no sistema."
+                    :note="ownerLinkNote(ownerLink.campaign)"
+                    :release-url="canEdit ? route('admin.companies.perception.owner.release', company.id) : null"
+                    :deactivate-url="canEdit ? route('admin.companies.perception.owner.deactivate', company.id) : null"
+                    :regenerate-url="canEdit ? route('admin.companies.perception.owner.regenerate', company.id) : null"
+                />
                 <dl class="surface-card grid grid-cols-2 gap-4 p-6 text-sm">
                     <div>
                         <dt class="text-slate-500">Questionários do empresário</dt>
                         <dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{{ ownerResponsesCount }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500">Meses respondidos (link e modal, uma vez por mês)</dt>
+                        <dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-900" data-testid="owner-months-answered">{{ ownerLink.months_answered }}</dd>
                     </div>
                     <div v-if="link.released">
                         <dt class="text-slate-500">Liberado em</dt>

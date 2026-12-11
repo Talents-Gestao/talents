@@ -6,12 +6,16 @@
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { lockBackgroundScroll, unlockBackgroundScroll } from '@/utils/lockBackgroundScroll';
+import PerceptionJourneySteps from '@/Components/Perception/PerceptionJourneySteps.vue';
 
 const props = defineProps({
     title: { type: String, default: 'Respostas enviadas!' },
     message: { type: String, required: true },
     autoCloseMs: { type: Number, default: null },
     primaryColor: { type: String, default: '' },
+    /** Jornada por link da empresa: posição na barra de etapas (null = sem barra, como no modal do primeiro login). */
+    journeyCurrent: { type: Number, default: null },
+    buttonLabel: { type: String, default: 'Continuar' },
 });
 
 const emit = defineEmits(['close']);
@@ -71,6 +75,7 @@ onBeforeUnmount(() => {
             data-testid="perception-success"
             @keydown="onKeydown"
         >
+            <PerceptionJourneySteps v-if="journeyCurrent !== null" class="absolute inset-x-0 top-0" :current="journeyCurrent" />
             <section class="perception-success-card w-full max-w-[420px] rounded-3xl bg-white px-8 pb-8 pt-10 text-center shadow-[0_24px_60px_-24px_rgb(var(--brand-120620)/0.45)]">
                 <div class="perception-success-check mx-auto flex h-[88px] w-[88px] items-center justify-center rounded-full bg-success text-white" aria-hidden="true">
                     <svg class="h-11 w-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
@@ -90,7 +95,7 @@ onBeforeUnmount(() => {
                     data-testid="perception-success-continue"
                     @click="close"
                 >
-                    Continuar
+                    {{ buttonLabel }}
                 </button>
             </section>
         </div>
