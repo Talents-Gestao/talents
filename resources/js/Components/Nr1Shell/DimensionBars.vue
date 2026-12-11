@@ -54,7 +54,7 @@ const describe = (item) => ANSWERS.map((answer, index) => `${answer.label}: ${it
                         <span class="n1-q-num" :style="{ background: dimensionMeta(dimension.title).tint, color: dimensionMeta(dimension.title).color }">Q{{ String(item.position).padStart(2, '0') }}</span>
                         <span class="n1-q-text">{{ item.body }}</span>
                     </div>
-                    <div class="n1-stack" role="img" :aria-label="`Distribuição de respostas. ${describe(item)}`">
+                    <div class="n1-stackbar" role="img" :aria-label="`Distribuição de respostas. ${describe(item)}`">
                         <span
                             v-for="(answer, index) in ANSWERS"
                             :key="answer.label"

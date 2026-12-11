@@ -80,7 +80,7 @@ const isDefault = computed(() => dimension.value === 'all' && sort.value === 'or
                     <span class="n1-qdim"><DimensionBadge :title="titleById[item.section_id] ?? ''" :size="20" />{{ titleById[item.section_id] }}</span>
                 </div>
                 <h3>{{ item.body }}</h3>
-                <div class="n1-stack" role="img" :aria-label="`Distribuição de respostas. ${describe(item)}`">
+                <div class="n1-stackbar" role="img" :aria-label="`Distribuição de respostas. ${describe(item)}`">
                     <span
                         v-for="(answer, index) in ANSWERS"
                         :key="answer.label"
