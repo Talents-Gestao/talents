@@ -2,20 +2,18 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Actions\Surveys\CreateSurveyCampaign;
 use App\Enums\PermissionAction;
 use App\Enums\PermissionModule;
 use App\Http\Controllers\Controller;
 use App\Models\Survey;
 use App\Models\SurveyAudienceLink;
-use App\Models\SurveyMethodVersion;
-use App\Models\SurveyTemplate;
 use App\Services\Nr1\Nr1CampaignOverview;
 use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,49 +48,18 @@ class SurveyController extends Controller
 
     public function create(Request $request): Response
     {
-        $templates = SurveyTemplate::query()
-            ->whereHas('companies', fn ($q) => $q->where('companies.id', $this->companyId($request)))
-            ->where('is_active', true)
-            ->get(['id', 'title', 'description'])
-            // O modelo atual (instrumento V11, 39 itens) vem no topo e pré-selecionado, quando vinculado à empresa.
-            ->sortBy(fn (SurveyTemplate $template) => Survey::methodCodeForTemplate($template->id) === SurveyMethodVersion::CODE_TALENTS39_V1 ? 0 : 1)
-            ->values();
-        $default = $templates->first(fn (SurveyTemplate $template) => Survey::methodCodeForTemplate($template->id) === SurveyMethodVersion::CODE_TALENTS39_V1);
+        $templates = CreateSurveyCampaign::templates($this->companyId($request));
 
         return Inertia::render('Client/Surveys/Create', [
             'templates' => $templates,
-            'defaultTemplateId' => $default?->id,
+            'defaultTemplateId' => CreateSurveyCampaign::defaultTemplateId($templates),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, CreateSurveyCampaign $createCampaign): RedirectResponse
     {
-        $data = $request->validate([
-            'survey_template_id' => ['required', 'exists:survey_templates,id'],
-            'title' => ['required', 'string', 'max:255'],
-            'starts_at' => ['nullable', 'date'],
-            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
-            'status' => ['nullable', 'string', 'in:draft,active,closed'],
-            'min_group_size' => ['nullable', 'integer', 'min:'.Nr1GroupPrivacy::FLOOR, 'max:1000'],
-        ]);
-
-        $template = SurveyTemplate::query()
-            ->where('id', $data['survey_template_id'])
-            ->whereHas('companies', fn ($q) => $q->where('companies.id', $this->companyId($request)))
-            ->firstOrFail();
-
-        $survey = Survey::create([
-            'company_id' => $this->companyId($request),
-            'survey_template_id' => $template->id,
-            'title' => $data['title'],
-            'public_token' => (string) Str::uuid(),
-            'starts_at' => $data['starts_at'] ?? now(),
-            'ends_at' => $data['ends_at'] ?? now()->addMonth(),
-            'status' => $data['status'] ?? 'active',
-            'min_group_size' => $data['min_group_size'] ?? Nr1GroupPrivacy::FLOOR,
-            // Campanhas novas só mostram resultado à empresa depois de "Publicado" (T02).
-            'requires_publication' => true,
-        ]);
+        $data = $request->validate(CreateSurveyCampaign::rules());
+        $survey = $createCampaign->execute($this->companyId($request), $data);
 
         return redirect()->route('client.surveys.show', $survey)->with('success', 'Campanha criada.');
     }
