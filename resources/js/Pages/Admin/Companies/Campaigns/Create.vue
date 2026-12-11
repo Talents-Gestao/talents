@@ -19,6 +19,7 @@ defineProps({
             <FormPageHeader :back-href="route('nr1.empresas')" back-label="Escolha a empresa" :title="`Nova campanha · ${company.name}`" />
         </template>
 
-        <CampaignForm :templates="templates" :default-template-id="defaultTemplateId" :submit-url="route('admin.companies.campaigns.store', company.id)" />
+        <!-- Só no admin: card centralizado. O portal usa o mesmo formulário sem estas classes. -->
+        <CampaignForm class="mx-auto w-full !max-w-2xl" :templates="templates" :default-template-id="defaultTemplateId" :submit-url="route('admin.companies.campaigns.store', company.id)" />
     </AdminLayout>
 </template>
