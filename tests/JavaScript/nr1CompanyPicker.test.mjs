@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+    nextOption,
     FILTERS,
     campaignsLabel,
     countLabel,
@@ -82,5 +83,16 @@ describe('labels and monogram', () => {
         assert.deepEqual(monogramColors(null), { background: 'rgb(99 42 126)', color: '#ffffff' });
         assert.equal(monogramColors('#ffe066').color, '#0f172a');
         assert.equal(monogramColors('#1e6b5c').color, '#ffffff');
+    });
+});
+
+describe('nextOption (seletor «Criar nova pesquisa»)', () => {
+    it('setas dão a volta; Home e End vão às pontas', () => {
+        assert.equal(nextOption('ArrowDown', 0, 3), 1);
+        assert.equal(nextOption('ArrowDown', 2, 3), 0);
+        assert.equal(nextOption('ArrowUp', 0, 3), 2);
+        assert.equal(nextOption('Home', 2, 3), 0);
+        assert.equal(nextOption('End', 0, 3), 2);
+        assert.equal(nextOption('ArrowDown', 0, 0), -1);
     });
 });

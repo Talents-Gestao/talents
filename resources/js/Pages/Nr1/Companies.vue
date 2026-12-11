@@ -1,9 +1,10 @@
 <script setup>
 import '../../../css/nr1-shell-all.css';
 import CompanyPickerCard from '@/Components/Nr1Shell/CompanyPickerCard.vue';
+import NewCampaignModal from '@/Components/Nr1Shell/NewCampaignModal.vue';
 import { FILTERS, countLabel, filterCompanies, splitRecent } from '@/Components/Nr1Shell/nr1CompanyPicker';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
-import { BuildingOffice2Icon, ExclamationTriangleIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/vue/24/outline';
+import { BuildingOffice2Icon, ExclamationTriangleIcon, MagnifyingGlassIcon, PlusIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 import { Deferred, Head, Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
@@ -14,12 +15,14 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 const props = defineProps({
     companies: { type: Array, default: undefined },
     recentIds: { type: Array, default: () => [] },
+    canCreateCampaign: { type: Boolean, default: false },
 });
 
 const term = ref('');
 const filter = ref('todas');
 const searchInput = ref(null);
 const failed = ref(false);
+const creating = ref(false);
 
 const filtered = computed(() => filterCompanies(props.companies ?? [], { term: term.value, filter: filter.value }));
 const groups = computed(() => splitRecent(filtered.value, props.recentIds));
@@ -32,8 +35,9 @@ const clear = () => {
     searchInput.value?.focus();
 };
 
-// «/» foca a busca (fora de campos de texto).
+// «/» foca a busca (fora de campos de texto e com o seletor fechado).
 const onSlash = (event) => {
+    if (creating.value) return;
     const tag = event.target?.tagName;
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && !event.target?.isContentEditable) {
         event.preventDefault();
@@ -103,9 +107,22 @@ onBeforeUnmount(() => {
                     />
                     <kbd id="nr1-search-hint" class="pointer-events-none absolute right-3.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 sm:block" aria-label="Atalho: barra para buscar">/</kbd>
                 </div>
-                <p id="nr1-company-count" class="text-sm font-medium text-slate-600" aria-live="polite" aria-atomic="true">
-                    <template v-if="companies !== undefined">{{ countLabel(total) }}</template>
-                </p>
+                <div class="flex flex-wrap items-center justify-between gap-3 lg:justify-end">
+                    <p id="nr1-company-count" class="text-sm font-medium text-slate-600" aria-live="polite" aria-atomic="true">
+                        <template v-if="companies !== undefined">{{ countLabel(total) }}</template>
+                    </p>
+                    <button
+                        v-if="canCreateCampaign"
+                        type="button"
+                        class="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-on shadow-sm hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring focus-visible:ring-offset-2"
+                        aria-haspopup="dialog"
+                        data-testid="nr1-new-campaign"
+                        @click="creating = true"
+                    >
+                        <PlusIcon class="h-5 w-5" aria-hidden="true" />
+                        Criar nova pesquisa
+                    </button>
+                </div>
             </div>
 
             <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar empresas">
@@ -151,7 +168,7 @@ onBeforeUnmount(() => {
                         <BuildingOffice2Icon class="h-7 w-7" />
                     </span>
                     <p class="mt-4 font-semibold text-slate-900">Nenhuma empresa tem campanha NR-1 ainda.</p>
-                    <p class="mt-1 max-w-md text-sm text-slate-600">Crie a primeira campanha na página da empresa, em «Pesquisas e parecer». Ela aparece aqui assim que for criada.</p>
+                    <p class="mt-1 max-w-md text-sm text-slate-600">{{ canCreateCampaign ? 'Use «Criar nova pesquisa» para abrir a primeira.' : 'Quem pode gerenciar campanhas cria a primeira em «Criar nova pesquisa».' }} Ela aparece aqui assim que for criada.</p>
                     <Link :href="route('admin.companies.index')" class="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">Ir para Clientes</Link>
                 </div>
 
@@ -189,5 +206,7 @@ onBeforeUnmount(() => {
                 </template>
             </Deferred>
         </div>
+
+        <NewCampaignModal v-if="canCreateCampaign" :show="creating" @close="creating = false" />
     </AdminLayout>
 </template>

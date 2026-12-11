@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\Commercial\PreviewController as CommercialPreview
 use App\Http\Controllers\Admin\Commercial\ProductController as CommercialProductController;
 use App\Http\Controllers\Admin\Commercial\ProposalController as CommercialProposalController;
 use App\Http\Controllers\Admin\Commercial\SettingsController as CommercialSettingsController;
+use App\Http\Controllers\Admin\CompanyCampaignController;
 use App\Http\Controllers\Admin\CompanyContactController;
 use App\Http\Controllers\Admin\CompanyController;
 use App\Http\Controllers\Admin\CompanyEmployeeController;
@@ -179,6 +180,12 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
     Route::post('avisos/excluir-todos', [AdminCompanyNoticeController::class, 'destroyAll'])->name('notices.destroy-all');
 
     Route::get('noticias', NewsFeedController::class)->name('news.feed');
+
+    // Criar campanha NR-1 pelo admin: a mesma permissão de excluir campanha (fora do grupo, para não exigir criar).
+    Route::middleware('admin.can:companies,delete')->controller(CompanyCampaignController::class)->group(function () {
+        Route::get('companies/{company}/campanhas/criar', 'create')->name('companies.campaigns.create');
+        Route::post('companies/{company}/campanhas/criar', 'store')->name('companies.campaigns.store');
+    });
 
     Route::middleware('admin.can:companies')->group(function () {
         Route::get('avaliacoes-clientes', [ClientEvaluationController::class, 'index'])

@@ -18,6 +18,8 @@ Route::middleware(['web'])->prefix('nr1')->name('nr1.')->group(function () {
         Route::get('/', [ShellController::class, 'index'])->name('index');
         // Talents: escolha de empresa quando não há uma em foco (só nome e quantidade de campanhas).
         Route::get('empresas', [ShellController::class, 'companies'])->name('empresas');
+        // «Criar nova pesquisa»: empresas elegíveis para uma campanha nova (JSON; mesma permissão da criação).
+        Route::get('empresas/campanha-nova', [ShellController::class, 'campaignCompanies'])->name('campaign-companies');
         // A seção «Documentos» foi incorporada ao «Parecer»: a URL antiga só redireciona (mantém empresa/campanha).
         Route::get('documentos', [LegacyUrlRedirectController::class, 'shellDocuments'])->name('documentos');
         // A URL antiga leva a «Soluções Talents» na Visão geral (Talents, #solucoes-talents) ou aos serviços do Plano de ação (#servicos-contrataveis).

@@ -57,7 +57,7 @@ describe('NR-1: scroll único', () => {
             'resources/js/Components/Nr1SurveyResultsPanel.vue',
             'resources/js/Pages/Nr1/Section.vue',
         ];
-        const allowedModals = new Set(['resources/js/Components/Nr1Legacy/LaudoBody.vue', 'resources/js/Components/Nr1Legacy/Nr1DocumentPreviewModal.vue']);
+        const allowedModals = new Set(['resources/js/Components/Nr1Legacy/LaudoBody.vue', 'resources/js/Components/Nr1Legacy/Nr1DocumentPreviewModal.vue', 'resources/js/Components/Nr1Shell/NewCampaignModal.vue']);
         const offenders = files.filter((file) => !allowedModals.has(file) && /overflow-y-(auto|scroll)|\boverflow-(auto|scroll)\b|max-h-\[/.test(read(file)));
         assert.deepEqual(offenders, []);
     });

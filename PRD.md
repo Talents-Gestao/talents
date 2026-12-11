@@ -1723,6 +1723,7 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 **Contexto (`Nr1ShellContext`):**
 
 - Talents: empresa e campanha vêm da query `empresa`/`campanha` e ficam lembradas na sessão (os itens do menu também levam a query). Padrão: a campanha de coleta mais recente (por data de início). Abrir `/nr1/empresas` limpa o foco (`clearTalentsFocus`); «Abertas recentemente» permanece.
+- **«Criar nova pesquisa»** (em `/nr1/empresas`): para quem tem `companies:delete` (a mesma permissão que exclui campanha; só visualizar não basta). O seletor lista empresas **ativas com o módulo NR-1** do inquilino, com busca e teclado; mostra a quantidade de campanhas e «Já tem campanha ativa» (que não impede criar outra) e desabilita a empresa «Sem modelo vinculado». Abre `/admin/companies/{company}/campanhas/criar`, com o mesmo formulário e as mesmas regras do portal (`CreateSurveyCampaign`), recusando no servidor empresa inativa, sem NR-1, de outro inquilino ou modelo que não seja dela; depois de criar, abre o painel NR-1 da campanha.
 - Empresa: entra direto na própria empresa (ignora `empresa` da URL) e só enxerga campanhas **publicadas** (ou que não exigem publicação). Padrão: a mais recente publicada. Uma campanha mais nova ainda não publicada nunca é padrão, não entra no seletor, não abre por `?campanha=` e o nome dela não vai no payload.
 - Comercial: sem empresa em foco.
 
@@ -2876,7 +2877,7 @@ Critério de pronto para qualquer entrega: testes verdes, build do frontend sem 
 ### 19.2 Pendências conhecidas de produto
 
 1. ~~**Escolha do método V11 na criação da campanha.**~~ Resolvido: o método segue o template (8.4.1), e o template V11 vem pré-selecionado. Em produção depende de importar o instrumento, homologar a polaridade (item 3) e vincular o template às empresas.
-2. **Criação de campanha a partir do painel NR-1:** o menu leva ao painel, que não tem atalho para «Nova campanha»; a criação só é alcançável por `/client/surveys/create`. Definir a entrada definitiva.
+2. **Criação de campanha a partir do painel NR-1:** a Talents cria por «Criar nova pesquisa» em `/nr1/empresas`; dentro do painel não há atalho, e a empresa só cria por `/client/surveys/create`.
 3. **Homologação técnica do instrumento V11** (redação, polaridade, faixas, pesos) pela responsável técnica, seguida de `nr1:accept-polarity`.
 4. **Textos de Soluções** (3 serviços e 6 regras) aguardando aprovação da gestora.
 5. ~~**Aprovar/solicitar alteração no painel** ou só em `/revisao`; identificação definitiva da PASSEG (decisão D11).~~ Encerrado: a revisão externa foi removida em 04/12/2026.
@@ -3137,6 +3138,8 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | Método | URI | Nome | Proteção | Tela |
 |--------|-----|------|----------|------|
 | DELETE | `/admin/companies/{company}/surveys/{survey}` | `admin.companies.surveys.destroy` | auth · admin.can:companies | — |
+| GET | `/admin/companies/{company}/campanhas/criar` | `admin.companies.campaigns.create` | auth · admin.can:companies,delete | `Admin/Companies/Campaigns/Create` |
+| POST | `/admin/companies/{company}/campanhas/criar` | `admin.companies.campaigns.store` | auth · admin.can:companies,delete | — |
 | PUT | `/admin/companies/{company}/surveys/{survey}/action-plan` | `admin.companies.surveys.action-plan.update` | auth · admin.can:companies | — |
 | GET | `/admin/companies/{company}/surveys/{survey}/action-plan` | — | auth | — |
 | GET/POST | `/admin/companies/{company}/surveys/{survey}/action-plan/document-pdf` | `admin.companies.surveys.action-plan.document-pdf` | auth · admin.can:companies | — |

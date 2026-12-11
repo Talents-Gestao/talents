@@ -55,7 +55,11 @@ watch(
             releaseScrollLock();
             backdropPointerDown.value = false;
 
+            // Só fecha se continuar fechado: aberto de novo dentro dos 200 ms, o fechamento atrasado o derrubaria.
             setTimeout(() => {
+                if (props.show) {
+                    return;
+                }
                 dialog.value?.close();
                 showSlot.value = false;
             }, 200);
