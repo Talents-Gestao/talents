@@ -15,6 +15,12 @@ final class InvitationPassword
         return Password::broker(self::BROKER)->createToken($user);
     }
 
+    /** Apaga o link de convite do usuário (ex.: o e-mail com ele não chegou a sair). */
+    public static function deleteToken(CanResetPassword $user): void
+    {
+        Password::broker(self::BROKER)->deleteToken($user);
+    }
+
     public static function setPasswordUrl(User $user, string $token): string
     {
         return route('password.reset', ['token' => $token]).'?email='.urlencode($user->email);

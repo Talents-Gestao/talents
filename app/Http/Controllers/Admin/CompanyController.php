@@ -6,6 +6,7 @@ use App\Actions\Company\CreateCompanyWithAdmin;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\ResendCompanyInvitation;
 use App\Enums\UserRole;
+use App\Exceptions\InvitationNotSentException;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\CompanyEmployee;
@@ -143,9 +144,10 @@ class CompanyController extends Controller
         $result = $createCompany->execute($data);
         $company = $result['company'];
 
-        $mailMessage = $result['invitation_error'] === null
+        // Sem o texto da exceção na tela (pode trazer host e porta do SMTP): o detalhe já foi para o log.
+        $mailMessage = ! $result['invitation_failed']
             ? ' Empresa criada. O primeiro administrador da empresa receberá um e-mail com o link para definir a senha e acessar o portal.'
-            : ' Empresa e usuário administrador criados, mas o e-mail de convite não pôde ser enviado. Verifique o SMTP em Configurações ou defina a senha manualmente. Erro: '.$result['invitation_error'];
+            : ' Empresa e administrador criados, mas o e-mail de convite não pôde ser enviado. Verifique o SMTP em Configurações e use «Reenviar convite».';
 
         return redirect()->route('admin.companies.show', $company)->with('success', 'Empresa criada.'.$mailMessage);
     }
@@ -464,12 +466,18 @@ class CompanyController extends Controller
 
         try {
             $this->resendCompanyInvitation->execute($company);
+        } catch (InvitationNotSentException $e) {
+            // Motivo conhecido, com mensagem escrita para a tela (ex.: SMTP não configurado em produção).
+            return redirect()
+                ->back()
+                ->with('error', 'Não foi possível reenviar o convite. '.$e->getMessage());
         } catch (\Throwable $e) {
+            // Falha de envio: o detalhe (host, porta, resposta do servidor) fica só no log.
             report($e);
 
             return redirect()
                 ->back()
-                ->with('error', 'Não foi possível reenviar o convite. Erro: '.$e->getMessage());
+                ->with('error', 'Não foi possível reenviar o convite agora. Verifique o SMTP em Configurações e tente de novo.');
         }
 
         $message = $admin->hasCompletedRegistration()

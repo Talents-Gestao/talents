@@ -904,6 +904,10 @@ Lead incluído manualmente também gera aviso «novo lead».
 2. O sistema cria o primeiro usuário `company_admin` com workspace da empresa e envia `CompanyAdminInvitationMail`.
 3. «Reenviar convite» (`POST …/resend-invitation`) gera novo link.
 
+**E-mail de login na forma única** (`App\Support\EmailAddress`, 11/12/2026): no cadastro e na edição da empresa, na conversão de lead e nos Acessos, o e-mail é gravado e procurado sem espaços e em minúsculas; «Ana@X.com » é a conta de «ana@x.com» (reaproveitada, nunca uma segunda), e e-mail já usado em outra grafia é recusado. O login aceita o e-mail com maiúsculas e continua abrindo contas antigas gravadas assim. Contas já duplicadas não são unidas sozinhas: `php artisan users:duplicate-emails` (somente leitura; em todos os inquilinos com `tenants:run "users:duplicate-emails"`) lista os grupos por `lower(trim(email))`, com ids e empresas, para a decisão manual.
+
+**Falha no envio do convite** (cadastro da empresa, conversão de lead e «Reenviar convite»): a tela mostra só uma mensagem amigável («…o e-mail de convite não pôde ser enviado. Verifique o SMTP em Configurações e use «Reenviar convite».»), sem o texto técnico da exceção, que vai para o log; o link criado para esse envio é apagado, para não ficar valendo um convite que não saiu. No «Reenviar convite», motivos conhecidos (`InvitationNotSentException`: empresa sem administrador, ou SMTP não configurado em produção com driver `log`/`array`) mostram a própria mensagem, sem gerar link. Quando o envio de um reenvio falha, o link anterior também deixa de valer (o novo já o tinha substituído).
+
 **Troca do e-mail do administrador** (campo «E-mail do administrador da empresa», que é também o contato, `companies.contact_email`): se o campo mudar e o cadastro do administrador estiver pendente, o login (`users.email`) muda junto, na mesma transação, e o convite do e-mail antigo deixa de valer; nada é enviado sozinho. E-mail já usado por outro usuário do inquilino é recusado sem gravar nada. Com o cadastro concluído, ou com o administrador tendo acesso fora da empresa, o login não muda e a tela avisa. Qualquer troca de `users.email` apaga os tokens de senha e convite do endereço anterior.
 4. A empresa recebe a assinatura escolhida e os módulos marcados no cadastro (pré-preenchidos por ela); o portal segue os módulos da empresa (2.4).
 
@@ -931,6 +935,8 @@ Lead incluído manualmente também gera aviso «novo lead».
 | Excluir empresa | Confirmação da exclusão, sem lista de destinos |
 
 A revogação de compartilhamentos com revisores (`DELETE …/document-shares/{share}`) saiu com a revisão externa (04/12/2026).
+
+**Excluir empresa** (`DELETE /admin/companies/{company}`, `App\Actions\Company\DeleteCompany`, tudo numa transação): some só o que é da empresa. Quem só tinha acesso a ela perde a conta; quem também tem acesso a outra empresa ou à equipe Talents perde apenas o vínculo com ela, e o workspace principal (colunas legadas `users.company_id`/`role`) passa para o vínculo que sobrou. Na empresa vinculada a um inquilino pelo CNPJ (PASSEG), os logins que os Acessos dela criaram lá são desativados na mesma transação (auditoria com motivo `empresa_excluida`; os dados de lá ficam). Qualquer falha desfaz tudo e a tela mostra «Não foi possível excluir a empresa. Nada foi alterado; tente de novo em instantes.».
 
 **Excluir campanha NR-1:** `DELETE /admin/companies/{company}/surveys/{survey}` executa `ArchiveAndDeleteSurvey` (arquiva e faz soft delete, registrando quem excluiu).
 

@@ -179,9 +179,10 @@ class LandingInterestSubmissionController extends Controller
         }
 
         $message = "Lead convertido: empresa «{$companyName}» criada."
-            .($result['invitation_error'] === null
+            .(! $result['invitation_failed']
                 ? " O convite de acesso ao portal foi enviado para {$email}."
-                : ' O e-mail de convite não pôde ser enviado; reenvie em Acessos da empresa. Erro: '.$result['invitation_error']);
+                // Sem o texto da exceção (pode trazer host e porta do SMTP): o detalhe já foi para o log.
+                : ' O e-mail de convite não pôde ser enviado; reenvie em Acessos da empresa.');
 
         return redirect()->route('admin.companies.show', $result['company'])->with('success', $message);
     }

@@ -32,7 +32,8 @@ final class CreateCompanyWithAdmin
      * @param  array<string, mixed>  $data  Campos já validados; `name` e `contact_email` obrigatórios.
      *                                      `admin_name` (opcional) é o nome do primeiro administrador.
      * @param  (callable(Company): void)|null  $afterCreate  Roda na mesma transação, depois de criar empresa e administrador.
-     * @return array{company: Company, admin: User, invitation_error: string|null}
+     * @return array{company: Company, admin: User, invitation_failed: bool} `invitation_failed`: o convite não saiu
+     *                                                                       (detalhe só no log; nenhum link fica valendo)
      */
     public function execute(array $data, ?callable $afterCreate = null): array
     {
@@ -93,7 +94,7 @@ final class CreateCompanyWithAdmin
             return [$company, $admin];
         });
 
-        $invitationError = null;
+        $invitationFailed = false;
         try {
             $token = InvitationPassword::createToken($admin);
             $resetUrl = InvitationPassword::setPasswordUrl($admin, $token);
@@ -101,9 +102,16 @@ final class CreateCompanyWithAdmin
             Mail::to($admin->email)->send(new CompanyAdminInvitationMail($admin, $company, $resetUrl));
         } catch (\Throwable $e) {
             report($e);
-            $invitationError = $e->getMessage();
+            $invitationFailed = true;
+
+            // O link não saiu: não fica valendo. «Reenviar convite» cria outro.
+            try {
+                InvitationPassword::deleteToken($admin);
+            } catch (\Throwable $cleanup) {
+                report($cleanup);
+            }
         }
 
-        return ['company' => $company, 'admin' => $admin, 'invitation_error' => $invitationError];
+        return ['company' => $company, 'admin' => $admin, 'invitation_failed' => $invitationFailed];
     }
 }
