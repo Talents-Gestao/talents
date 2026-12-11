@@ -3,6 +3,7 @@
     $leadText = collect($lead)->pluck('text')->implode('');
     $visibleRows = array_values(array_filter($rows, fn ($row) => filled($row['value'] ?? null)));
 @endphp
+<x-email.plain>
 {!! $heading !!}
 
 Olá,
@@ -19,7 +20,4 @@ Olá,
 
 @endif
 {!! $actionLabel !!}: {!! $actionUrl !!}
-
---
-{{ $tenantBrand['legal_name'] }}
-Este é um e-mail automático enviado pelo sistema {{ $tenantBrand['name'] }}.
+</x-email.plain>

@@ -9,6 +9,6 @@
         ['label' => 'Telefone / WhatsApp', 'value' => $phone ?: '—'],
         ['label' => 'Empresa', 'value' => $company ?: '—'],
     ]" />
-    <p style="margin: 0 0 8px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 16px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #632a7e;">Mensagem</p>
+    <p style="margin: 0 0 8px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 16px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: {{ $tenantBrand['palette']['primary_text'] }};">Mensagem</p>
     <x-email.notice><span style="white-space: pre-wrap;">{{ $submitterMessage ?: '—' }}</span></x-email.notice>
 </x-email.layout>

@@ -35,6 +35,7 @@ class TaskDueReminderNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Talents — Lembrete: cartão com vencimento próximo')
             ->line('O cartão «'.$this->card->title.'» tem data prevista em '.$due.'.')
-            ->action('Abrir quadro', $url);
+            ->action('Abrir quadro', $url)
+            ->view(['mail.notification', 'mail.notification-text']);
     }
 }

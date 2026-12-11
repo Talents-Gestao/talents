@@ -36,7 +36,6 @@ class BrandPaletteRulesTest extends TestCase
         'resources/js/Pages/NossosClientes.vue' => ['*'],
         'resources/js/Components/Landing/' => ['*'],
         'resources/js/Pages/Landing/' => ['*'],
-        'resources/views/mail/landing-interest.blade.php' => ['*'],
         // Modelos jurídicos de contrato (conteúdo versionado e gravado por contrato; Comercial só existe na Talents).
         'app/Support/CanonicalContractTemplates.php' => ['*'],
         'app/Services/Commercial/ContractPlaceholderService.php' => ['*'],

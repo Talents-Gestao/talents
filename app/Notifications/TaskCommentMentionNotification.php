@@ -41,6 +41,7 @@ class TaskCommentMentionNotification extends Notification implements ShouldQueue
             ->subject('Talents — Mencionou-o num comentário em Tarefas')
             ->line($this->mentioner->name.' mencionou-o no cartão «'.$this->card->title.'».')
             ->line('Comentário: '.str($this->comment->body)->limit(200))
-            ->action('Ver quadro', $url);
+            ->action('Ver quadro', $url)
+            ->view(['mail.notification', 'mail.notification-text']);
     }
 }

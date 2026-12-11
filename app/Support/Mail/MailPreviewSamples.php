@@ -14,6 +14,7 @@ use App\Mail\LandingInterestMail;
 use App\Mail\MfaResetMail;
 use App\Mail\MfaSecurityMail;
 use App\Mail\Nr1NoticeMail;
+use App\Mail\SmtpTestMail;
 use App\Mail\UserInvitationMail;
 use App\Models\ClientEvaluation;
 use App\Models\Company;
@@ -60,6 +61,7 @@ class MailPreviewSamples
         ];
 
         return [
+            'smtp-test' => ['label' => 'Teste de SMTP (SmtpTestMail)', 'make' => fn () => new SmtpTestMail],
             'user-invitation' => ['label' => 'Convite de usuário (UserInvitationMail)', 'make' => fn () => new UserInvitationMail($user(), $company(), url('/reset-password/exemplo'))],
             'user-invitation-reset' => ['label' => 'Redefinição de senha (UserInvitationMail)', 'make' => fn () => new UserInvitationMail($user(true), null, url('/reset-password/exemplo'))],
             'company-admin-invitation' => ['label' => 'Acesso ao portal da empresa (CompanyAdminInvitationMail)', 'make' => fn () => new CompanyAdminInvitationMail($user(), $company(), url('/reset-password/exemplo'))],

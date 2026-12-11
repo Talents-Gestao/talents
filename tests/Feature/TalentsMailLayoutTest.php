@@ -37,7 +37,7 @@ class TalentsMailLayoutTest extends TestCase
         $samples = MailPreviewSamples::all();
         $covered = collect($samples)->map(fn (array $sample) => get_class(($sample['make'])()))->unique()->values();
         $mailables = collect(glob(app_path('Mail/*.php')))->map(fn (string $file) => 'App\\Mail\\'.basename($file, '.php'))->sort()->values();
-        $this->assertCount(11, $mailables); // ExternalReviewerInvitationMail saiu com a revisão externa (04/12/2026).
+        $this->assertCount(12, $mailables); // ExternalReviewerInvitationMail saiu com a revisão externa (04/12/2026).
         $this->assertSame($mailables->all(), $covered->sort()->values()->all(), 'Todo Mailable tem exemplo na pré-visualização.');
 
         foreach ($samples as $key => $sample) {
