@@ -65,8 +65,10 @@
 .nr1-shell .n1-q-top { display: flex; gap: 9px; align-items: flex-start; margin-bottom: 7px; }
 .nr1-shell .n1-q-num { font-size: var(--n1-text-eyebrow); font-weight: var(--n1-weight-strong); border-radius: 7px; padding: 3px 7px; flex: 0 0 auto; }
 .nr1-shell .n1-q-text { font-size: var(--n1-text-action); font-weight: var(--n1-weight-label); line-height: 1.4; }
-.nr1-shell .n1-stack { height: 15px; display: flex; border-radius: 99px; overflow: hidden; background: rgb(var(--brand-f1edf4)); }
-.nr1-shell .n1-stack span { display: block; height: 100%; min-width: 0; }
+/* Barra empilhada de distribuição. Nome próprio: «n1-stack» é só espaçamento (nr1-shell.css) e, quando coincidia com esta
+   regra, cortava em 15px o aviso e a faixa de KPIs que o usavam. */
+.nr1-shell .n1-stackbar { height: 15px; display: flex; border-radius: 99px; overflow: hidden; margin-bottom: var(--n1-space-4); background: rgb(var(--brand-f1edf4)); }
+.nr1-shell .n1-stackbar span { display: block; height: 100%; min-width: 0; }
 .nr1-shell .n1-q-bottom { display: flex; justify-content: space-between; font-size: var(--n1-text-support); margin-top: 6px; }
 .nr1-shell .n1-q-unfav { color: rgb(var(--brand-8a5a8f)); font-weight: 700; }
 .nr1-shell .n1-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--n1-text-support); color: var(--n1-support); }

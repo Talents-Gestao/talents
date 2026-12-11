@@ -1,5 +1,5 @@
 /* Shell NR-1, Etapa D: Documentos, Soluções e Oportunidades. Escopado em .nr1-shell. */
-.nr1-shell .n1-notice { border-radius: 12px; padding: 12px 15px; font-size: var(--n1-text-body); line-height: 1.5; border: 1px solid; }
+.nr1-shell .n1-notice { border-radius: 12px; padding: 12px 15px; font-size: var(--n1-text-body); line-height: 1.5; border: 1px solid; flex-shrink: 0; }
 .nr1-shell .n1-notice.warn { background: #fff1d7; color: #7a4a08; border-color: #f0d9a8; }
 .nr1-shell .n1-tag { display: inline-block; border-radius: 6px; border: 1px solid var(--n1-line); font-size: var(--n1-text-badge); color: var(--n1-support); padding: var(--n1-space-1) var(--n1-space-2); font-weight: var(--n1-weight-label); }
 .nr1-shell .n1-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; margin-right: 6px; }
