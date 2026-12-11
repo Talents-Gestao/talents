@@ -94,3 +94,14 @@ export function monogramColors(hex) {
 
     return { background, color: contrastRatio(rgb, white) >= contrastRatio(rgb, ink) ? '#ffffff' : '#0f172a' };
 }
+
+/** Próximo item destacado no seletor «Criar nova pesquisa» (setas, Home e End); a lista dá a volta. */
+export function nextOption(key, index, total) {
+    if (total <= 0) return -1;
+    if (key === 'Home') return 0;
+    if (key === 'End') return total - 1;
+    if (key === 'ArrowDown') return index >= total - 1 ? 0 : index + 1;
+    if (key === 'ArrowUp') return index <= 0 ? total - 1 : index - 1;
+
+    return index;
+}

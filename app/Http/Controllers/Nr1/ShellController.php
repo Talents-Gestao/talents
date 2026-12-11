@@ -16,6 +16,7 @@ use App\Services\PsychosocialDashboardBuilder;
 use App\Services\SurveyPublicEntry;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\Nr1ServiceCards;
+use App\Support\Nr1Shell\Nr1CampaignStart;
 use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\Nr1Shell\Nr1ShellCampaignStatus;
 use App\Support\Nr1Shell\Nr1ShellCompanyPicker;
@@ -74,10 +75,19 @@ class ShellController extends Controller
         Nr1ShellContext::clearTalentsFocus($request);
 
         return Inertia::render('Nr1/Companies', [
+            'canCreateCampaign' => Nr1CampaignStart::allowedFor($user),
             // Adiado: a tela abre com o skeleton e recebe os cartões em seguida (com estado de erro se falhar).
             'companies' => Inertia::defer(fn () => Nr1ShellCompanyPicker::cards()),
             'recentIds' => Nr1ShellContext::recentCompanyIds($request),
         ]);
+    }
+
+    /** Empresas do seletor «Criar nova pesquisa» (JSON, carregado quando o seletor abre). */
+    public function campaignCompanies(Request $request): JsonResponse
+    {
+        abort_unless(Nr1CampaignStart::allowedFor($request->user()), 403);
+
+        return response()->json(['companies' => Nr1CampaignStart::companies()]);
     }
 
     public function show(Request $request, string $section, Nr1ShellPageData $pages): Response|RedirectResponse
