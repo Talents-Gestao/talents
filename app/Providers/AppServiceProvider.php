@@ -113,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
             fn ($view) => $view->with('tenantBrand', TenantBrand::current() + [
                 'palette' => TenantBrand::palette(),
                 'doc' => TenantBrand::documentColors(),
+                'email' => TenantBrand::email(),
             ]),
         );
 

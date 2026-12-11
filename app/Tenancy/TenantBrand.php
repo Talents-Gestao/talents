@@ -134,6 +134,38 @@ final class TenantBrand
     }
 
     /**
+     * Cabeçalho e botão dos e-mails (config `brand.email`): barra, logo que contrasta com ela (URL absoluta) e cor do
+     * botão. A Talents usa o que está no config; no inquilino, o botão segue a cor principal dele, e um logo enviado
+     * pelo Owner sai sobre a barra clara. Inquilino sem `brand.email` também cai na barra clara com o logo dele.
+     *
+     * @return array{bar_color: string, accent: string, on_accent: string, logo_url: string|null, logo_width: int, logo_height: int|null}
+     */
+    public static function email(): array
+    {
+        $tenant = app(TenantManager::class)->current();
+        $brand = self::current();
+        $config = is_array($tenant->brand['email'] ?? null) ? $tenant->brand['email'] : [];
+        $palette = self::palette();
+
+        $uploaded = ! $tenant->isDefault && self::string(self::overrides()['logo_path'] ?? null) !== null;
+        $logo = $uploaded ? null : self::string($config['logo'] ?? null);
+
+        return [
+            'bar_color' => ($logo !== null ? self::string($config['bar_color'] ?? null) : null) ?? '#f4f6fa',
+            'accent' => ($tenant->isDefault ? self::string($config['accent'] ?? null) : null) ?? $palette['primary'],
+            'on_accent' => $palette['on_primary'],
+            // Talents por url(), como sempre; inquilino por asset(), igual ao logo das telas.
+            'logo_url' => match (true) {
+                $logo === null => $brand['logo_url'],
+                $tenant->isDefault => url($logo),
+                default => asset($logo),
+            },
+            'logo_width' => $logo !== null ? (int) ($config['logo_width'] ?? 168) : 168,
+            'logo_height' => $logo !== null && isset($config['logo_height']) ? (int) $config['logo_height'] : null,
+        ];
+    }
+
+    /**
      * Tons de marca nos PDFs e e-mails → tom equivalente da marca do inquilino (na Talents, o próprio tom). As views
      * usam `$tenantBrand['doc']['4a2070']` (token de resources/css/tokens.css, sem o «#») no lugar do hex.
      *

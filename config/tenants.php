@@ -32,6 +32,14 @@ return [
                 'logo' => 'images/logo.png',
                 'website' => 'www.talentsgestao.com',
                 'contact_email' => 'contato@talentsgestao.com',
+                // Cabeçalho dos e-mails: barra roxa com o logo inteiro em branco; o botão usa a mesma cor.
+                'email' => [
+                    'bar_color' => '#542168',
+                    'accent' => '#542168',
+                    'logo' => 'mail/talents-branco.png',
+                    'logo_width' => 168,
+                    'logo_height' => 66,
+                ],
             ],
         ],
 
@@ -65,6 +73,14 @@ return [
                 'icon' => 'brands/passeg/icon.png',
                 'website' => null,
                 'contact_email' => null,
+                // Cabeçalho dos e-mails: não existe logo branco da PASSEG, então barra clara com o logo original
+                // (azul-marinho sobre #F4F6FA). O botão usa a cor principal do inquilino.
+                'email' => [
+                    'bar_color' => '#F4F6FA',
+                    'logo' => 'mail/passeg.png',
+                    'logo_width' => 180,
+                    'logo_height' => 49,
+                ],
             ],
         ],
 

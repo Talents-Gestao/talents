@@ -67,8 +67,9 @@ class TenantBrandOutputTest extends TestCase
         $this->assertStringNotContainsString('Talents', $html);
         $this->assertStringNotContainsString('talentsgestao', $html);
         $this->assertStringNotContainsString('images/logo.png', $html);
-        // Sem logo enviado pelo Owner: o logo padrão da PASSEG.
-        $this->assertStringContainsString('/brands/passeg/logo.png', $html);
+        // Sem logo enviado pelo Owner: o PNG de e-mail da PASSEG (logo original) sobre a barra clara.
+        $this->assertStringContainsString('/mail/passeg.png', $html);
+        $this->assertStringContainsString('bgcolor="#F4F6FA"', $html);
     }
 
     public function test_passeg_sender_uses_the_brand_name_then_the_configured_sender_and_reply_to(): void

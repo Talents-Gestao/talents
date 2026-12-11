@@ -48,7 +48,8 @@ class TalentsMailLayoutTest extends TestCase
 
             $html = $mailable->render();
             $this->assertStringContainsString('<table role="presentation"', $html, $key);
-            $this->assertStringContainsString('src="'.url('images/logo.png').'"', $html, $key);
+            $this->assertStringContainsString('src="'.url('mail/talents-branco.png').'"', $html, $key);
+            $this->assertStringContainsString('bgcolor="#542168"', $html, $key);
             $this->assertStringContainsString('alt="Talents"', $html, $key);
             $this->assertStringContainsString('Talents Gestão de Pessoas', $html, $key);
             $this->assertStringContainsString('max-width: 600px', $html, $key);
