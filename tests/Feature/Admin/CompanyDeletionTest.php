@@ -99,13 +99,7 @@ class CompanyDeletionTest extends TestCase
         app(WorkspaceManager::class)->createCompanyWorkspace($shared, $b->id, UserRole::CompanyUser);
         Company::deleting(fn () => throw new \RuntimeException('falha simulada'));
 
-        $this->withoutExceptionHandling();
-        try {
-            $this->destroy($a);
-            $this->fail('A exclusão deveria ter falhado.');
-        } catch (\RuntimeException $e) {
-            $this->assertSame('falha simulada', $e->getMessage());
-        }
+        $this->destroy($a)->assertSessionHas('error', 'Não foi possível excluir a empresa. Nada foi alterado; tente de novo em instantes.');
 
         $this->assertModelExists($a);
         $this->assertModelExists($onlyA);

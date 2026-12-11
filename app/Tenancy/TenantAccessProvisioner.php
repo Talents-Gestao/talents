@@ -123,15 +123,7 @@ class TenantAccessProvisioner
         }
 
         try {
-            $user = $this->tenants->run($tenant, function () use ($source) {
-                $user = $this->linkedUser($source);
-                if ($user === null || ! $user->is_active) {
-                    return null;
-                }
-                $this->applyActive($user, false);
-
-                return $user;
-            });
+            $user = $this->deactivateLinkedUser($tenant, $source);
         } catch (\Throwable $e) {
             $this->fail($tenant, $company, $source, $actor, $e);
 
@@ -141,6 +133,38 @@ class TenantAccessProvisioner
         if ($user !== null) {
             $this->audit($tenant, TenantAccessAuditLog::ACTION_DEACTIVATED, $company, $source, $user, $actor, ['reason' => 'acesso_removido']);
         }
+    }
+
+    /**
+     * Empresa excluída na Talents: desativa o login do inquilino como {@see deactivate()}, mas a falha sobe, para a
+     * exclusão (na mesma transação) ser desfeita inteira em vez de deixar logins ativos de uma empresa que sumiu.
+     */
+    public function deactivateForDeletedCompany(User $source, Company $company, ?User $actor = null): void
+    {
+        $tenant = $this->linkedTenantFor($company);
+        if ($tenant === null) {
+            return;
+        }
+
+        $user = $this->deactivateLinkedUser($tenant, $source);
+
+        if ($user !== null) {
+            $this->audit($tenant, TenantAccessAuditLog::ACTION_DEACTIVATED, $company, $source, $user, $actor, ['reason' => 'empresa_excluida']);
+        }
+    }
+
+    /** Desativa no inquilino o login criado pelo Acesso de $source; devolve-o, ou null se não havia o que mudar. */
+    private function deactivateLinkedUser(Tenant $tenant, User $source): ?User
+    {
+        return $this->tenants->run($tenant, function () use ($source) {
+            $user = $this->linkedUser($source);
+            if ($user === null || ! $user->is_active) {
+                return null;
+            }
+            $this->applyActive($user, false);
+
+            return $user;
+        });
     }
 
     /**

@@ -423,11 +423,21 @@ class CompanyController extends Controller
         return [true, null];
     }
 
-    public function destroy(Company $company, DeleteCompany $deleteCompany): RedirectResponse
+    public function destroy(Request $request, Company $company, DeleteCompany $deleteCompany): RedirectResponse
     {
-        $deleteCompany->execute($company);
+        // Mensagem na sessão da própria requisição: a desativação na PASSEG passa por outro inquilino.
+        try {
+            $deleteCompany->execute($company, $request->user());
+        } catch (\Throwable $e) {
+            report($e);
+            $request->session()->flash('error', 'Não foi possível excluir a empresa. Nada foi alterado; tente de novo em instantes.');
 
-        return redirect()->route('admin.companies.index')->with('success', 'Empresa removida.');
+            return redirect()->back();
+        }
+
+        $request->session()->flash('success', 'Empresa removida.');
+
+        return redirect()->route('admin.companies.index');
     }
 
     public function resendInvitation(Company $company): RedirectResponse
