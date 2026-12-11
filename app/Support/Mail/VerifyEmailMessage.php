@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Mail;
 
+use App\Tenancy\TenantBrand;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Lang;
@@ -18,7 +19,7 @@ final class VerifyEmailMessage extends VerifyEmail
     {
         return $this->buildMailMessage($url)
             ->greeting(Lang::get('Hello!'))
-            ->salutation(Lang::get('Regards,')."\n".config('app.name'))
+            ->salutation(Lang::get('Regards,')."\n".TenantBrand::name())
             ->view(['mail.notification', 'mail.notification-text']);
     }
 }

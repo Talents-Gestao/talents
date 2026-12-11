@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Mail;
 
+use App\Tenancy\TenantBrand;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Lang;
@@ -16,10 +17,10 @@ final class PasswordResetMessage extends ResetPassword
 {
     public function message(object $notifiable): MailMessage
     {
-        // Saudação e assinatura são as que o template padrão do Laravel escrevia.
+        // Saudação e assinatura são as que o template padrão do Laravel escrevia, assinadas com a marca do inquilino.
         return $this->buildMailMessage($this->resetUrl($notifiable))
             ->greeting(Lang::get('Hello!'))
-            ->salutation(Lang::get('Regards,')."\n".config('app.name'))
+            ->salutation(Lang::get('Regards,')."\n".TenantBrand::name())
             ->view(['mail.notification', 'mail.notification-text']);
     }
 }

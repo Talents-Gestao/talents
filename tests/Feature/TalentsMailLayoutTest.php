@@ -34,7 +34,7 @@ class TalentsMailLayoutTest extends TestCase
 
     public function test_every_mailable_has_a_sample_and_renders_html_and_text_in_the_shared_layout(): void
     {
-        $samples = MailPreviewSamples::all();
+        $samples = MailPreviewSamples::mailables();
         $covered = collect($samples)->map(fn (array $sample) => get_class(($sample['make'])()))->unique()->values();
         $mailables = collect(glob(app_path('Mail/*.php')))->map(fn (string $file) => 'App\\Mail\\'.basename($file, '.php'))->sort()->values();
         $this->assertCount(12, $mailables); // ExternalReviewerInvitationMail saiu com a revisão externa (04/12/2026).
