@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Company\CreateCompanyWithAdmin;
+use App\Actions\Company\DeleteCompany;
 use App\Actions\ResendCompanyInvitation;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -422,12 +423,9 @@ class CompanyController extends Controller
         return [true, null];
     }
 
-    public function destroy(Company $company): RedirectResponse
+    public function destroy(Company $company, DeleteCompany $deleteCompany): RedirectResponse
     {
-        DB::transaction(function () use ($company) {
-            User::query()->where('company_id', $company->id)->delete();
-            $company->delete();
-        });
+        $deleteCompany->execute($company);
 
         return redirect()->route('admin.companies.index')->with('success', 'Empresa removida.');
     }
