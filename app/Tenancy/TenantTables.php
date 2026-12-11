@@ -170,6 +170,8 @@ final class TenantTables
         'perception_onboarding_responses',
         'perception_employee_links',
         'perception_employee_responses',
+        'perception_owner_links',
+        'perception_owner_responses',
         'user_mfa_credentials',
         'user_mfa_recovery_codes',
         'user_permissions',
