@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Support\Companies\CompanyModuleAccess;
+use App\Support\EmailAddress;
 use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,8 @@ final class CreateCompanyWithAdmin
     {
         $state = $data['address_state'] ?? null;
         $state = is_string($state) && $state !== '' ? strtoupper($state) : null;
+        // O e-mail da empresa é o login do primeiro administrador: sempre na forma única.
+        $data['contact_email'] = EmailAddress::normalize($data['contact_email']);
 
         [$company, $admin] = DB::transaction(function () use ($data, $state, $afterCreate) {
             $company = Company::create([

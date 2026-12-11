@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserWorkspace;
+use App\Support\EmailAddress;
 use App\Support\WorkspaceManager;
 use App\Tenancy\TenantAccessProvisioner;
 use Illuminate\Http\RedirectResponse;
@@ -80,7 +81,7 @@ class CompanyUserController extends Controller
 
         try {
             [$user, $mailMessage] = DB::transaction(function () use ($validated, $company, $role, $active) {
-                $existingUser = User::query()->where('email', $validated['email'])->first();
+                $existingUser = EmailAddress::users($validated['email'])->orderBy('id')->first();
 
                 if ($existingUser) {
                     if ($this->workspaceManager->companyWorkspaceFor($existingUser, $company->id)) {
@@ -338,6 +339,11 @@ class CompanyUserController extends Controller
      */
     private function validatedUserPayload(Request $request, ?User $existing, Company $company): array
     {
+        // Gravado e procurado na forma única (sem espaços, minúsculas): «Ana@X.com» é a mesma conta de «ana@x.com».
+        if ($request->has('email')) {
+            $request->merge(['email' => EmailAddress::normalize($request->input('email'))]);
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -346,18 +352,18 @@ class CompanyUserController extends Controller
                 'email',
                 'max:255',
                 function (string $attribute, mixed $value, \Closure $fail) use ($existing, $company): void {
-                    $owner = User::query()->where('email', $value)->first();
+                    $owners = EmailAddress::users($value)->get();
 
-                    if (! $owner) {
-                        return;
-                    }
+                    foreach ($owners as $owner) {
+                        if ($existing && $owner->id === $existing->id) {
+                            continue;
+                        }
 
-                    if ($existing && $owner->id === $existing->id) {
-                        return;
-                    }
+                        if ($this->workspaceManager->companyWorkspaceFor($owner, $company->id)) {
+                            $fail('Este e-mail já está vinculado a esta empresa.');
 
-                    if ($this->workspaceManager->companyWorkspaceFor($owner, $company->id)) {
-                        $fail('Este e-mail já está vinculado a esta empresa.');
+                            return;
+                        }
                     }
                 },
             ],

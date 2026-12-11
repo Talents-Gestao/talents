@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\EmailAddress;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,7 +43,16 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        // Contas novas são gravadas em minúsculas (EmailAddress); as antigas podem ter maiúsculas. Tenta o e-mail como
+        // foi digitado (sem espaços) e, se não abrir, a forma em minúsculas. Conta como uma tentativa só.
+        $typed = trim((string) $this->input('email'));
+        $normalized = EmailAddress::normalize($typed);
+        $password = (string) $this->input('password');
+        $remember = $this->boolean('remember');
+        $authenticated = Auth::attempt(['email' => $typed, 'password' => $password], $remember)
+            || ($normalized !== $typed && Auth::attempt(['email' => $normalized, 'password' => $password], $remember));
+
+        if (! $authenticated) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
