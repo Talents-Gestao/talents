@@ -18,11 +18,19 @@ class SurveyAudienceLink extends Model
 
     public const AUDIENCE_LEADERS = 'lideres';
 
+    /**
+     * Público «Gestão»: o empresário que entra pelo link da empresa (PRD 7.14). Fica FORA de AUDIENCES de propósito:
+     * não é um público do NR-1 (sem treinamento, convite nem link na tela da campanha) e não faz a campanha deixar de
+     * aceitar o link geral. A resposta dele não tem setor, então entra no total e na participação, nunca num setor.
+     */
+    public const AUDIENCE_MANAGEMENT = 'gestao';
+
     public const AUDIENCES = [self::AUDIENCE_TEAM, self::AUDIENCE_LEADERS];
 
     public const LABELS = [
         self::AUDIENCE_TEAM => 'Time',
         self::AUDIENCE_LEADERS => 'Líderes',
+        self::AUDIENCE_MANAGEMENT => 'Gestão',
     ];
 
     protected $fillable = ['survey_id', 'audience', 'token', 'enabled', 'opens_at', 'closes_at'];

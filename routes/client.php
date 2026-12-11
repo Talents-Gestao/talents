@@ -43,6 +43,7 @@ use App\Http\Controllers\Client\Tasks\CardChecklistItemController as ClientTasks
 use App\Http\Controllers\Client\Tasks\CardCommentController as ClientTasksCardCommentController;
 use App\Http\Controllers\Client\Tasks\CardController as ClientTasksCardController;
 use App\Http\Controllers\Client\Tasks\CardMoveController as ClientTasksCardMoveController;
+use App\Http\Controllers\Client\OwnerInviteController;
 use App\Http\Controllers\Client\TeamInviteController;
 use App\Http\Controllers\Client\UserController;
 use App\Http\Controllers\Client\VozDoTimeController;
@@ -59,6 +60,14 @@ Route::middleware(['auth', 'verified', 'company'])->prefix('client')->name('clie
         Route::post('liberar', [TeamInviteController::class, 'release'])->name('release');
         Route::post('desativar', [TeamInviteController::class, 'deactivate'])->name('deactivate');
         Route::post('regerar', [TeamInviteController::class, 'regenerate'])->name('regenerate');
+    });
+
+    // Card «Link do empresário» (jornada por link, PRD 7.14): só company_admin, sempre a empresa do workspace ativo.
+    Route::middleware('company_admin')->prefix('link-do-empresario')->name('owner-invite.')->group(function () {
+        Route::get('qr', [OwnerInviteController::class, 'qr'])->name('qr');
+        Route::post('liberar', [OwnerInviteController::class, 'release'])->name('release');
+        Route::post('desativar', [OwnerInviteController::class, 'deactivate'])->name('deactivate');
+        Route::post('regerar', [OwnerInviteController::class, 'regenerate'])->name('regenerate');
     });
 
     Route::get('avisos', [ClientCompanyNoticeController::class, 'index'])->name('notices.index');

@@ -22,7 +22,8 @@ const props = defineProps({
 });
 
 const sections = props.survey.template.sections.filter((s) => s.questions?.length);
-const hasDepartments = Boolean(props.survey.company?.departments?.length);
+// Empresário pelo link da empresa (público «Gestão»): sem setor, para ficar fora das médias por setor.
+const hasDepartments = props.audience !== 'gestao' && Boolean(props.survey.company?.departments?.length);
 
 // Campanha V11 («Minha jornada»): uma afirmação por etapa. Campanhas antigas: uma dimensão por etapa.
 const perQuestion = props.journey !== null;

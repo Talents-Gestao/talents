@@ -334,6 +334,13 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
             ->middleware('admin.can:companies,edit')->name('companies.perception.deactivate');
         Route::post('companies/{company}/boas-vindas/regerar', [CompanyPerceptionController::class, 'regenerate'])
             ->middleware('admin.can:companies,edit')->name('companies.perception.regenerate');
+        Route::get('companies/{company}/boas-vindas/empresario/qr', [CompanyPerceptionController::class, 'ownerQr'])->name('companies.perception.owner.qr');
+        Route::post('companies/{company}/boas-vindas/empresario/liberar', [CompanyPerceptionController::class, 'ownerRelease'])
+            ->middleware('admin.can:companies,edit')->name('companies.perception.owner.release');
+        Route::post('companies/{company}/boas-vindas/empresario/desativar', [CompanyPerceptionController::class, 'ownerDeactivate'])
+            ->middleware('admin.can:companies,edit')->name('companies.perception.owner.deactivate');
+        Route::post('companies/{company}/boas-vindas/empresario/regerar', [CompanyPerceptionController::class, 'ownerRegenerate'])
+            ->middleware('admin.can:companies,edit')->name('companies.perception.owner.regenerate');
         Route::get('companies/{company}/users', [CompanyUserController::class, 'index'])->name('companies.users.index');
         Route::get('companies/{company}/users/create', [CompanyUserController::class, 'create'])->name('companies.users.create');
         Route::post('companies/{company}/users', [CompanyUserController::class, 'store'])->name('companies.users.store');
