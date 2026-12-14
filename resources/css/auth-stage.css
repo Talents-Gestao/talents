@@ -100,39 +100,45 @@
     transform: translateX(-50%);
     opacity: 0;
     transition: opacity 0.5s ease;
-    filter: drop-shadow(0 0 22px rgb(var(--c-accent) / 0.45));
 }
 
 .auth-butterfly.is-ready {
     opacity: 1;
 }
 
-.auth-butterfly__part {
-    position: absolute;
-    inset: 0;
+/* As asas fecham por coordenadas (utils/authButterfly.js), nunca por transform: traço e nó não mudam. */
+.auth-butterfly__svg {
+    display: block;
     width: 100%;
     height: 100%;
-    transform-origin: 79.5% 60%;
-    transition: transform 0.45s cubic-bezier(0.6, 0, 0.2, 1);
+    overflow: visible;
 }
 
-/* Recortes das asas em porcentagem do viewBox (1056 × 1584); o corpo é o que sobra. */
-.auth-butterfly__upper {
-    clip-path: polygon(0 0, 80.5% 0, 80.5% 59%, 79.5% 60.4%, 42.6% 60%, 28.4% 58.4%, 0 58.4%);
+.auth-butterfly__line {
+    fill: none;
+    stroke: var(--b1);
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.auth-butterfly__lower {
-    clip-path: polygon(0 58.4%, 28.4% 58.4%, 42.6% 60%, 79.5% 60.4%, 73.9% 65.7%, 54.5% 80.2%, 51.1% 92.2%, 37.9% 100%, 0 100%);
+.auth-butterfly__dot {
+    fill: var(--b1);
 }
 
-.auth-butterfly__body {
-    clip-path: polygon(80.5% 0, 100% 0, 100% 100%, 37.9% 100%, 51.1% 92.2%, 54.5% 80.2%, 73.9% 65.7%, 79.5% 60.4%, 80.5% 59%);
+.auth-butterfly__ring {
+    fill: none;
+    stroke: var(--b1);
 }
 
-.auth-butterfly[data-privacy='closed'] .auth-butterfly__upper,
-.auth-butterfly[data-privacy='closed'] .auth-butterfly__lower,
-.auth-butterfly[data-privacy='peek'] .auth-butterfly__lower {
-    transform: scaleX(0.2);
+.auth-butterfly__core {
+    fill: var(--b2);
+}
+
+.auth-butterfly__dash {
+    fill: none;
+    stroke: var(--deep);
+    stroke-width: 5;
+    stroke-dasharray: 24 9;
 }
 
 /* ===== Logo do inquilino no palco (sem borboleta) ===== */
@@ -593,21 +599,7 @@ html.auth-leaving::view-transition-old(auth-butterfly) {
     to { opacity: 0; transform: translate(55vw, -75vh) scale(0.3) rotate(24deg); }
 }
 
-/* ===== Movimento ===== */
-@media (prefers-reduced-motion: no-preference) {
-    .auth-butterfly.is-ready[data-privacy='open'] .auth-butterfly__upper {
-        animation: auth-breathe 5s ease-in-out infinite;
-    }
-
-    .auth-butterfly.is-ready[data-privacy='open'] .auth-butterfly__lower {
-        animation: auth-breathe 5s 0.18s ease-in-out infinite;
-    }
-}
-
-@keyframes auth-breathe {
-    50% { transform: scaleX(0.91); }
-}
-
+/* ===== Movimento reduzido ===== */
 @media (prefers-reduced-motion: reduce) {
     .auth *,
     .auth *::before {
