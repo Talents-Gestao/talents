@@ -8,6 +8,7 @@ use App\Enums\LandingInterestSource;
 use App\Http\Controllers\Controller;
 use App\Models\LandingInterestSubmission;
 use App\Models\User;
+use App\Support\Companies\CompanyAdminAccount;
 use App\Support\Nr1ActionPlanQuotes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,10 +144,10 @@ class LandingInterestSubmissionController extends Controller
         }
 
         $email = mb_strtolower(trim((string) $submission->email));
-        if ($email === '' || User::query()->where('email', $email)->exists()) {
+        if ($email === '' || CompanyAdminAccount::isReserved($email)) {
             return $back->with('error', $email === ''
                 ? 'O lead não tem e-mail; informe um e-mail antes de converter.'
-                : "Já existe um usuário com o e-mail {$email}. Cadastre a empresa em Clientes → Empresas com outro e-mail de contato.");
+                : CompanyAdminAccount::RESERVED_MESSAGE);
         }
 
         $companyName = trim((string) $submission->company) !== '' ? trim((string) $submission->company) : trim((string) $submission->name);
@@ -178,11 +179,17 @@ class LandingInterestSubmissionController extends Controller
             return $back->with('error', 'Este lead já foi convertido em cliente.');
         }
 
+        $registered = $result['linked'] && $result['admin']->hasCompletedRegistration();
         $message = "Lead convertido: empresa «{$companyName}» criada."
-            .(! $result['invitation_failed']
-                ? " O convite de acesso ao portal foi enviado para {$email}."
+            .($registered ? ' Conta existente vinculada; o administrador já pode acessar pelo login atual.' : '')
+            .match (true) {
                 // Sem o texto da exceção (pode trazer host e porta do SMTP): o detalhe já foi para o log.
-                : ' O e-mail de convite não pôde ser enviado; reenvie em Acessos da empresa.');
+                $result['invitation_failed'] => $registered
+                    ? ' O e-mail de aviso não pôde ser enviado.'
+                    : ' O e-mail de convite não pôde ser enviado; reenvie em Acessos da empresa.',
+                $registered => '',
+                default => " O convite de acesso ao portal foi enviado para {$email}.",
+            };
 
         return redirect()->route('admin.companies.show', $result['company'])->with('success', $message);
     }

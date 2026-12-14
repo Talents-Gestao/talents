@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Enums\PermissionModule;
 use App\Enums\StrategicCalendarViewPeriod;
 use App\Enums\UserRole;
+use App\Enums\WorkspaceType;
 use App\Support\Companies\CompanyModuleAccess;
 use App\Support\PortugueseLabels;
 use App\Support\StrategicCalendarPeriod;
 use App\Tenancy\Concerns\BelongsToTenant;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -170,19 +172,35 @@ class Company extends Model
         return $this->hasMany(User::class);
     }
 
+    /**
+     * Contas com acesso à empresa, pelo vínculo (workspace): `users.company_id` aponta só uma das empresas de quem tem
+     * várias. Conta antiga sem vínculo nenhum ainda é achada por essa coluna.
+     *
+     * @return Builder<User>
+     */
+    public function members(?UserRole $role = null): Builder
+    {
+        return User::query()->where(fn ($q) => $q
+            ->whereHas('workspaces', fn ($w) => $w
+                ->where('workspace_type', WorkspaceType::Company)
+                ->where('company_id', $this->id)
+                ->when($role, fn ($w) => $w->where('role', $role)))
+            ->orWhere(fn ($legacy) => $legacy
+                ->where('users.company_id', $this->id)
+                ->when($role, fn ($u) => $u->where('users.role', $role))
+                ->whereDoesntHave('workspaces')));
+    }
+
     public function registrationAdmin(): ?User
     {
         if (filled($this->contact_email)) {
-            $byEmail = $this->users()->where('email', $this->contact_email)->first();
+            $byEmail = $this->members()->where('email', $this->contact_email)->first();
             if ($byEmail !== null) {
                 return $byEmail;
             }
         }
 
-        return $this->users()
-            ->where('role', UserRole::CompanyAdmin)
-            ->orderBy('id')
-            ->first();
+        return $this->members(UserRole::CompanyAdmin)->orderBy('id')->first();
     }
 
     public function hasPendingRegistration(): bool
