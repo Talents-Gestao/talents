@@ -14,6 +14,12 @@ class DreServiceLine extends Model
 {
     use BelongsToTenant;
 
+    /** Mesmo padrão do banco, já no modelo recém-criado. */
+    protected $attributes = [
+        'sort_order' => 0,
+        'is_active' => true,
+    ];
+
     protected $fillable = [
         'name',
         'sort_order',

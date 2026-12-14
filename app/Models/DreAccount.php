@@ -19,6 +19,12 @@ class DreAccount extends Model
 {
     use BelongsToTenant;
 
+    /** Mesmo padrão do banco, já no modelo recém-criado. */
+    protected $attributes = [
+        'sort_order' => 0,
+        'is_active' => true,
+    ];
+
     protected $fillable = [
         'group',
         'name',

@@ -35,6 +35,10 @@ use App\Http\Controllers\Admin\FeedbackCompanySelectController;
 use App\Http\Controllers\Admin\FeriasCompanySelectController;
 use App\Http\Controllers\Admin\Finance\BankAccountController as FinanceBankAccountController;
 use App\Http\Controllers\Admin\Finance\CommissionController as FinanceCommissionController;
+use App\Http\Controllers\Admin\Finance\Dre\DreAccountController;
+use App\Http\Controllers\Admin\Finance\Dre\DreEntryController;
+use App\Http\Controllers\Admin\Finance\Dre\DreMonthClosingController;
+use App\Http\Controllers\Admin\Finance\Dre\DreServiceLineController;
 use App\Http\Controllers\Admin\Finance\FinanceDashboardController;
 use App\Http\Controllers\Admin\Finance\InstallmentController as FinanceInstallmentController;
 use App\Http\Controllers\Admin\Finance\PayableController as FinancePayableController;
@@ -850,6 +854,36 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
                 ->name('contas-a-receber.destroy');
             Route::patch('contas-a-receber/{receivable}/receber', [FinanceReceivableController::class, 'markPaid'])
                 ->name('contas-a-receber.mark-paid');
+        });
+
+        // DRE gerencial (PRD 7.10.9). Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
+        // Validar = fechar e reabrir mês. Fora de TenantModules::ROUTES: 404 na PASSEG.
+        Route::prefix('dre')->name('dre.')->group(function () {
+            Route::middleware('admin.can:financeiro_dre,view')->group(function () {
+                Route::get('lancamentos', [DreEntryController::class, 'index'])->name('lancamentos.index');
+                Route::get('contas', [DreAccountController::class, 'index'])->name('contas.index');
+            });
+
+            Route::middleware('admin.can:financeiro_dre,edit')->group(function () {
+                Route::put('lancamentos', [DreEntryController::class, 'update'])->name('lancamentos.update');
+                Route::post('plano-padrao', [DreAccountController::class, 'createDefault'])->name('plano-padrao.store');
+                Route::post('contas', [DreAccountController::class, 'store'])->name('contas.store');
+                Route::put('contas/{account}', [DreAccountController::class, 'update'])->name('contas.update');
+                Route::patch('contas/{account}/situacao', [DreAccountController::class, 'toggle'])->name('contas.toggle');
+                Route::delete('contas/{account}', [DreAccountController::class, 'destroy'])->name('contas.destroy');
+                Route::post('linhas', [DreServiceLineController::class, 'store'])->name('linhas.store');
+                Route::put('linhas/{line}', [DreServiceLineController::class, 'update'])->name('linhas.update');
+                Route::patch('linhas/{line}/situacao', [DreServiceLineController::class, 'toggle'])->name('linhas.toggle');
+            });
+
+            Route::middleware('admin.can:financeiro_dre,validate')->group(function () {
+                Route::post('meses/{year}/{month}/fechar', [DreMonthClosingController::class, 'close'])
+                    ->whereNumber(['year', 'month'])
+                    ->name('meses.fechar');
+                Route::post('meses/{year}/{month}/reabrir', [DreMonthClosingController::class, 'reopen'])
+                    ->whereNumber(['year', 'month'])
+                    ->name('meses.reabrir');
+            });
         });
     });
 

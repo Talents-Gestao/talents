@@ -32,6 +32,33 @@ class FinanceAuditLog extends Model
 
     public const FIELD_COMMISSION_REFUND_LOSS = 'commission_refund_loss';
 
+    /** DRE: valor do lançamento (auditable = DreEntry; old/new em centavos). */
+    public const FIELD_DRE_AMOUNT = 'dre_amount';
+
+    /** DRE: mês fechado e reaberto (auditable = DreMonthClosing; new_value = «AAAA-MM»; reabertura com motivo). */
+    public const FIELD_DRE_MONTH_CLOSED = 'dre_month_closed';
+
+    public const FIELD_DRE_MONTH_REOPENED = 'dre_month_reopened';
+
+    /** DRE: contas e linhas de serviço (auditable = DreAccount/DreServiceLine; old/new = nome ou situação). */
+    public const FIELD_DRE_ACCOUNT_CREATED = 'dre_account_created';
+
+    public const FIELD_DRE_ACCOUNT_RENAMED = 'dre_account_renamed';
+
+    public const FIELD_DRE_ACCOUNT_DEACTIVATED = 'dre_account_deactivated';
+
+    public const FIELD_DRE_ACCOUNT_REACTIVATED = 'dre_account_reactivated';
+
+    public const FIELD_DRE_ACCOUNT_DELETED = 'dre_account_deleted';
+
+    public const FIELD_DRE_SERVICE_LINE_CREATED = 'dre_service_line_created';
+
+    public const FIELD_DRE_SERVICE_LINE_RENAMED = 'dre_service_line_renamed';
+
+    public const FIELD_DRE_SERVICE_LINE_DEACTIVATED = 'dre_service_line_deactivated';
+
+    public const FIELD_DRE_SERVICE_LINE_REACTIVATED = 'dre_service_line_reactivated';
+
     protected $fillable = [
         'auditable_type',
         'auditable_id',

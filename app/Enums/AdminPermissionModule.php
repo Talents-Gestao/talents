@@ -41,6 +41,12 @@ enum AdminPermissionModule: string
     case FinanceiroContasAReceber = 'financeiro_contas_a_receber';
     case FinanceiroFormasPagamento = 'financeiro_formas_pagamento';
 
+    /**
+     * DRE gerencial (PRD 7.10.9): Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
+     * Validar = fechar e reabrir mês. Sem backfill e fora do legacyExpansionMap: só o Owner até ser concedido.
+     */
+    case FinanceiroDre = 'financeiro_dre';
+
     case EmpresaTalents = 'empresa_talents';
 
     case SolidesBancoTalentos = 'solides_banco_talentos';
@@ -117,6 +123,7 @@ enum AdminPermissionModule: string
             self::FinanceiroContasAPagar => 'Financeiro · Contas a pagar',
             self::FinanceiroContasAReceber => 'Financeiro · Contas a receber',
             self::FinanceiroFormasPagamento => 'Financeiro · Formas de pagamento',
+            self::FinanceiroDre => 'Financeiro · DRE',
             self::EmpresaTalents => 'Configuração · Empresa Talents',
             self::SolidesBancoTalentos => 'Contratação · Banco de talentos',
             self::SolidesAcompanhamento => 'Contratação · Acompanhamento',
@@ -217,7 +224,7 @@ enum AdminPermissionModule: string
     public static function modulesForAction(PermissionAction $action): ?array
     {
         return match ($action) {
-            PermissionAction::Validate => [self::ContratacaoVagas],
+            PermissionAction::Validate => [self::ContratacaoVagas, self::FinanceiroDre],
             default => null,
         };
     }
