@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dre;
 
+use App\Enums\AdminPermissionModule;
 use App\Enums\DreGroup;
+use App\Enums\PermissionAction;
 use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\DreAccount;
@@ -103,6 +105,17 @@ class DreAccessTest extends TestCase
         $this->actingAsMfa($closer)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
 
         $this->assertSame(1_000, DreEntry::query()->value('amount_cents'));
+    }
+
+    public function test_dre_is_listed_in_team_permissions_with_view_edit_and_validate(): void
+    {
+        $this->assertContains(AdminPermissionModule::FinanceiroDre, AdminPermissionModule::all());
+        $this->assertSame('Financeiro · DRE', AdminPermissionModule::FinanceiroDre->label());
+        $this->assertTrue(AdminPermissionModule::FinanceiroDre->allowsAction(PermissionAction::Validate));
+        $this->assertNotContains(AdminPermissionModule::FinanceiroDre, AdminPermissionModule::legacyExpansionMap()['financeiro']);
+
+        $viewer = $this->adminWith([['financeiro_dre', 'view']]);
+        $this->assertSame(['view'], $viewer->adminPermissionMatrixForFrontend()['financeiro_dre']);
     }
 
     public function test_passeg_has_no_dre_routes_and_does_not_see_talents_data(): void

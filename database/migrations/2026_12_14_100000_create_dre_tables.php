@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * DRE gerencial da Talents (PRD 7.10.9): lançamento manual mensal por conta. Só tabelas novas (aditiva).
+ * DRE gerencial da Talents (PRD 7.10.8): lançamento manual mensal por conta. Só tabelas novas (aditiva).
  *
  * - dre_service_lines: linhas de serviço (NR-1, Contratação, Direcionamento…) que classificam a receita.
  * - dre_accounts: contas editáveis dentro dos 7 grupos fixos (App\Enums\DreGroup); conta de receita aponta para

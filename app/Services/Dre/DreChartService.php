@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Plano de contas e linhas de serviço do DRE (PRD 7.10.9). Grupos fixos; contas e linhas editáveis (adicionar,
+ * Plano de contas e linhas de serviço do DRE (PRD 7.10.8). Grupos fixos; contas e linhas editáveis (adicionar,
  * renomear, desativar). Conta com lançamento nunca é apagada, só desativada. O plano padrão só nasce pela ação
  * explícita «Criar plano de contas padrão» (idempotente: o que já existe pelo nome não é duplicado).
  */

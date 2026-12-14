@@ -42,7 +42,7 @@ enum AdminPermissionModule: string
     case FinanceiroFormasPagamento = 'financeiro_formas_pagamento';
 
     /**
-     * DRE gerencial (PRD 7.10.9): Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
+     * DRE gerencial (PRD 7.10.8): Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
      * Validar = fechar e reabrir mês. Sem backfill e fora do legacyExpansionMap: só o Owner até ser concedido.
      */
     case FinanceiroDre = 'financeiro_dre';
@@ -191,6 +191,7 @@ enum AdminPermissionModule: string
             self::Tarefas,
             self::Methodology,
             self::FinanceiroResumo,
+            self::FinanceiroDre,
             self::FinanceiroVendas,
             self::FinanceiroComissoes,
             self::FinanceiroComissoesAdiantamento,
