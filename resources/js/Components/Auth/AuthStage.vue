@@ -3,6 +3,7 @@
  * Palco decorativo das telas de autenticação: constelação, borboleta que se monta, frases e link para a landing.
  * Sem canvas ou sem o arquivo da borboleta, ficam o fundo e o logo estático.
  */
+import AuthButterfly from '@/Components/Auth/AuthButterfly.vue';
 import { brandColor } from '@/utils/brandPalette';
 import { createConstellation } from '@/utils/authConstellation';
 import { LANDING_PHRASES, pathVertices, samplePoints } from '@/utils/authStage';
@@ -119,20 +120,8 @@ defineExpose({
         </div>
 
         <div v-else class="auth-stage__center" aria-hidden="true">
-            <div
-                ref="butterfly"
-                class="auth-butterfly"
-                :class="{ 'is-ready': assembled }"
-                :data-privacy="privacy"
-            >
-                <svg
-                    v-for="part in ['upper', 'lower', 'body']"
-                    :key="part"
-                    :class="`auth-butterfly__part auth-butterfly__${part}`"
-                    viewBox="0 0 1056 1584"
-                    focusable="false"
-                    v-html="shapes"
-                />
+            <div ref="butterfly" class="auth-butterfly" :class="{ 'is-ready': assembled }">
+                <AuthButterfly v-if="shapes" :shapes="shapes" :privacy="privacy" />
             </div>
         </div>
 
