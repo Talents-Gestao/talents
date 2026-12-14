@@ -203,7 +203,6 @@ A matriz é editada em **Configuração → Equipe**, por usuário, com o compon
 | `tarefas` | Tarefas | Quadros, processos-modelo, cartões |
 | `methodology` | Direcionamento Estratégico | Templates de satisfação, regras de Soluções NR-1 e os blocos «Soluções Talents» (Visão geral) e «Serviços que a empresa pode contratar» (Plano de ação) do painel NR-1 |
 | `financeiro_resumo` | Financeiro · Resumo | Resumo financeiro |
-| `financeiro_dre` | Financeiro · DRE | DRE gerencial: Ver (demonstrativo e exportações), Editar (lançamentos, contas, linhas), Validar (fechar e reabrir mês). Sem backfill: só o Owner até ser concedido |
 | `financeiro_vendas` | Financeiro · Vendas | Vendas e parcelas |
 | `financeiro_comissoes` | Financeiro · Comissões | Comissões, pagamentos e devoluções |
 | `financeiro_comissoes_adiantamento` | Financeiro · Comissões · Pagar antes do recebimento | Pagar acima do liberável (até o saldo) e assumir devolução como perda (ação Criar) |
@@ -1387,27 +1386,6 @@ Saldo atual (`FinanceBankAccountBalance`) = saldo inicial + recebimentos manuais
 #### 7.10.7 Formas de pagamento (`/admin/financeiro/formas-pagamento`)
 
 **Acesso:** `financeiro_formas_pagamento`. CRUD simples (nome, ativa), usado na baixa de contas e na proposta.
-
-#### 7.10.8 DRE gerencial (`/admin/financeiro/dre`)
-
-**Acesso:** `financeiro_dre` (`view`, `edit`, `validate`); fora do `legacyExpansionMap`. Só na Talents: fora de `TenantModules::ROUTES`, responde 404 na PASSEG; usuários de empresa recebem 403. **Páginas:** `Admin/Finance/Dre/Index`, `Entries`, `Accounts`. É uma visão gerencial da operação da própria Talents, por lançamento manual, sem ligação com vendas, contas a pagar ou comissões; não é o DRE legal (art. 187 da Lei 6.404/76). Nota exibida na tela, no PDF e no Excel: «DRE gerencial: inclui investimentos e pró-labore como linhas próprias».
-
-**Estrutura (ordem fixa, `DreGroup`):** (+) Receitas − Devoluções − Impostos = **Receita líquida** − Custos = **Lucro bruto** − Despesas administrativas = **Lucro 1** (operacional) − Investimentos = **Lucro 2** − Despesas da diretoria = **Lucro líquido**. Não há IR/CSLL nem resultado financeiro (juros e tarifas entram em Despesas administrativas).
-
-| Regra | Comportamento |
-|-------|---------------|
-| Cálculo | `DreCalculator` é a fonte única; subtotais, AV% e margens nunca são digitados nem gravados. Centavos inteiros; percentuais com 1 casa, meio para cima; base zero = «—» |
-| Competência | o mês do lançamento é o de competência; exercício = ano civil; visão por mês, trimestre ou acumulado (janeiro até o mês) |
-| Contas | dentro dos 7 grupos fixos: criar, renomear, desativar; apagar só sem lançamentos. Plano padrão só pela ação «Criar plano de contas padrão» (nunca por migration) |
-| Linhas de serviço | NR-1, Contratação, Direcionamento e outras; classificam só a receita (uma conta por linha); «Outras receitas» fica sem linha. Devoluções e impostos não são rateados |
-| Lançamentos | grade de 12 meses por conta (no celular, um mês por vez); valores positivos em pt-BR (1.234,56), vazio = 0, máximo R$ 999.999.999,99; gravação tudo ou nada e sem duplicar (`DreEntryWriter`) |
-| Fechamento | mês fechado trava os lançamentos; reabrir exige `validate` e motivo de 10 caracteres ou mais |
-| Auditoria | `finance_audit_logs` (`dre_*`): valor anterior e novo, contas, linhas, fechamento e reabertura com motivo |
-| AV% e AH% | AV sobre a receita líquida; AH sobre o mês anterior (modo mês) ou o mesmo período do ano anterior (trimestre e acumulado) |
-| Comparativos | mês × mês anterior; mês × mesmo mês do ano anterior; acumulado × acumulado anterior; base parcial é avisada |
-| Indicadores | receita líquida; margens bruta, operacional, após investimentos e líquida; peso dos impostos (sobre a receita bruta); crescimento da receita no mês e no acumulado; participação por linha |
-| Gráficos | receita líquida × lucro líquido; receita por linha; composição de custos e despesas; margens; cada um com tabela equivalente |
-| Exportação | PDF e `.xlsx` do período, gerados no servidor a partir do mesmo relatório da tela (`DreReportBuilder`), sem gravar em disco; nome `dre-gerencial-AAAA-MM-a-AAAA-MM` |
 
 ### 7.11 Configuração
 
@@ -3417,22 +3395,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | PUT | `/admin/financeiro/contas-bancarias/{bank_account}` | `admin.financeiro.contas-bancarias.update` | auth · admin.can:financeiro_contas_bancarias | — |
 | DELETE | `/admin/financeiro/contas-bancarias/{bank_account}` | `admin.financeiro.contas-bancarias.destroy` | auth · admin.can:financeiro_contas_bancarias | — |
 | GET | `/admin/financeiro/contas-bancarias/{bank_account}/editar` | `admin.financeiro.contas-bancarias.edit` | auth · admin.can:financeiro_contas_bancarias | `Admin/Finance/BankAccounts/Form` |
-| GET | `/admin/financeiro/dre` | `admin.financeiro.dre.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Index` |
-| GET | `/admin/financeiro/dre/contas` | `admin.financeiro.dre.contas.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Accounts` |
-| POST | `/admin/financeiro/dre/contas` | `admin.financeiro.dre.contas.store` | auth · admin.can:financeiro_dre,edit | — |
-| PUT | `/admin/financeiro/dre/contas/{account}` | `admin.financeiro.dre.contas.update` | auth · admin.can:financeiro_dre,edit | — |
-| DELETE | `/admin/financeiro/dre/contas/{account}` | `admin.financeiro.dre.contas.destroy` | auth · admin.can:financeiro_dre,edit | — |
-| PATCH | `/admin/financeiro/dre/contas/{account}/situacao` | `admin.financeiro.dre.contas.toggle` | auth · admin.can:financeiro_dre,edit | — |
-| GET | `/admin/financeiro/dre/exportar/excel` | `admin.financeiro.dre.exportar.excel` | auth · admin.can:financeiro_dre,view | — |
-| GET | `/admin/financeiro/dre/exportar/pdf` | `admin.financeiro.dre.exportar.pdf` | auth · admin.can:financeiro_dre,view | — |
-| GET | `/admin/financeiro/dre/lancamentos` | `admin.financeiro.dre.lancamentos.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Entries` |
-| PUT | `/admin/financeiro/dre/lancamentos` | `admin.financeiro.dre.lancamentos.update` | auth · admin.can:financeiro_dre,edit | — |
-| POST | `/admin/financeiro/dre/linhas` | `admin.financeiro.dre.linhas.store` | auth · admin.can:financeiro_dre,edit | — |
-| PUT | `/admin/financeiro/dre/linhas/{line}` | `admin.financeiro.dre.linhas.update` | auth · admin.can:financeiro_dre,edit | — |
-| PATCH | `/admin/financeiro/dre/linhas/{line}/situacao` | `admin.financeiro.dre.linhas.toggle` | auth · admin.can:financeiro_dre,edit | — |
-| POST | `/admin/financeiro/dre/meses/{year}/{month}/fechar` | `admin.financeiro.dre.meses.fechar` | auth · admin.can:financeiro_dre,validate | — |
-| POST | `/admin/financeiro/dre/meses/{year}/{month}/reabrir` | `admin.financeiro.dre.meses.reabrir` | auth · admin.can:financeiro_dre,validate | — |
-| POST | `/admin/financeiro/dre/plano-padrao` | `admin.financeiro.dre.plano-padrao.store` | auth · admin.can:financeiro_dre,edit | — |
 | GET | `/admin/financeiro/formas-pagamento` | `admin.financeiro.formas-pagamento.index` | auth · admin.can:financeiro_formas_pagamento | `Admin/Finance/PaymentMethods/Index` |
 | POST | `/admin/financeiro/formas-pagamento` | `admin.financeiro.formas-pagamento.store` | auth · admin.can:financeiro_formas_pagamento | — |
 | GET | `/admin/financeiro/formas-pagamento/create` | `admin.financeiro.formas-pagamento.create` | auth · admin.can:financeiro_formas_pagamento | `Admin/Finance/PaymentMethods/Form` |
@@ -4540,10 +4502,6 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `admin_dashboard_settings` | `id`, `monthly_revenue_goal_cents`, `updated_by`, `created_at/updated_at` |
 | `finance_bank_transfers` | `id`, `from_bank_account_id`, `to_bank_account_id`, `amount_cents`, `transferred_at`, `notes`, `created_by`, `created_at/updated_at` |
 | `finance_audit_logs` | `id`, `auditable`, `field`, `old_value`, `new_value`, `user_id`, `reason`, `created_at/updated_at` |
-| `dre_service_lines` | `id`, `tenant_key`, `name`, `sort_order`, `is_active`, `created_at/updated_at` |
-| `dre_accounts` | `id`, `tenant_key`, `group`, `name`, `service_line_id`, `sort_order`, `is_active`, `created_at/updated_at` |
-| `dre_entries` | `id`, `tenant_key`, `company_id` (nulo nesta versão), `account_id`, `service_line_id`, `year`, `month`, `amount_cents`, `created_by`, `updated_by`, `created_at/updated_at`; único por (inquilino, empresa, conta, ano, mês, linha) com `COALESCE` |
-| `dre_month_closings` | `id`, `tenant_key`, `company_id`, `year`, `month`, `closed_at`, `closed_by`, `reopened_at`, `reopened_by`, `reopen_reason`, `created_at/updated_at` |
 
 #### Contratação, entrevistas e reuniões
 
@@ -4603,7 +4561,7 @@ Valores gravados no banco e rótulos exibidos (`label()`), extraídos de `app/En
 
 | Enum | Valores (rótulo) |
 |------|------------------|
-| `AdminPermissionModule` | `dashboard` (Painel) · `landing_interest` (Clientes · Leads) · `companies` (Clientes · Empresas) · `companies_diagnostico` (Clientes · Diagnóstico empresarial) · `companies_contratos_fechados` (Clientes · Contratos fechados) · `rhid` (RHID - Empresas) · `plans` (Comercial · Assinaturas) · `survey_templates` (Voz do Time · Pesquisas / Mapeamentos) · `methodology` (Direcionamento Estratégico) · `strategic_calendar` (Calendário estratégico) · `tarefas` (Tarefas) · `comercial_resumo` (Comercial · Resumo (legado)) · `comercial_propostas` (Comercial · Gestão) · `comercial_processos` (Comercial · Processos) · `comercial_valores_contratos` (Comercial · Valores e contratos) · `financeiro_resumo` (Financeiro · Resumo) · `financeiro_dre` (Financeiro · DRE) · `financeiro_vendas` (Financeiro · Vendas) · `financeiro_comissoes` (Financeiro · Comissões) · `financeiro_comissoes_adiantamento` (Financeiro · Comissões · Pagar antes do recebimento) · `financeiro_contas_bancarias` (Financeiro · Contas bancárias) · `financeiro_contas_a_pagar` (Financeiro · Contas a pagar) · `financeiro_contas_a_receber` (Financeiro · Contas a receber) · `financeiro_formas_pagamento` (Financeiro · Formas de pagamento) · `empresa_talents` (Configuração · Empresa Talents) · `solides_banco_talentos` (Contratação · Banco de talentos) · `solides_acompanhamento` (Contratação · Acompanhamento) · `solides_profiler` (Contratação · Profiler) · `contratacao_vagas` (Contratação · Vagas) · `contratacao_candidatos` (Contratação · Candidatos) · `contratacao_anexos` (Contratação · Anexos internos (restrito)) · `contratacao_pos` (Contratação · Pós-contratação) · `nr1_dados_brutos` (Pesquisas NR-1 · Dados brutos (interno)) · `nr1_oportunidades` (Comercial · Oportunidades NR-1 (agregado)) · `settings` (Configuração · Geral) · `training` (Capacitação) · `equipe` (Configuração · Equipe) · `entrevistas_ia` (Contratação · Entrevistas IA) · `entrevistas_roteiros` (Contratação · Roteiros) · `entrevistas_reunioes` (Reuniões) · `feedbacks` (Feedbacks internos) · `ferias` (Férias) · `desligamento` (Voz do Time · Desligamento) · `denuncias` (Voz do Time · Canal de denúncias) · `sugestoes` (Voz do Time · Canal de sugestões e dúvidas) · `financeiro` (Financeiro (legado)) · `comercial` (Comercial (legado)) · `solides` (Sólides (legado)) · `entrevistas` (Entrevistas (legado)) |
+| `AdminPermissionModule` | `dashboard` (Painel) · `landing_interest` (Clientes · Leads) · `companies` (Clientes · Empresas) · `companies_diagnostico` (Clientes · Diagnóstico empresarial) · `companies_contratos_fechados` (Clientes · Contratos fechados) · `rhid` (RHID - Empresas) · `plans` (Comercial · Assinaturas) · `survey_templates` (Voz do Time · Pesquisas / Mapeamentos) · `methodology` (Direcionamento Estratégico) · `strategic_calendar` (Calendário estratégico) · `tarefas` (Tarefas) · `comercial_resumo` (Comercial · Resumo (legado)) · `comercial_propostas` (Comercial · Gestão) · `comercial_processos` (Comercial · Processos) · `comercial_valores_contratos` (Comercial · Valores e contratos) · `financeiro_resumo` (Financeiro · Resumo) · `financeiro_vendas` (Financeiro · Vendas) · `financeiro_comissoes` (Financeiro · Comissões) · `financeiro_comissoes_adiantamento` (Financeiro · Comissões · Pagar antes do recebimento) · `financeiro_contas_bancarias` (Financeiro · Contas bancárias) · `financeiro_contas_a_pagar` (Financeiro · Contas a pagar) · `financeiro_contas_a_receber` (Financeiro · Contas a receber) · `financeiro_formas_pagamento` (Financeiro · Formas de pagamento) · `empresa_talents` (Configuração · Empresa Talents) · `solides_banco_talentos` (Contratação · Banco de talentos) · `solides_acompanhamento` (Contratação · Acompanhamento) · `solides_profiler` (Contratação · Profiler) · `contratacao_vagas` (Contratação · Vagas) · `contratacao_candidatos` (Contratação · Candidatos) · `contratacao_anexos` (Contratação · Anexos internos (restrito)) · `contratacao_pos` (Contratação · Pós-contratação) · `nr1_dados_brutos` (Pesquisas NR-1 · Dados brutos (interno)) · `nr1_oportunidades` (Comercial · Oportunidades NR-1 (agregado)) · `settings` (Configuração · Geral) · `training` (Capacitação) · `equipe` (Configuração · Equipe) · `entrevistas_ia` (Contratação · Entrevistas IA) · `entrevistas_roteiros` (Contratação · Roteiros) · `entrevistas_reunioes` (Reuniões) · `feedbacks` (Feedbacks internos) · `ferias` (Férias) · `desligamento` (Voz do Time · Desligamento) · `denuncias` (Voz do Time · Canal de denúncias) · `sugestoes` (Voz do Time · Canal de sugestões e dúvidas) · `financeiro` (Financeiro (legado)) · `comercial` (Comercial (legado)) · `solides` (Sólides (legado)) · `entrevistas` (Entrevistas (legado)) |
 | `ClientEvaluationStatus` | `pending` (Pendente) · `answered` (Respondida) · `expired` (Expirada) · `superseded` (Substituída) |
 | `CommercialProductPricingType` | `fixed` · `per_employee` · `tiered_per_employee` · `fixed_modality` · `salary_times_employees` · `threshold_multiplier` · `flexible_rates` |
 | `CommercialProposalPaymentMethod` | `boleto` (Boleto) · `pix` (PIX) · `credito` (Cartão de crédito) · `debito` (Cartão de débito) |
@@ -4619,7 +4577,6 @@ Valores gravados no banco e rótulos exibidos (`label()`), extraídos de `app/En
 | `FeedbackSessionStatus` | `draft` (Rascunho) · `in_progress` (Em preenchimento) · `awaiting_signatures` (Aguardando assinaturas) · `completed` (Concluído) · `cancelled` (Cancelado) |
 | `FeedbackSignatureRole` | `employee` (Colaborador(a)) · `leader` (Líder) |
 | `FinanceBankAccountType` | `checking` (Conta corrente) · `savings` (Poupança) · `cash` (Caixa) · `other` (Outra) |
-| `DreGroup` | `revenue` (Receitas) · `returns` (Devoluções) · `taxes` (Impostos) · `costs` (Custos) · `administrative_expenses` (Despesas administrativas) · `investments` (Investimentos) · `director_expenses` (Despesas da diretoria) |
 | `FinancePayableStatus` | `pending` (Pendente) · `paid` (Pago) · `cancelled` (Cancelado) |
 | `FinanceReceivableStatus` | `pending` (Pendente) · `paid` (Recebido) · `cancelled` (Cancelado) |
 | `FollowupAudience` | `collaborator` (Colaborador) · `manager` (Gestor) |

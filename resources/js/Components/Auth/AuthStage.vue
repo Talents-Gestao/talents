@@ -3,15 +3,16 @@
  * Palco decorativo das telas de autenticação: constelação, borboleta que se monta, frases e link para a landing.
  * Sem canvas ou sem o arquivo da borboleta, ficam o fundo e o logo estático.
  */
-import AuthButterfly from '@/Components/Auth/AuthButterfly.vue';
 import { brandColor } from '@/utils/brandPalette';
 import { createConstellation } from '@/utils/authConstellation';
 import { LANDING_PHRASES, pathVertices, samplePoints } from '@/utils/authStage';
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { WING_NODES, WING_SEGMENTS } from '@/utils/authWingGraph';
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 const props = defineProps({
     brand: { type: Object, required: true },
-    privacy: { type: String, default: 'open' },
+    /** Campo de senha em foco. */
+    focused: { type: Boolean, default: false },
     showLink: { type: Boolean, default: true },
 });
 
@@ -20,6 +21,7 @@ const BUTTERFLY = '/brands/talents/borboleta.svg';
 const stage = ref(null);
 const canvas = ref(null);
 const butterfly = ref(null);
+const plate = ref(null);
 const shapes = ref('');
 const assembled = ref(false);
 const phrase = ref(0);
@@ -41,7 +43,18 @@ const assemble = async (still, coarse) => {
     }
     shapes.value = paths.map((path) => path.outerHTML).join('');
 
-    const done = () => (assembled.value = true);
+    const outline = paths.map((path) => new Path2D(path.getAttribute('d')));
+    const done = () => {
+        assembled.value = true;
+        constellation.value?.setSubject({
+            element: butterfly.value,
+            shape(ctx, width, height) {
+                ctx.scale(width / 1056, height / 1584);
+                outline.forEach((path) => ctx.fill(path, 'evenodd'));
+            },
+            wings: { nodes: WING_NODES, segments: WING_SEGMENTS, viewBox: [1056, 1584], stroke: 19 },
+        });
+    };
     const box = butterfly.value.getBoundingClientRect();
     const origin = canvas.value.getBoundingClientRect();
     const targets = samplePoints(pathVertices(paths[0].getAttribute('d')), coarse ? 180 : 420).map(([x, y]) => [
@@ -64,7 +77,7 @@ onMounted(() => {
         const accent = props.brand.accent ?? channels(brandColor('bea1f7'));
         constellation.value = createConstellation(canvas.value, {
             host: stage.value,
-            colors: { line: accent, node: accent },
+            colors: { line: accent, node: accent, halo: accent },
             still,
             coarse,
         });
@@ -72,8 +85,21 @@ onMounted(() => {
         console.warn('Palco sem constelação:', error);
     }
 
-    // Borboleta e frases são só da Talents; nos demais inquilinos ficam a constelação e o logo deles.
+    constellation.value?.setFocus(props.focused);
+
+    // Borboleta e frases são só da Talents; nos demais inquilinos ficam a constelação e o logo deles, sem luzes.
     if (!props.brand.isTalents) {
+        nextTick(() =>
+            constellation.value?.setSubject({
+                element: plate.value,
+                shape(ctx, width, height) {
+                    ctx.beginPath();
+                    ctx.roundRect?.(0, 0, width, height, 20);
+                    ctx.fill();
+                },
+            }),
+        );
+
         return;
     }
 
@@ -88,6 +114,11 @@ onMounted(() => {
     }
 });
 
+watch(
+    () => props.focused,
+    (on) => constellation.value?.setFocus(on),
+);
+
 onBeforeUnmount(() => {
     alive = false;
     window.clearInterval(timer);
@@ -96,6 +127,8 @@ onBeforeUnmount(() => {
 
 defineExpose({
     alert: () => constellation.value?.alert(),
+    pulse: () => constellation.value?.pulse(),
+    type: (backwards) => constellation.value?.type(backwards),
 });
 </script>
 
@@ -113,7 +146,7 @@ defineExpose({
         />
 
         <div v-if="!brand.isTalents" class="auth-stage__center">
-            <div class="auth-plate" :data-privacy="privacy">
+            <div ref="plate" class="auth-plate">
                 <img v-if="brand.logoUrl" :src="brand.logoUrl" :alt="brand.name" />
                 <span v-else>{{ brand.name }}</span>
             </div>
@@ -121,7 +154,8 @@ defineExpose({
 
         <div v-else class="auth-stage__center" aria-hidden="true">
             <div ref="butterfly" class="auth-butterfly" :class="{ 'is-ready': assembled }">
-                <AuthButterfly v-if="shapes" :shapes="shapes" :privacy="privacy" />
+                <!-- O path original da marca, sem transformação. -->
+                <svg class="auth-butterfly__svg" viewBox="0 0 1056 1584" focusable="false" v-html="shapes" />
             </div>
         </div>
 

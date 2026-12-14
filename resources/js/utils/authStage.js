@@ -61,15 +61,6 @@ export function samplePoints(points, count) {
     return Array.from({ length: count }, (_, i) => points[Math.floor((i * points.length) / count)]);
 }
 
-/** Estado das asas conforme o campo de senha. */
-export function privacyState({ focused, revealed }) {
-    if (!focused) {
-        return 'open';
-    }
-
-    return revealed ? 'peek' : 'closed';
-}
-
 const channels = (hex) =>
     /^#[0-9a-f]{6}$/i.test(hex ?? '') ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null;
 

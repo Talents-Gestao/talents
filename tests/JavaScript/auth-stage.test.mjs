@@ -7,7 +7,6 @@ import {
     greetingFor,
     nodeCount,
     pathVertices,
-    privacyState,
     samplePoints,
 } from '../../resources/js/utils/authStage.js';
 
@@ -37,12 +36,6 @@ test('a borboleta da marca tem vértices dentro do viewBox', () => {
     assert.ok(points.length > 500);
     assert.ok(points.every(([x, y]) => x >= 0 && x <= 1056 && y >= 0 && y <= 1584));
     assert.equal(samplePoints(points, 420).length, 420);
-});
-
-test('asas: fecham no campo de senha e abrem uma ao mostrar', () => {
-    assert.equal(privacyState({ focused: false, revealed: true }), 'open');
-    assert.equal(privacyState({ focused: true, revealed: false }), 'closed');
-    assert.equal(privacyState({ focused: true, revealed: true }), 'peek');
 });
 
 test('as frases do palco existem na landing', () => {

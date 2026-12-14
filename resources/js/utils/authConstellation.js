@@ -1,7 +1,20 @@
 /**
- * Constelação do palco de autenticação, em canvas 2D: nós em três profundidades que reagem ao ponteiro e as
- * partículas que convergem para desenhar o símbolo da marca. O laço para com a aba oculta ou o palco fora da tela.
+ * Canvas do palco de autenticação: constelação em três profundidades que reage ao ponteiro, partículas que
+ * desenham o símbolo da marca e o modo foco do campo de senha. Um só laço, parado com a aba oculta ou o palco
+ * fora da tela.
+ *
+ * O canvas fica por cima da marca (para as luzes passarem sobre as linhas); a constelação e o halo têm o
+ * contorno dela recortado, então continuam parecendo atrás.
  */
+import {
+    FOCUS_OPACITY,
+    FOCUS_SPEED,
+    breathingRoom,
+    createLights,
+    createTween,
+    pointAlong,
+    smooth,
+} from '@/utils/authFocus';
 import { nodeCount } from '@/utils/authStage';
 
 const LINK = 128;
@@ -9,7 +22,11 @@ const REACH = 190;
 const ASSEMBLE_MS = 1500;
 const ALERT_MS = 900;
 const RIPPLE_MS = 900;
+const PULSE_MS = 700;
+const HALO_MS = 3000;
+const PUNCH_MS = 500;
 const ALERT_RGB = [255, 190, 130];
+const WHITE = [255, 255, 255];
 
 const ease = (t) => 1 - (1 - t) ** 3;
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -23,12 +40,19 @@ export function createConstellation(canvas, { host, colors, still = false, coars
 
     let width = 0;
     let height = 0;
+    let dpr = 1;
     let nodes = [];
     let particles = [];
     let assembleStart = 0;
     let assembleDone = null;
     let ripples = [];
     let alertAt = -ALERT_MS;
+    let pulseAt = -PULSE_MS;
+    let subject = null;
+    let subjectAt = 0;
+    let mask = null;
+    const focus = createTween();
+    let lights = createLights(0);
     let frame = 0;
     let visible = true;
     let destroyed = false;
@@ -64,11 +88,12 @@ export function createConstellation(canvas, { host, colors, still = false, coars
         }
         width = w;
         height = h;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         build();
+        mask = null;
         particles = [];
         finishAssembly();
         draw(performance.now());
@@ -98,21 +123,114 @@ export function createConstellation(canvas, { host, colors, still = false, coars
         ctx.fill();
     };
 
+    const glow = (x, y, radius, rgb, alpha) => {
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        gradient.addColorStop(0, rgba(rgb, alpha));
+        gradient.addColorStop(1, rgba(rgb, 0));
+        dot(x, y, radius, gradient);
+    };
+
+    /** Onde a marca está, em coordenadas do canvas. */
+    const place = () => {
+        const origin = canvas.getBoundingClientRect();
+        const box = subject.element.getBoundingClientRect();
+
+        return { x: box.left - origin.left, y: box.top - origin.top, w: box.width, h: box.height };
+    };
+
+    /** Halo atrás da marca, pulsando devagar no modo foco; um pulso único ao mostrar/ocultar a senha. */
+    function drawHalo(now, box, f) {
+        const pulse = Math.min(1, (now - pulseAt) / PULSE_MS);
+        const strength = f + (pulse < 1 ? Math.sin(pulse * Math.PI) * 0.6 : 0);
+        if (strength <= 0.001) {
+            return;
+        }
+        const beat = Math.sin((now / HALO_MS) * Math.PI * 2);
+        const radius = Math.max(box.w, box.h) * (0.68 + beat * 0.02);
+        glow(box.x + box.w / 2, box.y + box.h / 2, radius, colors.halo, strength * (0.24 + beat * 0.05));
+    }
+
+    /** Tira do que já foi desenhado o contorno da marca: constelação e halo ficam «atrás» dela. */
+    function punch(now, box) {
+        const w = Math.round(box.w);
+        const h = Math.round(box.h);
+        if (!w || !h) {
+            return;
+        }
+        if (!mask || mask.w !== w || mask.h !== h) {
+            const image = document.createElement('canvas');
+            image.width = Math.round(w * dpr);
+            image.height = Math.round(h * dpr);
+            const paint = image.getContext('2d');
+            paint.scale(image.width / w, image.height / h);
+            subject.shape(paint, w, h);
+            mask = { image, w, h };
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        // Acompanha o aparecimento da marca, para nada sumir antes dela.
+        ctx.globalAlpha = still ? 1 : smooth((now - subjectAt) / PUNCH_MS);
+        ctx.drawImage(mask.image, box.x, box.y, box.w, box.h);
+        ctx.restore();
+    }
+
+    /** Sobre a marca: nós um pouco mais claros e as luzes das teclas correndo pelas linhas. */
+    function drawOnSubject(now, box, f) {
+        if (!subject.wings || f <= 0.001) {
+            return;
+        }
+        const { nodes: points, segments, viewBox, stroke } = subject.wings;
+        const toCanvas = ([x, y]) => [box.x + (x / viewBox[0]) * box.w, box.y + (y / viewBox[1]) * box.h];
+        const lineWidth = (stroke * box.w) / viewBox[0];
+
+        for (const point of points) {
+            const [x, y] = toCanvas(point);
+            glow(x, y, lineWidth * 2.6, colors.halo, 0.32 * f);
+        }
+
+        ctx.lineCap = 'round';
+        for (const light of lights.active(now)) {
+            const path = segments[light.segment];
+            const head = smooth(light.progress);
+            const fade = Math.min(1, (1 - light.progress) * 3) * f;
+            const along = (t) => toCanvas(pointAlong(path, light.backwards ? 1 - t : t));
+
+            let previous = along(Math.max(0, head - 0.45));
+            for (let i = 1; i <= 8; i++) {
+                const next = along(Math.max(0, head - 0.45 + (0.45 * i) / 8));
+                line(previous[0], previous[1], next[0], next[1], rgba(colors.halo, (i / 8) * fade), lineWidth);
+                previous = next;
+            }
+            glow(previous[0], previous[1], lineWidth * 3.2, colors.halo, 0.9 * fade);
+            dot(previous[0], previous[1], lineWidth * 0.45, rgba(WHITE, fade));
+        }
+        ctx.lineCap = 'butt';
+    }
+
     function draw(now) {
         ctx.clearRect(0, 0, width, height);
 
+        const f = focus.at(now);
+        const speed = 1 - (1 - FOCUS_SPEED) * f;
+        const opacity = 1 - (1 - FOCUS_OPACITY) * f;
+        const box = subject ? place() : null;
+        // Com movimento reduzido só a opacidade muda: sem respiro, halo ou luzes.
+        const area = box && !still && f > 0.001
+            ? { x: box.x + box.w / 2, y: box.y + box.h / 2, rx: box.w * 0.62, ry: box.h * 0.58 }
+            : null;
+        const clear = (x, y) => (area ? 1 - f * (1 - breathingRoom(x, y, area)) : 1);
         const alert = Math.max(0, 1 - (now - alertAt) / ALERT_MS);
         const lineRgb = alert ? mix(colors.line, ALERT_RGB, alert) : colors.line;
         const nodeRgb = alert ? mix(colors.node, ALERT_RGB, alert) : colors.node;
         ripples = ripples.filter((r) => now - r.at < RIPPLE_MS);
 
-        pointer.px += (pointer.tx - pointer.px) * 0.05;
-        pointer.py += (pointer.ty - pointer.py) * 0.05;
+        pointer.px += (pointer.tx - pointer.px) * 0.05 * speed;
+        pointer.py += (pointer.ty - pointer.py) * 0.05 * speed;
 
         const at = nodes.map((p) => {
             if (!still) {
-                p.x += p.vx;
-                p.y += p.vy;
+                p.x += p.vx * speed;
+                p.y += p.vy * speed;
                 if (p.x < 0 || p.x > width) p.vx *= -1;
                 if (p.y < 0 || p.y > height) p.vy *= -1;
             }
@@ -147,17 +265,31 @@ export function createConstellation(canvas, { host, colors, still = false, coars
                 const d = Math.hypot(a.x - b.x, a.y - b.y);
                 if (d < LINK) {
                     const near = Math.min(a.near, b.near);
-                    line(a.x, a.y, b.x, b.y, rgba(lineRgb, (0.24 + near * 0.6 + alert * 0.2) * (1 - d / LINK)), 0.8 + near);
+                    const alpha = (0.24 + near * 0.6 + alert * 0.2) * (1 - d / LINK);
+                    const room = clear((a.x + b.x) / 2, (a.y + b.y) / 2);
+                    line(a.x, a.y, b.x, b.y, rgba(lineRgb, alpha * opacity * room), 0.8 + near);
                 }
             }
+            const room = clear(a.x, a.y);
             if (a.near) {
-                line(a.x, a.y, pointer.x, pointer.y, rgba(lineRgb, a.near * 0.55), 1);
+                line(a.x, a.y, pointer.x, pointer.y, rgba(lineRgb, a.near * 0.55 * opacity * room), 1);
             }
-            dot(a.x, a.y, a.r + a.near * 1.6, rgba(a.near > 0.25 ? [255, 255, 255] : nodeRgb, 0.35 + a.depth * 0.3 + a.near * 0.3));
+            const alpha = 0.35 + a.depth * 0.3 + a.near * 0.3;
+            dot(a.x, a.y, a.r + a.near * 1.6, rgba(a.near > 0.25 ? WHITE : nodeRgb, alpha * opacity * room));
         }
 
         if (particles.length) {
             drawParticles(now);
+        }
+
+        if (box) {
+            if (!still) {
+                drawHalo(now, box, f);
+            }
+            punch(now, box);
+            if (!still) {
+                drawOnSubject(now, box, f);
+            }
         }
     }
 
@@ -260,6 +392,41 @@ export function createConstellation(canvas, { host, colors, still = false, coars
             assembleStart = performance.now();
             assembleDone = done;
             wake();
+        },
+        /**
+         * A marca no palco: `element` na tela, `shape(ctx, largura, altura)` desenha o contorno dela e `wings`
+         * (opcional) traz os trilhos das luzes.
+         */
+        setSubject(next) {
+            subject = next;
+            subjectAt = performance.now();
+            mask = null;
+            lights = createLights(next.wings?.segments.length ?? 0);
+            if (still) {
+                draw(subjectAt);
+            }
+        },
+        /** Modo foco (campo de senha). */
+        setFocus(on) {
+            const now = performance.now();
+            if (still) {
+                focus.jump(on ? 1 : 0);
+                draw(now);
+
+                return;
+            }
+            focus.set(on ? 1 : 0, now);
+        },
+        /** Uma tecla no campo de senha; `backwards` quando apagou. */
+        type(backwards) {
+            if (!still && subject?.wings) {
+                lights.press(performance.now(), backwards);
+            }
+        },
+        pulse() {
+            if (!still) {
+                pulseAt = performance.now();
+            }
         },
         alert() {
             if (!still) {
