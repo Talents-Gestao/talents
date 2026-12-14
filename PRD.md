@@ -203,7 +203,7 @@ A matriz é editada em **Configuração → Equipe**, por usuário, com o compon
 | `tarefas` | Tarefas | Quadros, processos-modelo, cartões |
 | `methodology` | Direcionamento Estratégico | Templates de satisfação, regras de Soluções NR-1 e os blocos «Soluções Talents» (Visão geral) e «Serviços que a empresa pode contratar» (Plano de ação) do painel NR-1 |
 | `financeiro_resumo` | Financeiro · Resumo | Resumo financeiro |
-| `financeiro_dre` | Financeiro · DRE | DRE gerencial: Ver (demonstrativo e exportações), Editar (lançamentos, contas, linhas), Validar (fechar e reabrir mês). Sem backfill: só o Owner até ser concedido |
+| `financeiro_dre` | Financeiro · DRE | DRE gerencial: Ver (demonstrativo e exportações), Editar (lançamentos, contas, linhas), Validar (fechar e reabrir mês). Já vem no perfil «Administrador Talents»: todo membro da Equipe tem acesso total, sem concessão |
 | `financeiro_vendas` | Financeiro · Vendas | Vendas e parcelas |
 | `financeiro_comissoes` | Financeiro · Comissões | Comissões, pagamentos e devoluções |
 | `financeiro_comissoes_adiantamento` | Financeiro · Comissões · Pagar antes do recebimento | Pagar acima do liberável (até o saldo) e assumir devolução como perda (ação Criar) |
@@ -1392,7 +1392,7 @@ Saldo atual (`FinanceBankAccountBalance`) = saldo inicial + recebimentos manuais
 
 #### 7.10.8 DRE gerencial (`/admin/dre`)
 
-**Acesso:** `financeiro_dre` (`view`, `edit`, `validate`); fora do `legacyExpansionMap`. Só na Talents: fora de `TenantModules::ROUTES`, responde 404 na PASSEG; usuários de empresa recebem 403. **Menu:** item próprio «DRE», logo depois do grupo Financeiro (não é subitem). **Página única:** `Admin/Finance/Dre/Index`; as URLs antigas `/admin/financeiro/dre[/lancamentos|contas|exportar/*]` redirecionam com 301. É uma visão gerencial da operação da própria Talents, por lançamento manual, sem ligação com vendas, contas a pagar ou comissões; não é o DRE legal (art. 187 da Lei 6.404/76). Nota exibida na tela, no PDF e no Excel: «DRE gerencial: inclui investimentos e pró-labore como linhas próprias».
+**Acesso:** `financeiro_dre` (`view`, `edit`, `validate`), incluído no perfil «Administrador Talents» (`super_admin` no vínculo `talents`, ou seja, todo membro da Equipe, Owner ou não): acesso total sem concessão, derivado em tempo de execução (`AdminPermissionModule::includedInTeamProfile()`, sem gravar em `admin_user_permissions`); em Configuração → Equipe a linha aparece marcada e travada, com «incluído no perfil». Só na Talents: fora de `TenantModules::ROUTES`, responde 404 na PASSEG; usuários de empresa recebem 403. **Menu:** item próprio «DRE», logo depois do grupo Financeiro (não é subitem). **Página única:** `Admin/Finance/Dre/Index`; as URLs antigas `/admin/financeiro/dre[/lancamentos|contas|exportar/*]` redirecionam com 301. É uma visão gerencial da operação da própria Talents, por lançamento manual, sem ligação com vendas, contas a pagar ou comissões; não é o DRE legal (art. 187 da Lei 6.404/76). Nota exibida na tela, no PDF e no Excel: «DRE gerencial: inclui investimentos e pró-labore como linhas próprias».
 
 **Estrutura (ordem fixa, `DreGroup`):** (+) Receitas − Devoluções − Impostos = **Receita líquida** − Custos = **Lucro bruto** − Despesas administrativas = **Lucro 1** (operacional) − Investimentos = **Lucro 2** − Despesas da diretoria = **Lucro líquido**. Não há IR/CSLL nem resultado financeiro (juros e tarifas entram em Despesas administrativas).
 

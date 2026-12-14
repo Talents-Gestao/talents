@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Tenancy\TenantManager;
+
 enum AdminPermissionModule: string
 {
     case Dashboard = 'dashboard';
@@ -43,7 +45,8 @@ enum AdminPermissionModule: string
 
     /**
      * DRE gerencial (PRD 7.10.8): Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
-     * Validar = fechar e reabrir mês. Sem backfill e fora do legacyExpansionMap: só o Owner até ser concedido.
+     * Validar = fechar e reabrir mês. Já vem no perfil «Administrador Talents» ({@see includedInTeamProfile()});
+     * fora do legacyExpansionMap.
      */
     case FinanceiroDre = 'financeiro_dre';
 
@@ -228,6 +231,16 @@ enum AdminPermissionModule: string
             PermissionAction::Validate => [self::ContratacaoVagas, self::FinanceiroDre],
             default => null,
         };
+    }
+
+    /**
+     * Módulo que já vem no perfil «Administrador Talents» (todo membro da Equipe na Talents): acesso total, sem
+     * concessão em Configuração → Equipe. Derivado em tempo de execução, sem gravar na matriz; nos demais
+     * inquilinos vale a matriz.
+     */
+    public function includedInTeamProfile(): bool
+    {
+        return $this === self::FinanceiroDre && app(TenantManager::class)->current()->isDefault;
     }
 
     public function allowsAction(PermissionAction $action): bool

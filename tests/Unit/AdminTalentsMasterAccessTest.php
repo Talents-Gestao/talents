@@ -23,7 +23,11 @@ class AdminTalentsMasterAccessTest extends TestCase
         $this->assertFalse($admin->canAccessAdmin(AdminPermissionModule::FinanceiroVendas, PermissionAction::View));
         $this->assertFalse($admin->hasAllAdminPermissions());
         $this->assertSame(
-            [AdminPermissionModule::Dashboard->value => [PermissionAction::View->value]],
+            [
+                AdminPermissionModule::Dashboard->value => [PermissionAction::View->value],
+                // O DRE já vem no perfil «Administrador Talents», com todas as ações.
+                AdminPermissionModule::FinanceiroDre->value => ['view', 'create', 'edit', 'delete', 'validate'],
+            ],
             $admin->adminPermissionMatrixForFrontend(),
         );
         $this->assertSame('admin.dashboard', app(AdminHomeResolver::class)->routeNameFor($admin));

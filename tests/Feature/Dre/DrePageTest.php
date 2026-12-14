@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Dre;
 
-use App\Models\AdminUserPermission;
 use App\Models\DreAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,23 +48,16 @@ class DrePageTest extends TestCase
         $this->assertStringContainsString("v-if=\"canAdmin('financeiro_dre')\"", substr($layout, $item - 200, 200));
     }
 
-    public function test_page_answers_only_with_the_permission_and_shares_it_with_the_menu(): void
+    public function test_page_answers_to_a_team_member_and_shares_the_permission_with_the_menu(): void
     {
-        $viewer = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => false]);
-        $this->actingAsMfa($viewer)->get('/admin/dre')->assertForbidden();
+        $member = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => false]);
 
-        AdminUserPermission::query()->create([
-            'user_workspace_id' => $viewer->workspaces()->firstOrFail()->id,
-            'module' => 'financeiro_dre',
-            'action' => 'view',
-        ]);
-
-        $this->actingAsMfa($viewer->fresh())->get('/admin/dre')
+        $this->actingAsMfa($member)->get('/admin/dre')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
-                ->where('auth.user.admin_permissions.financeiro_dre', ['view'])
-                ->where('can', ['edit' => false, 'validate' => false]));
+                ->where('auth.user.admin_permissions.financeiro_dre', ['view', 'create', 'edit', 'delete', 'validate'])
+                ->where('can', ['edit' => true, 'validate' => true]));
     }
 
     public function test_page_has_the_twelve_topics_in_order_with_texts(): void

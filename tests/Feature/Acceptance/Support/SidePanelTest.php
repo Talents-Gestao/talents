@@ -56,6 +56,7 @@ class SidePanelTest extends TestCase
             }
         }
 
-        $this->assertSame([], $open, 'Itens do menu abertos sem permissão: '.implode(', ', $open));
+        // Só o DRE abre: já vem no perfil «Administrador Talents» (PRD 7.10.8).
+        $this->assertSame(['admin.dre.index'], $open, 'Itens do menu abertos sem permissão: '.implode(', ', $open));
     }
 }

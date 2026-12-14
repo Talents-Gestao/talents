@@ -350,6 +350,7 @@ class AdminUserController extends Controller
             static fn (AdminPermissionModule $m) => [
                 'value' => $m->value,
                 'label' => $m->label(),
+                'included' => $m->includedInTeamProfile(),
             ],
             AdminPermissionModule::all(),
         );

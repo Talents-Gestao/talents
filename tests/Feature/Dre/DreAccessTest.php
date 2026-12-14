@@ -7,18 +7,19 @@ namespace Tests\Feature\Dre;
 use App\Enums\AdminPermissionModule;
 use App\Enums\DreGroup;
 use App\Enums\PermissionAction;
+use App\Enums\UserRole;
 use App\Models\AdminUserPermission;
 use App\Models\Company;
 use App\Models\DreAccount;
 use App\Models\DreEntry;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\UsesPassegTenant;
 use Tests\TestCase;
 
 /**
- * Acesso ao DRE: só a Equipe Talents com «Financeiro · DRE» (o Owner sempre); Ver, Editar e Validar separados;
- * empresa cliente 403; sem sessão vai ao login; na PASSEG as rotas não existem (404) e os dados não se misturam.
+ * Acesso ao DRE: todo Administrador Talents (o perfil já inclui o DRE, sem concessão); empresa cliente 403; sem sessão vai ao login; na PASSEG as rotas não existem (404) e os dados não se misturam.
  */
 class DreAccessTest extends TestCase
 {
@@ -68,49 +69,76 @@ class DreAccessTest extends TestCase
         $this->assertSame(0, DreEntry::query()->count());
     }
 
-    public function test_team_member_without_the_dre_grant_is_refused_even_with_the_legacy_finance_grant(): void
+    public function test_every_talents_administrator_has_full_access_without_any_grant(): void
     {
-        $user = $this->adminWith([['financeiro', 'view'], ['financeiro', 'edit'], ['financeiro_resumo', 'view']]);
-        $account = $this->account();
+        $member = $this->adminWith([]);
+
+        $this->actingAsMfa($member)->get('/admin/dre')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('can', ['edit' => true, 'validate' => true])
+            ->where('auth.user.admin_permissions.financeiro_dre', ['view', 'create', 'edit', 'delete', 'validate']));
+
+        $this->actingAsMfa($member)->post('/admin/dre/plano-padrao')->assertSessionHas('success');
+        $this->actingAsMfa($member)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
+        $account = DreAccount::query()->where('name', 'Viagens')->firstOrFail();
+        $this->actingAsMfa($member)->from('/admin/dre')
+            ->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertSessionHas('success');
+        $this->assertSame(1_000, DreEntry::query()->value('amount_cents'));
+
+        $this->actingAsMfa($member)->post('/admin/dre/meses/2026/1/fechar')->assertSessionHas('success');
+        $this->actingAsMfa($member)->post('/admin/dre/meses/2026/1/reabrir', ['reason' => 'Ajuste de um lançamento'])
+            ->assertSessionHas('success');
+
+        $this->actingAsMfa($member)->get('/admin/dre/exportar/pdf?modo=month&ano=2026&mes=1')->assertOk();
+        $this->actingAsMfa($member)->get('/admin/dre/exportar/excel?modo=month&ano=2026&mes=1')->assertOk();
+
+        // Derivado do perfil: nada é gravado na matriz.
+        $this->assertSame(0, AdminUserPermission::query()->count());
+    }
+
+    public function test_inactive_team_member_is_refused(): void
+    {
+        $member = $this->adminWith([]);
+        $member->workspaces()->update(['is_active' => false]);
+        $member = $member->fresh();
+
+        $this->actingAsMfa($member)->get('/admin/dre')->assertForbidden();
+    }
+
+    public function test_the_profile_is_what_opens_the_dre_not_a_stored_grant(): void
+    {
+        // Vínculo na Equipe sem o perfil (a tela não cria): nem com linha gravada entra, e o menu não recebe o módulo.
+        $user = $this->adminWith([['financeiro_dre', 'view']]);
+        $user->workspaces()->update(['role' => UserRole::CompanyUser->value]);
+        $user = $user->fresh();
 
         $this->actingAsMfa($user)->get('/admin/dre')->assertForbidden();
-        $this->actingAsMfa($user)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
-        $this->actingAsMfa($user)->post('/admin/dre/meses/2026/1/fechar')->assertForbidden();
+        $this->assertSame([], $user->adminPermissionMatrixForFrontend());
     }
 
-    public function test_view_edit_and_validate_are_separate(): void
+    public function test_the_profile_rule_applies_only_to_talents(): void
     {
-        $account = $this->account();
+        $this->inPasseg(function () {
+            $member = $this->adminWith([]);
 
-        $viewer = $this->adminWith([['financeiro_dre', 'view']]);
-        $this->actingAsMfa($viewer)->get('/admin/dre')->assertOk();
-        $this->actingAsMfa($viewer)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
-        $this->actingAsMfa($viewer)->post('/admin/dre/plano-padrao')->assertForbidden();
-        $this->actingAsMfa($viewer)->delete("/admin/dre/contas/{$account->id}")->assertForbidden();
-        $this->actingAsMfa($viewer)->post('/admin/dre/meses/2026/1/fechar')->assertForbidden();
-
-        $editor = $this->adminWith([['financeiro_dre', 'view'], ['financeiro_dre', 'edit']]);
-        $this->actingAsMfa($editor)->from('/admin/dre')
-            ->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertSessionHas('success');
-        $this->actingAsMfa($editor)->post('/admin/dre/meses/2026/1/fechar')->assertForbidden();
-        $this->actingAsMfa($editor)->post('/admin/dre/meses/2026/1/reabrir', ['reason' => 'Motivo com mais de 10'])->assertForbidden();
-
-        $closer = $this->adminWith([['financeiro_dre', 'validate']]);
-        $this->actingAsMfa($closer)->post('/admin/dre/meses/2026/1/fechar')->assertSessionHas('success');
-        $this->actingAsMfa($closer)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
-
-        $this->assertSame(1_000, DreEntry::query()->value('amount_cents'));
+            $this->assertFalse(AdminPermissionModule::FinanceiroDre->includedInTeamProfile());
+            $this->assertFalse($member->canAccessAdmin(AdminPermissionModule::FinanceiroDre, PermissionAction::View));
+            $this->assertArrayNotHasKey('financeiro_dre', $member->adminPermissionMatrixForFrontend());
+        });
     }
 
-    public function test_dre_is_listed_in_team_permissions_with_view_edit_and_validate(): void
+    public function test_team_screen_shows_dre_as_included_in_the_profile(): void
     {
         $this->assertContains(AdminPermissionModule::FinanceiroDre, AdminPermissionModule::all());
         $this->assertSame('Financeiro · DRE', AdminPermissionModule::FinanceiroDre->label());
-        $this->assertTrue(AdminPermissionModule::FinanceiroDre->allowsAction(PermissionAction::Validate));
-        $this->assertNotContains(AdminPermissionModule::FinanceiroDre, AdminPermissionModule::legacyExpansionMap()['financeiro']);
 
-        $viewer = $this->adminWith([['financeiro_dre', 'view']]);
-        $this->assertSame(['view'], $viewer->adminPermissionMatrixForFrontend()['financeiro_dre']);
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $member = $this->adminWith([]);
+
+        $this->actingAsMfa($owner)->get("/admin/users/{$member->id}/edit")->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where(
+                'permissionModules',
+                fn ($modules): bool => collect($modules)->where('included', true)->pluck('value')->all() === ['financeiro_dre'],
+            ));
     }
 
     public function test_passeg_has_no_dre_routes_and_does_not_see_talents_data(): void
