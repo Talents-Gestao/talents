@@ -101,7 +101,8 @@ function closeSuccess() {
         >
             <PerceptionJourneySteps v-if="survey_url" class="absolute inset-x-0 top-0" :current="2" />
             <div class="max-w-md">
-                <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="mx-auto h-12 w-auto object-contain" />
+                <!-- Logo em branco sobre o fundo preto (como na abertura e na página de espera): brightness(0) invert(1). -->
+                <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="mx-auto h-12 w-auto object-contain brightness-0 invert" />
                 <h1 class="mt-8 text-2xl font-semibold">Esta etapa já foi respondida.</h1>
                 <p v-if="survey_url" class="mt-3 text-white/70">Vamos levar você à pesquisa da {{ company.name }}.</p>
                 <p v-else class="mt-3 text-white/70">

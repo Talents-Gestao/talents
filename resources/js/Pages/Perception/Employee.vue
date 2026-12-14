@@ -89,7 +89,8 @@ function closeSuccess() {
             data-testid="perception-already-answered"
         >
             <div class="max-w-md">
-                <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="mx-auto h-12 w-auto object-contain" />
+                <!-- Logo em branco sobre o fundo preto (como na abertura e na página de espera): brightness(0) invert(1). -->
+                <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="mx-auto h-12 w-auto object-contain brightness-0 invert" />
                 <h1 class="mt-8 text-2xl font-semibold">Você já respondeu por este navegador.</h1>
                 <p class="mt-3 text-white/70">Obrigado por contribuir com a {{ company.name }}.</p>
                 <!-- Retomada: quem recarregou depois das 7 perguntas segue para a pesquisa (o servidor não sabe quem respondeu). -->
