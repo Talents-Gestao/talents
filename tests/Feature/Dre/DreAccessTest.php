@@ -49,9 +49,9 @@ class DreAccessTest extends TestCase
 
     public function test_guest_is_sent_to_login(): void
     {
-        $this->get('/admin/financeiro/dre/lancamentos')->assertRedirect();
-        $this->assertStringContainsString('login', (string) $this->get('/admin/financeiro/dre/contas')->headers->get('Location'));
-        $this->put('/admin/financeiro/dre/lancamentos', [])->assertRedirect();
+        $this->get('/admin/dre')->assertRedirect();
+        $this->assertStringContainsString('login', (string) $this->get('/admin/dre/exportar/pdf')->headers->get('Location'));
+        $this->put('/admin/dre/lancamentos', [])->assertRedirect();
     }
 
     public function test_company_users_are_refused(): void
@@ -62,9 +62,8 @@ class DreAccessTest extends TestCase
         $account = $this->account();
 
         foreach ([$admin, $user] as $who) {
-            $this->actingAsMfa($who)->get('/admin/financeiro/dre')->assertForbidden();
-            $this->actingAsMfa($who)->get('/admin/financeiro/dre/lancamentos')->assertForbidden();
-            $this->actingAsMfa($who)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
+            $this->actingAsMfa($who)->get('/admin/dre')->assertForbidden();
+            $this->actingAsMfa($who)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
         }
         $this->assertSame(0, DreEntry::query()->count());
     }
@@ -74,11 +73,9 @@ class DreAccessTest extends TestCase
         $user = $this->adminWith([['financeiro', 'view'], ['financeiro', 'edit'], ['financeiro_resumo', 'view']]);
         $account = $this->account();
 
-        $this->actingAsMfa($user)->get('/admin/financeiro/dre')->assertForbidden();
-        $this->actingAsMfa($user)->get('/admin/financeiro/dre/lancamentos')->assertForbidden();
-        $this->actingAsMfa($user)->get('/admin/financeiro/dre/contas')->assertForbidden();
-        $this->actingAsMfa($user)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
-        $this->actingAsMfa($user)->post('/admin/financeiro/dre/meses/2026/1/fechar')->assertForbidden();
+        $this->actingAsMfa($user)->get('/admin/dre')->assertForbidden();
+        $this->actingAsMfa($user)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
+        $this->actingAsMfa($user)->post('/admin/dre/meses/2026/1/fechar')->assertForbidden();
     }
 
     public function test_view_edit_and_validate_are_separate(): void
@@ -86,23 +83,21 @@ class DreAccessTest extends TestCase
         $account = $this->account();
 
         $viewer = $this->adminWith([['financeiro_dre', 'view']]);
-        $this->actingAsMfa($viewer)->get('/admin/financeiro/dre')->assertOk();
-        $this->actingAsMfa($viewer)->get('/admin/financeiro/dre/lancamentos')->assertOk();
-        $this->actingAsMfa($viewer)->get('/admin/financeiro/dre/contas')->assertOk();
-        $this->actingAsMfa($viewer)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
-        $this->actingAsMfa($viewer)->post('/admin/financeiro/dre/plano-padrao')->assertForbidden();
-        $this->actingAsMfa($viewer)->delete("/admin/financeiro/dre/contas/{$account->id}")->assertForbidden();
-        $this->actingAsMfa($viewer)->post('/admin/financeiro/dre/meses/2026/1/fechar')->assertForbidden();
+        $this->actingAsMfa($viewer)->get('/admin/dre')->assertOk();
+        $this->actingAsMfa($viewer)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
+        $this->actingAsMfa($viewer)->post('/admin/dre/plano-padrao')->assertForbidden();
+        $this->actingAsMfa($viewer)->delete("/admin/dre/contas/{$account->id}")->assertForbidden();
+        $this->actingAsMfa($viewer)->post('/admin/dre/meses/2026/1/fechar')->assertForbidden();
 
         $editor = $this->adminWith([['financeiro_dre', 'view'], ['financeiro_dre', 'edit']]);
-        $this->actingAsMfa($editor)->from('/admin/financeiro/dre/lancamentos')
-            ->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertSessionHas('success');
-        $this->actingAsMfa($editor)->post('/admin/financeiro/dre/meses/2026/1/fechar')->assertForbidden();
-        $this->actingAsMfa($editor)->post('/admin/financeiro/dre/meses/2026/1/reabrir', ['reason' => 'Motivo com mais de 10'])->assertForbidden();
+        $this->actingAsMfa($editor)->from('/admin/dre')
+            ->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertSessionHas('success');
+        $this->actingAsMfa($editor)->post('/admin/dre/meses/2026/1/fechar')->assertForbidden();
+        $this->actingAsMfa($editor)->post('/admin/dre/meses/2026/1/reabrir', ['reason' => 'Motivo com mais de 10'])->assertForbidden();
 
         $closer = $this->adminWith([['financeiro_dre', 'validate']]);
-        $this->actingAsMfa($closer)->post('/admin/financeiro/dre/meses/2026/1/fechar')->assertSessionHas('success');
-        $this->actingAsMfa($closer)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
+        $this->actingAsMfa($closer)->post('/admin/dre/meses/2026/1/fechar')->assertSessionHas('success');
+        $this->actingAsMfa($closer)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
 
         $this->assertSame(1_000, DreEntry::query()->value('amount_cents'));
     }
@@ -125,12 +120,12 @@ class DreAccessTest extends TestCase
 
         $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
 
-        foreach (['/passeg/admin/financeiro/dre', '/passeg/admin/financeiro/dre/lancamentos', '/passeg/admin/financeiro/dre/contas'] as $uri) {
+        foreach (['/passeg/admin/dre', '/passeg/admin/financeiro/dre', '/passeg/admin/financeiro/dre/lancamentos'] as $uri) {
             $this->actingAsMfa($passegOwner)->get($uri)->assertNotFound();
         }
-        $this->actingAsMfa($passegOwner)->put('/passeg/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertNotFound();
-        $this->actingAsMfa($passegOwner)->post('/passeg/admin/financeiro/dre/plano-padrao')->assertNotFound();
-        $this->actingAsMfa($passegOwner)->post('/passeg/admin/financeiro/dre/meses/2026/1/fechar')->assertNotFound();
+        $this->actingAsMfa($passegOwner)->put('/passeg/admin/dre/lancamentos', $this->entriesPayload($account))->assertNotFound();
+        $this->actingAsMfa($passegOwner)->post('/passeg/admin/dre/plano-padrao')->assertNotFound();
+        $this->actingAsMfa($passegOwner)->post('/passeg/admin/dre/meses/2026/1/fechar')->assertNotFound();
 
         $this->inPasseg(function () {
             $this->assertSame(0, DreAccount::query()->count());

@@ -37,6 +37,35 @@ final class DreChartService
         return DreAccount::query()->exists();
     }
 
+    /**
+     * Contas de cada grupo (inclusive desativadas) e linhas de serviço, para o gerenciamento na própria página.
+     *
+     * @return array{groups: list<array<string, mixed>>, service_lines: list<array<string, mixed>>}
+     */
+    public function catalog(): array
+    {
+        $accounts = DreAccount::query()->with('serviceLine:id,name')->withCount('entries')->ordered()->get()
+            ->groupBy(fn (DreAccount $a) => $a->group->value);
+
+        return [
+            'groups' => array_map(fn (DreGroup $group) => [
+                'key' => $group->value,
+                'label' => $group->label(),
+                'by_service_line' => $group->classifiedByServiceLine(),
+                'accounts' => $accounts->get($group->value, collect())->map(fn (DreAccount $a) => [
+                    'id' => $a->id,
+                    'name' => $a->name,
+                    'is_active' => $a->is_active,
+                    'service_line' => $a->serviceLine?->name,
+                    'has_entries' => $a->entries_count > 0,
+                ])->values()->all(),
+            ], DreGroup::cases()),
+            'service_lines' => DreServiceLine::query()->ordered()->get(['id', 'name', 'is_active'])
+                ->map(fn (DreServiceLine $l) => ['id' => $l->id, 'name' => $l->name, 'is_active' => $l->is_active])
+                ->all(),
+        ];
+    }
+
     /** @return int quantas contas foram criadas */
     public function createDefaultChart(User $user): int
     {

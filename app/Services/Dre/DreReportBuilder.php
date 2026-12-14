@@ -33,6 +33,15 @@ final class DreReportBuilder
         'administrative_expenses', 'profit_1', 'investments', 'profit_2', 'director_expenses', 'net_profit',
     ];
 
+    /** Faixas de resultado: fórmula em texto e a margem que acompanha cada uma. */
+    private const RESULTS = [
+        'net_revenue' => ['Receita líquida = Receitas − Devoluções − Impostos', null, 'Base das margens'],
+        'gross_profit' => ['Lucro bruto = Receita líquida − Custos', 'gross_margin', 'Margem bruta'],
+        'profit_1' => ['Lucro 1 = Lucro bruto − Despesas administrativas', 'operating_margin', 'Margem operacional'],
+        'profit_2' => ['Lucro 2 = Lucro 1 − Investimentos', 'margin_after_investments', 'Margem após investimentos'],
+        'net_profit' => ['Lucro líquido = Lucro 2 − Despesas da diretoria', 'net_margin', 'Margem líquida'],
+    ];
+
     /** @var list<array<string, mixed>> */
     private array $rows = [];
 
@@ -115,7 +124,9 @@ final class DreReportBuilder
         $accountTotals = DreCalculator::accountTotals($this->rows, $period);
         $net = DreCalculator::subtotals($current)[DreCalculator::NET_REVENUE];
 
-        return array_map(function (array $row) use ($baseByKey, $hasBase, $accountTotals, $net) {
+        $margins = DreCalculator::margins($current);
+
+        return array_map(function (array $row) use ($baseByKey, $hasBase, $accountTotals, $net, $margins) {
             $baseCents = $baseByKey[$row['key']];
             $children = [];
             if ($row['kind'] === 'group') {
@@ -152,8 +163,31 @@ final class DreReportBuilder
                 'ah' => DrePercent::format($ah),
                 'ah_tenths' => $ah,
                 'children' => $children,
+                ...$this->topic($row, $margins),
             ];
         }, DreCalculator::statement($current));
+    }
+
+    /**
+     * Texto do tópico: descrição do grupo ou fórmula e margem do resultado.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array<string, int|null>  $margins
+     * @return array<string, string|null>
+     */
+    private function topic(array $row, array $margins): array
+    {
+        if ($row['kind'] === 'group') {
+            return ['description' => DreGroup::from($row['group'])->description()];
+        }
+
+        [$formula, $marginKey, $marginLabel] = self::RESULTS[$row['key']];
+
+        return [
+            'formula' => $formula,
+            'margin_label' => $marginLabel,
+            'margin' => DrePercent::format($marginKey === null ? $row['av_tenths'] : $margins[$marginKey]),
+        ];
     }
 
     /** @return list<array<string, mixed>> */

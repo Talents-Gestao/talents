@@ -166,7 +166,7 @@ class DreReportTest extends TestCase
 
     public function test_screen_renders_the_report_with_period_header_and_note(): void
     {
-        $this->actingAsMfa($this->owner)->get('/admin/financeiro/dre?modo=quarter&ano=2026&mes=2')
+        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=quarter&ano=2026&mes=2')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
@@ -176,9 +176,9 @@ class DreReportTest extends TestCase
                 ->where('report.note', 'DRE gerencial: inclui investimentos e pró-labore como linhas próprias.')
                 ->where('report.statement.11.key', 'net_profit')
                 ->where('report.statement.11.amount', 'R$ 27.678,70')
-                ->where('hasChart', true));
+                ->where('grid.has_chart', true));
 
         // Parâmetros inválidos caem no padrão, sem erro.
-        $this->actingAsMfa($this->owner)->get('/admin/financeiro/dre?modo=semestre&ano=abc&mes=99')->assertOk();
+        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=semestre&ano=abc&mes=99')->assertOk();
     }
 }

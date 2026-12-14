@@ -5,54 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Finance\Dre;
 
 use App\Enums\DreGroup;
-use App\Http\Controllers\Admin\Finance\Dre\Concerns\DrePermissions;
 use App\Http\Controllers\Controller;
 use App\Models\DreAccount;
-use App\Models\DreServiceLine;
 use App\Services\Dre\DreChartService;
 use App\Services\Dre\DreException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 
 /** Plano de contas do DRE: contas dentro dos grupos fixos e linhas de serviço; plano padrão por ação explícita. */
 class DreAccountController extends Controller
 {
-    use DrePermissions;
-
-    public function index(Request $request): Response
-    {
-        $accounts = DreAccount::query()->with('serviceLine:id,name')->withCount('entries')->ordered()->get()
-            ->groupBy(fn (DreAccount $a) => $a->group->value);
-
-        $groups = array_map(fn (DreGroup $group) => [
-            'key' => $group->value,
-            'label' => $group->label(),
-            'sign' => $group->sign(),
-            'by_service_line' => $group->classifiedByServiceLine(),
-            'accounts' => $accounts->get($group->value, collect())->map(fn (DreAccount $a) => [
-                'id' => $a->id,
-                'name' => $a->name,
-                'is_active' => $a->is_active,
-                'service_line' => $a->serviceLine?->name,
-                'has_entries' => $a->entries_count > 0,
-            ])->values()->all(),
-        ], DreGroup::cases());
-
-        return Inertia::render('Admin/Finance/Dre/Accounts', [
-            'groups' => $groups,
-            'serviceLines' => DreServiceLine::query()->withCount('accounts')->ordered()->get()->map(fn (DreServiceLine $l) => [
-                'id' => $l->id,
-                'name' => $l->name,
-                'is_active' => $l->is_active,
-            ])->all(),
-            'hasChart' => DreAccount::query()->exists(),
-            'can' => $this->drePermissions($request),
-        ]);
-    }
-
     public function createDefault(Request $request, DreChartService $chart): RedirectResponse
     {
         $created = $chart->createDefaultChart($request->user());

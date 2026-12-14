@@ -18,6 +18,20 @@ enum DreGroup: string
     case Investments = 'investments';
     case DirectorExpenses = 'director_expenses';
 
+    /** Frase curta do tópico: o que entra nele. */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Revenue => 'Tudo o que foi faturado no mês, por linha de serviço.',
+            self::Returns => 'Cancelamentos, estornos e descontos devolvidos ao cliente.',
+            self::Taxes => 'Impostos sobre o faturamento (Simples Nacional).',
+            self::Costs => 'Gastos diretos para entregar o serviço.',
+            self::AdministrativeExpenses => 'Gastos para manter a operação, inclusive tarifas e juros.',
+            self::Investments => 'Compras e capacitação que geram retorno no futuro.',
+            self::DirectorExpenses => 'Pró-labore e demais retiradas da diretoria.',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {
