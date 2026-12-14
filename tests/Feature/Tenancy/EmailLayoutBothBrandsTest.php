@@ -28,6 +28,7 @@ class EmailLayoutBothBrandsTest extends TestCase
         'user-invitation' => ['/reset-password/exemplo', 'ana.souza@exemplo.com.br'],
         'user-invitation-reset' => ['/reset-password/exemplo', 'ana.souza@exemplo.com.br'],
         'company-admin-invitation' => ['/reset-password/exemplo', 'Companhia Exemplo'],
+        'company-admin-added' => ['/login', 'Companhia Exemplo'],
         'client-evaluation-invitation' => ['token-exemplo', '/20'],
         'complaint-reporter-notification' => ['token-exemplo', 'DEN-2026-00042'],
         'feedback-signature-invitation' => ['token-exemplo'],

@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Admin\Tasks;
 
 use App\Actions\Tasks\ArchiveTaskCard;
-use App\Actions\Tasks\ArchiveTaskList;
 use App\Actions\Tasks\LogTaskActivity;
 use App\Actions\Tasks\MoveTaskCard;
 use App\Actions\Tasks\RestoreTaskCard;
-use App\Actions\Tasks\RestoreTaskList;
 use App\Actions\Tasks\ToggleTaskCardCompletion;
 use App\Enums\TaskCardRecurrence;
 use App\Enums\WorkspaceType;
@@ -15,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\TaskCard;
 use App\Models\TaskList;
 use App\Models\User;
+use App\Models\UserWorkspace;
 use App\Notifications\TaskCardMemberAssignedNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -226,10 +225,8 @@ class TaskBoardCardController extends Controller
                 });
 
                 if ($companyId) {
-                    $q->orWhere(function (Builder $company) use ($companyId) {
-                        $company->where('company_id', $companyId)
-                            ->where('is_active', true);
-                    });
+                    // Pelo vínculo: quem tem várias empresas continua membro, qualquer que seja a última escolhida.
+                    $q->orWhere(fn (Builder $company) => $company->withActiveCompanyAccess($companyId));
                 }
             })
             ->pluck('id')
@@ -237,17 +234,18 @@ class TaskBoardCardController extends Controller
     }
 
     /**
-     * Infere a empresa a partilhar quando todos os membros atribuídos
-     * com empresa apontam para a mesma (ex.: usuário dual Talents + cliente).
+     * Infere a empresa a partilhar quando os vínculos ativos de todos os membros atribuídos apontam para uma única
+     * (ex.: usuário dual Talents + cliente). Alguém com duas empresas não define nenhuma: a escolha é manual.
      *
      * @param  list<int>  $memberIds
      */
     private static function inferCompanyIdFromMemberIds(array $memberIds): ?int
     {
-        $companyIds = User::query()
-            ->whereIn('id', $memberIds)
+        $companyIds = UserWorkspace::query()
+            ->where('workspace_type', WorkspaceType::Company)
             ->whereNotNull('company_id')
             ->where('is_active', true)
+            ->whereIn('user_id', User::query()->whereIn('id', $memberIds)->where('is_active', true)->select('id'))
             ->distinct()
             ->pluck('company_id')
             ->map(fn ($id) => (int) $id)
