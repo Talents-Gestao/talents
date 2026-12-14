@@ -6,11 +6,13 @@ import DreTabs from '@/Components/Dre/DreTabs.vue';
 import DreStatementTable from '@/Components/Dre/DreStatementTable.vue';
 import DreComparisonTable from '@/Components/Dre/DreComparisonTable.vue';
 import DreIndicatorCards from '@/Components/Dre/DreIndicatorCards.vue';
+import DreCharts from '@/Components/Dre/DreCharts.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
     report: { type: Object, required: true },
+    charts: { type: Object, required: true },
     hasChart: { type: Boolean, default: false },
     years: { type: Array, default: () => [] },
     can: { type: Object, default: () => ({ edit: false, validate: false }) },
@@ -40,6 +42,7 @@ const sections = [
     { key: 'statement', label: 'Demonstrativo' },
     { key: 'comparisons', label: 'Comparativos' },
     { key: 'indicators', label: 'Indicadores' },
+    { key: 'charts', label: 'Gráficos' },
 ];
 
 const baseLabel = computed(() => (props.report.period.mode === 'month' ? 'Mês anterior' : 'Ano anterior'));
@@ -157,6 +160,10 @@ const baseLabel = computed(() => (props.report.period.mode === 'month' ? 'Mês a
 
             <section v-show="section === 'indicators'" aria-label="Indicadores" class="space-y-6">
                 <DreIndicatorCards :indicators="report.indicators" :revenue-by-line="report.revenue_by_line" :period="report.period" />
+            </section>
+
+            <section v-if="section === 'charts'" aria-label="Gráficos">
+                <DreCharts :charts="charts" />
             </section>
 
             <p class="mt-6 text-xs text-slate-500">{{ report.note }}</p>

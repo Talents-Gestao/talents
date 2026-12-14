@@ -7,24 +7,26 @@ namespace App\Http\Controllers\Admin\Finance\Dre;
 use App\Http\Controllers\Admin\Finance\Dre\Concerns\DrePermissions;
 use App\Http\Controllers\Controller;
 use App\Models\DreAccount;
+use App\Services\Dre\DreChartData;
 use App\Services\Dre\DreReportBuilder;
 use App\Support\Dre\DrePeriod;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Visão do DRE: demonstrativo do período (mês, trimestre ou acumulado), comparativos e indicadores. */
+/** Visão do DRE: demonstrativo do período (mês, trimestre ou acumulado), comparativos, indicadores e gráficos. */
 class DreController extends Controller
 {
     use DrePermissions;
 
-    public function index(Request $request, DreReportBuilder $builder): Response
+    public function index(Request $request, DreReportBuilder $builder, DreChartData $charts): Response
     {
         $period = self::periodFrom($request);
         $current = (int) now('America/Sao_Paulo')->year;
 
         return Inertia::render('Admin/Finance/Dre/Index', [
             'report' => $builder->build($period),
+            'charts' => $charts->build($period),
             'hasChart' => DreAccount::query()->exists(),
             'years' => range($current + 1, max(2020, $current - 6)),
             'can' => $this->drePermissions($request),
