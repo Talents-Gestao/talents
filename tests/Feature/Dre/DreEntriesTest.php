@@ -327,8 +327,10 @@ class DreEntriesTest extends TestCase
                 ->where('grid.months.2.closed', true)
                 ->where('grid.months.3.closed', false)
                 ->where('grid.groups.3.months.3', 'R$ 1.500,00')
-                ->where('grid.history.0.description', 'Mês 03/2026 fechado')
-                ->where('grid.history.1.description', 'Equipe de entrega · 03/2026: R$ 0,00 → R$ 1.500,00')
-                ->where('can', ['edit' => true, 'validate' => true]));
+                ->where('can', ['edit' => true, 'validate' => true])
+                ->missing('history')
+                ->reloadOnly('history', fn (Assert $reload) => $reload
+                    ->where('history.items.0.description', 'Mês 03/2026 fechado')
+                    ->where('history.items.1.description', 'Equipe de entrega · 03/2026: R$ 0,00 → R$ 1.500,00')));
     }
 }

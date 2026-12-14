@@ -166,16 +166,17 @@ class DreReportTest extends TestCase
 
     public function test_screen_renders_the_report_with_period_header_and_note(): void
     {
+        // A tela trabalha por mês: um endereço de trimestre abre no último mês dele.
         $this->actingAsMfa($this->owner)->get('/admin/dre?modo=quarter&ano=2026&mes=2')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
-                ->where('report.period.mode', 'quarter')
-                ->where('report.period.title', '1º trimestre de 2026')
-                ->where('report.period.range', '01/01/2026 a 31/03/2026')
+                ->where('report.period.mode', 'month')
+                ->where('report.period.title', 'Março de 2026')
+                ->where('report.period.range', '01/03/2026 a 31/03/2026')
                 ->where('report.note', 'DRE gerencial: inclui investimentos e pró-labore como linhas próprias.')
                 ->where('report.statement.11.key', 'net_profit')
-                ->where('report.statement.11.amount', 'R$ 27.678,70')
+                ->where('report.statement.11.amount', 'R$ 33.508,70')
                 ->where('grid.has_chart', true));
 
         // Parâmetros inválidos caem no padrão, sem erro.
