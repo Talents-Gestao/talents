@@ -171,8 +171,8 @@ const usersForSelectedCompany = computed(() => {
     if (!props.isAdmin) return props.companyUsers || [];
     if (!cardUpdate.company_id) return [];
 
-    return (props.companyUsers || []).filter(
-        (u) => Number(u.company_id) === Number(cardUpdate.company_id),
+    return (props.companyUsers || []).filter((u) =>
+        (u.company_ids || []).includes(Number(cardUpdate.company_id)),
     );
 });
 
@@ -201,10 +201,10 @@ const isSharedWithCompany = computed(
 
 const inferredCompanyFromMembers = computed(() => {
     const companyIds = new Set();
+    // Só há dedução quando os membros apontam para uma única empresa; quem tem várias não define nenhuma.
     for (const id of cardUpdate.member_ids || []) {
-        const user = companyUserById.value.get(Number(id));
-        if (user?.company_id) {
-            companyIds.add(Number(user.company_id));
+        for (const companyId of companyUserById.value.get(Number(id))?.company_ids || []) {
+            companyIds.add(Number(companyId));
         }
     }
     if (companyIds.size !== 1) return null;
@@ -234,16 +234,10 @@ watch(
         const added = ids.map(Number).filter((id) => !prev.has(id));
         if (!added.length || cardUpdate.company_id) return;
 
-        const companies = new Set();
-        for (const id of added) {
-            const user = companyUserById.value.get(id);
-            if (user?.company_id) {
-                companies.add(Number(user.company_id));
-            }
-        }
-        if (companies.size !== 1) return;
+        const inferred = inferredCompanyFromMembers.value;
+        if (!inferred) return;
 
-        cardUpdate.company_id = [...companies][0];
+        cardUpdate.company_id = inferred.id;
         if (cardUpdate.visibility === 'internal') {
             cardUpdate.visibility = 'company';
         }

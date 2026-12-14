@@ -2,6 +2,7 @@
 
 namespace App\Support\Tasks;
 
+use App\Enums\WorkspaceType;
 use App\Models\TaskBoard;
 use App\Models\TaskCard;
 use App\Models\TaskList;
@@ -619,23 +620,37 @@ final class BoardPresenter
     }
 
     /**
-     * @return Collection<int, array{id:int,name:string,email:string,company_id:int|null,company_name:string|null}>
+     * Usuários com acesso ativo a alguma empresa, pelos vínculos (a coluna `users.company_id` guarda só a última
+     * empresa escolhida). `company_ids` traz todas; `company_id` só vem quando há uma única, para a tela nunca deduzir
+     * a empresa de um cartão a partir de quem tem várias.
+     *
+     * @return Collection<int, array{id:int,name:string,email:string,company_id:int|null,company_ids:list<int>,company_name:string}>
      */
     public static function allActiveCompanyUsers(): Collection
     {
-        return User::query()
-            ->with('company:id,name')
+        $activeCompanyLinks = fn ($q) => $q
+            ->where('workspace_type', WorkspaceType::Company)
             ->whereNotNull('company_id')
+            ->where('is_active', true);
+
+        return User::query()
             ->where('is_active', true)
+            ->whereHas('workspaces', $activeCompanyLinks)
+            ->with(['workspaces' => fn ($q) => $activeCompanyLinks($q)->orderBy('id')->with('company:id,name')])
             ->orderBy('name')
-            ->get(['id', 'name', 'email', 'company_id'])
-            ->map(fn (User $u) => [
-                'id' => $u->id,
-                'name' => $u->name,
-                'email' => $u->email,
-                'company_id' => $u->company_id,
-                'company_name' => $u->company?->name,
-            ]);
+            ->get(['id', 'name', 'email'])
+            ->map(function (User $u): array {
+                $companyIds = $u->workspaces->pluck('company_id')->map(fn ($id) => (int) $id)->unique()->values();
+
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'email' => $u->email,
+                    'company_id' => $companyIds->count() === 1 ? $companyIds->first() : null,
+                    'company_ids' => $companyIds->all(),
+                    'company_name' => $u->workspaces->pluck('company.name')->filter()->unique()->implode(', '),
+                ];
+            });
     }
 
     /**

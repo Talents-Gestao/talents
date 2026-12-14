@@ -102,7 +102,8 @@ const eligibleCompanyUsers = computed(() => {
     if (!companyId) {
         return list;
     }
-    return list.filter((u) => Number(u.company_id) === Number(companyId));
+    // No portal a lista já vem só da empresa (sem `company_ids`).
+    return list.filter((u) => !u.company_ids || u.company_ids.includes(Number(companyId)));
 });
 
 const availableTeamToInvite = computed(() =>

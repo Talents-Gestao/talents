@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Mail;
 
 use App\Mail\ClientEvaluationInvitationMail;
+use App\Mail\CompanyAdminAddedMail;
 use App\Mail\CompanyAdminInvitationMail;
 use App\Mail\ComplaintReporterNotificationMail;
 use App\Mail\FeedbackSignatureInvitationMail;
@@ -111,6 +112,7 @@ class MailPreviewSamples
             'user-invitation' => ['label' => 'Convite de usuário (UserInvitationMail)', 'make' => fn () => new UserInvitationMail($user(), $company(), url('/reset-password/exemplo'))],
             'user-invitation-reset' => ['label' => 'Redefinição de senha (UserInvitationMail)', 'make' => fn () => new UserInvitationMail($user(true), null, url('/reset-password/exemplo'))],
             'company-admin-invitation' => ['label' => 'Acesso ao portal da empresa (CompanyAdminInvitationMail)', 'make' => fn () => new CompanyAdminInvitationMail($user(), $company(), url('/reset-password/exemplo'))],
+            'company-admin-added' => ['label' => 'Novo acesso de administrador (CompanyAdminAddedMail)', 'make' => fn () => new CompanyAdminAddedMail($user(true), $company())],
             'client-evaluation-invitation' => ['label' => 'Avaliação da Talents (ClientEvaluationInvitationMail)', 'make' => function () use ($company) {
                 $evaluation = (new ClientEvaluation)->forceFill([
                     'respondent_name' => 'Ana Souza', 'cycle_year' => 2026, 'cycle_quarter' => 4,
