@@ -46,6 +46,13 @@ const sections = [
 ];
 
 const baseLabel = computed(() => (props.report.period.mode === 'month' ? 'Mês anterior' : 'Ano anterior'));
+
+/** Exportações do período em tela (download direto, gerado no servidor). */
+const exportUrl = (kind) => route(`admin.financeiro.dre.exportar.${kind}`, {
+    modo: props.report.period.mode,
+    ano: props.report.period.year,
+    mes: props.report.period.month,
+});
 </script>
 
 <template>
@@ -58,6 +65,10 @@ const baseLabel = computed(() => (props.report.period.mode === 'month' ? 'Mês a
                     <p class="text-sm text-slate-500">Financeiro · DRE gerencial</p>
                     <h2 class="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{{ report.period.title }}</h2>
                     <p class="mt-1 text-sm text-slate-600">Período: {{ report.period.range }}</p>
+                </div>
+                <div v-if="hasChart" class="flex flex-wrap gap-2">
+                    <a :href="exportUrl('pdf')" class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-talents-500">Exportar PDF</a>
+                    <a :href="exportUrl('excel')" class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-talents-500">Exportar Excel</a>
                 </div>
             </div>
             <div class="mt-4">
