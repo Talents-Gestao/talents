@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
     LANDING_PHRASES,
+    authBrand,
     greetingFor,
     nodeCount,
     pathVertices,
@@ -53,4 +54,25 @@ test('as frases do palco existem na landing', () => {
     for (const phrase of LANDING_PHRASES) {
         assert.ok(squeeze(landing).includes(squeeze(phrase)), phrase);
     }
+});
+
+test('a Talents usa os tokens do CSS', () => {
+    assert.deepEqual(authBrand({ is_default: true }).vars, {});
+    assert.equal(authBrand(undefined).isTalents, true);
+});
+
+test('outro inquilino usa as próprias cores e o próprio logo', () => {
+    const brand = authBrand({
+        is_default: false,
+        name: 'PASSEG',
+        primary_color: '#1B2A4A',
+        secondary_color: '#93C983',
+        logo_url: '/brands/passeg/logo.png',
+    });
+    assert.equal(brand.isTalents, false);
+    assert.equal(brand.vars['--c-deep'], '27 42 74');
+    assert.equal(brand.vars['--c-accent'], '147 201 131');
+    assert.equal(brand.logoUrl, '/brands/passeg/logo.png');
+    assert.equal(brand.name, 'PASSEG');
+    assert.doesNotMatch(JSON.stringify([brand.vars, brand.logoUrl, brand.name]), /talents/i);
 });

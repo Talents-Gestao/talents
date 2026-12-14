@@ -2,9 +2,15 @@
 
 .auth {
     --ink: #2b2b2b;
-    --deep: rgb(var(--brand-542168));
-    --mid: rgb(var(--brand-823493));
-    --accent: rgb(var(--brand-bea1f7));
+    /* Canais RGB; em outro inquilino o layout troca pelos da marca dele. */
+    --c-deep: var(--brand-542168);
+    --c-mid: var(--brand-823493);
+    --c-accent: var(--brand-bea1f7);
+    --c-end: var(--brand-46195a);
+    --c-tint: var(--brand-e9ddf6);
+    --deep: rgb(var(--c-deep));
+    --mid: rgb(var(--c-mid));
+    --accent: rgb(var(--c-accent));
     display: flex;
     flex-direction: column;
     min-height: 100vh;
@@ -24,8 +30,8 @@
     overflow: hidden;
     color: #fff;
     background:
-        radial-gradient(900px 560px at 80% 25%, rgb(var(--brand-823493) / 0.65), transparent 62%),
-        linear-gradient(160deg, var(--deep) 0%, rgb(var(--brand-46195a)) 100%);
+        radial-gradient(900px 560px at 80% 25%, rgb(var(--c-mid) / 0.65), transparent 62%),
+        linear-gradient(160deg, var(--deep) 0%, rgb(var(--c-end)) 100%);
 }
 
 .auth-stage__canvas {
@@ -68,7 +74,7 @@
     min-height: 44px;
     font-size: 0.8125rem;
     font-weight: 600;
-    color: rgb(var(--brand-e9ddf6));
+    color: rgb(var(--c-tint));
 }
 
 .auth-stage__link:hover {
@@ -94,7 +100,7 @@
     transform: translateX(-50%);
     opacity: 0;
     transition: opacity 0.5s ease;
-    filter: drop-shadow(0 0 22px rgb(var(--brand-bea1f7) / 0.45));
+    filter: drop-shadow(0 0 22px rgb(var(--c-accent) / 0.45));
 }
 
 .auth-butterfly.is-ready {
@@ -129,6 +135,43 @@
     transform: scaleX(0.2);
 }
 
+/* ===== Logo do inquilino no palco (sem borboleta) ===== */
+.auth-plate {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    width: min(76%, 26rem);
+    max-height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 24px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6);
+    transform: translate(-50%, -50%);
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: var(--deep);
+    transition: opacity 0.45s ease;
+}
+
+.auth-plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.auth-plate[data-privacy='closed'] {
+    opacity: 0.15;
+}
+
+.auth-plate[data-privacy='peek'] {
+    opacity: 0.55;
+}
+
 /* ===== Frases ===== */
 .auth-phrase-enter-active,
 .auth-phrase-leave-active {
@@ -153,8 +196,8 @@
     justify-content: center;
     padding: 24px 16px 40px;
     background:
-        radial-gradient(620px 420px at 100% 0%, rgb(var(--brand-bea1f7) / 0.22), transparent 70%),
-        radial-gradient(520px 420px at 0% 100%, rgb(var(--brand-823493) / 0.1), transparent 70%),
+        radial-gradient(620px 420px at 100% 0%, rgb(var(--c-accent) / 0.22), transparent 70%),
+        radial-gradient(520px 420px at 0% 100%, rgb(var(--c-mid) / 0.1), transparent 70%),
         #f7f6f8;
     perspective: 1100px;
 }
@@ -164,10 +207,10 @@
     width: 100%;
     max-width: 27rem;
     padding: 28px 22px;
-    border: 1px solid rgb(var(--brand-e9ddf6));
+    border: 1px solid rgb(var(--c-tint));
     border-radius: 22px;
     background: #fff;
-    box-shadow: 0 30px 60px -34px rgb(var(--brand-542168) / 0.45);
+    box-shadow: 0 30px 60px -34px rgb(var(--c-deep) / 0.45);
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition: transform 0.25s ease-out;
 }
@@ -176,7 +219,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: radial-gradient(260px circle at var(--mx, -400px) var(--my, -400px), rgb(var(--brand-bea1f7) / 0.18), transparent 70%);
+    background: radial-gradient(260px circle at var(--mx, -400px) var(--my, -400px), rgb(var(--c-accent) / 0.18), transparent 70%);
     content: '';
     pointer-events: none;
 }
@@ -284,7 +327,7 @@
     background: linear-gradient(120deg, var(--mid), var(--accent), var(--mid));
     padding: 2px;
     margin: -1px;
-    box-shadow: 0 0 0 3px rgb(var(--brand-bea1f7) / 0.35);
+    box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.35);
 }
 
 .auth-field.has-error {
@@ -407,7 +450,7 @@
     background: linear-gradient(135deg, var(--mid), var(--deep));
     font-weight: 700;
     color: #fff;
-    box-shadow: 0 16px 30px -16px rgb(var(--brand-542168) / 0.9);
+    box-shadow: 0 16px 30px -16px rgb(var(--c-deep) / 0.9);
     transition: transform 0.2s ease-out, box-shadow 0.2s ease;
 }
 

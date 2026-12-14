@@ -69,3 +69,36 @@ export function privacyState({ focused, revealed }) {
 
     return revealed ? 'peek' : 'closed';
 }
+
+const channels = (hex) =>
+    /^#[0-9a-f]{6}$/i.test(hex ?? '') ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null;
+
+const blend = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+/**
+ * Marca do palco a partir da prop `tenant`. A Talents usa os tokens do CSS; os demais inquilinos recebem as
+ * próprias cores (canais RGB nas variáveis --c-*) e o próprio logo, sem borboleta, frases nem link da landing.
+ */
+export function authBrand(tenant) {
+    if (tenant?.is_default !== false) {
+        return { isTalents: true, vars: {}, accent: null, logoUrl: null, name: null };
+    }
+
+    const primary = channels(tenant.primary_color) ?? [31, 41, 55];
+    const accent = channels(tenant.secondary_color) ?? blend(primary, [255, 255, 255], 0.55);
+    const rgb = (value) => value.join(' ');
+
+    return {
+        isTalents: false,
+        vars: {
+            '--c-deep': rgb(primary),
+            '--c-mid': rgb(blend(primary, [255, 255, 255], 0.14)),
+            '--c-accent': rgb(accent),
+            '--c-end': rgb(blend(primary, [0, 0, 0], 0.35)),
+            '--c-tint': rgb(blend(primary, [255, 255, 255], 0.86)),
+        },
+        accent,
+        logoUrl: tenant.logo_url || null,
+        name: tenant.legal_name || tenant.name,
+    };
+}

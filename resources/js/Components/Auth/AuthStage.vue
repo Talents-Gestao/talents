@@ -8,7 +8,8 @@ import { createConstellation } from '@/utils/authConstellation';
 import { LANDING_PHRASES, pathVertices, samplePoints } from '@/utils/authStage';
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 
-defineProps({
+const props = defineProps({
+    brand: { type: Object, required: true },
     privacy: { type: String, default: 'open' },
     showLink: { type: Boolean, default: true },
 });
@@ -59,15 +60,20 @@ onMounted(() => {
     const coarse = matchMedia('(pointer: coarse)').matches;
 
     try {
-        const lavender = channels(brandColor('bea1f7'));
+        const accent = props.brand.accent ?? channels(brandColor('bea1f7'));
         constellation.value = createConstellation(canvas.value, {
             host: stage.value,
-            colors: { line: lavender, node: lavender },
+            colors: { line: accent, node: accent },
             still,
             coarse,
         });
     } catch (error) {
         console.warn('Palco sem constelação:', error);
+    }
+
+    // Borboleta e frases são só da Talents; nos demais inquilinos ficam a constelação e o logo deles.
+    if (!props.brand.isTalents) {
+        return;
     }
 
     assemble(still, coarse).catch((error) => console.warn('Palco sem borboleta:', error));
@@ -96,9 +102,23 @@ defineExpose({
     <aside ref="stage" class="auth-stage">
         <canvas ref="canvas" class="auth-stage__canvas" aria-hidden="true" />
 
-        <img class="auth-stage__logo" src="/mail/talents-branco.png" alt="Talents Gestão de Pessoas" width="168" height="66" />
+        <img
+            v-if="brand.isTalents"
+            class="auth-stage__logo"
+            src="/mail/talents-branco.png"
+            alt="Talents Gestão de Pessoas"
+            width="168"
+            height="66"
+        />
 
-        <div class="auth-stage__center" aria-hidden="true">
+        <div v-if="!brand.isTalents" class="auth-stage__center">
+            <div class="auth-plate" :data-privacy="privacy">
+                <img v-if="brand.logoUrl" :src="brand.logoUrl" :alt="brand.name" />
+                <span v-else>{{ brand.name }}</span>
+            </div>
+        </div>
+
+        <div v-else class="auth-stage__center" aria-hidden="true">
             <div
                 ref="butterfly"
                 class="auth-butterfly"
@@ -116,7 +136,7 @@ defineExpose({
             </div>
         </div>
 
-        <div class="auth-stage__foot">
+        <div v-if="brand.isTalents" class="auth-stage__foot">
             <div class="auth-stage__phrases">
                 <Transition name="auth-phrase" mode="out-in">
                     <p :key="phrase">{{ LANDING_PHRASES[phrase] }}</p>
