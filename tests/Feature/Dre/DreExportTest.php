@@ -34,7 +34,7 @@ class DreExportTest extends TestCase
 
     public function test_pdf_downloads_with_safe_name_and_shows_the_screen_numbers(): void
     {
-        $response = $this->actingAsMfa($this->owner)->get('/admin/financeiro/dre/exportar/pdf?modo=quarter&ano=2026&mes=3');
+        $response = $this->actingAsMfa($this->owner)->get('/admin/dre/exportar/pdf?modo=quarter&ano=2026&mes=3');
 
         $response->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
@@ -65,7 +65,7 @@ class DreExportTest extends TestCase
 
     public function test_excel_downloads_with_header_period_note_and_the_same_numbers(): void
     {
-        $response = $this->actingAsMfa($this->owner)->get('/admin/financeiro/dre/exportar/excel?modo=month&ano=2026&mes=2');
+        $response = $this->actingAsMfa($this->owner)->get('/admin/dre/exportar/excel?modo=month&ano=2026&mes=2');
 
         $response->assertOk();
         $this->assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', (string) $response->headers->get('content-type'));
@@ -109,8 +109,8 @@ class DreExportTest extends TestCase
     {
         $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
 
-        $this->actingAsMfa($passegOwner)->get('/passeg/admin/financeiro/dre/exportar/pdf')->assertNotFound();
-        $this->actingAsMfa($passegOwner)->get('/passeg/admin/financeiro/dre/exportar/excel')->assertNotFound();
+        $this->actingAsMfa($passegOwner)->get('/passeg/admin/dre/exportar/pdf')->assertNotFound();
+        $this->actingAsMfa($passegOwner)->get('/passeg/admin/dre/exportar/excel')->assertNotFound();
 
         // Mesmo chamando o relatório dentro da PASSEG, nenhum número da Talents aparece.
         $report = $this->inPasseg(fn () => app(DreReportBuilder::class)->build(DrePeriod::quarter(2026, 1)));
@@ -123,11 +123,11 @@ class DreExportTest extends TestCase
         $company = Company::query()->create(['name' => 'Cliente', 'is_active' => true]);
         $companyAdmin = User::factory()->companyAdmin($company->id)->mfaVerified()->create(['company_id' => $company->id]);
 
-        $this->actingAsMfa($companyAdmin)->get('/admin/financeiro/dre/exportar/pdf')->assertForbidden();
-        $this->actingAsMfa($companyAdmin)->get('/admin/financeiro/dre/exportar/excel')->assertForbidden();
+        $this->actingAsMfa($companyAdmin)->get('/admin/dre/exportar/pdf')->assertForbidden();
+        $this->actingAsMfa($companyAdmin)->get('/admin/dre/exportar/excel')->assertForbidden();
 
         // Parâmetros estranhos não quebram nem mudam o nome do arquivo além do padrão seguro.
-        $response = $this->actingAsMfa($this->owner)->get('/admin/financeiro/dre/exportar/excel?modo=../../x&ano=2026&mes=3');
+        $response = $this->actingAsMfa($this->owner)->get('/admin/dre/exportar/excel?modo=../../x&ano=2026&mes=3');
         $response->assertOk();
         $this->assertMatchesRegularExpression('/filename="dre-gerencial-[a-z0-9-]+\.xlsx"/', (string) $response->headers->get('content-disposition'));
     }

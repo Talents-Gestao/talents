@@ -140,7 +140,7 @@ Esconder item de menu nunca é a única barreira: a rota precisa recusar (403/40
 - Parcelas canceladas fora do total e do status da venda; venda com pagamento de comissão não pode ser excluída.
 - Contas a receber = ledger em SQL (`FinanceReceivableLedger`); data de pagamento corrigida só por `ChangeFinancePaymentDate` (auditada em `finance_audit_logs`); saldo bancário por `FinanceBankAccountBalance` (só movimentos pagos).
 - Saneamento de dados antigos: `commercial:recalculate-sale-statuses` (dry-run; `--apply`).
-- **DRE gerencial (PRD 7.10.8):** `/admin/financeiro/dre`, permissão `financeiro_dre`, só Talents. Lançamento manual por competência, sem ligação com o restante do Financeiro. `DreCalculator` é a fonte única dos subtotais; tela, PDF e Excel leem o mesmo `DreReportBuilder`; gravação só por `DreEntryWriter` (mês fechado recusa, auditado em `finance_audit_logs`). Plano de contas padrão só por ação explícita, nunca por migration.
+- **DRE gerencial (PRD 7.10.8):** `/admin/dre` (item próprio no menu, página única com um tópico por seção), permissão `financeiro_dre`, só Talents. Lançamento manual por competência, sem ligação com o restante do Financeiro. `DreCalculator` é a fonte única dos subtotais; tela, PDF e Excel leem o mesmo `DreReportBuilder`; gravação só por `DreEntryWriter` (mês fechado recusa, auditado em `finance_audit_logs`). Plano de contas padrão só por ação explícita, nunca por migration.
 
 ## 7.3 Demais domínios
 

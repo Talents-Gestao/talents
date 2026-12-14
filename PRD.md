@@ -1388,11 +1388,13 @@ Saldo atual (`FinanceBankAccountBalance`) = saldo inicial + recebimentos manuais
 
 **Acesso:** `financeiro_formas_pagamento`. CRUD simples (nome, ativa), usado na baixa de contas e na proposta.
 
-#### 7.10.8 DRE gerencial (`/admin/financeiro/dre`)
+#### 7.10.8 DRE gerencial (`/admin/dre`)
 
-**Acesso:** `financeiro_dre` (`view`, `edit`, `validate`); fora do `legacyExpansionMap`. Só na Talents: fora de `TenantModules::ROUTES`, responde 404 na PASSEG; usuários de empresa recebem 403. **Páginas:** `Admin/Finance/Dre/Index`, `Entries`, `Accounts`. É uma visão gerencial da operação da própria Talents, por lançamento manual, sem ligação com vendas, contas a pagar ou comissões; não é o DRE legal (art. 187 da Lei 6.404/76). Nota exibida na tela, no PDF e no Excel: «DRE gerencial: inclui investimentos e pró-labore como linhas próprias».
+**Acesso:** `financeiro_dre` (`view`, `edit`, `validate`); fora do `legacyExpansionMap`. Só na Talents: fora de `TenantModules::ROUTES`, responde 404 na PASSEG; usuários de empresa recebem 403. **Menu:** item próprio «DRE», logo depois do grupo Financeiro (não é subitem). **Página única:** `Admin/Finance/Dre/Index`; as URLs antigas `/admin/financeiro/dre[/lancamentos|contas|exportar/*]` redirecionam com 301. É uma visão gerencial da operação da própria Talents, por lançamento manual, sem ligação com vendas, contas a pagar ou comissões; não é o DRE legal (art. 187 da Lei 6.404/76). Nota exibida na tela, no PDF e no Excel: «DRE gerencial: inclui investimentos e pró-labore como linhas próprias».
 
 **Estrutura (ordem fixa, `DreGroup`):** (+) Receitas − Devoluções − Impostos = **Receita líquida** − Custos = **Lucro bruto** − Despesas administrativas = **Lucro 1** (operacional) − Investimentos = **Lucro 2** − Despesas da diretoria = **Lucro líquido**. Não há IR/CSLL nem resultado financeiro (juros e tarifas entram em Despesas administrativas).
+
+**Página:** topo fixo com ano, período (mês, trimestre ou acumulado), situação do mês com Fechar/Reabrir (o último mês do período) e Exportar PDF/Excel; cartões de indicadores e gráficos; 12 seções na ordem do DRE, com índice lateral (chips no celular) que acompanha a rolagem. Cada seção de lançamento traz a frase do que entra, total com AV% e AH%, grade de 12 meses (no celular, um mês por vez), comparativos expansíveis e contas em modal (linhas de serviço no de Receitas); pode ser recolhida, e o estado fica no navegador, por usuário. Cada faixa de resultado é só leitura: valor (negativo em vermelho), margem, variação e fórmula. A barra «Salvar» aparece quando há valores não salvos; os totais mudam ao salvar. Histórico de alterações no fim.
 
 | Regra | Comportamento |
 |-------|---------------|
@@ -3417,22 +3419,21 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | PUT | `/admin/financeiro/contas-bancarias/{bank_account}` | `admin.financeiro.contas-bancarias.update` | auth · admin.can:financeiro_contas_bancarias | — |
 | DELETE | `/admin/financeiro/contas-bancarias/{bank_account}` | `admin.financeiro.contas-bancarias.destroy` | auth · admin.can:financeiro_contas_bancarias | — |
 | GET | `/admin/financeiro/contas-bancarias/{bank_account}/editar` | `admin.financeiro.contas-bancarias.edit` | auth · admin.can:financeiro_contas_bancarias | `Admin/Finance/BankAccounts/Form` |
-| GET | `/admin/financeiro/dre` | `admin.financeiro.dre.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Index` |
-| GET | `/admin/financeiro/dre/contas` | `admin.financeiro.dre.contas.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Accounts` |
-| POST | `/admin/financeiro/dre/contas` | `admin.financeiro.dre.contas.store` | auth · admin.can:financeiro_dre,edit | — |
-| PUT | `/admin/financeiro/dre/contas/{account}` | `admin.financeiro.dre.contas.update` | auth · admin.can:financeiro_dre,edit | — |
-| DELETE | `/admin/financeiro/dre/contas/{account}` | `admin.financeiro.dre.contas.destroy` | auth · admin.can:financeiro_dre,edit | — |
-| PATCH | `/admin/financeiro/dre/contas/{account}/situacao` | `admin.financeiro.dre.contas.toggle` | auth · admin.can:financeiro_dre,edit | — |
-| GET | `/admin/financeiro/dre/exportar/excel` | `admin.financeiro.dre.exportar.excel` | auth · admin.can:financeiro_dre,view | — |
-| GET | `/admin/financeiro/dre/exportar/pdf` | `admin.financeiro.dre.exportar.pdf` | auth · admin.can:financeiro_dre,view | — |
-| GET | `/admin/financeiro/dre/lancamentos` | `admin.financeiro.dre.lancamentos.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Entries` |
-| PUT | `/admin/financeiro/dre/lancamentos` | `admin.financeiro.dre.lancamentos.update` | auth · admin.can:financeiro_dre,edit | — |
-| POST | `/admin/financeiro/dre/linhas` | `admin.financeiro.dre.linhas.store` | auth · admin.can:financeiro_dre,edit | — |
-| PUT | `/admin/financeiro/dre/linhas/{line}` | `admin.financeiro.dre.linhas.update` | auth · admin.can:financeiro_dre,edit | — |
-| PATCH | `/admin/financeiro/dre/linhas/{line}/situacao` | `admin.financeiro.dre.linhas.toggle` | auth · admin.can:financeiro_dre,edit | — |
-| POST | `/admin/financeiro/dre/meses/{year}/{month}/fechar` | `admin.financeiro.dre.meses.fechar` | auth · admin.can:financeiro_dre,validate | — |
-| POST | `/admin/financeiro/dre/meses/{year}/{month}/reabrir` | `admin.financeiro.dre.meses.reabrir` | auth · admin.can:financeiro_dre,validate | — |
-| POST | `/admin/financeiro/dre/plano-padrao` | `admin.financeiro.dre.plano-padrao.store` | auth · admin.can:financeiro_dre,edit | — |
+| GET | `/admin/dre` | `admin.dre.index` | auth · admin.can:financeiro_dre,view | `Admin/Finance/Dre/Index` |
+| GET | `/admin/financeiro/dre/{path?}` | `admin.financeiro.dre.legacy` | auth · redireciona (301) para `/admin/dre` | — |
+| POST | `/admin/dre/contas` | `admin.dre.contas.store` | auth · admin.can:financeiro_dre,edit | — |
+| PUT | `/admin/dre/contas/{account}` | `admin.dre.contas.update` | auth · admin.can:financeiro_dre,edit | — |
+| DELETE | `/admin/dre/contas/{account}` | `admin.dre.contas.destroy` | auth · admin.can:financeiro_dre,edit | — |
+| PATCH | `/admin/dre/contas/{account}/situacao` | `admin.dre.contas.toggle` | auth · admin.can:financeiro_dre,edit | — |
+| GET | `/admin/dre/exportar/excel` | `admin.dre.exportar.excel` | auth · admin.can:financeiro_dre,view | — |
+| GET | `/admin/dre/exportar/pdf` | `admin.dre.exportar.pdf` | auth · admin.can:financeiro_dre,view | — |
+| PUT | `/admin/dre/lancamentos` | `admin.dre.lancamentos.update` | auth · admin.can:financeiro_dre,edit | — |
+| POST | `/admin/dre/linhas` | `admin.dre.linhas.store` | auth · admin.can:financeiro_dre,edit | — |
+| PUT | `/admin/dre/linhas/{line}` | `admin.dre.linhas.update` | auth · admin.can:financeiro_dre,edit | — |
+| PATCH | `/admin/dre/linhas/{line}/situacao` | `admin.dre.linhas.toggle` | auth · admin.can:financeiro_dre,edit | — |
+| POST | `/admin/dre/meses/{year}/{month}/fechar` | `admin.dre.meses.fechar` | auth · admin.can:financeiro_dre,validate | — |
+| POST | `/admin/dre/meses/{year}/{month}/reabrir` | `admin.dre.meses.reabrir` | auth · admin.can:financeiro_dre,validate | — |
+| POST | `/admin/dre/plano-padrao` | `admin.dre.plano-padrao.store` | auth · admin.can:financeiro_dre,edit | — |
 | GET | `/admin/financeiro/formas-pagamento` | `admin.financeiro.formas-pagamento.index` | auth · admin.can:financeiro_formas_pagamento | `Admin/Finance/PaymentMethods/Index` |
 | POST | `/admin/financeiro/formas-pagamento` | `admin.financeiro.formas-pagamento.store` | auth · admin.can:financeiro_formas_pagamento | — |
 | GET | `/admin/financeiro/formas-pagamento/create` | `admin.financeiro.formas-pagamento.create` | auth · admin.can:financeiro_formas_pagamento | `Admin/Finance/PaymentMethods/Form` |

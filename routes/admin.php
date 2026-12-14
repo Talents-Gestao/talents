@@ -39,6 +39,7 @@ use App\Http\Controllers\Admin\Finance\Dre\DreAccountController;
 use App\Http\Controllers\Admin\Finance\Dre\DreController;
 use App\Http\Controllers\Admin\Finance\Dre\DreEntryController;
 use App\Http\Controllers\Admin\Finance\Dre\DreExportController;
+use App\Http\Controllers\Admin\Finance\Dre\DreLegacyRedirectController;
 use App\Http\Controllers\Admin\Finance\Dre\DreMonthClosingController;
 use App\Http\Controllers\Admin\Finance\Dre\DreServiceLineController;
 use App\Http\Controllers\Admin\Finance\FinanceDashboardController;
@@ -857,40 +858,43 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
             Route::patch('contas-a-receber/{receivable}/receber', [FinanceReceivableController::class, 'markPaid'])
                 ->name('contas-a-receber.mark-paid');
         });
+    });
 
-        // DRE gerencial (PRD 7.10.8). Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
-        // Validar = fechar e reabrir mês. Fora de TenantModules::ROUTES: 404 na PASSEG.
-        Route::prefix('dre')->name('dre.')->group(function () {
-            Route::middleware('admin.can:financeiro_dre,view')->group(function () {
-                Route::get('/', [DreController::class, 'index'])->name('index');
-                Route::get('exportar/pdf', [DreExportController::class, 'pdf'])->name('exportar.pdf');
-                Route::get('exportar/excel', [DreExportController::class, 'excel'])->name('exportar.excel');
-                Route::get('lancamentos', [DreEntryController::class, 'index'])->name('lancamentos.index');
-                Route::get('contas', [DreAccountController::class, 'index'])->name('contas.index');
-            });
+    // DRE gerencial (PRD 7.10.8). Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
+    // Validar = fechar e reabrir mês. Fora de TenantModules::ROUTES: 404 na PASSEG.
+    Route::prefix('dre')->name('dre.')->group(function () {
+        Route::middleware('admin.can:financeiro_dre,view')->group(function () {
+            Route::get('/', [DreController::class, 'index'])->name('index');
+            Route::get('exportar/pdf', [DreExportController::class, 'pdf'])->name('exportar.pdf');
+            Route::get('exportar/excel', [DreExportController::class, 'excel'])->name('exportar.excel');
+        });
 
-            Route::middleware('admin.can:financeiro_dre,edit')->group(function () {
-                Route::put('lancamentos', [DreEntryController::class, 'update'])->name('lancamentos.update');
-                Route::post('plano-padrao', [DreAccountController::class, 'createDefault'])->name('plano-padrao.store');
-                Route::post('contas', [DreAccountController::class, 'store'])->name('contas.store');
-                Route::put('contas/{account}', [DreAccountController::class, 'update'])->name('contas.update');
-                Route::patch('contas/{account}/situacao', [DreAccountController::class, 'toggle'])->name('contas.toggle');
-                Route::delete('contas/{account}', [DreAccountController::class, 'destroy'])->name('contas.destroy');
-                Route::post('linhas', [DreServiceLineController::class, 'store'])->name('linhas.store');
-                Route::put('linhas/{line}', [DreServiceLineController::class, 'update'])->name('linhas.update');
-                Route::patch('linhas/{line}/situacao', [DreServiceLineController::class, 'toggle'])->name('linhas.toggle');
-            });
+        Route::middleware('admin.can:financeiro_dre,edit')->group(function () {
+            Route::put('lancamentos', [DreEntryController::class, 'update'])->name('lancamentos.update');
+            Route::post('plano-padrao', [DreAccountController::class, 'createDefault'])->name('plano-padrao.store');
+            Route::post('contas', [DreAccountController::class, 'store'])->name('contas.store');
+            Route::put('contas/{account}', [DreAccountController::class, 'update'])->name('contas.update');
+            Route::patch('contas/{account}/situacao', [DreAccountController::class, 'toggle'])->name('contas.toggle');
+            Route::delete('contas/{account}', [DreAccountController::class, 'destroy'])->name('contas.destroy');
+            Route::post('linhas', [DreServiceLineController::class, 'store'])->name('linhas.store');
+            Route::put('linhas/{line}', [DreServiceLineController::class, 'update'])->name('linhas.update');
+            Route::patch('linhas/{line}/situacao', [DreServiceLineController::class, 'toggle'])->name('linhas.toggle');
+        });
 
-            Route::middleware('admin.can:financeiro_dre,validate')->group(function () {
-                Route::post('meses/{year}/{month}/fechar', [DreMonthClosingController::class, 'close'])
-                    ->whereNumber(['year', 'month'])
-                    ->name('meses.fechar');
-                Route::post('meses/{year}/{month}/reabrir', [DreMonthClosingController::class, 'reopen'])
-                    ->whereNumber(['year', 'month'])
-                    ->name('meses.reabrir');
-            });
+        Route::middleware('admin.can:financeiro_dre,validate')->group(function () {
+            Route::post('meses/{year}/{month}/fechar', [DreMonthClosingController::class, 'close'])
+                ->whereNumber(['year', 'month'])
+                ->name('meses.fechar');
+            Route::post('meses/{year}/{month}/reabrir', [DreMonthClosingController::class, 'reopen'])
+                ->whereNumber(['year', 'month'])
+                ->name('meses.reabrir');
         });
     });
+
+    // URLs antigas do DRE (quando ficava sob o Financeiro): 301 para a página única, com a query.
+    Route::get('financeiro/dre/{path?}', DreLegacyRedirectController::class)
+        ->where('path', 'lancamentos|contas|exportar/pdf|exportar/excel')
+        ->name('financeiro.dre.legacy');
 
     Route::middleware('admin.can:tarefas')->prefix('tarefas')->name('tarefas.')->group(function () {
         Route::resource('processos', TasksProcessTemplateController::class)

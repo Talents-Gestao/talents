@@ -17,6 +17,7 @@ import {
     CalendarDaysIcon,
     ChatBubbleLeftRightIcon,
     Cog6ToothIcon,
+    DocumentChartBarIcon,
     HomeIcon,
     MegaphoneIcon,
     MicrophoneIcon,
@@ -209,7 +210,6 @@ const vozDoTimeActive = computed(
 
 const financeiroModules = [
     'financeiro_resumo',
-    'financeiro_dre',
     'financeiro_vendas',
     'financeiro_comissoes',
     'financeiro_contas_bancarias',
@@ -223,9 +223,6 @@ const showFinanceiro = computed(() => canAdminAny(financeiroModules));
 const financeiroFallbackHref = computed(() => {
     if (canAdmin('financeiro_resumo')) {
         return route('admin.financeiro.dashboard');
-    }
-    if (canAdmin('financeiro_dre')) {
-        return route('admin.financeiro.dre.index');
     }
     if (canAdmin('financeiro_vendas')) {
         return route('admin.financeiro.vendas.index');
@@ -695,15 +692,6 @@ const isComercialSettingsTab = (tab) => {
                     :compact="compact"
                 />
                 <SidebarNavItem
-                    v-if="canAdmin('financeiro_dre')"
-                    :href="route('admin.financeiro.dre.index')"
-                    :active="route().current('admin.financeiro.dre.*')"
-                    label="DRE"
-                    variant="nested"
-                    :collapsed="collapsed"
-                    :compact="compact"
-                />
-                <SidebarNavItem
                     v-if="canAdmin('financeiro_vendas')"
                     :href="route('admin.financeiro.vendas.index')"
                     :active="route().current('admin.financeiro.vendas.*')"
@@ -758,6 +746,17 @@ const isComercialSettingsTab = (tab) => {
                     :compact="compact"
                 />
             </SidebarNavGroup>
+
+            <SidebarNavItem
+                v-if="canAdmin('financeiro_dre')"
+                :href="route('admin.dre.index')"
+                :active="route().current('admin.dre.*')"
+                :icon="DocumentChartBarIcon"
+                label="DRE"
+                :collapsed="collapsed"
+                :compact="compact"
+            />
+
             <SidebarNavGroup
                 v-if="showConfiguracao"
                 label="Configuração"

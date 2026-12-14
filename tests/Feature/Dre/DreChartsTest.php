@@ -84,7 +84,7 @@ class DreChartsTest extends TestCase
 
     public function test_screen_receives_the_chart_data(): void
     {
-        $this->actingAsMfa($this->owner)->get('/admin/financeiro/dre?modo=month&ano=2026&mes=3')
+        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=month&ano=2026&mes=3')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
