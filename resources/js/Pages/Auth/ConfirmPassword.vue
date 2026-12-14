@@ -1,10 +1,11 @@
 <script setup>
-import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
+import AuthButton from '@/Components/Auth/AuthButton.vue';
+import AuthField from '@/Components/Auth/AuthField.vue';
+import AuthStageLayout from '@/Layouts/AuthStageLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+
+const layout = ref(null);
 
 const form = useForm({
     password: '',
@@ -12,44 +13,32 @@ const form = useForm({
 
 const submit = () => {
     form.post(route('password.confirm'), {
+        onError: () => layout.value?.fail(),
         onFinish: () => form.reset(),
     });
 };
 </script>
 
 <template>
-    <GuestLayout>
+    <AuthStageLayout ref="layout" title="Confirmar senha">
         <Head title="Confirmar senha" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Esta é uma área segura da aplicação. Confirme a sua senha antes de
-            continuar.
-        </div>
+        <p class="auth-card__text">
+            Esta é uma área segura da aplicação. Confirme a sua senha antes de continuar.
+        </p>
 
         <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="password" value="Senha" />
-                <TextInput
-                    id="password"
-                    type="password"
-                    class="mt-1 block w-full"
-                    v-model="form.password"
-                    required
-                    autocomplete="current-password"
-                    autofocus
-                />
-                <InputError class="mt-2" :message="form.errors.password" />
-            </div>
+            <AuthField
+                id="password"
+                v-model="form.password"
+                type="password"
+                label="Senha"
+                autocomplete="current-password"
+                autofocus
+                :error="form.errors.password"
+            />
 
-            <div class="mt-4 flex justify-end">
-                <PrimaryButton
-                    class="ms-4"
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Confirmar
-                </PrimaryButton>
-            </div>
+            <AuthButton :loading="form.processing" loading-text="Confirmando…">Confirmar</AuthButton>
         </form>
-    </GuestLayout>
+    </AuthStageLayout>
 </template>
