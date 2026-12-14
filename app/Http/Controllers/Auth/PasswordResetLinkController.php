@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\EmailAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -37,10 +38,16 @@ class PasswordResetLinkController extends Controller
         // We will send the password reset link to this user. Once we have attempted
         // to send the link, we will examine the response then see the message we
         // need to show to the user. Finally, we'll send out a proper response.
+        // Como no login: o e-mail como foi digitado (sem espaços) e, se não achar a conta, a forma em minúsculas
+        // (contas novas são gravadas assim; as antigas podem ter maiúsculas).
+        $typed = trim((string) $request->input('email'));
+        $normalized = EmailAddress::normalize($typed);
+
         try {
-            $status = Password::sendResetLink(
-                $request->only('email')
-            );
+            $status = Password::sendResetLink(['email' => $typed]);
+            if ($status === Password::INVALID_USER && $normalized !== $typed) {
+                $status = Password::sendResetLink(['email' => $normalized]);
+            }
         } catch (TransportExceptionInterface $e) {
             report($e);
 
