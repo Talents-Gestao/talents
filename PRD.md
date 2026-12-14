@@ -326,6 +326,8 @@ Decisão da gestão de 07/12/2026 (banco único decidido em 08/12/2026): a **PAS
 
 O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas não é usado: o acesso é sempre por convite.
 
+**Visual das telas de autenticação (Talents).** `Auth/Login` usa o `AuthStageLayout`, na identidade da landing: tela dividida a partir de 1024 px (palco roxo com constelação que reage ao cursor, borboleta que se monta e «respira», frases já existentes na landing e o link «Conhecer a Talents», ausente no portal da empresa) e, abaixo disso, faixa superior de 35% da altura. No campo de senha as asas fecham; ao mostrar a senha, abre só uma. Saudação pelo horário do navegador, rótulos flutuantes, aviso de Caps Lock, resposta visual a erro e, no sucesso, a borboleta voa durante a troca de página (View Transitions, sem atrasar o redirecionamento). Com movimento reduzido não há animação; sem canvas ou sem o arquivo da borboleta ficam o fundo e o logo. O desenho da borboleta é `public/brands/talents/borboleta.svg`, usado também pela landing. As demais telas que usam o `GuestLayout` não mudam.
+
 ### 3.2 Fluxo de login
 
 1. Usuário informa e-mail e senha.
