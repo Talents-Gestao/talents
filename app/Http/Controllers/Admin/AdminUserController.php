@@ -13,6 +13,7 @@ use App\Mail\UserInvitationMail;
 use App\Models\User;
 use App\Models\UserWorkspace;
 use App\Services\Mfa\MfaService;
+use App\Support\EmailAddress;
 use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +77,7 @@ class AdminUserController extends Controller
     {
         $validated = $this->validatedPayload($request, null);
 
-        $existingUser = User::query()->where('email', $validated['email'])->first();
+        $existingUser = EmailAddress::users($validated['email'])->orderBy('id')->first();
 
         if ($existingUser) {
             if ($this->workspaceManager->talentsWorkspaceFor($existingUser)) {
@@ -305,6 +306,11 @@ class AdminUserController extends Controller
             AdminPermissionModule::matrixActions(),
         );
 
+        // Gravado e procurado na forma única (sem espaços, minúsculas), como nos Acessos da empresa.
+        if ($request->has('email')) {
+            $request->merge(['email' => EmailAddress::normalize($request->input('email'))]);
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -313,18 +319,16 @@ class AdminUserController extends Controller
                 'email',
                 'max:255',
                 function (string $attribute, mixed $value, \Closure $fail) use ($existing): void {
-                    $owner = User::query()->where('email', $value)->first();
+                    foreach (EmailAddress::users($value)->get() as $owner) {
+                        if ($existing && $owner->id === $existing->id) {
+                            continue;
+                        }
 
-                    if (! $owner) {
-                        return;
-                    }
+                        if ($this->workspaceManager->talentsWorkspaceFor($owner)) {
+                            $fail('Este e-mail já pertence à equipe Talents.');
 
-                    if ($existing && $owner->id === $existing->id) {
-                        return;
-                    }
-
-                    if ($this->workspaceManager->talentsWorkspaceFor($owner)) {
-                        $fail('Este e-mail já pertence à equipe Talents.');
+                            return;
+                        }
                     }
                 },
             ],
