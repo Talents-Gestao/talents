@@ -13,7 +13,7 @@ const tabs = computed(() =>
 </script>
 
 <template>
-    <nav aria-label="Seções do DRE" class="-mb-px flex gap-1 overflow-x-auto border-b border-slate-200">
+    <nav aria-label="Seções do DRE" class="-mb-px flex flex-wrap gap-x-1 border-b border-slate-200">
         <Link
             v-for="tab in tabs"
             :key="tab.name"

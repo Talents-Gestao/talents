@@ -60,6 +60,7 @@ class DreAccessTest extends TestCase
         $account = $this->account();
 
         foreach ([$admin, $user] as $who) {
+            $this->actingAsMfa($who)->get('/admin/financeiro/dre')->assertForbidden();
             $this->actingAsMfa($who)->get('/admin/financeiro/dre/lancamentos')->assertForbidden();
             $this->actingAsMfa($who)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
         }
@@ -71,6 +72,7 @@ class DreAccessTest extends TestCase
         $user = $this->adminWith([['financeiro', 'view'], ['financeiro', 'edit'], ['financeiro_resumo', 'view']]);
         $account = $this->account();
 
+        $this->actingAsMfa($user)->get('/admin/financeiro/dre')->assertForbidden();
         $this->actingAsMfa($user)->get('/admin/financeiro/dre/lancamentos')->assertForbidden();
         $this->actingAsMfa($user)->get('/admin/financeiro/dre/contas')->assertForbidden();
         $this->actingAsMfa($user)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
@@ -82,6 +84,7 @@ class DreAccessTest extends TestCase
         $account = $this->account();
 
         $viewer = $this->adminWith([['financeiro_dre', 'view']]);
+        $this->actingAsMfa($viewer)->get('/admin/financeiro/dre')->assertOk();
         $this->actingAsMfa($viewer)->get('/admin/financeiro/dre/lancamentos')->assertOk();
         $this->actingAsMfa($viewer)->get('/admin/financeiro/dre/contas')->assertOk();
         $this->actingAsMfa($viewer)->put('/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
@@ -109,7 +112,7 @@ class DreAccessTest extends TestCase
 
         $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
 
-        foreach (['/passeg/admin/financeiro/dre/lancamentos', '/passeg/admin/financeiro/dre/contas'] as $uri) {
+        foreach (['/passeg/admin/financeiro/dre', '/passeg/admin/financeiro/dre/lancamentos', '/passeg/admin/financeiro/dre/contas'] as $uri) {
             $this->actingAsMfa($passegOwner)->get($uri)->assertNotFound();
         }
         $this->actingAsMfa($passegOwner)->put('/passeg/admin/financeiro/dre/lancamentos', $this->entriesPayload($account))->assertNotFound();

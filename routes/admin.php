@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\FeriasCompanySelectController;
 use App\Http\Controllers\Admin\Finance\BankAccountController as FinanceBankAccountController;
 use App\Http\Controllers\Admin\Finance\CommissionController as FinanceCommissionController;
 use App\Http\Controllers\Admin\Finance\Dre\DreAccountController;
+use App\Http\Controllers\Admin\Finance\Dre\DreController;
 use App\Http\Controllers\Admin\Finance\Dre\DreEntryController;
 use App\Http\Controllers\Admin\Finance\Dre\DreMonthClosingController;
 use App\Http\Controllers\Admin\Finance\Dre\DreServiceLineController;
@@ -860,6 +861,7 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         // Validar = fechar e reabrir mês. Fora de TenantModules::ROUTES: 404 na PASSEG.
         Route::prefix('dre')->name('dre.')->group(function () {
             Route::middleware('admin.can:financeiro_dre,view')->group(function () {
+                Route::get('/', [DreController::class, 'index'])->name('index');
                 Route::get('lancamentos', [DreEntryController::class, 'index'])->name('lancamentos.index');
                 Route::get('contas', [DreAccountController::class, 'index'])->name('contas.index');
             });
