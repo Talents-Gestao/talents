@@ -858,7 +858,7 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
                 ->name('contas-a-receber.mark-paid');
         });
 
-        // DRE gerencial (PRD 7.10.9). Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
+        // DRE gerencial (PRD 7.10.8). Ver = demonstrativo e exportações; Editar = lançamentos, contas e linhas;
         // Validar = fechar e reabrir mês. Fora de TenantModules::ROUTES: 404 na PASSEG.
         Route::prefix('dre')->name('dre.')->group(function () {
             Route::middleware('admin.can:financeiro_dre,view')->group(function () {

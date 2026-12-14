@@ -11,7 +11,7 @@ use App\Support\Dre\DrePeriod;
 use PHPUnit\Framework\TestCase;
 
 /**
- * DRE gerencial (PRD 7.10.9): subtotais na ordem fixa com valores calculados à mão, bordas (receita zero, prejuízo,
+ * DRE gerencial (PRD 7.10.8): subtotais na ordem fixa com valores calculados à mão, bordas (receita zero, prejuízo,
  * investimento maior que o Lucro 1, pró-labore sem receita), períodos e receita por linha de serviço.
  */
 class DreCalculatorTest extends TestCase

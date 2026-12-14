@@ -7,7 +7,7 @@ namespace App\Support\Dre;
 use App\Enums\DreGroup;
 
 /**
- * Fonte única do resultado do DRE gerencial (PRD 7.10.9): totais por grupo, os 5 subtotais, a receita por linha de
+ * Fonte única do resultado do DRE gerencial (PRD 7.10.8): totais por grupo, os 5 subtotais, a receita por linha de
  * serviço, a análise vertical e as margens. Tela, gráficos, PDF e Excel leem daqui (via DreReportBuilder); nenhum
  * subtotal é digitado ou gravado. Tudo em centavos inteiros: nada de float no dinheiro.
  *

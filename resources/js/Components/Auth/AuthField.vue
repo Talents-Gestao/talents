@@ -1,9 +1,8 @@
 <script setup>
 /**
  * Campo com rótulo flutuante (também reage ao preenchimento automático). No tipo senha traz o botão
- * mostrar/ocultar, o aviso de Caps Lock e avisa o palco para fechar as asas.
+ * mostrar/ocultar, o aviso de Caps Lock e avisa o palco para entrar no modo foco.
  */
-import { privacyState } from '@/utils/authStage';
 import { EnvelopeIcon, EyeIcon, EyeSlashIcon, LockClosedIcon } from '@heroicons/vue/24/outline';
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -17,7 +16,7 @@ const props = defineProps({
 });
 
 const model = defineModel({ type: String, required: true });
-const setPrivacy = inject('setAuthPrivacy', () => {});
+const stage = inject('authStage', null);
 
 const input = ref(null);
 const isPassword = computed(() => props.type === 'password');
@@ -29,11 +28,20 @@ const describedBy = computed(
     () => [props.error && `${props.id}-erro`, capsLock.value && `${props.id}-caps`].filter(Boolean).join(' ') || undefined,
 );
 
-watch([focused, revealed], () => {
+watch(focused, (on) => {
     if (isPassword.value) {
-        setPrivacy(privacyState({ focused: focused.value, revealed: revealed.value }));
+        stage?.focus(on);
     }
 });
+
+watch(revealed, () => stage?.reveal());
+
+/** Só o tipo do evento sai daqui, nunca o que foi digitado. */
+const onInput = (event) => {
+    if (isPassword.value) {
+        stage?.type(String(event.inputType ?? '').startsWith('delete'));
+    }
+};
 
 const onFocusOut = (event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -56,7 +64,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     if (isPassword.value && focused.value) {
-        setPrivacy('open');
+        stage?.focus(false);
     }
 });
 </script>
@@ -82,6 +90,7 @@ onBeforeUnmount(() => {
                 :aria-describedby="describedBy"
                 placeholder=" "
                 required
+                @input="onInput"
                 @keydown="checkCapsLock"
                 @keyup="checkCapsLock"
                 @click="checkCapsLock"

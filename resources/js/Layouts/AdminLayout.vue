@@ -209,6 +209,7 @@ const vozDoTimeActive = computed(
 
 const financeiroModules = [
     'financeiro_resumo',
+    'financeiro_dre',
     'financeiro_vendas',
     'financeiro_comissoes',
     'financeiro_contas_bancarias',
@@ -222,6 +223,9 @@ const showFinanceiro = computed(() => canAdminAny(financeiroModules));
 const financeiroFallbackHref = computed(() => {
     if (canAdmin('financeiro_resumo')) {
         return route('admin.financeiro.dashboard');
+    }
+    if (canAdmin('financeiro_dre')) {
+        return route('admin.financeiro.dre.index');
     }
     if (canAdmin('financeiro_vendas')) {
         return route('admin.financeiro.vendas.index');
@@ -686,6 +690,15 @@ const isComercialSettingsTab = (tab) => {
                     :href="route('admin.financeiro.dashboard')"
                     :active="route().current('admin.financeiro.dashboard')"
                     label="Resumo"
+                    variant="nested"
+                    :collapsed="collapsed"
+                    :compact="compact"
+                />
+                <SidebarNavItem
+                    v-if="canAdmin('financeiro_dre')"
+                    :href="route('admin.financeiro.dre.index')"
+                    :active="route().current('admin.financeiro.dre.*')"
+                    label="DRE"
                     variant="nested"
                     :collapsed="collapsed"
                     :compact="compact"

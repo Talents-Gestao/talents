@@ -20,13 +20,18 @@ const brand = computed(() => authBrand(page.props.tenant));
 
 const stage = ref(null);
 const card = ref(null);
-const privacy = ref('open');
+const passwordFocused = ref(false);
 const shaking = ref(false);
 const hello = ref('');
 let motion = false;
 let shakeTimer = 0;
 
-provide('setAuthPrivacy', (state) => (privacy.value = state));
+/** O que o campo de senha conta ao palco: foco, tecla (sem o conteúdo) e mostrar/ocultar. */
+provide('authStage', {
+    focus: (on) => (passwordFocused.value = on),
+    type: (backwards) => stage.value?.type(backwards),
+    reveal: () => stage.value?.pulse(),
+});
 
 onMounted(() => {
     motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,7 +90,7 @@ defineExpose({
             <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         </Head>
 
-        <AuthStage ref="stage" :brand="brand" :privacy="privacy" :show-link="!portal" />
+        <AuthStage ref="stage" :brand="brand" :focused="passwordFocused" :show-link="!portal" />
 
         <main class="auth__panel" @pointermove="onPointerMove" @pointerleave="resting">
             <div ref="card" class="auth-card" :class="{ 'is-shaking': shaking }" @focusin="resting">

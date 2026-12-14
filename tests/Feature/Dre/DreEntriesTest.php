@@ -21,7 +21,7 @@ use Tests\Support\DreThreeMonthExample;
 use Tests\TestCase;
 
 /**
- * Lançamentos do DRE (PRD 7.10.9): formatos pt-BR, vazio = zero, recusas, upsert idempotente, mês fechado e
+ * Lançamentos do DRE (PRD 7.10.8): formatos pt-BR, vazio = zero, recusas, upsert idempotente, mês fechado e
  * reabertura com motivo, auditoria, conta desativada, conta com lançamento não apagada, plano padrão e linhas.
  */
 class DreEntriesTest extends TestCase

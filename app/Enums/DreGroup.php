@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Os 7 grupos fixos do DRE gerencial (PRD 7.10.9), na ordem do demonstrativo. Não são editáveis: as contas
+ * Os 7 grupos fixos do DRE gerencial (PRD 7.10.8), na ordem do demonstrativo. Não são editáveis: as contas
  * vivem dentro deles. Valores sempre positivos nas contas; o grupo diz se soma (receitas) ou subtrai (os demais).
  */
 enum DreGroup: string
