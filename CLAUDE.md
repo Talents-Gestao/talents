@@ -79,7 +79,7 @@ docker compose --profile tools run --rm node npm run test:js  # node --test em t
 | Admin Talents | `/admin/*` | `super_admin` | `AdminLayout` |
 | Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (identidade Talents) |
 | Painel NR-1 | `/nr1/*` | Talents, Empresa, Comercial; colaborador em `/nr1/jornada/{token}` | `AdminLayout`/`ClientLayout` + moldura `Nr1Frame` (jornada: só a moldura mínima) |
-| Públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/colaboradores`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | sem login | páginas públicas |
+| Públicas por token | `/pesquisa`, `/denuncia`, `/sugestoes`, `/colaboradores`, `/boas-vindas`, `/desligamento`, `/mapa-proposito`, `/avaliacao`, `/feedback/assinar`, `/satisfacao` | sem login | páginas públicas |
 
 Arquivos de rota carregados em `bootstrap/app.php`: `web.php` (+ `auth.php`), `admin.php`, `client.php`, `nr1.php`, `survey.php`, `purpose-map.php`, `complaint.php`, `suggestion.php`, `perception.php`, `methodology.php`, `feedback.php`, `offboarding.php`, `client-evaluation.php`.
 

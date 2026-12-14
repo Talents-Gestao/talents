@@ -200,3 +200,77 @@ export function submitLabel(submitting, errorMessage) {
 
     return errorMessage ? 'Tentar novamente' : 'Enviar';
 }
+
+/**
+ * Aviso do card do link do empresário: qual campanha a pesquisa usa. Sem campanha aberta, o link termina nas 7
+ * perguntas; com mais de uma, vale a mais recente.
+ *
+ * @param {{ title: string|null, active_count: number }|null|undefined} campaign
+ */
+export function ownerLinkNote(campaign) {
+    if (!campaign || !campaign.title) {
+        return 'Nenhuma campanha aberta agora: o link termina nas 7 perguntas e avisa que a pesquisa ainda não foi aberta.';
+    }
+    const base = `A pesquisa usa a campanha «${campaign.title}».`;
+
+    return campaign.active_count > 1 ? `${base} Há ${campaign.active_count} campanhas abertas; vale a mais recente.` : base;
+}
+
+/** Etapas da jornada por link da empresa (PRD 7.14): vídeo → 7 perguntas → pesquisa NR-1. */
+export const JOURNEY_STEPS = ['Vídeo', 'Perguntas', 'Pesquisa'];
+
+/** Posição (0 a 2) na barra de progresso da jornada: o vídeo e a abertura são a 0; as perguntas, a 1; a pesquisa, a 2. */
+export function journeyStepIndex(stage) {
+    if (stage === 'survey') {
+        return 2;
+    }
+
+    return stage === 'questions' ? 1 : 0;
+}
+
+/** Chave do localStorage com o passo em andamento das 7 perguntas (só neste navegador; nada vai ao servidor). */
+export function perceptionProgressKey(tenantKey, scope, token) {
+    return `perception-progress:${scope}:${tenantKey || 'talents'}:${String(token ?? '').slice(0, 16)}`;
+}
+
+/**
+ * Passo salvo para retomar ao recarregar: só as respostas e a pergunta atual. Devolve null se não houver ou se estiver
+ * inválido (nunca confia no que está no navegador).
+ *
+ * @param {{ getItem: (key: string) => string|null }|null|undefined} storage
+ * @returns {{ answers: Record<string, number>, index: number }|null}
+ */
+export function readProgress(storage, key) {
+    try {
+        const saved = JSON.parse(storage?.getItem(key) ?? 'null');
+        if (!saved || saved.stage !== 'questions' || typeof saved.answers !== 'object' || saved.answers === null) {
+            return null;
+        }
+        const answers = {};
+        Object.entries(saved.answers).forEach(([dimension, value]) => {
+            if (Number.isInteger(value)) {
+                answers[dimension] = value;
+            }
+        });
+
+        return { answers, index: Number.isInteger(saved.index) && saved.index >= 0 ? saved.index : 0 };
+    } catch {
+        return null;
+    }
+}
+
+export function writeProgress(storage, key, answers, index) {
+    try {
+        storage?.setItem(key, JSON.stringify({ stage: 'questions', answers, index }));
+    } catch {
+        // Sem localStorage (navegação privada): segue sem retomada.
+    }
+}
+
+export function clearProgress(storage, key) {
+    try {
+        storage?.removeItem(key);
+    } catch {
+        // Idem.
+    }
+}

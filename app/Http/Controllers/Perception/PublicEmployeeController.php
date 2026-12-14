@@ -9,6 +9,7 @@ use App\Models\PerceptionEmployeeLink;
 use App\Models\PerceptionEmployeeResponse;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\Perception\PerceptionEmployeeLinks;
+use App\Support\Perception\PerceptionJourney;
 use App\Support\Perception\PerceptionQuestionnaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,10 @@ use Inertia\Response;
  */
 class PublicEmployeeController extends Controller
 {
-    public function __construct(private readonly PerceptionEmployeeLinks $links) {}
+    public function __construct(
+        private readonly PerceptionEmployeeLinks $links,
+        private readonly PerceptionJourney $journey,
+    ) {}
 
     public function show(string $token): Response
     {
@@ -36,6 +40,9 @@ class PublicEmployeeController extends Controller
         return Inertia::render('Perception/Employee', [
             'token' => $token,
             'company' => $this->companyPayload($link),
+            // Próxima etapa: o navegador segue para a pesquisa NR-1 depois das 7 perguntas. O servidor não guarda ligação
+            // entre as duas respostas (PRD 7.14); nulo quando não há campanha aberta.
+            'survey_url' => $this->journey->employeeUrl($this->journey->activeSurvey($link->company)),
             'flow' => PerceptionQuestionnaire::payload(PerceptionQuestionnaire::EMPLOYEE) + [
                 'submit_url' => route('perception.employee.store', ['token' => $token]),
             ],

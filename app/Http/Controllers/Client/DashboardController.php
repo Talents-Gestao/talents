@@ -15,6 +15,7 @@ use App\Models\SurveyResult;
 use App\Models\TaskCard;
 use App\Support\Nr1BandLabels;
 use App\Support\Perception\PerceptionEmployeeLinks;
+use App\Support\Perception\PerceptionOwnerLinks;
 use App\Support\Perception\PerceptionWelcome;
 use App\Support\StrategicCalendarClientEnricher;
 use App\Support\StrategicCalendarOccurrenceExpander;
@@ -244,7 +245,29 @@ class DashboardController extends Controller
             'suggestionsPublicUrl' => $suggestionsPublicUrl,
             'dashboardCalendar' => $dashboardCalendar,
             'teamInvite' => $this->teamInvite($request),
+            'ownerInvite' => $this->ownerInvite($request),
         ]);
+    }
+
+    /**
+     * Card «Link do empresário» (PRD 7.14): só para company_admin, da empresa do workspace ativo.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function ownerInvite(Request $request): ?array
+    {
+        $user = $request->user();
+        $company = $user?->isCompanyAdmin() ? $user->contextCompany() : null;
+        if ($company === null) {
+            return null;
+        }
+
+        $summary = app(PerceptionOwnerLinks::class)->summary($company);
+
+        return $summary + [
+            'company_name' => $company->name,
+            'qr_url' => $summary['active'] ? route('client.owner-invite.qr') : null,
+        ];
     }
 
     /**

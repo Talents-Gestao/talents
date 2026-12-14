@@ -14,13 +14,17 @@ import {
     buildSubmission,
     canSubmit,
     emphasisParts,
+    journeyStepIndex,
     nextIndexAfterAnswer,
     optionKeyAction,
     previousIndex,
     progressLabel,
+    readProgress,
     seekGuard,
     submitLabel,
+    writeProgress,
 } from '@/utils/perceptionQuestionnaire';
+import PerceptionJourneySteps from '@/Components/Perception/PerceptionJourneySteps.vue';
 
 const props = defineProps({
     flow: { type: Object, required: true },
@@ -32,6 +36,9 @@ const props = defineProps({
     overlay: { type: String, default: 'solid', validator: (value) => ['soft', 'solid'].includes(value) },
     submitting: { type: Boolean, default: false },
     errorMessage: { type: String, default: '' },
+    /** Jornada por link da empresa: mostra a barra de etapas e (com `progressKey`) retoma o passo ao recarregar. */
+    journey: { type: Boolean, default: false },
+    progressKey: { type: String, default: '' },
 });
 
 const emit = defineEmits(['submit']);
@@ -235,6 +242,28 @@ function onOptionKeydown(event) {
 
 watch(index, () => nextTick(() => focusCurrentOption()));
 
+/** Retomada (só na jornada por link): guarda no navegador o passo das perguntas; recarregar volta para onde parou. */
+watch([stage, answers, index], () => {
+    if (props.journey && props.progressKey && stage.value === 'questions') {
+        writeProgress(window.localStorage, props.progressKey, answers.value, index.value);
+    }
+}, { deep: true });
+
+function resumeProgress() {
+    if (!props.journey || !props.progressKey) {
+        return;
+    }
+    const saved = readProgress(window.localStorage, props.progressKey);
+    if (!saved) {
+        return;
+    }
+    const valid = new Set(questions.value.map((q) => q.dimension));
+    answers.value = Object.fromEntries(Object.entries(saved.answers).filter(([dimension]) => valid.has(dimension)));
+    index.value = Math.min(saved.index, Math.max(0, questions.value.length - 1));
+    stage.value = 'questions';
+    videoCompleted.value = true;
+}
+
 /** Foco preso no diálogo e ESC ignorado. */
 function onDialogKeydown(event) {
     if (event.key === 'Escape') {
@@ -273,6 +302,7 @@ function onFocusIn(event) {
 
 onMounted(() => {
     reducedMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    resumeProgress();
     lockBackgroundScroll();
     document.addEventListener('focusin', onFocusIn);
     requestAnimationFrame(() => {
@@ -301,6 +331,8 @@ onBeforeUnmount(() => {
             @keydown="onDialogKeydown"
         >
             <h1 :id="headingId" class="sr-only">{{ title }}{{ brandName ? ` — ${brandName}` : '' }}</h1>
+
+            <PerceptionJourneySteps v-if="journey" class="absolute inset-x-0 top-0 z-20" :current="journeyStepIndex(stage)" />
 
             <!-- Vídeo -->
             <section
@@ -413,7 +445,7 @@ onBeforeUnmount(() => {
             <section
                 v-if="stage === 'questions'"
                 class="perception-questions absolute inset-0 overflow-y-auto"
-                :class="soft ? '' : 'bg-gradient-to-b from-neutral-950 via-black to-neutral-950'"
+                :class="[soft ? '' : 'bg-gradient-to-b from-neutral-950 via-black to-neutral-950', journey ? 'pt-14' : '']"
             >
                 <div class="flex min-h-full items-stretch justify-center sm:items-center sm:px-6 sm:py-10">
                     <div class="perception-card flex w-full max-w-[720px] flex-col bg-white text-slate-900 shadow-2xl sm:rounded-[28px]">

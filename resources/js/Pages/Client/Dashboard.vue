@@ -13,6 +13,7 @@ import { usePermissions } from '@/composables/usePermissions';
 import { formatDateNumeric, formatRelativeDate } from '@/utils/dateOnly';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import TeamInviteCard from '@/Components/Perception/TeamInviteCard.vue';
+import { ownerLinkNote } from '@/utils/perceptionQuestionnaire';
 import { computed } from 'vue';
 
 const page = usePage();
@@ -26,6 +27,7 @@ const greeting = useDashboardGreeting();
 
 const props = defineProps({
     teamInvite: { type: Object, default: null },
+    ownerInvite: { type: Object, default: null },
     activeSurveys: Number,
     lastSurvey: Object,
     bandLabels: { type: Object, required: true },
@@ -238,6 +240,30 @@ const attentionHref = computed(() => {
             :release-url="teamInvite.can_release ? route('client.team-invite.release') : null"
             :deactivate-url="route('client.team-invite.deactivate')"
             :regenerate-url="route('client.team-invite.regenerate')"
+        />
+
+        <TeamInviteCard
+            v-if="ownerInvite"
+            class="mb-6"
+            :invite="ownerInvite"
+            :company-name="ownerInvite.company_name"
+            :qr-url="ownerInvite.qr_url"
+            title="Link do empresário"
+            description="Um link para o empresário assistir ao vídeo, responder as 7 perguntas e seguir para a pesquisa NR-1."
+            id-prefix="owner-invite"
+            input-label="Link do empresário"
+            qr-alt="QR code do link do empresário"
+            qr-filename="qr-empresario.svg"
+            :share-message="`Olá! Este é o link para responder às perguntas e à pesquisa da ${ownerInvite.company_name}:`"
+            share-subject="Pesquisa da empresa"
+            count-singular="conclusão das 7 perguntas"
+            count-plural="conclusões das 7 perguntas"
+            release-label="Gerar link"
+            pending-text="Gere o link para o empresário responder pelo celular ou computador, sem precisar entrar no sistema."
+            :note="ownerLinkNote(ownerInvite.campaign)"
+            :release-url="route('client.owner-invite.release')"
+            :deactivate-url="route('client.owner-invite.deactivate')"
+            :regenerate-url="route('client.owner-invite.regenerate')"
         />
 
         <!-- Destaque: calendário + NR-1 -->

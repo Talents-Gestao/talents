@@ -506,7 +506,8 @@ O painel NR-1 não tem layout próprio: abre dentro do layout padrão do perfil 
 | `/avaliacao/{uuid}` → `/obrigado` | Avaliação de cliente (NPS) |
 | `/feedback/assinar/{token}` | Assinatura de feedback |
 | `/satisfacao/{token}` → `/obrigado` | Pesquisa de satisfação (Direcionamento Estratégico) |
-| `/colaboradores/{token}` | Boas-vindas dos colaboradores: vídeo + questionário de percepção; o agradecimento é um modal na própria página (7.14) |
+| `/colaboradores/{token}` | Boas-vindas dos colaboradores: vídeo + questionário de percepção; o agradecimento é um modal na própria página e «Continuar» segue para a pesquisa NR-1 (7.14) |
+| `/boas-vindas/{token}` | Jornada do empresário pelo link da empresa: vídeo → 7 perguntas (uma conclusão por empresa e mês) → pesquisa NR-1 da campanha ativa (7.14) |
 
 ### 4.6 Padrões de interface comuns
 
@@ -1496,6 +1497,17 @@ Vale para os dois inquilinos, com a marca de cada um (logo e cor primária). Con
 - Anônimo: não pede nome nem e-mail e não guarda IP, user agent, sessão ou qualquer identificador junto da resposta; `perception_employee_responses` só tem empresa, respostas e o mês (`completed_month`, «AAAA-MM», sem `created_at`). Repetição evitada só no navegador (`localStorage`, por inquilino e link). Envio com limite `public-perception-store`.
 - Resultado dos colaboradores (média por dimensão, de 1 a 4) só aparece com o grupo mínimo de `Nr1GroupPrivacy` (`max(5, perception.min_group_size)`); abaixo disso, «Respostas insuficientes» e a contagem. Dimensão com menos respostas que o mínimo também fica de fora.
 
+**Jornada por link da empresa: vídeo → 7 perguntas → pesquisa NR-1 (empresário e colaborador).**
+
+- **Sequência.** Depois das 7 perguntas, a mesma página leva à pesquisa NR-1 de 39 perguntas pela rota pública que já existe (`/pesquisa/{token}`, sem fluxo paralelo), que termina na tela de agradecimento dela (`Survey/ThankYou`). Barra de etapas «1. Vídeo · 2. Perguntas · 3. Pesquisa» (`PerceptionJourneySteps`); o modal do primeiro login não a mostra e segue igual.
+- **Campanha usada** (`PerceptionJourney`): a mais recente da empresa com status ativo, dentro da janela e sem convite de uso único (quem entra pelo link da empresa não tem convite). Havendo mais de uma, vale a mais recente e o card do link avisa «Há N campanhas abertas». Sem nenhuma, a pessoa termina nas 7 perguntas com «A pesquisa ainda não foi aberta; avisaremos quando estiver disponível», sem erro técnico.
+- **Link do empresário.** Um por empresa (`perception_owner_links`, mesma mecânica do link dos colaboradores: token de 48 caracteres, hash SHA-256, token criptografado só para exibir). Página pública `GET/POST /boas-vindas/{token}` (`/passeg/boas-vindas/{token}` na PASSEG; `Perception/Owner`), sem login; só expõe o nome da empresa e a marca do inquilino. Link desativado, trocado, inexistente, de empresa inativa ou do outro inquilino: 404. Envio com limite `public-perception-store`; leitura com `public-token-page`; respostas fora da escala 1–4, dimensão faltando ou sobrando são recusadas. Enquanto o enunciado ou uma pergunta do empresário tiver «PROVISÓRIO», abre a página «Questionário em preparação» e o POST dá 404.
+- **Uma conclusão por empresa e mês, no servidor.** `perception_owner_responses` (empresa, respostas, `video_completed`, mês) tem único (`tenant_key`, `company_id`, `completed_month`) e a gravação confere antes (`PerceptionOwnerResponses`). Sem `user_id`, IP ou data exata. Segunda visita no mês: «Esta etapa já foi respondida» e segue direto para a pesquisa; segunda tentativa de envio (outra aba) não grava e mostra o mesmo aviso. No mês seguinte a empresa pode concluir de novo.
+- **Agregação com o modal do primeiro login.** O modal (`perception_onboarding_responses`, uma por usuário) segue como está. Para a mesma empresa e o mesmo mês o empresário conta **uma vez**: «meses respondidos» une as duas origens por mês (a do link, no nível da empresa, vale sobre a do modal). O número «Questionários do empresário» do admin continua sendo a contagem do modal.
+- **Público «Gestão» (empresário na pesquisa).** O empresário entra na pesquisa por um link próprio da campanha (`survey_audience_links`, público `gestao`, criado na primeira vez), fora de `SurveyAudienceLink::AUDIENCES`: não é público de treinamento, não ganha convite nem linha na tela da campanha e **não faz a campanha deixar de aceitar o link geral** (`Survey::audienceLinks()` só enxerga Time e Líderes). «Líderes» não serve: inclui líderes comuns, que pertencem a um setor, e controla treinamentos e convites. A resposta fica sem setor (`department_id` nulo, mesmo que a empresa tenha setores) e `audience = gestao`: entra no total geral e na participação da campanha (sempre sujeita ao mínimo de `Nr1GroupPrivacy`), nunca numa média por setor, nem completa um setor pequeno nem o «Outros Setores». Resultados e painel continuam lendo `survey_results`.
+- **Colaborador.** Depois das 7 perguntas, o navegador segue para a pesquisa por redirecionamento (o endereço vem na página, o mesmo para todos: o link geral da campanha ou, quando ela tem links por público, o do Time aberto). O servidor **não guarda vínculo** entre as 7 respostas e as da pesquisa: as tabelas não têm nenhuma coluna em comum além de `id` e `tenant_key`. A retomada do passo é só do navegador (`localStorage`): recarregar as perguntas volta à pergunta em que parou (sem repetir o vídeo); quem já respondeu as 7 vê «Ir para a pesquisa». O bloqueio por texto provisório vale para o link (página de espera, sem `survey_url`, e recusa no POST).
+- **Onde se gerencia.** Admin: Clientes › empresa › Boas-vindas, card «Link do empresário» (`admin.companies.perception.owner.*`; gerar, desativar e gerar novo com `companies,edit`). Portal: card «Link do empresário» no painel do `company_admin` (`client.owner-invite.*`, sempre a empresa do workspace ativo). Os dois com copiar, WhatsApp, e-mail, QR code (SVG), contagem de conclusões e a campanha que a pesquisa usa.
+
 **Vídeos.** Dois pontos configuráveis (`perception.owner.video` e `perception.employee.video`): MP4 H.264 + AAC com `faststart`, poster em JPG e legenda opcional. Hoje são provisórios (`public/videos/empresario.mp4` e `colaborador.mp4`, 6 s, com poster); substituir pelos finais com o mesmo nome ou trocar o caminho no config.
 
 ## 8. NR-1 — Gestão de riscos psicossociais
@@ -2156,6 +2168,7 @@ Todas as rotas exigem login com workspace da empresa. O controller resolve a emp
 |-------|----------|
 | Frase do dia | `DailyQuoteCard`, só no Painel |
 | Convide sua equipe | só `company_admin`: link dos colaboradores (copiar, WhatsApp, e-mail, QR code), respostas, desativar e gerar novo link; antes da liberação, pede para concluir o questionário de boas-vindas (7.14) |
+| Link do empresário | só `company_admin`: link para o empresário assistir ao vídeo, responder as 7 perguntas e seguir para a pesquisa NR-1 (gerar, copiar, WhatsApp, e-mail, QR code, desativar e gerar novo), com a campanha que a pesquisa usa (7.14) |
 | Cabeçalho «Painel NR-1» | atalho para Pesquisas NR1 (abre o painel NR-1) e indicadores da última campanha visível (`StatCard`, `HealthBadge`, `ProgressBar`) |
 | Próximo item do calendário | destaque com título e data |
 | Dimensões com maior risco | top 3 da última campanha, com estado vazio «Sem resultados por seção» |
@@ -4391,6 +4404,8 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `perception_onboarding_responses` | `id`, `user_id`, `company_id` (nulo para admin do `/admin`), `audience` (`owner`), `answers` (JSON: 7 × `{dimension, value 1–4}`), `video_completed`, `completed_at`, `created_at/updated_at`; único por `tenant_key` + `user_id` (7.14) |
 | `perception_employee_links` | `id`, `company_id` (único por inquilino), `token_hash` (SHA-256, único por inquilino), `token_encrypted`, `active`, `released_at`, `released_by`, `regenerated_at`, `created_at/updated_at` |
 | `perception_employee_responses` | `id`, `company_id`, `answers` (JSON: `{dimension, value 1–4}`), `completed_month` («AAAA-MM»); sem coluna que identifique a pessoa e sem `created_at` |
+| `perception_owner_links` | `id`, `company_id` (único por inquilino), `token_hash` (SHA-256, único por inquilino), `token_encrypted`, `active`, `released_at`, `released_by`, `regenerated_at`, `created_at/updated_at` (7.14) |
+| `perception_owner_responses` | `id`, `company_id`, `answers` (JSON: 7 × `{dimension, value 1–4}`), `video_completed`, `completed_month` («AAAA-MM»); único por `tenant_key` + `company_id` + `completed_month`; sem `user_id`, sem `created_at` (7.14) |
 
 #### Direcionamento Estratégico
 

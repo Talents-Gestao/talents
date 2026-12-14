@@ -7,12 +7,15 @@ import { computed, onMounted, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import PerceptionFlow from '@/Components/Perception/PerceptionFlow.vue';
 import PerceptionSuccess from '@/Components/Perception/PerceptionSuccess.vue';
-import { SUCCESS_MESSAGES, employeeDoneKey, submitReducer, successAutoCloseMs } from '@/utils/perceptionQuestionnaire';
+import PerceptionJourneySteps from '@/Components/Perception/PerceptionJourneySteps.vue';
+import { SUCCESS_MESSAGES, clearProgress, employeeDoneKey, perceptionProgressKey, submitReducer, successAutoCloseMs } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
     token: { type: String, required: true },
     company: { type: Object, required: true },
     flow: { type: Object, required: true },
+    /** Pesquisa NR-1 da campanha aberta (próxima etapa); nulo quando não há campanha aberta. */
+    survey_url: { type: String, default: null },
 });
 
 const page = usePage();
@@ -20,6 +23,9 @@ const tenant = computed(() => page.props.tenant ?? {});
 const brandName = computed(() => tenant.value.name || 'Talents');
 const brandLogo = computed(() => tenant.value.logo_url || (tenant.value.is_default !== false ? '/images/logo.png' : ''));
 const doneKey = computed(() => employeeDoneKey(tenant.value.key, props.token));
+const progressKey = computed(() => perceptionProgressKey(tenant.value.key, 'employee', props.token));
+const NEXT_STEP_MESSAGE = 'Obrigado! Suas respostas são anônimas. Agora falta só a pesquisa da empresa, que leva alguns minutos.';
+const NO_SURVEY_MESSAGE = 'Obrigado! Suas respostas são anônimas. A pesquisa ainda não foi aberta; avisaremos quando estiver disponível.';
 
 const alreadyAnswered = ref(false);
 const mounted = ref(false);
@@ -52,6 +58,7 @@ function submit(payload) {
             } catch {
                 // Sem localStorage (navegação privada): segue sem a trava local.
             }
+            clearProgress(window.localStorage, progressKey.value);
             dispatch({ type: 'success' });
             showSuccess.value = true;
         },
@@ -61,6 +68,12 @@ function submit(payload) {
 }
 
 function closeSuccess() {
+    // Próxima etapa: só um redirecionamento do navegador. Nada liga as 7 respostas às da pesquisa no servidor (anonimato).
+    if (props.survey_url) {
+        window.location.assign(props.survey_url);
+
+        return;
+    }
     showSuccess.value = false;
     alreadyAnswered.value = true;
 }
@@ -72,20 +85,30 @@ function closeSuccess() {
     <div class="min-h-screen bg-black">
         <div
             v-if="mounted && alreadyAnswered && !showSuccess"
-            class="flex min-h-screen items-center justify-center px-6 text-center text-white"
+            class="relative flex min-h-screen items-center justify-center px-6 text-center text-white"
             data-testid="perception-already-answered"
         >
             <div class="max-w-md">
                 <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="mx-auto h-12 w-auto object-contain" />
                 <h1 class="mt-8 text-2xl font-semibold">Você já respondeu por este navegador.</h1>
                 <p class="mt-3 text-white/70">Obrigado por contribuir com a {{ company.name }}.</p>
+                <!-- Retomada: quem recarregou depois das 7 perguntas segue para a pesquisa (o servidor não sabe quem respondeu). -->
+                <a
+                    v-if="props.survey_url"
+                    :href="props.survey_url"
+                    class="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-full bg-white px-8 text-base font-semibold text-black transition hover:scale-[1.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60"
+                    data-testid="perception-go-survey"
+                >Ir para a pesquisa</a>
             </div>
+            <PerceptionJourneySteps v-if="props.survey_url" class="absolute inset-x-0 top-0" :current="2" />
         </div>
 
         <PerceptionSuccess
             v-if="showSuccess"
-            :message="SUCCESS_MESSAGES.employee"
+            :message="props.survey_url ? NEXT_STEP_MESSAGE : NO_SURVEY_MESSAGE"
             :auto-close-ms="successAutoCloseMs('employee')"
+            :journey-current="props.survey_url ? 2 : 1"
+            :button-label="props.survey_url ? 'Ir para a pesquisa' : 'Concluir'"
             :primary-color="tenant.primary_color || ''"
             @close="closeSuccess"
         />
@@ -96,6 +119,8 @@ function closeSuccess() {
             :brand-logo="brandLogo"
             :subtitle="company.name"
             title="Sua opinião"
+            journey
+            :progress-key="progressKey"
             :submitting="submitting"
             :error-message="errorMessage"
             @submit="submit"

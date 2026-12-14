@@ -15,6 +15,21 @@ const props = defineProps({
     deactivateUrl: { type: String, default: null },
     regenerateUrl: { type: String, default: null },
     title: { type: String, default: 'Convide sua equipe' },
+    description: { type: String, default: 'Um link anônimo para a equipe assistir ao vídeo e responder o questionário de percepção.' },
+    /** Prefixo dos data-testid e do id do campo (o mesmo card serve ao link do empresário). */
+    idPrefix: { type: String, default: 'team-invite' },
+    inputLabel: { type: String, default: 'Link dos colaboradores' },
+    qrAlt: { type: String, default: 'QR code do link dos colaboradores' },
+    qrFilename: { type: String, default: 'qr-colaboradores.svg' },
+    /** Mensagem do WhatsApp e do e-mail; vazia usa a da equipe (shareLinks). */
+    shareMessage: { type: String, default: '' },
+    shareSubject: { type: String, default: '' },
+    /** Rótulos do rodapé (contagem). */
+    countSingular: { type: String, default: 'resposta recebida' },
+    countPlural: { type: String, default: 'respostas recebidas' },
+    releaseLabel: { type: String, default: 'Liberar link' },
+    /** Aviso fixo sob a descrição (ex.: campanha usada pelo link). */
+    note: { type: String, default: '' },
     /** Texto do estado «não liberado» (o portal pede o questionário; o admin só informa). */
     pendingText: {
         type: String,
@@ -25,7 +40,20 @@ const props = defineProps({
 const copied = ref(false);
 const showQr = ref(false);
 const busy = ref(false);
-const share = computed(() => (props.invite.url ? shareLinks(props.invite.url, props.companyName) : null));
+const share = computed(() => {
+    if (!props.invite.url) {
+        return null;
+    }
+    if (!props.shareMessage) {
+        return shareLinks(props.invite.url, props.companyName);
+    }
+    const message = `${props.shareMessage} ${props.invite.url}`;
+
+    return {
+        whatsapp: `https://wa.me/?text=${encodeURIComponent(message)}`,
+        email: `mailto:?subject=${encodeURIComponent(props.shareSubject || props.title)}&body=${encodeURIComponent(message)}`,
+    };
+});
 
 async function copy() {
     if (!props.invite.url) {
@@ -57,13 +85,12 @@ function post(url, confirmText) {
 </script>
 
 <template>
-    <section class="surface-card p-6" data-testid="team-invite-card">
+    <section class="surface-card p-6" :data-testid="`${idPrefix}-card`">
         <div class="flex items-start justify-between gap-4">
             <div>
                 <h2 class="text-lg font-semibold text-slate-900">{{ title }}</h2>
-                <p class="mt-1 text-sm text-slate-600">
-                    Um link anônimo para a equipe assistir ao vídeo e responder o questionário de percepção.
-                </p>
+                <p class="mt-1 text-sm text-slate-600">{{ description }}</p>
+                <p v-if="note" class="mt-1 text-sm text-slate-500" :data-testid="`${idPrefix}-note`">{{ note }}</p>
             </div>
             <span
                 v-if="invite.released"
@@ -77,13 +104,13 @@ function post(url, confirmText) {
         <p
             v-if="invite.questionnaire_ready === false"
             class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200"
-            data-testid="team-invite-preparing"
+            :data-testid="`${idPrefix}-preparing`"
         >
             O questionário da equipe está em preparação; quem abrir o link verá uma página de espera.
         </p>
 
         <!-- Antes da liberação -->
-        <div v-if="!invite.released" class="mt-5 rounded-xl bg-talents-50 px-4 py-4 text-sm text-talents-900" data-testid="team-invite-pending">
+        <div v-if="!invite.released" class="mt-5 rounded-xl bg-talents-50 px-4 py-4 text-sm text-talents-900" :data-testid="`${idPrefix}-pending`">
             <p>{{ pendingText }}</p>
             <button
                 v-if="releaseUrl"
@@ -92,20 +119,20 @@ function post(url, confirmText) {
                 :disabled="busy"
                 @click="post(releaseUrl)"
             >
-                Liberar link
+                {{ releaseLabel }}
             </button>
         </div>
 
         <!-- Link ativo -->
         <div v-else-if="invite.active && invite.url" class="mt-5 space-y-4">
             <div class="flex flex-col gap-2 sm:flex-row">
-                <label class="sr-only" for="team-invite-url">Link dos colaboradores</label>
+                <label class="sr-only" :for="`${idPrefix}-url`">{{ inputLabel }}</label>
                 <input
-                    id="team-invite-url"
+                    :id="`${idPrefix}-url`"
                     :value="invite.url"
                     readonly
                     class="min-h-[44px] w-full rounded-lg border-slate-300 bg-slate-50 text-sm text-slate-700"
-                    data-testid="team-invite-url"
+                    :data-testid="`${idPrefix}-url`"
                     @focus="$event.target.select()"
                 />
                 <button
@@ -136,8 +163,8 @@ function post(url, confirmText) {
                 >{{ showQr ? 'Ocultar QR code' : 'QR code' }}</button>
             </div>
             <div v-if="showQr && qrUrl" class="flex flex-col items-start gap-2">
-                <img :src="qrUrl" alt="QR code do link dos colaboradores" class="h-48 w-48 rounded-lg bg-white p-2 ring-1 ring-slate-200" />
-                <a :href="qrUrl" download="qr-colaboradores.svg" class="text-sm font-medium text-talents-700 hover:underline">Baixar QR code</a>
+                <img :src="qrUrl" :alt="qrAlt" class="h-48 w-48 rounded-lg bg-white p-2 ring-1 ring-slate-200" />
+                <a :href="qrUrl" :download="qrFilename" class="text-sm font-medium text-talents-700 hover:underline">Baixar QR code</a>
             </div>
         </div>
 
@@ -147,7 +174,7 @@ function post(url, confirmText) {
         <div v-if="invite.released" class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <p class="text-sm text-slate-600">
                 <strong class="font-semibold tabular-nums text-slate-900">{{ invite.responses_count }}</strong>
-                {{ invite.responses_count === 1 ? 'resposta recebida' : 'respostas recebidas' }}
+                {{ invite.responses_count === 1 ? countSingular : countPlural }}
             </p>
             <div class="flex flex-wrap gap-2">
                 <button

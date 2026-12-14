@@ -178,9 +178,16 @@ class Survey extends Model
         return $this->hasMany(SurveyResult::class);
     }
 
+    /** Links por público do NR-1 (Time e Líderes). O link «Gestão» do empresário não conta aqui: ver managementLink(). */
     public function audienceLinks(): HasMany
     {
-        return $this->hasMany(SurveyAudienceLink::class);
+        return $this->hasMany(SurveyAudienceLink::class)->whereIn('audience', SurveyAudienceLink::AUDIENCES);
+    }
+
+    /** Link do empresário (público «Gestão»), criado sob demanda pela jornada da empresa. */
+    public function managementLink(): HasMany
+    {
+        return $this->hasMany(SurveyAudienceLink::class)->where('audience', SurveyAudienceLink::AUDIENCE_MANAGEMENT);
     }
 
     public function groupResults(): HasMany

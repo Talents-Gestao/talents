@@ -156,7 +156,9 @@ class PublicSurveyController extends Controller
         }
 
         $questionIds = $survey->template->sections->flatMap->questions->pluck('id')->all();
-        $hasDepartments = Department::query()->where('company_id', $survey->company_id)->exists();
+        // Empresário pelo link da empresa (público «Gestão»): sem setor, para ficar fora das médias por setor.
+        $isManagement = $link?->audience === SurveyAudienceLink::AUDIENCE_MANAGEMENT;
+        $hasDepartments = ! $isManagement && Department::query()->where('company_id', $survey->company_id)->exists();
 
         $rules = [
             'answers' => ['required', 'array'],
@@ -176,6 +178,10 @@ class PublicSurveyController extends Controller
         }
 
         $data = $request->validate($rules);
+
+        if ($isManagement) {
+            $data['department_id'] = null;
+        }
 
         if (! empty($data['department_id'])) {
             abort_unless(
