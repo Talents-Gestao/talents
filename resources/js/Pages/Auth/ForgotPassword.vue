@@ -1,10 +1,9 @@
 <script setup>
-import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import AuthButton from '@/Components/Auth/AuthButton.vue';
+import AuthField from '@/Components/Auth/AuthField.vue';
+import AuthStageLayout from '@/Layouts/AuthStageLayout.vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 defineProps({
     status: {
@@ -12,56 +11,47 @@ defineProps({
     },
 });
 
+const layout = ref(null);
 const form = useForm({
     email: '',
 });
 
 const submit = () => {
-    form.post(route('password.email'));
+    form.post(route('password.email'), {
+        onError: () => layout.value?.fail(),
+    });
 };
 </script>
 
 <template>
-    <GuestLayout>
+    <AuthStageLayout ref="layout" title="Esqueceu a senha?">
         <Head title="Esqueci a senha" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Esqueceu a senha? Sem problema. Informe o seu e-mail e enviaremos um
-            link para redefinir a senha e escolher uma nova.
-        </div>
+        <p class="auth-card__text">
+            Sem problema. Informe o seu e-mail e enviaremos um link para redefinir a senha e
+            escolher uma nova.
+        </p>
 
-        <div
-            v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
-        >
+        <div v-if="status" class="auth-card__notice auth-card__notice--ok" role="status">
             {{ status }}
         </div>
 
         <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" value="E-mail" />
+            <AuthField
+                id="email"
+                v-model="form.email"
+                type="email"
+                label="E-mail"
+                autocomplete="username"
+                autofocus
+                :error="form.errors.email"
+            />
 
-                <TextInput
-                    id="email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    v-model="form.email"
-                    required
-                    autofocus
-                    autocomplete="username"
-                />
-
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <div class="mt-4 flex items-center justify-end">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Enviar link de redefinição
-                </PrimaryButton>
-            </div>
+            <AuthButton :loading="form.processing">Enviar link de redefinição</AuthButton>
         </form>
-    </GuestLayout>
+
+        <p class="mt-5 text-center">
+            <Link :href="route('login')" class="auth-card__link">Voltar para o login</Link>
+        </p>
+    </AuthStageLayout>
 </template>

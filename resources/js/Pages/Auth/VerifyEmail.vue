@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import GuestLayout from '@/Layouts/GuestLayout.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
+import AuthButton from '@/Components/Auth/AuthButton.vue';
+import AuthStageLayout from '@/Layouts/AuthStageLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -22,41 +22,24 @@ const verificationLinkSent = computed(
 </script>
 
 <template>
-    <GuestLayout>
+    <AuthStageLayout title="Verificação de e-mail">
         <Head title="Verificação de e-mail" />
 
-        <div class="mb-4 text-sm text-gray-600">
-            Obrigado por se cadastrar! Antes de começar, verifique o seu
-            endereço de e-mail clicando no link que acabamos de enviar. Se não
-            recebeu o e-mail, teremos prazer em enviar outro.
-        </div>
+        <p class="auth-card__text">
+            Obrigado por se cadastrar! Antes de começar, verifique o seu endereço de e-mail clicando
+            no link que acabamos de enviar. Se não recebeu o e-mail, teremos prazer em enviar outro.
+        </p>
 
-        <div
-            class="mb-4 text-sm font-medium text-green-600"
-            v-if="verificationLinkSent"
-        >
-            Um novo link de verificação foi enviado para o e-mail informado no
-            cadastro.
+        <div v-if="verificationLinkSent" class="auth-card__notice auth-card__notice--ok" role="status">
+            Um novo link de verificação foi enviado para o e-mail informado no cadastro.
         </div>
 
         <form @submit.prevent="submit">
-            <div class="mt-4 flex items-center justify-between">
-                <PrimaryButton
-                    :class="{ 'opacity-25': form.processing }"
-                    :disabled="form.processing"
-                >
-                    Reenviar e-mail de verificação
-                </PrimaryButton>
-
-                <Link
-                    :href="route('logout')"
-                    method="post"
-                    as="button"
-                    class="rounded-md text-sm text-slate-600 underline hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-talents-500/40 focus:ring-offset-2"
-                >
-                    Sair
-                </Link>
-            </div>
+            <AuthButton :loading="form.processing">Reenviar e-mail de verificação</AuthButton>
         </form>
-    </GuestLayout>
+
+        <p class="mt-5 text-center">
+            <Link :href="route('logout')" method="post" as="button" class="auth-card__link">Sair</Link>
+        </p>
+    </AuthStageLayout>
 </template>

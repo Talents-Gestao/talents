@@ -1,12 +1,10 @@
 <script setup>
+import AuthButton from '@/Components/Auth/AuthButton.vue';
+import AuthField from '@/Components/Auth/AuthField.vue';
 import Checkbox from '@/Components/Checkbox.vue';
-import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
+import AuthStageLayout from '@/Layouts/AuthStageLayout.vue';
 import Modal from '@/Components/Modal.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { nextTick, onMounted, ref } from 'vue';
 
@@ -48,7 +46,7 @@ const form = useForm({
     remember: false,
 });
 
-const showPassword = ref(false);
+const layout = ref(null);
 
 const loginRoute = () =>
     props.portal?.slug
@@ -60,8 +58,29 @@ const submit = () => {
         ? route('portal.login.store', { slug: props.portal.slug })
         : route('login');
 
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     form.post(url, {
+        // A saída (borboleta voando) é desenhada pelo navegador sobre a troca de página: não atrasa o redirecionamento.
+        viewTransition: animate ? cleanUpTransition : false,
+        onBefore: () => {
+            if (animate) {
+                document.documentElement.classList.add('auth-vt');
+            }
+        },
+        onBeforeUpdate: (next) => {
+            if (animate && next.component !== 'Auth/Login') {
+                document.documentElement.classList.add('auth-leaving');
+            }
+        },
+        onError: () => layout.value?.fail(),
         onFinish: () => form.reset('password'),
+    });
+};
+
+const cleanUpTransition = (transition) => {
+    transition.finished.finally(() => {
+        document.documentElement.classList.remove('auth-vt', 'auth-leaving');
     });
 };
 
@@ -76,7 +95,7 @@ const dismissExpiredNotice = () => {
 </script>
 
 <template>
-    <GuestLayout :portal="portal">
+    <AuthStageLayout ref="layout" title="Entre na sua conta" greeting :portal="portal">
         <Head title="Entrar" />
 
         <Modal
@@ -102,85 +121,49 @@ const dismissExpiredNotice = () => {
 
         <div
             v-if="showExpiredNotice"
-            class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            class="auth-card__notice auth-card__notice--warn"
             role="status"
         >
             A sua sessão expirou por inatividade. Faça login novamente para
             continuar.
         </div>
 
-        <div v-if="status" class="mb-4 text-sm font-medium text-green-600">
+        <div v-if="status" class="auth-card__notice auth-card__notice--ok" role="status">
             {{ status }}
         </div>
 
         <form @submit.prevent="submit">
-            <div>
-                <InputLabel for="email" value="E-mail" />
+            <AuthField
+                id="email"
+                v-model="form.email"
+                type="email"
+                label="E-mail"
+                autocomplete="username"
+                :autofocus="!sessionExpired"
+                :error="form.errors.email"
+            />
 
-                <TextInput
-                    id="email"
-                    v-model="form.email"
-                    type="email"
-                    class="mt-1 block w-full"
-                    required
-                    :autofocus="!sessionExpired"
-                    autocomplete="username"
-                />
+            <AuthField
+                id="password"
+                v-model="form.password"
+                type="password"
+                label="Senha"
+                autocomplete="current-password"
+                :error="form.errors.password"
+            />
 
-                <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <div class="mt-4">
-                <InputLabel for="password" value="Senha" />
-
-                <div class="relative mt-1">
-                    <TextInput
-                        id="password"
-                        v-model="form.password"
-                        :type="showPassword ? 'text' : 'password'"
-                        class="block w-full pe-10"
-                        required
-                        autocomplete="current-password"
-                    />
-                    <button
-                        type="button"
-                        class="absolute inset-y-0 end-0 flex items-center pe-3 text-slate-400 transition hover:text-slate-600 focus:outline-none focus:text-slate-600"
-                        :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
-                        @click="showPassword = !showPassword"
-                    >
-                        <EyeSlashIcon v-if="showPassword" class="h-5 w-5" aria-hidden="true" />
-                        <EyeIcon v-else class="h-5 w-5" aria-hidden="true" />
-                    </button>
-                </div>
-
-                <InputError class="mt-2" :message="form.errors.password" />
-            </div>
-
-            <div class="mt-4 block">
-                <label class="flex items-center">
+            <div class="auth-card__row">
+                <label class="relative z-10 flex min-h-[44px] items-center">
                     <Checkbox name="remember" v-model:checked="form.remember" />
                     <span class="ms-2 text-sm text-gray-600">Lembrar-me</span>
                 </label>
-            </div>
 
-            <div class="mt-4 flex items-center justify-end">
-                <Link
-                    v-if="canResetPassword"
-                    :href="route('password.request')"
-                    class="rounded-md text-sm text-slate-600 underline hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-talents-500/40 focus:ring-offset-2"
-                >
+                <Link v-if="canResetPassword" :href="route('password.request')" class="auth-card__link">
                     Esqueceu a senha?
                 </Link>
-
-                <PrimaryButton
-                    class="ms-4"
-                    :class="{ 'opacity-25': form.processing }"
-                    :style="portal?.primary_color ? { backgroundColor: portal.primary_color } : undefined"
-                    :disabled="form.processing"
-                >
-                    Entrar
-                </PrimaryButton>
             </div>
+
+            <AuthButton :loading="form.processing" loading-text="Entrando…">Entrar</AuthButton>
         </form>
-    </GuestLayout>
+    </AuthStageLayout>
 </template>

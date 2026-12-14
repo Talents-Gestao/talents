@@ -52,6 +52,11 @@ final class TenantTables
         'complaints',
         'daily_quotes',
         'departments',
+        // DRE gerencial (migration 2026_12_14_100000, já com a coluna).
+        'dre_accounts',
+        'dre_entries',
+        'dre_month_closings',
+        'dre_service_lines',
         'employee_leaves',
         'employment_cycle_events',
         'employment_cycles',
