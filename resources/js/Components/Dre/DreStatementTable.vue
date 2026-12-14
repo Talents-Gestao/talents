@@ -25,7 +25,7 @@ const showAccounts = ref(true);
             </label>
         </div>
         <div class="overflow-x-auto">
-            <table class="min-w-[36rem] w-full text-sm">
+            <table class="w-full text-sm sm:min-w-[36rem]">
                 <thead class="bg-slate-50 text-slate-700">
                     <tr>
                         <th scope="col" class="px-4 py-2 text-left font-medium">Linha</th>

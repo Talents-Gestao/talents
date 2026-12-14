@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\Finance\CommissionController as FinanceCommission
 use App\Http\Controllers\Admin\Finance\Dre\DreAccountController;
 use App\Http\Controllers\Admin\Finance\Dre\DreController;
 use App\Http\Controllers\Admin\Finance\Dre\DreEntryController;
+use App\Http\Controllers\Admin\Finance\Dre\DreExportController;
 use App\Http\Controllers\Admin\Finance\Dre\DreMonthClosingController;
 use App\Http\Controllers\Admin\Finance\Dre\DreServiceLineController;
 use App\Http\Controllers\Admin\Finance\FinanceDashboardController;
@@ -862,6 +863,8 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         Route::prefix('dre')->name('dre.')->group(function () {
             Route::middleware('admin.can:financeiro_dre,view')->group(function () {
                 Route::get('/', [DreController::class, 'index'])->name('index');
+                Route::get('exportar/pdf', [DreExportController::class, 'pdf'])->name('exportar.pdf');
+                Route::get('exportar/excel', [DreExportController::class, 'excel'])->name('exportar.excel');
                 Route::get('lancamentos', [DreEntryController::class, 'index'])->name('lancamentos.index');
                 Route::get('contas', [DreAccountController::class, 'index'])->name('contas.index');
             });
