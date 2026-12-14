@@ -119,13 +119,14 @@ class LeadsTest extends TestCase
         $this->actingAs($onlyCompanies)->post(route('admin.landing-interest.convert', $lead))->assertForbidden();
         $this->assertDatabaseMissing('companies', ['name' => 'Empresa Lead']);
 
-        // E-mail do lead já pertence a um usuário: não converte e explica.
-        User::factory()->create(['email' => 'maria@empresa-lead.test']);
+        // E-mail do lead é de alguém da equipe interna: não converte e explica.
+        $team = User::factory()->superAdmin()->create(['email' => 'maria@empresa-lead.test']);
         $this->actingAs($owner)->post(route('admin.landing-interest.convert', $lead))
             ->assertRedirect(route('admin.landing-interest.index'))
             ->assertSessionHas('error');
         $this->assertDatabaseMissing('companies', ['name' => 'Empresa Lead']);
         $this->assertNull($lead->fresh()->converted_at);
+        $this->assertSame(1, $team->workspaces()->count());
 
         $both = $grant([['landing_interest', 'view'], ['landing_interest', 'create'], ['companies', 'view'], ['companies', 'create']]);
         $other = LandingInterestSubmission::query()->create([

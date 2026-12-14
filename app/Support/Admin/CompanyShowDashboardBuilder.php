@@ -23,7 +23,7 @@ final class CompanyShowDashboardBuilder
     {
         $users = $company->relationLoaded('users')
             ? $company->users
-            : $company->users()->get(['id', 'is_active']);
+            : $company->members()->get(['users.id', 'users.is_active']);
 
         $surveys = $company->relationLoaded('surveys')
             ? $company->surveys

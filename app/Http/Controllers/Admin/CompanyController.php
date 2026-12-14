@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Company\CreateCompanyWithAdmin;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\ResendCompanyInvitation;
-use App\Enums\UserRole;
 use App\Exceptions\InvitationNotSentException;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -20,6 +19,7 @@ use App\Models\UserWorkspace;
 use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
+use App\Support\Companies\CompanyAdminAccount;
 use App\Support\Companies\CompanyModuleAccess;
 use App\Support\EmailAddress;
 use App\Support\Hiring\CompanyContactsPayload;
@@ -60,25 +60,18 @@ class CompanyController extends Controller
 
         $companies = $q->paginate(15)->withQueryString();
 
-        $pendingRegistrationIds = Company::query()
-            ->where(function ($query) {
-                $query->whereHas('users', function ($q) {
-                    $q->whereColumn('users.email', 'companies.contact_email')
-                        ->whereNull('password_set_at');
-                })->orWhereHas('users', function ($q) {
-                    $q->where('role', UserRole::CompanyAdmin)
-                        ->whereNull('password_set_at');
-                });
-            })
-            ->pluck('id')
-            ->all();
+        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa.
+        $admins = $companies->getCollection()
+            ->mapWithKeys(fn (Company $company) => [$company->id => $company->registrationAdmin()]);
 
         return Inertia::render('Admin/Companies/Index', [
             'companies' => $companies,
             'filters' => $request->only(['search']),
-            'pendingRegistrationIds' => $pendingRegistrationIds,
-            'registrationAdminEmails' => $companies->getCollection()
-                ->mapWithKeys(fn (Company $company) => [$company->id => $company->registrationAdmin()?->email]),
+            'pendingRegistrationIds' => $admins
+                ->filter(fn (?User $admin) => $admin !== null && ! $admin->hasCompletedRegistration())
+                ->keys()
+                ->all(),
+            'registrationAdminEmails' => $admins->map(fn (?User $admin) => $admin?->email),
         ]);
     }
 
@@ -116,10 +109,10 @@ class CompanyController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            // Sem diferença de maiúsculas: «Ana@X.com» é a conta de «ana@x.com» (o unique: compara o texto exato).
+            // O mesmo e-mail pode administrar várias empresas; só o da equipe interna é recusado.
             'contact_email' => ['required', 'string', 'max:255', 'email', function (string $attribute, mixed $value, \Closure $fail): void {
-                if (EmailAddress::users($value)->exists()) {
-                    $fail('Este e-mail já está em uso.');
+                if (CompanyAdminAccount::isReserved($value)) {
+                    $fail(CompanyAdminAccount::RESERVED_MESSAGE);
                 }
             }],
             'instagram' => ['nullable', 'string', 'max:255'],
@@ -145,9 +138,16 @@ class CompanyController extends Controller
         $company = $result['company'];
 
         // Sem o texto da exceção na tela (pode trazer host e porta do SMTP): o detalhe já foi para o log.
-        $mailMessage = ! $result['invitation_failed']
-            ? ' Empresa criada. O primeiro administrador da empresa receberá um e-mail com o link para definir a senha e acessar o portal.'
-            : ' Empresa e administrador criados, mas o e-mail de convite não pôde ser enviado. Verifique o SMTP em Configurações e use «Reenviar convite».';
+        $failed = $result['invitation_failed'];
+        $mailMessage = match (true) {
+            $result['linked'] && $result['admin']->hasCompletedRegistration() => ' Conta existente vinculada; o administrador já pode acessar pelo login atual.'
+                .($failed ? ' O e-mail de aviso não pôde ser enviado. Verifique o SMTP em Configurações.' : ''),
+            $result['linked'] => $failed
+                ? ' Conta existente vinculada, mas o e-mail de convite não pôde ser enviado. Verifique o SMTP em Configurações e use «Reenviar convite».'
+                : ' Conta existente vinculada. O cadastro dela ainda não foi concluído: o convite foi reenviado.',
+            $failed => ' Empresa e administrador criados, mas o e-mail de convite não pôde ser enviado. Verifique o SMTP em Configurações e use «Reenviar convite».',
+            default => ' Empresa criada. O primeiro administrador da empresa receberá um e-mail com o link para definir a senha e acessar o portal.',
+        };
 
         return redirect()->route('admin.companies.show', $company)->with('success', 'Empresa criada.'.$mailMessage);
     }
@@ -158,10 +158,12 @@ class CompanyController extends Controller
             'subscriptions.plan.modules',
             'surveyTemplates',
             'methodologyFormTemplates',
-            'users',
             'surveys' => fn ($q) => $q->orderByDesc('id'),
             'purposeMapCampaigns' => fn ($q) => $q->withCount('responses')->orderByDesc('id'),
         ]);
+
+        // Pelo vínculo, não pela coluna legada: quem tem várias empresas aparece em todas.
+        $company->setRelation('users', $company->members()->get());
 
         $tab = $request->string('tab')->toString();
         $validTabs = ['empresa', 'ponto', 'colaboradores', 'regulamento', 'contatos'];

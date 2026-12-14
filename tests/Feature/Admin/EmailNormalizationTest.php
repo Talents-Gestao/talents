@@ -79,16 +79,16 @@ class EmailNormalizationTest extends TestCase
         $this->assertSame('bruno@x.com', $bruno->fresh()->email);
     }
 
-    public function test_new_company_with_an_existing_email_in_another_case_is_refused(): void
+    public function test_new_company_with_an_existing_email_in_another_case_links_the_same_account(): void
     {
-        User::factory()->companyAdmin($this->company('Alfa')->id)->create(['email' => 'ana@x.com']);
+        $admin = User::factory()->companyAdmin($this->company('Alfa')->id)->create(['email' => 'ana@x.com']);
 
         $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
             'name' => 'Nova', 'contact_email' => 'Ana@X.com ', 'is_active' => true, 'modules' => ['nr1' => true],
-        ])->assertSessionHasErrors('contact_email');
+        ])->assertSessionHasNoErrors();
 
         $this->assertSame(1, $this->accountsFor('ana@x.com'));
-        $this->assertNull(Company::query()->where('name', 'Nova')->first());
+        $this->assertSame(2, $admin->workspaces()->count());
     }
 
     public function test_new_company_saves_company_and_admin_email_in_lowercase(): void
