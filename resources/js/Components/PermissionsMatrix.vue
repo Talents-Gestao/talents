@@ -47,14 +47,17 @@ const toggle = (mod, act) => {
             </thead>
             <tbody class="divide-y divide-slate-100 bg-white">
                 <tr v-for="m in permissionModules" :key="m.value">
-                    <td class="whitespace-nowrap px-3 py-2 font-medium text-slate-800">{{ m.label }}</td>
+                    <td class="whitespace-nowrap px-3 py-2 font-medium text-slate-800">
+                        {{ m.label }}
+                        <span v-if="m.included" class="ml-1 text-xs font-normal text-slate-500">(incluído no perfil)</span>
+                    </td>
                     <td v-for="a in permissionActions" :key="m.value + '-' + a.value" class="px-2 py-2 text-center">
                         <input
                             v-if="appliesTo(a, m.value)"
                             type="checkbox"
                             class="h-4 w-4 rounded border-slate-300 text-talents-700 focus:ring-talents-500"
-                            :checked="has(m.value, a.value)"
-                            :disabled="disabled"
+                            :checked="m.included || has(m.value, a.value)"
+                            :disabled="disabled || m.included"
                             @change="toggle(m.value, a.value)"
                         />
                     </td>

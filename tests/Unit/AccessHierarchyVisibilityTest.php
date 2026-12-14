@@ -35,15 +35,20 @@ class AccessHierarchyVisibilityTest extends TestCase
                 $this->assertTrue($owner->canAccessAdmin($module, $action));
                 if ($module === AdminPermissionModule::Dashboard && $action === PermissionAction::View) {
                     $this->assertTrue($admin->canAccessAdmin($module, $action));
+
                     continue;
                 }
-                $this->assertFalse($admin->canAccessAdmin($module, $action));
+                // O DRE já vem no perfil «Administrador Talents»; o resto depende da matriz.
+                $this->assertSame($module === AdminPermissionModule::FinanceiroDre, $admin->canAccessAdmin($module, $action));
             }
         }
 
         $this->assertSame(['*' => true], $owner->adminPermissionMatrixForFrontend());
         $this->assertSame(
-            [AdminPermissionModule::Dashboard->value => [PermissionAction::View->value]],
+            [
+                AdminPermissionModule::Dashboard->value => [PermissionAction::View->value],
+                AdminPermissionModule::FinanceiroDre->value => ['view', 'create', 'edit', 'delete', 'validate'],
+            ],
             $admin->adminPermissionMatrixForFrontend(),
         );
         $this->assertTrue($owner->hasAllAdminPermissions());

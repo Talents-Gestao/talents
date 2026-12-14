@@ -293,6 +293,10 @@ class User extends Authenticatable
             return true;
         }
 
+        if ($module->includedInTeamProfile()) {
+            return true;
+        }
+
         $permissions = $talentsWorkspace->relationLoaded('adminPermissions')
             ? $talentsWorkspace->adminPermissions
             : $talentsWorkspace->adminPermissions()->get();
@@ -387,6 +391,16 @@ class User extends Authenticatable
             $matrix[AdminPermissionModule::Dashboard->value] ?? [],
             [PermissionAction::View->value],
         )));
+
+        // O que já vem no perfil aparece com todas as ações (menu e botões), com ou sem linha gravada.
+        foreach (AdminPermissionModule::all() as $module) {
+            if ($module->includedInTeamProfile()) {
+                $matrix[$module->value] = array_values(array_map(
+                    static fn (PermissionAction $action) => $action->value,
+                    array_filter(AdminPermissionModule::matrixActions(), $module->allowsAction(...)),
+                ));
+            }
+        }
 
         foreach ($matrix as $key => $actions) {
             $matrix[$key] = array_values(array_unique($actions));
