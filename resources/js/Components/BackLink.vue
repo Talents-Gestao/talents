@@ -35,7 +35,7 @@ const goBack = (event) => {
 <template>
     <button
         type="button"
-        class="inline-flex items-center gap-1 rounded-lg py-1.5 pr-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+        class="ui-backlink inline-flex items-center gap-1 rounded-lg py-1.5 pr-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
         @click="goBack"
     >
         <ChevronLeftIcon class="h-4 w-4 shrink-0" aria-hidden="true" />
