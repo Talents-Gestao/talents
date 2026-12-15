@@ -158,7 +158,7 @@ const scoreButtonClass = (active) =>
 
             <button
                 type="submit"
-                class="inline-flex w-full items-center justify-center rounded-xl bg-talents-600 px-4 py-3 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-60 sm:w-auto"
+                class="ui-btn ui-btn--primary w-full sm:w-auto"
                 :disabled="form.processing"
             >
                 {{ form.processing ? 'Enviando…' : 'Enviar avaliação' }}

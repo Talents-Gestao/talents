@@ -209,7 +209,7 @@ const isLastStep = computed(() => currentStep.value === steps.value.length - 1);
                     <button
                         v-if="currentStep > 0"
                         type="button"
-                        class="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="prev"
                     >
                         Anterior
@@ -220,7 +220,7 @@ const isLastStep = computed(() => currentStep.value === steps.value.length - 1);
                         v-if="!isLastStep"
                         type="submit"
                         :disabled="!canGoNext || form.processing"
-                        class="rounded-lg bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-talents-700 disabled:opacity-50"
+                        class="ui-btn ui-btn--primary"
                     >
                         Próximo
                     </button>
@@ -228,7 +228,7 @@ const isLastStep = computed(() => currentStep.value === steps.value.length - 1);
                         v-else
                         type="button"
                         :disabled="!validateAll || form.processing"
-                        class="rounded-lg bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-talents-700 disabled:opacity-50"
+                        class="ui-btn ui-btn--primary"
                         @click="submit"
                     >
                         Enviar respostas

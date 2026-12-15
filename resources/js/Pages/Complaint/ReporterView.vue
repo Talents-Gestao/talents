@@ -93,7 +93,7 @@ const flashSuccess = computed(() => page.props.flash?.success);
                 <p v-if="msgForm.errors.content" class="mt-1 text-sm text-red-600">{{ msgForm.errors.content }}</p>
                 <button
                     type="submit"
-                    class="mt-3 rounded-full bg-talents-700 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-talents-800"
+                    class="ui-btn ui-btn--primary mt-3"
                     :disabled="msgForm.processing"
                 >
                     Enviar

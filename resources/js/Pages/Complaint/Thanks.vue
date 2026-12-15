@@ -23,7 +23,7 @@ defineProps({
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                     :href="route('denuncia.protocol', { token, protocol })"
-                    class="inline-flex justify-center rounded-full bg-talents-700 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-talents-800"
+                    class="ui-btn ui-btn--primary"
                 >
                     Acompanhar agora
                 </Link>

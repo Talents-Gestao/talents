@@ -71,7 +71,7 @@ const submit = () => {
 
                 <button
                     type="submit"
-                    class="w-full rounded-md bg-talents-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-talents-800 disabled:opacity-60"
+                    class="ui-btn ui-btn--primary w-full"
                     :disabled="form.processing"
                 >
                     Enviar respostas
