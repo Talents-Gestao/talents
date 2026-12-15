@@ -28,13 +28,14 @@ class DreController extends Controller
         $requested = self::periodFrom($request);
         $period = DrePeriod::month($requested->year, $requested->lastMonth());
         $report = $builder->build($period);
+        $ytdReport = $builder->build(DrePeriod::yearToDate($period->year, $period->month));
         $current = (int) now('America/Sao_Paulo')->year;
 
         return Inertia::render('Admin/Finance/Dre/Index', [
             'report' => $report,
-            'view' => $view->build($report, $period),
+            'view' => $view->build($report, $ytdReport, $period),
             'initialColumns' => $requested->mode === DrePeriod::YEAR_TO_DATE ? 'ytd' : 'month',
-            'charts' => $charts->build($period),
+            'charts' => $charts->build($report, $ytdReport, $builder->monthly($period->year), $period),
             'grid' => $grid->build($period->year),
             'catalog' => $chart->catalog(),
             'years' => range($current + 1, max(2020, $current - 6)),

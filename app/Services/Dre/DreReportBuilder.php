@@ -78,6 +78,43 @@ final class DreReportBuilder
         ];
     }
 
+    /**
+     * Resumo de cada mês do ano e do ano anterior, para a evolução e as minitendências da tela (somente leitura, com
+     * os mesmos cálculos do demonstrativo). Mês sem lançamento vem com `has_data` falso: a tela não o desenha como zero.
+     *
+     * @return list<array{year: int, month: int, has_data: bool, net_revenue_cents: int, net_profit_cents: int, gross_margin_tenths: ?int, tax_weight_tenths: ?int, net_revenue: string, net_profit: string, gross_margin: string, tax_weight: string}>
+     */
+    public function monthly(int $year): array
+    {
+        $this->load([$year - 1, $year]);
+
+        $months = [];
+        foreach ([$year - 1, $year] as $y) {
+            foreach (range(1, 12) as $m) {
+                $period = DrePeriod::month($y, $m);
+                $totals = DreCalculator::groupTotals($this->rows, $period);
+                $subtotals = DreCalculator::subtotals($totals);
+                $margins = DreCalculator::margins($totals);
+
+                $months[] = [
+                    'year' => $y,
+                    'month' => $m,
+                    'has_data' => $this->hasData($period),
+                    'net_revenue_cents' => $subtotals[DreCalculator::NET_REVENUE],
+                    'net_profit_cents' => $subtotals[DreCalculator::NET_PROFIT],
+                    'gross_margin_tenths' => $margins['gross_margin'],
+                    'tax_weight_tenths' => $margins['tax_weight'],
+                    'net_revenue' => DreMoney::format($subtotals[DreCalculator::NET_REVENUE]),
+                    'net_profit' => DreMoney::format($subtotals[DreCalculator::NET_PROFIT]),
+                    'gross_margin' => DrePercent::format($margins['gross_margin']),
+                    'tax_weight' => DrePercent::format($margins['tax_weight']),
+                ];
+            }
+        }
+
+        return $months;
+    }
+
     /** @param list<int> $years */
     private function load(array $years): void
     {

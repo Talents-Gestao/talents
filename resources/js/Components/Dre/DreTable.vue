@@ -1,108 +1,100 @@
 <script setup>
-import { ChevronRightIcon, InformationCircleIcon } from '@heroicons/vue/24/outline';
+import { ChevronRightIcon, InformationCircleIcon } from '@heroicons/vue/20/solid';
 import { computed, ref } from 'vue';
 
-/** A tabela única do modo «Ver DRE»: tópicos na ordem do demonstrativo, contas sob demanda e resultados em faixa. */
+/**
+ * O demonstrativo do modo «Ver DRE»: tópicos na ordem do DRE, contas sob demanda, resultados em faixa destacada e
+ * as colunas do alternador do cabeçalho (Mês, Acumulado do ano ou Mesmo mês do ano anterior).
+ */
 const props = defineProps({
     tables: { type: Object, required: true },
     columns: { type: String, required: true },
 });
-const emit = defineEmits(['update:columns', 'year']);
+const emit = defineEmits(['year']);
 
-const OPTIONS = [
-    { value: 'month', label: 'Mês', current: 'Mês atual', base: 'Mês anterior', change: 'vs. mês anterior' },
-    { value: 'ytd', label: 'Acumulado do ano', current: 'Acumulado', base: 'Ano anterior', change: 'vs. ano anterior' },
-    { value: 'last_year', label: 'Mesmo mês do ano anterior', current: 'Mês atual', base: 'Mesmo mês', change: 'vs. ano anterior' },
-];
-const option = computed(() => OPTIONS.find((o) => o.value === props.columns) ?? OPTIONS[0]);
-const table = computed(() => props.tables[option.value.value]);
+const OPTIONS = {
+    month: { current: 'Valor', base: 'Mês anterior', change: 'Variação' },
+    ytd: { current: 'Acumulado', base: 'Ano anterior', change: 'Variação' },
+    last_year: { current: 'Valor', base: 'Ano anterior', change: 'Variação' },
+};
+const option = computed(() => OPTIONS[props.columns] ?? OPTIONS.month);
+const table = computed(() => props.tables[props.columns] ?? props.tables.month);
 
 const open = ref([]);
 const toggle = (key) => {
     open.value = open.value.includes(key) ? open.value.filter((k) => k !== key) : [...open.value, key];
 };
 const formula = ref(null);
+const cell = 'whitespace-nowrap px-3 py-2.5 text-right';
 </script>
 
 <template>
-    <section aria-label="Demonstrativo" class="surface-card overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 sm:px-4">
-            <div class="flex flex-wrap gap-1" role="group" aria-label="Comparação">
-                <button
-                    v-for="o in OPTIONS"
-                    :key="o.value"
-                    type="button"
-                    class="rounded-full border px-3 py-1 text-sm font-medium"
-                    :class="columns === o.value ? 'border-talents-700 bg-talents-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'"
-                    :aria-pressed="columns === o.value"
-                    @click="emit('update:columns', o.value)"
-                >
-                    {{ o.label }}
-                </button>
+    <section aria-label="Demonstrativo" class="dre-card dre-table-card">
+        <header class="flex flex-wrap items-end justify-between gap-2 px-4 pb-3 pt-4 sm:px-5">
+            <div>
+                <h2 class="text-base font-bold">Demonstrativo</h2>
+                <p class="text-[0.8125rem] text-[rgb(var(--ui-muted))]">
+                    {{ table.current_title }} comparado com {{ table.base_title }}
+                    <template v-if="!table.base_has_data"> · sem lançamentos para comparar</template>
+                    <template v-else-if="table.base_partial"> · comparação parcial, faltam meses</template>
+                </p>
             </div>
-            <button type="button" class="text-sm font-medium text-talents-700 hover:underline" @click="emit('year')">Ver ano inteiro</button>
-        </div>
+            <button type="button" class="dre-link" @click="emit('year')">Ver ano inteiro</button>
+        </header>
 
-        <p v-if="!table.base_has_data" class="border-b border-slate-100 px-3 py-1.5 text-xs text-slate-500 sm:px-4">Sem lançamentos em {{ table.base_title }} para comparar.</p>
-        <p v-else-if="table.base_partial" class="border-b border-slate-100 px-3 py-1.5 text-xs text-slate-500 sm:px-4">Comparação parcial: faltam meses em {{ table.base_title }}.</p>
-
-        <table class="w-full text-sm">
-            <thead class="bg-slate-50 text-slate-600">
+        <table class="dre-table">
+            <thead>
                 <tr>
-                    <th scope="col" class="px-3 py-2 text-left font-medium sm:px-4">Tópico</th>
-                    <th scope="col" class="px-2 py-2 text-right font-medium" :title="table.current_title">{{ option.current }}</th>
-                    <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell" title="Quanto a linha representa da receita líquida do período">% da receita</th>
-                    <th scope="col" class="hidden px-2 py-2 text-right font-medium sm:table-cell" :title="table.base_title">{{ option.base }}</th>
-                    <th scope="col" class="px-3 py-2 text-right font-medium sm:px-4" :title="`Quanto mudou em relação a ${table.base_title}`">{{ option.change }}</th>
+                    <th scope="col" class="text-left sm:pl-5">Tópico</th>
+                    <th scope="col" class="text-right" :title="table.current_title">{{ option.current }}</th>
+                    <th scope="col" class="hidden text-right sm:table-cell" title="Quanto a linha representa da receita líquida do período">% da receita</th>
+                    <th scope="col" class="hidden text-right sm:table-cell" :title="table.base_title">{{ option.base }}</th>
+                    <th scope="col" class="text-right sm:pr-5" :title="`Quanto mudou em relação a ${table.base_title}`"><span class="sm:hidden" aria-hidden="true">Var.</span><span class="sr-only sm:not-sr-only">{{ option.change }}</span></th>
                 </tr>
             </thead>
             <tbody>
                 <template v-for="row in table.rows" :key="row.key">
-                    <tr
-                        :data-row="row.key"
-                        class="border-t"
-                        :class="row.kind === 'subtotal' ? 'border-talents-200 bg-talents-50 font-semibold' : 'border-slate-100'"
-                    >
-                        <th scope="row" class="px-3 py-2.5 text-left font-[inherit] text-slate-900 sm:px-4">
+                    <tr :data-row="row.key" :class="row.kind === 'subtotal' ? 'dre-row--result' : 'dre-row--group'">
+                        <th scope="row" class="px-3 py-2.5 text-left font-[inherit] sm:pl-5">
                             <button
                                 v-if="row.kind === 'group'"
                                 type="button"
-                                class="flex items-center gap-1 text-left font-medium"
+                                class="dre-focus -ml-1 flex items-center gap-1 rounded-md px-1 text-left font-semibold"
                                 :aria-expanded="open.includes(row.key)"
                                 @click="toggle(row.key)"
                             >
-                                <ChevronRightIcon class="h-4 w-4 shrink-0 text-slate-500 transition-transform motion-reduce:transition-none" :class="{ 'rotate-90': open.includes(row.key) }" aria-hidden="true" />
+                                <ChevronRightIcon class="h-4 w-4 shrink-0 text-[rgb(var(--ui-muted))] transition-transform duration-200 motion-reduce:transition-none" :class="{ 'rotate-90': open.includes(row.key) }" aria-hidden="true" />
                                 {{ row.label }}
                             </button>
                             <span v-else class="flex items-center gap-1">
                                 {{ row.label }}
-                                <button type="button" class="shrink-0 text-slate-500 hover:text-talents-700" :title="row.formula" :aria-label="`Como é calculado: ${row.formula}`" :aria-expanded="formula === row.key" @click="formula = formula === row.key ? null : row.key">
+                                <button type="button" class="dre-focus shrink-0 rounded-full text-[rgb(var(--ui-muted))] hover:text-[rgb(var(--ui-primary))]" :title="row.formula" :aria-label="`Como é calculado: ${row.formula}`" :aria-expanded="formula === row.key" @click="formula = formula === row.key ? null : row.key">
                                     <InformationCircleIcon class="h-4 w-4" aria-hidden="true" />
                                 </button>
                             </span>
-                            <span v-if="formula === row.key" class="mt-1 block text-xs font-normal text-slate-600">{{ row.formula }}</span>
+                            <span v-if="formula === row.key" class="mt-1 block text-xs font-medium text-[rgb(var(--ui-muted))]">{{ row.formula }}</span>
                         </th>
-                        <td class="whitespace-nowrap px-2 py-2.5 text-right tabular-nums" :class="row.negative ? 'text-rose-700' : 'text-slate-900'">
+                        <td :class="[cell, { 'dre-negative': row.negative }]">
                             {{ row.amount }}
-                            <span v-if="row.share !== '—'" class="block text-xs font-normal text-slate-500 sm:hidden">{{ row.share }} da receita</span>
+                            <span v-if="row.share !== '—'" class="block whitespace-normal text-xs font-medium text-[rgb(var(--ui-muted))] sm:hidden">{{ row.share }} da receita</span>
                         </td>
-                        <td class="hidden whitespace-nowrap px-2 py-2.5 text-right tabular-nums text-slate-700 sm:table-cell">{{ row.share }}</td>
-                        <td class="hidden whitespace-nowrap px-2 py-2.5 text-right tabular-nums sm:table-cell" :class="row.base_negative ? 'text-rose-700' : 'text-slate-700'">{{ row.base }}</td>
-                        <td class="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-slate-700 sm:px-4">{{ row.change }}</td>
+                        <td :class="cell" class="hidden text-[rgb(var(--ui-muted))] sm:table-cell">{{ row.share }}</td>
+                        <td :class="[cell, row.base_negative ? 'dre-negative' : 'text-[rgb(var(--ui-muted))]']" class="hidden sm:table-cell">{{ row.base }}</td>
+                        <td :class="cell" class="sm:pr-5">{{ row.change }}</td>
                     </tr>
                     <template v-if="open.includes(row.key)">
-                        <tr v-for="child in row.children" :key="`${row.key}-${child.key}`" class="border-t border-slate-100 bg-slate-50/60 text-slate-700">
-                            <th scope="row" class="break-words py-2 pl-8 pr-2 text-left font-normal sm:pl-10">{{ child.label }}</th>
-                            <td class="whitespace-nowrap px-2 py-2 text-right tabular-nums">
+                        <tr v-for="child in row.children" :key="`${row.key}-${child.key}`" class="dre-row--child">
+                            <th scope="row" class="break-words py-2 pl-9 pr-2 text-left font-medium sm:pl-12">{{ child.label }}</th>
+                            <td class="whitespace-nowrap px-3 py-2 text-right">
                                 {{ child.amount }}
-                                <span v-if="child.share !== '—'" class="block text-xs text-slate-500 sm:hidden">{{ child.share }} da receita</span>
+                                <span v-if="child.share !== '—'" class="block whitespace-normal text-xs sm:hidden">{{ child.share }} da receita</span>
                             </td>
-                            <td class="hidden whitespace-nowrap px-2 py-2 text-right tabular-nums sm:table-cell">{{ child.share }}</td>
-                            <td class="hidden whitespace-nowrap px-2 py-2 text-right tabular-nums sm:table-cell">{{ child.base }}</td>
-                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-4">{{ child.change }}</td>
+                            <td class="hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell">{{ child.share }}</td>
+                            <td class="hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell">{{ child.base }}</td>
+                            <td class="whitespace-nowrap px-3 py-2 text-right sm:pr-5">{{ child.change }}</td>
                         </tr>
-                        <tr v-if="!row.children.length" class="border-t border-slate-100 bg-slate-50/60">
-                            <td colspan="5" class="py-2 pl-8 pr-3 text-slate-500 sm:pl-10">Nenhuma conta neste tópico.</td>
+                        <tr v-if="!row.children.length" class="dre-row--child">
+                            <td colspan="5" class="py-2 pl-9 pr-3 sm:pl-12">Nenhuma conta neste tópico.</td>
                         </tr>
                     </template>
                 </template>
