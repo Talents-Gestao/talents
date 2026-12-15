@@ -92,6 +92,8 @@ final class BrandTheme
         }
 
         return $vars + [
+            // Destaque do design system (--ui-highlight, sobre fundo escuro): a secundária, clareada se for escura.
+            '--ui-highlight' => self::channels(self::contrast($base, self::BLACK) >= 7 ? $base : $scale[200]),
             '--brand-secondary' => self::channels($base),
             '--on-secondary' => self::channels($onSecondary),
         ];

@@ -8,6 +8,7 @@ use App\Support\Landing\PublicPages;
 use App\Support\WorkspaceManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 // Landing e leads são só da Talents: no inquilino com prefixo (/passeg) a raiz leva ao login e o resto é 404.
 Route::middleware('tenant.landing')->group(function () {
@@ -72,3 +73,10 @@ if (app()->environment('local')) {
 }
 
 require __DIR__.'/auth.php';
+
+// Vitrine do design system: só em local e testing (404 em qualquer outro ambiente, mesmo com rotas em cache).
+Route::get('/_vitrine', function () {
+    abort_unless(app()->environment(['local', 'testing']), 404);
+
+    return Inertia::render('Dev/Vitrine');
+})->name('dev.vitrine');
