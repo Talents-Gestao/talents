@@ -280,6 +280,50 @@
     --ui-font: 'Montserrat', system-ui, sans-serif;
 }
 
+/* Tokens do sistema (html[data-ui], fora da landing e do login); o tenant prevalece por vir depois, com html:root. */
+[data-ui] {
+    /* Escala de marca da identidade nova (a do tenant, quando há, vem depois e prevalece). */
+    --talents-50: 243 234 249;
+    --talents-100: 233 221 246;
+    --talents-300: 190 161 247;
+    --talents-500: 130 52 147;
+    --talents-600: 84 33 104;
+    --talents-700: 70 25 90;
+    --talents-800: 58 23 72;
+
+    /* Neutros com um fio de lilás (texto, linhas e fundos do sistema). */
+    --slate-50: 250 249 251;
+    --slate-100: 244 242 247;
+    --slate-200: 231 227 234;
+    --slate-300: 205 199 212;
+    --slate-400: 148 141 160;
+    --slate-500: 105 98 116;
+    --slate-600: 95 88 102;
+    --slate-700: 70 64 80;
+    --slate-800: 52 46 62;
+    --slate-900: 43 43 43;
+    --slate-950: 28 24 34;
+    --gray-50: 250 249 251;
+    --gray-100: 244 242 247;
+    --gray-200: 231 227 234;
+    --gray-300: 205 199 212;
+    --gray-400: 148 141 160;
+    --gray-500: 105 98 116;
+    --gray-600: 95 88 102;
+    --gray-700: 70 64 80;
+    --gray-800: 52 46 62;
+    --gray-900: 43 43 43;
+    --gray-950: 28 24 34;
+
+    --r-lg: 10px;
+    --r-xl: 14px;
+    --r-2xl: 18px;
+    --r-3xl: 22px;
+    --shadow-sm: 0 1px 2px rgb(20 10 30 / 0.05), 0 2px 8px -4px rgb(20 10 30 / 0.1);
+    --shadow-md: 0 1px 2px rgb(20 10 30 / 0.06), 0 8px 24px -12px rgb(20 10 30 / 0.14);
+    --shadow-lg: 0 2px 4px rgb(20 10 30 / 0.06), 0 16px 36px -16px rgb(20 10 30 / 0.2);
+}
+
 /**
  * Dark mode: tokens preparados, NÃO ativado. Só vale com `data-theme="dark"` no <html>,
  * que nenhuma tela define hoje.

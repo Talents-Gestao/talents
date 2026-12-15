@@ -9,7 +9,9 @@
      a marca de uma empresa cliente com portal ativo continua por cima no portal dela. --}}
 @php($brandHex = ($brandPortal['primary_color'] ?? null) ?: \App\Tenancy\TenantBrand::themePrimary())
 @php($brandSecondaryHex = ($brandPortal['primary_color'] ?? null) ? ($brandPortal['secondary_color'] ?? null) : \App\Tenancy\TenantBrand::themeSecondary())
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (\App\Support\BrandTheme::secondaryVars($brandSecondaryHex) !== null) data-brand-secondary @endif>
+{{-- Design system (neutros, raios, sombras): em todo o sistema, menos na landing e no login, que têm identidade própria. --}}
+@php($uiScoped = ! in_array((string) ($page['component'] ?? ''), array_merge(['Welcome'], \App\Support\Landing\PublicPages::ssrComponents()), true) && ! str_starts_with((string) ($page['component'] ?? ''), 'Auth/'))
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if ($uiScoped) data-ui @endif @if (\App\Support\BrandTheme::secondaryVars($brandSecondaryHex) !== null) data-brand-secondary @endif>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -50,12 +52,10 @@
             <meta name="twitter:card" content="summary_large_image">
         @endif
 
-        <!-- Fonts (Figtree local; ver @font-face em resources/css/app.css) -->
-        <link rel="preload" href="{{ Vite::asset('resources/fonts/figtree-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+        <!-- Fonts (Montserrat local; ver @font-face em resources/css/fonts.css) -->
+        <link rel="preload" href="{{ Vite::asset('resources/fonts/montserrat-latin-variable.woff2') }}" as="font" type="font/woff2" crossorigin>
         @if (($page['component'] ?? null) === 'Welcome')
-            {{-- Hero da Home: o leiaute mede com Figtree 500/600 e a foto é o LCP; baixam já com o HTML. --}}
-            <link rel="preload" href="{{ Vite::asset('resources/fonts/figtree-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
-            <link rel="preload" href="{{ Vite::asset('resources/fonts/figtree-latin-600-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+            {{-- Hero da Home: a foto é o LCP; baixa já com o HTML. --}}
             <link rel="preload" href="/images/hero-home.webp" as="image" type="image/webp" fetchpriority="high">
         @endif
 

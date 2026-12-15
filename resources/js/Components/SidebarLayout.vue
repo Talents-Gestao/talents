@@ -421,9 +421,9 @@ const pinButtonTitle = computed(() =>
 
                 <header
                     v-if="$slots.header"
-                    class="shrink-0 border-b border-slate-200/50 bg-white/60 px-4 py-4 backdrop-blur-sm sm:px-6 sm:py-5 lg:px-8"
+                    class="ui-header-zone shrink-0 border-b border-slate-200/50 bg-white/60 px-4 py-4 backdrop-blur-sm sm:px-6 sm:py-5 lg:px-8"
                 >
-                    <slot name="header" />
+                    <div class="ui-header-auto"><slot name="header" /></div>
                 </header>
 
                 <div data-shell-main-row class="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">

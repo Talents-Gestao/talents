@@ -549,7 +549,7 @@ const bankDonutChart = computed(() => {
         chart: {
             type: 'donut',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: {
                 dataPointSelection: openBankDrilldownFromDonut,
@@ -671,7 +671,7 @@ const bankDeptAvgChart = computed(() => {
         chart: {
             type: 'bar',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: {
                 dataPointSelection: openBankDrilldownFromDept,
@@ -743,7 +743,7 @@ const bankTopDebitChart = computed(() => {
         chart: {
             type: 'bar',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: {
                 dataPointSelection: openBankDrilldownFromDebit,
@@ -815,7 +815,7 @@ const bankTopCreditChart = computed(() => {
         chart: {
             type: 'bar',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: {
                 dataPointSelection: openBankDrilldownFromCredit,
@@ -1488,7 +1488,7 @@ const espelhoAdherenceChartEntradaTotal = computed(() => {
             type: 'bar',
             toolbar: { show: true },
             zoom: { enabled: true },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: {
                 dataPointSelection: openAdherenceFromEntradaTotalChart,
@@ -1538,7 +1538,7 @@ const espelhoAdherenceChartAlmoco = computed(() => {
             type: 'bar',
             toolbar: { show: true },
             zoom: { enabled: true },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: {
                 dataPointSelection: openAdherenceFromAlmocoChart,
@@ -2394,7 +2394,7 @@ const justTypeDonutChart = computed(() => {
         chart: {
             type: 'donut',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: { dataPointSelection: openJustDrilldownFromTypeDonut },
         },
@@ -2457,7 +2457,7 @@ const justAtestadoDonutChart = computed(() => {
         chart: {
             type: 'donut',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: { dataPointSelection: openJustDrilldownFromAtestadoDonut },
         },
@@ -2540,7 +2540,7 @@ const justTopPersonBarChart = computed(() => {
         chart: {
             type: 'bar',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: { dataPointSelection: openJustDrilldownFromTopPerson },
         },
@@ -2619,7 +2619,7 @@ const justDeptBarChart = computed(() => {
         chart: {
             type: 'bar',
             toolbar: { show: false },
-            fontFamily: 'Figtree, sans-serif',
+            fontFamily: 'Montserrat, sans-serif',
             foreColor: '#334155',
             events: { dataPointSelection: openJustDrilldownFromDept },
         },

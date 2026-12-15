@@ -17,7 +17,7 @@
     min-height: 100dvh;
     overflow-x: clip;
     color: var(--ink);
-    font-family: Montserrat, Figtree, system-ui, sans-serif;
+    font-family: Montserrat, system-ui, sans-serif;
 }
 
 /* ===== Palco ===== */

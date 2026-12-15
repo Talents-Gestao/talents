@@ -15,6 +15,15 @@ const brandPalette = (() => {
     return Object.fromEntries([...block.matchAll(/--brand-([0-9a-f]{6})\s*:/g)].map(([, k]) => [k, token(`brand-${k}`)]));
 })();
 
+/**
+ * Neutros, raios e sombras via variável CSS: sem `data-ui` no <html> valem os padrões do Tailwind (landing e login
+ * ficam como estão); com ele, valem os do design system (resources/css/ui.css).
+ */
+const neutral = (name, scale) =>
+    Object.fromEntries(Object.entries(scale).map(([step, rgb]) => [step, `rgb(var(--${name}-${step}, ${rgb}) / <alpha-value>)`]));
+const SLATE = { 50: '248 250 252', 100: '241 245 249', 200: '226 232 240', 300: '203 213 225', 400: '148 163 184', 500: '100 116 139', 600: '71 85 105', 700: '51 65 85', 800: '30 41 59', 900: '15 23 42', 950: '2 6 23' };
+const GRAY = { 50: '249 250 251', 100: '243 244 246', 200: '229 231 235', 300: '209 213 219', 400: '156 163 175', 500: '107 114 128', 600: '75 85 99', 700: '55 65 81', 800: '31 41 55', 900: '17 24 39', 950: '3 7 18' };
+
 /** @type {import('tailwindcss').Config} */
 export default {
     content: [
@@ -28,17 +37,26 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Montserrat', ...defaultTheme.fontFamily.sans],
             },
             borderRadius: {
                 shell: '1.75rem',
+                lg: 'var(--r-lg, 0.5rem)',
+                xl: 'var(--r-xl, 0.75rem)',
+                '2xl': 'var(--r-2xl, 1rem)',
+                '3xl': 'var(--r-3xl, 1.5rem)',
             },
             boxShadow: {
+                sm: 'var(--shadow-sm, 0 1px 2px 0 rgb(0 0 0 / 0.05))',
+                md: 'var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1))',
+                lg: 'var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1))',
                 shell: '0 25px 50px -12px rgb(var(--brand-4a2070) / 0.12), 0 0 0 1px rgb(226 232 240 / 0.6)',
                 'shell-inner': '0 20px 40px -15px rgb(var(--brand-632a7e) / 0.15)',
             },
             colors: {
                 brand: brandPalette,
+                slate: neutral('slate', SLATE),
+                gray: neutral('gray', GRAY),
                 /** Escala de marca: canais RGB em resources/css/tokens.css (aceita opacidade) */
                 talents: {
                     50: token('talents-50'),

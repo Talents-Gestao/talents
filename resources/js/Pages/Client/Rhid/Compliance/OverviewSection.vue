@@ -146,7 +146,7 @@ const barWorstBankChart = computed(() => {
             chart: {
                 type: 'bar',
                 toolbar: { show: false },
-                fontFamily: 'Figtree, sans-serif',
+                fontFamily: 'Montserrat, sans-serif',
                 events: {
                     dataPointSelection: () => emit('go-bank'),
                 },

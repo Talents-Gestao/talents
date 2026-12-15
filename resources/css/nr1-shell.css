@@ -97,7 +97,7 @@
     --n1-ease: cubic-bezier(0.2, 0, 0, 1);
 
     color: var(--n1-ink);
-    font-family: Inter, 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+    font-family: var(--ui-font);
 }
 
 .nr1-shell button:focus-visible,
