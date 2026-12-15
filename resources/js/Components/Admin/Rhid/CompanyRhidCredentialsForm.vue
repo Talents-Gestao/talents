@@ -134,7 +134,7 @@ const testConnection = async () => {
                 <PrimaryButton :disabled="form.processing">Salvar credenciais</PrimaryButton>
                 <button
                     type="button"
-                    class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    class="ui-btn ui-btn--secondary"
                     :disabled="testing"
                     @click="testConnection"
                 >

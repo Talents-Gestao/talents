@@ -34,7 +34,7 @@ defineProps({
                         :href="questionsUrl"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="rounded-md bg-talents-700 px-3 py-2 text-sm font-semibold text-white hover:bg-talents-800"
+                        class="ui-btn ui-btn--primary"
                     >
                         Ver perguntas
                     </a>

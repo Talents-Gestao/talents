@@ -72,7 +72,7 @@ const remove = async (id) => {
                 placeholder="Nome do setor"
                 required
             />
-            <button type="submit" class="rounded-md bg-talents-700 px-4 py-2 text-sm font-semibold text-white" :disabled="form.processing">
+            <button type="submit" class="ui-btn ui-btn--primary" :disabled="form.processing">
                 Adicionar
             </button>
         </form>
@@ -102,7 +102,7 @@ const remove = async (id) => {
                             aria-label="Novo nome"
                             required
                         />
-                        <button type="submit" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white" :disabled="editForm.processing">
+                        <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" :disabled="editForm.processing">
                             Salvar
                         </button>
                         <button type="button" class="text-sm text-slate-600 hover:underline" @click="cancelEdit">Cancelar</button>

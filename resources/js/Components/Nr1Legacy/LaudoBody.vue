@@ -516,7 +516,7 @@ defineExpose({
                 text="O Inventário de Riscos Psicossocial segue o fluxo de revisão: Em edição e Publicado."
             />
         </p>
-        <Link :href="publication.documents_url" class="mt-3 inline-block rounded-md bg-talents-700 px-4 py-2 font-semibold text-white">
+        <Link :href="publication.documents_url" class="ui-btn ui-btn--primary mt-3 inline-block">
             Abrir a Central de documentos
         </Link>
     </section>

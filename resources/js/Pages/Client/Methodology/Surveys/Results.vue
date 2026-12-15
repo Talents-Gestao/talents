@@ -55,7 +55,7 @@ const chartSeries = computed(() => [
                 <div class="flex flex-wrap gap-2">
                     <a
                         :href="route('client.metodologia.pesquisa-satisfacao.export.csv', survey.id)"
-                        class="rounded-md border border-talents-300 bg-white px-3 py-2 text-sm font-medium text-talents-800 hover:bg-talents-50"
+                        class="ui-btn ui-btn--secondary"
                     >
                         Exportar CSV
                     </a>

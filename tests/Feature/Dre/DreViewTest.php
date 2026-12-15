@@ -80,16 +80,30 @@ class DreViewTest extends TestCase
         $this->assertSame([], $rows['net_revenue']['children']);
     }
 
-    public function test_summary_has_four_cards_and_dashes_without_data(): void
+    public function test_hero_follows_the_toggle_and_shows_dashes_without_data(): void
     {
-        $view = $this->props()['view'];
-        $this->assertSame(['net_revenue', 'net_profit', 'net_margin', 'net_profit_change'], array_column($view['summary'], 'key'));
-        $this->assertSame(['R$ 101.708,70', 'R$ 33.508,70', '32,9%'], array_slice(array_column($view['summary'], 'value'), 0, 3));
-        $this->assertNotContains('net_margin', array_column($view['more'], 'key'));
-        $this->assertContains('gross_margin', array_column($view['more'], 'key'));
+        $heroes = $this->props()['view']['heroes'];
 
-        $empty = $this->props('ano=2026&mes=8')['view']['summary'];
-        $this->assertSame(['—', '—', '—', '—'], array_column($empty, 'value'));
+        $month = $heroes['month'];
+        $this->assertSame(['R$ 33.508,70', '32,9%'], [$month['net_profit']['value'], $month['net_margin']['value']]);
+        $this->assertSame(['+R$ 51.308,70', 'up', 'Fevereiro de 2026'], [$month['change']['diff'], $month['change']['direction'], $month['change']['base_title']]);
+        $this->assertSame(['net_revenue', 'gross_margin', 'tax_weight'], array_column($month['kpis'], 'key'));
+        $this->assertSame(['R$ 101.708,70', '57,8%', '6,0%'], array_column($month['kpis'], 'value'));
+        $this->assertNotContains('net_margin', array_column($month['more'], 'key'));
+        $this->assertContains('operating_margin', array_column($month['more'], 'key'));
+
+        $this->assertSame('R$ 27.678,70', $heroes['ytd']['net_profit']['value']);
+        $this->assertSame('R$ 33.508,70', $heroes['last_year']['net_profit']['value']);
+        $this->assertSame('—', $heroes['last_year']['change']['pct']);
+
+        $february = $this->props('ano=2026&mes=2')['view']['heroes']['month'];
+        $this->assertTrue($february['net_profit']['negative']);
+        $this->assertSame('down', $february['change']['direction']);
+
+        $empty = $this->props('ano=2026&mes=8')['view']['heroes']['month'];
+        $this->assertSame('—', $empty['net_profit']['value']);
+        $this->assertNull($empty['change']['direction']);
+        $this->assertSame(['—', '—', '—'], array_column($empty['kpis'], 'value'));
     }
 
     public function test_year_without_entries_is_first_use(): void

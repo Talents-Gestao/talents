@@ -97,7 +97,7 @@ const approve = (match) => router.post(route('admin.service-matches.approve', ma
 
                 <div class="mt-3 flex flex-wrap gap-2">
                     <button type="button" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-800" @click="save(match)">Salvar regra</button>
-                    <button v-if="!match.reviewed" type="button" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white" @click="approve(match)">Revisar e liberar à empresa</button>
+                    <button v-if="!match.reviewed" type="button" class="ui-btn ui-btn--primary ui-btn--sm" @click="approve(match)">Revisar e liberar à empresa</button>
                 </div>
             </section>
         </div>

@@ -25,7 +25,7 @@ async function destroy(id) {
                 <h2 class="text-xl font-semibold text-gray-900">Modelos de processo</h2>
                 <Link
                     :href="route('admin.tarefas.processos.create')"
-                    class="inline-flex rounded-md bg-talents-600 px-3 py-2 text-sm font-medium text-white"
+                    class="ui-btn ui-btn--primary"
                 >
                     Novo modelo
                 </Link>

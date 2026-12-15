@@ -76,7 +76,7 @@ const saveStatus = () => {
                 </div>
                 <button
                     type="submit"
-                    class="w-full rounded-xl bg-talents-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-talents-800 disabled:opacity-50"
+                    class="ui-btn ui-btn--primary w-full"
                     :disabled="form.processing"
                 >
                     Salvar status

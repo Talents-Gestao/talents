@@ -68,7 +68,7 @@ const chooseOtherCompany = () => {
             </div>
             <button
                 type="submit"
-                class="min-h-[42px] rounded-xl bg-talents-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-talents-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                class="ui-btn ui-btn--primary min-h-[42px]"
                 :disabled="form.processing || !form.company_id"
             >
                 {{ compact ? 'Aplicar' : 'Continuar' }}
@@ -76,7 +76,7 @@ const chooseOtherCompany = () => {
             <button
                 v-if="compact && canChooseOtherCompany"
                 type="button"
-                class="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                class="ui-btn ui-btn--secondary min-h-[42px]"
                 :disabled="form.processing || clearing"
                 @click="chooseOtherCompany"
             >

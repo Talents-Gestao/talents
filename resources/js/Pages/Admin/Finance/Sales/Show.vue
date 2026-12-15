@@ -189,13 +189,13 @@ const confirmDestroy = () => {
                 <template #trailing>
                     <Link
                         :href="route('admin.financeiro.vendas.edit', sale.id)"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                     >
                         Editar
                     </Link>
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-rose-200 bg-white px-3 py-2 text-sm font-semibold text-rose-700 shadow-sm transition hover:bg-rose-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="openDestroy"
                     >
                         Excluir
@@ -429,7 +429,7 @@ const confirmDestroy = () => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+                        class="ui-btn ui-btn--secondary"
                         :disabled="destroying"
                         @click="closeDestroyModal"
                     >

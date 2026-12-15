@@ -1,22 +1,24 @@
 <script setup>
+import '@/../css/dre.css';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import FlashBanner from '@/Components/FlashBanner.vue';
 import Modal from '@/Components/Modal.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
+import UiButton from '@/Components/Ui/UiButton.vue';
 import DreAccountsDrawer from '@/Components/Dre/DreAccountsDrawer.vue';
-import DreCharts from '@/Components/Dre/DreCharts.vue';
+import DreDistributionChart from '@/Components/Dre/DreDistributionChart.vue';
+import DreEvolutionChart from '@/Components/Dre/DreEvolutionChart.vue';
 import DreGuide from '@/Components/Dre/DreGuide.vue';
+import DreHero from '@/Components/Dre/DreHero.vue';
 import DreHistoryDrawer from '@/Components/Dre/DreHistoryDrawer.vue';
 import DreLaunchForm from '@/Components/Dre/DreLaunchForm.vue';
-import DreSummary from '@/Components/Dre/DreSummary.vue';
+import DreLinesChart from '@/Components/Dre/DreLinesChart.vue';
 import DreTable from '@/Components/Dre/DreTable.vue';
 import DreToolbar from '@/Components/Dre/DreToolbar.vue';
+import DreWaterfallChart from '@/Components/Dre/DreWaterfallChart.vue';
 import DreYearTable from '@/Components/Dre/DreYearTable.vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
 import { useDreEntries } from '@/composables/useDreEntries';
 import { Head, router } from '@inertiajs/vue3';
-import { ChevronDownIcon } from '@heroicons/vue/24/outline';
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 
 const props = defineProps({
@@ -37,8 +39,11 @@ const month = computed(() => props.report.period.month);
 const status = computed(() => props.grid.months[month.value - 1]);
 
 const mode = ref('view');
+/** Alternador do cabeçalho: Mês, Acumulado do ano ou Mesmo mês do ano anterior. Os gráficos seguem Mês ou Acumulado. */
 const columns = ref(props.initialColumns);
-const chartsOpen = ref(false);
+const chartPeriod = computed(() => (columns.value === 'ytd' ? 'ytd' : 'month'));
+const hero = computed(() => props.view.heroes[columns.value] ?? props.view.heroes.month);
+const launch = () => { mode.value = 'launch'; };
 
 /** Ano inteiro e histórico chegam só quando pedidos. */
 const yearOpen = ref(false);
@@ -85,6 +90,14 @@ const go = async (changes, event) => {
     });
 };
 
+/** Altura do cabeçalho fixo: o cabeçalho da tabela e o painel do «Lançar» grudam logo abaixo dele. */
+const head = ref(null);
+const stick = ref(0);
+let headObserver = null;
+const measure = () => {
+    if (head.value) stick.value = (parseFloat(getComputedStyle(head.value).top) || 0) + head.value.offsetHeight;
+};
+
 /** Aviso ao sair da página com valores não salvos. */
 const beforeUnload = (event) => {
     if (entries.dirtyKeys.length) {
@@ -95,6 +108,10 @@ const beforeUnload = (event) => {
 let removeVisitGuard = null;
 onMounted(() => {
     window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('resize', measure);
+    headObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (head.value) headObserver?.observe(head.value);
+    measure();
     const here = window.location.pathname;
     removeVisitGuard = router.on('before', (event) => {
         if (entries.dirtyKeys.length && !event.detail.visit.url.pathname.startsWith(here)) {
@@ -105,6 +122,8 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     window.removeEventListener('beforeunload', beforeUnload);
+    window.removeEventListener('resize', measure);
+    headObserver?.disconnect();
     removeVisitGuard?.();
 });
 
@@ -148,10 +167,11 @@ const createDefaultChart = () => router.post(route('admin.dre.plano-padrao.store
     <Head title="DRE gerencial" />
 
     <AdminLayout>
-        <div class="dre-page">
-            <div class="sticky top-14 z-20 -mx-4 mb-4 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
+        <div class="dre-page" :style="{ '--dre-stick': `${stick}px` }">
+            <div ref="head" class="dre-head sticky top-14 z-30 -mx-4 mb-5 px-4 py-3 sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8">
                 <DreToolbar
                     v-model:mode="mode"
+                    v-model:columns="columns"
                     :period="report.period"
                     :years="years"
                     :status="status"
@@ -169,39 +189,54 @@ const createDefaultChart = () => router.post(route('admin.dre.plano-padrao.store
             <FlashBanner />
 
             <template v-if="mode === 'view'">
-                <p v-if="entries.dirtyKeys.length" class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900" role="status">
+                <p v-if="entries.dirtyKeys.length" class="dre-card mb-4 px-4 py-2.5 text-sm font-semibold text-[rgb(var(--ui-warn))]" role="status">
                     Há valores não salvos, que ainda não entram nos números abaixo.
-                    <button type="button" class="font-semibold underline" @click="mode = 'launch'">Voltar a lançar</button>
+                    <button type="button" class="underline" @click="launch">Voltar a lançar</button>
                 </p>
 
-                <div class="space-y-4">
-                    <DreGuide
-                        v-if="!report.year_has_data"
-                        :year="report.period.year"
-                        :has-chart="grid.has_chart"
-                        :can="can"
-                        @accounts="drawer = 'accounts'"
-                        @create-chart="createDefaultChart"
-                        @launch="mode = 'launch'"
-                    />
-                    <DreSummary v-else :cards="view.summary" :more="view.more" :revenue-by-line="report.revenue_by_line" />
+                <!-- Celular: destaque, cada R$ 100, demonstrativo, cascata, evolução, linhas. Telas largas: grade de 12 colunas. -->
+                <div class="grid gap-5 xl:grid-cols-12">
+                    <div class="order-1 min-w-0 xl:col-span-12">
+                        <DreGuide
+                            v-if="!report.year_has_data"
+                            :year="report.period.year"
+                            :has-chart="grid.has_chart"
+                            :can="can"
+                            @accounts="drawer = 'accounts'"
+                            @create-chart="createDefaultChart"
+                            @launch="launch"
+                        />
+                        <DreHero v-else :hero="hero" :trends="charts.trends" />
+                    </div>
 
-                    <DreYearTable v-if="yearOpen" :data="yearView" @back="yearOpen = false" />
-                    <DreTable v-else v-model:columns="columns" :tables="view.tables" @year="openYear" />
+                    <template v-if="report.year_has_data">
+                        <div class="order-4 min-w-0 xl:order-2 xl:col-span-8">
+                            <DreWaterfallChart :data="charts.waterfall[chartPeriod]" :can-launch="can.edit" @launch="launch" />
+                        </div>
+                        <div class="order-2 min-w-0 xl:order-3 xl:col-span-4">
+                            <DreDistributionChart :data="charts.distribution[chartPeriod]" :can-launch="can.edit" @launch="launch" />
+                        </div>
+                    </template>
 
-                    <section v-if="report.year_has_data">
-                        <button type="button" class="inline-flex items-center gap-1 text-sm font-medium text-talents-700 hover:underline" :aria-expanded="chartsOpen" @click="chartsOpen = !chartsOpen">
-                            Gráficos
-                            <ChevronDownIcon class="h-4 w-4 transition-transform motion-reduce:transition-none" :class="{ 'rotate-180': chartsOpen }" aria-hidden="true" />
-                        </button>
-                        <DreCharts v-if="chartsOpen" class="mt-3" :charts="charts" />
-                    </section>
+                    <div class="order-3 min-w-0 xl:order-4 xl:col-span-12">
+                        <DreYearTable v-if="yearOpen" :data="yearView" @back="yearOpen = false" />
+                        <DreTable v-else :columns="columns" :tables="view.tables" @year="openYear" />
+                    </div>
+
+                    <template v-if="report.year_has_data">
+                        <div class="order-5 min-w-0 xl:col-span-8">
+                            <DreEvolutionChart :data="charts.evolution" />
+                        </div>
+                        <div class="order-6 min-w-0 xl:col-span-4">
+                            <DreLinesChart :data="charts.lines[chartPeriod]" :can-launch="can.edit" @launch="launch" />
+                        </div>
+                    </template>
                 </div>
             </template>
 
             <DreLaunchForm v-else :statement="report.statement" :grid="grid" :month="month" :entries="entries" :can="can" />
 
-            <p class="mt-5 text-xs text-slate-500">{{ report.note }}</p>
+            <p class="mt-6 text-xs text-[rgb(var(--ui-muted))]">{{ report.note }}</p>
         </div>
 
         <DreAccountsDrawer
@@ -220,12 +255,12 @@ const createDefaultChart = () => router.post(route('admin.dre.plano-padrao.store
                     Reabrir {{ reopen.month ? grid.months[reopen.month - 1]?.label : '' }} de {{ grid.year }}
                 </h3>
                 <p class="mt-1 text-sm text-slate-600">O motivo fica registrado no histórico.</p>
-                <label for="dre-reopen-reason" class="mt-4 block text-sm font-medium text-slate-700">Motivo</label>
-                <textarea id="dre-reopen-reason" v-model="reopen.reason" rows="3" maxlength="500" class="mt-1 w-full rounded-lg border-slate-300 text-sm focus:border-talents-500 focus:ring-talents-500" />
-                <p v-if="reopen.error" class="mt-1 text-sm text-rose-700">{{ reopen.error }}</p>
+                <label for="dre-reopen-reason" class="ui-label mt-4">Motivo</label>
+                <textarea id="dre-reopen-reason" v-model="reopen.reason" rows="3" maxlength="500" class="ui-input" />
+                <p v-if="reopen.error" class="ui-error">{{ reopen.error }}</p>
                 <div class="mt-5 flex justify-end gap-2">
-                    <SecondaryButton type="button" @click="reopen.show = false">Cancelar</SecondaryButton>
-                    <PrimaryButton type="submit" :disabled="reopen.processing">Reabrir mês</PrimaryButton>
+                    <UiButton variant="secondary" @click="reopen.show = false">Cancelar</UiButton>
+                    <UiButton type="submit" :disabled="reopen.processing">Reabrir mês</UiButton>
                 </div>
             </form>
         </Modal>

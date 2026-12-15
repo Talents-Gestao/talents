@@ -80,7 +80,7 @@ const save = () => {
 
             <button
                 type="submit"
-                class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
+                class="ui-btn ui-btn--primary ui-btn--sm"
                 :disabled="form.processing"
             >
                 Salvar vídeos da jornada

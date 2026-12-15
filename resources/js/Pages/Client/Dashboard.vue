@@ -167,7 +167,7 @@ const attentionHref = computed(() => {
                 </p>
                 <Link
                     :href="route('client.acompanhamento.index')"
-                    class="inline-flex shrink-0 rounded-xl bg-talents-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-talents-700"
+                    class="ui-btn ui-btn--primary ui-btn--sm shrink-0"
                 >
                     Ver acompanhamento
                 </Link>

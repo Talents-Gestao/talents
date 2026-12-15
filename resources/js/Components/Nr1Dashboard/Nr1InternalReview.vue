@@ -59,7 +59,7 @@ const submit = () => {
                 />
                 <p v-if="form.errors.note" class="mt-1 text-xs text-red-600">{{ form.errors.note }}</p>
 
-                <button type="submit" class="mt-3 rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="form.processing">
+                <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm mt-3" :disabled="form.processing">
                     Salvar análise interna
                 </button>
                 <p class="mt-2 text-xs text-gray-600" role="status">

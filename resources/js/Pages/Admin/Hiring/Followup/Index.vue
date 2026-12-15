@@ -81,7 +81,7 @@ const fmtDate = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR'
                         <option v-for="s in statuses" :key="s.value" :value="s.value">{{ s.label }}</option>
                     </select>
                 </div>
-                <button type="submit" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Filtrar</button>
+                <button type="submit" class="ui-btn ui-btn--secondary">Filtrar</button>
             </form>
         </section>
 
@@ -125,7 +125,7 @@ const fmtDate = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR'
                                 <button
                                     v-if="can.edit && c.next_milestone && ['due', 'overdue', 'scheduled'].includes(c.status)"
                                     type="button"
-                                    class="whitespace-nowrap rounded-lg bg-talents-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-talents-700"
+                                    class="ui-btn ui-btn--primary ui-btn--sm"
                                     @click="sending = c"
                                 >
                                     Enviar acompanhamento

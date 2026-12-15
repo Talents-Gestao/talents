@@ -227,7 +227,7 @@ const labelClass = 'text-xs font-medium uppercase tracking-wide text-slate-500';
                     </button>
                     <button
                         type="submit"
-                        class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                        class="ui-btn ui-btn--primary"
                         :disabled="form.processing"
                     >
                         {{ form.processing ? 'Salvando…' : 'Salvar' }}

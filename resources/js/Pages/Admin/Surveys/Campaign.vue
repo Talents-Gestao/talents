@@ -56,7 +56,7 @@ const saveEligible = () => eligibleForm.post(props.urls.eligible, { preserveScro
                 <a
                     v-if="questionnaireUrl"
                     :href="questionnaireUrl"
-                    class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-talents-200 bg-white px-3 py-1.5 text-sm font-semibold text-talents-700 hover:bg-talents-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500"
+                    class="ui-btn ui-btn--secondary ui-btn--sm shrink-0"
                     data-questionnaire-download
                 >
                     <ArrowDownTrayIcon class="h-4 w-4" aria-hidden="true" />
@@ -88,7 +88,7 @@ const saveEligible = () => eligibleForm.post(props.urls.eligible, { preserveScro
                                 <input id="eligible-source" v-model="eligibleForm.eligible_source" type="text" required class="mt-1 w-full rounded-md border-gray-300 text-sm" />
                                 <p v-if="eligibleForm.errors.eligible_source" class="text-xs text-red-600">{{ eligibleForm.errors.eligible_source }}</p>
                             </div>
-                            <button type="submit" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="eligibleForm.processing">Atualizar</button>
+                            <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" :disabled="eligibleForm.processing">Atualizar</button>
                         </form>
                     </section>
                 </div>
@@ -135,7 +135,7 @@ const saveEligible = () => eligibleForm.post(props.urls.eligible, { preserveScro
                         <label for="invite-count" class="text-xs font-semibold text-gray-600">Quantidade</label>
                         <input id="invite-count" v-model="invitationForm.count" type="number" min="1" max="5000" required class="mt-1 w-28 rounded-md border-gray-300 text-sm" />
                     </div>
-                    <button type="submit" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="invitationForm.processing">Gerar convites</button>
+                    <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" :disabled="invitationForm.processing">Gerar convites</button>
                 </form>
                 <p v-if="invitationForm.errors.count" class="mt-1 text-xs text-red-600">{{ invitationForm.errors.count }}</p>
 

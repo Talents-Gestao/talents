@@ -201,7 +201,7 @@ const submitNotes = () => {
                 <div class="sm:col-span-4 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="clearFilters"
                     >
                         Limpar
@@ -421,7 +421,7 @@ const submitNotes = () => {
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="notesForm.processing"
                         >
                             {{ notesForm.processing ? 'Salvando…' : 'Salvar' }}

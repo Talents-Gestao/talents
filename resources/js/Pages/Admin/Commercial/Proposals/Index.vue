@@ -1207,7 +1207,7 @@ const submitConvert = () => {
                     </button>
                     <button
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-talents-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700"
+                        class="ui-btn ui-btn--primary"
                         title="Nova proposta"
                         @click="openProposalForm({ form: 'create' })"
                     >
@@ -1349,7 +1349,7 @@ const submitConvert = () => {
                 <div class="flex items-end justify-end gap-2 md:col-span-2 xl:col-span-6">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="clearFilters"
                     >
                         Limpar
@@ -1620,7 +1620,7 @@ const submitConvert = () => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+                        class="ui-btn ui-btn--secondary"
                         :disabled="destroying"
                         @click="closeDestroyModal"
                     >
@@ -1733,7 +1733,7 @@ const submitConvert = () => {
                         </button>
                         <button
                             type="button"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="!templates.length || !contractTemplateId || contractGenerating"
                             @click="submitContract"
                         >
@@ -1972,7 +1972,7 @@ const submitConvert = () => {
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <button
                                     type="button"
-                                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                                    class="ui-btn ui-btn--secondary ui-btn--sm"
                                     @click="addMixPart"
                                 >
                                     <PlusIcon class="h-3.5 w-3.5" />
@@ -2191,7 +2191,7 @@ const submitConvert = () => {
                     <div class="flex justify-end gap-2 pt-2">
                         <button
                             type="button"
-                            class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                            class="ui-btn ui-btn--secondary"
                             :disabled="statusForm.processing"
                             @click="closeStatusModal"
                         >
@@ -2199,7 +2199,7 @@ const submitConvert = () => {
                         </button>
                         <button
                             type="submit"
-                            class="inline-flex items-center gap-1.5 rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                            class="ui-btn ui-btn--primary"
                             :disabled="statusForm.processing"
                         >
                             <ArrowPathIcon

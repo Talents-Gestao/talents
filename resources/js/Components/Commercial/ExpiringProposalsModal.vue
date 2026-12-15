@@ -229,7 +229,7 @@ const openStatus = (proposal) => {
             <div class="mt-4 flex justify-end gap-2">
                 <button
                     type="button"
-                    class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                    class="ui-btn ui-btn--secondary"
                     :disabled="notesForm.processing"
                     @click="closeNotes"
                 >

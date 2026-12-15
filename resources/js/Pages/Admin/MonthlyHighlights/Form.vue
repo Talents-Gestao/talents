@@ -295,7 +295,7 @@ const submit = () => {
                             <div class="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                                 <button
                                     type="button"
-                                    class="inline-flex items-center gap-1.5 rounded-xl bg-talents-700 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-400"
+                                    class="ui-btn ui-btn--primary"
                                     @click="openPhotoPicker"
                                 >
                                     <CameraIcon class="h-4 w-4" aria-hidden="true" />
@@ -304,7 +304,7 @@ const submit = () => {
                                 <button
                                     v-if="photoPreview"
                                     type="button"
-                                    class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-600 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                                    class="ui-btn ui-btn--secondary"
                                     @click="clearPhoto"
                                 >
                                     <TrashIcon class="h-4 w-4" aria-hidden="true" />

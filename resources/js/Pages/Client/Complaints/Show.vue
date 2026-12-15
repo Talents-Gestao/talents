@@ -90,7 +90,7 @@ const auditActionLabel = (log) => {
                         </div>
                         <button
                             type="submit"
-                            class="rounded-md bg-talents-700 px-3 py-2 text-sm font-semibold text-white"
+                            class="ui-btn ui-btn--primary"
                             :disabled="statusForm.processing"
                         >
                             Salvar status
@@ -144,7 +144,7 @@ const auditActionLabel = (log) => {
                         />
                         <button
                             type="submit"
-                            class="mt-2 rounded-lg bg-talents-700 px-4 py-2 text-sm font-semibold text-white"
+                            class="ui-btn ui-btn--primary mt-2"
                             :disabled="msgForm.processing"
                         >
                             Enviar resposta

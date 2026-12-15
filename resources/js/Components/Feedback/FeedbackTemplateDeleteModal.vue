@@ -92,7 +92,7 @@ function submit() {
             <div class="mt-6 flex flex-wrap justify-end gap-2">
                 <button
                     type="button"
-                    class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                    class="ui-btn ui-btn--secondary"
                     :disabled="submitting"
                     @click="close"
                 >

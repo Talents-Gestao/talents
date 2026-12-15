@@ -63,7 +63,7 @@ const removeInterview = async (id) => {
                     <div class="flex justify-end">
                         <Link
                             :href="route('admin.survey-templates.create')"
-                            class="rounded-md bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-talents-700"
+                            class="ui-btn ui-btn--primary"
                         >
                             Novo mapeamento
                         </Link>

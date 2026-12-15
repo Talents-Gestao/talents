@@ -181,7 +181,7 @@ const fieldClass =
                         <template v-if="interview.status === 'completed' && !interview.deleted">
                             <a
                                 :href="route('admin.entrevistas.report.pdf', interview.id)"
-                                class="inline-flex items-center rounded-md bg-talents-600 px-3 py-2 text-sm font-medium text-white hover:bg-talents-700"
+                                class="ui-btn ui-btn--primary"
                             >
                                 PDF
                             </a>

@@ -936,7 +936,7 @@ function expandList(list) {
                         <div class="flex items-center gap-2">
                             <button
                                 type="button"
-                                class="inline-flex items-center gap-1 rounded-lg bg-talents-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-talents-700"
+                                class="ui-btn ui-btn--primary ui-btn--sm"
                                 @click="submitNewCard(list)"
                             >
                                 Adicionar cartão
@@ -975,7 +975,7 @@ function expandList(list) {
                     <div class="flex items-center gap-2">
                         <button
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-lg bg-talents-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-talents-700"
+                            class="ui-btn ui-btn--primary ui-btn--sm"
                             @click="submitNewList"
                         >
                             Adicionar lista

@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
                     </span>
                     <p class="mt-4 font-semibold text-slate-900">Nenhuma empresa tem campanha NR-1 ainda.</p>
                     <p class="mt-1 max-w-md text-sm text-slate-600">{{ canCreateCampaign ? 'Use «Criar nova pesquisa» para abrir a primeira.' : 'Quem pode gerenciar campanhas cria a primeira em «Criar nova pesquisa».' }} Ela aparece aqui assim que for criada.</p>
-                    <Link :href="route('admin.companies.index')" class="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">Ir para Clientes</Link>
+                    <Link :href="route('admin.companies.index')" class="ui-btn ui-btn--secondary mt-4">Ir para Clientes</Link>
                 </div>
 
                 <!-- Sem resultado na busca -->
@@ -177,7 +177,7 @@ onBeforeUnmount(() => {
                     <MagnifyingGlassIcon class="h-8 w-8 text-slate-400" aria-hidden="true" />
                     <p class="mt-3 font-semibold text-slate-900">Nenhuma empresa encontrada<template v-if="term.trim()"> para «{{ term.trim() }}»</template>.</p>
                     <p class="mt-1 text-sm text-slate-600">Confira o nome ou limpe a busca e os filtros.</p>
-                    <button type="button" class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring" @click="clear">
+                    <button type="button" class="ui-btn ui-btn--secondary mt-4" @click="clear">
                         <XMarkIcon class="h-4 w-4" aria-hidden="true" />
                         Limpar busca e filtros
                     </button>

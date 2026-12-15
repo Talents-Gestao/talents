@@ -361,7 +361,7 @@ const barWorstBankChart = computed(() => {
                     <div class="mt-3 grid grid-cols-1 gap-2">
                         <button
                             type="button"
-                            class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-talents-300 hover:bg-talents-50"
+                            class="ui-btn ui-btn--secondary justify-between"
                             @click="emit('go-espelho')"
                         >
                             <span class="inline-flex items-center gap-2">
@@ -382,7 +382,7 @@ const barWorstBankChart = computed(() => {
                         </button>
                         <button
                             type="button"
-                            class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-talents-300 hover:bg-talents-50"
+                            class="ui-btn ui-btn--secondary justify-between"
                             @click="emit('go-collaborators')"
                         >
                             <span class="inline-flex items-center gap-2">
@@ -400,7 +400,7 @@ const barWorstBankChart = computed(() => {
                         <Link
                             v-if="isAdmin"
                             :href="route('client.rhid.settings.edit')"
-                            class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-talents-300 hover:bg-talents-50"
+                            class="ui-btn ui-btn--secondary justify-between"
                         >
                             <span class="inline-flex items-center gap-2">
                                 <span

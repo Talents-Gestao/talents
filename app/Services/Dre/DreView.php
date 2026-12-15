@@ -18,20 +18,21 @@ final class DreView
 
     /**
      * @param  array<string, mixed>  $report  relatório do mês escolhido
+     * @param  array<string, mixed>  $ytdReport  relatório do acumulado do ano até esse mês
      * @return array<string, mixed>
      */
-    public function build(array $report, DrePeriod $month): array
+    public function build(array $report, array $ytdReport, DrePeriod $month): array
     {
         $ytd = DrePeriod::yearToDate($month->year, $month->month);
-        $ytdReport = $this->builder->build($ytd);
         $comparisons = array_column($report['comparisons'], null, 'key');
 
         return [
-            'summary' => $this->summary($report, $comparisons['month_vs_previous']),
-            'more' => array_values(array_filter(
-                $report['indicators']['cards'],
-                fn (array $card) => ! in_array($card['key'], ['net_revenue', 'net_margin'], true),
-            )),
+            // Faixa de destaque de cada posição do alternador (Mês, Acumulado do ano, Mesmo mês do ano anterior).
+            'heroes' => [
+                'month' => $this->hero($report, $comparisons['month_vs_previous']),
+                'ytd' => $this->hero($ytdReport, $comparisons['ytd_vs_last_year']),
+                'last_year' => $this->hero($report, $comparisons['month_vs_last_year']),
+            ],
             'tables' => [
                 'month' => $this->table($report, $this->builder->build($month->previousMonth()), $comparisons['month_vs_previous']),
                 'ytd' => $this->table($ytdReport, $this->builder->build($ytd->samePeriodPreviousYear()), $comparisons['ytd_vs_last_year']),
@@ -66,27 +67,39 @@ final class DreView
     }
 
     /**
+     * Lucro líquido em destaque (com margem e variação sobre a base do comparativo), três indicadores ao lado e os
+     * demais recolhidos. Período sem lançamento: tudo «—», sem zeros nem variação de −100%.
+     *
      * @param  array<string, mixed>  $report
-     * @param  array<string, mixed>  $previous  comparativo mês × mês anterior
-     * @return list<array<string, mixed>>
+     * @param  array<string, mixed>  $comparison
+     * @return array<string, mixed>
      */
-    private function summary(array $report, array $previous): array
+    private function hero(array $report, array $comparison): array
     {
         $indicators = array_column($report['indicators']['cards'], null, 'key');
-        $statement = array_column($report['statement'], null, 'key');
-        $netProfit = array_column($previous['rows'], null, 'key')['net_profit'];
+        $profit = array_column($report['statement'], null, 'key')['net_profit'];
+        $change = array_column($comparison['rows'], null, 'key')['net_profit'];
+        $hasData = $report['has_data'];
+        $dash = fn (array $card) => $hasData ? $card : [...$card, 'value' => '—', 'negative' => false];
+        $diff = $hasData ? $change['diff_cents'] : null;
 
-        $cards = [
-            ['key' => 'net_revenue', 'label' => 'Receita líquida', 'value' => $indicators['net_revenue']['value'], 'negative' => $indicators['net_revenue']['negative']],
-            ['key' => 'net_profit', 'label' => 'Lucro líquido', 'value' => $statement['net_profit']['amount'], 'negative' => $statement['net_profit']['negative']],
-            ['key' => 'net_margin', 'label' => 'Margem líquida', 'value' => $indicators['net_margin']['value'], 'negative' => $indicators['net_margin']['negative']],
-            ['key' => 'net_profit_change', 'label' => 'Lucro líquido vs. mês anterior', 'value' => $netProfit['pct'], 'negative' => ($netProfit['pct_tenths'] ?? 0) < 0],
+        return [
+            'title' => $report['period']['title'],
+            'has_data' => $hasData,
+            'net_profit' => ['value' => $hasData ? $profit['amount'] : '—', 'negative' => $hasData && $profit['negative']],
+            'net_margin' => $dash($indicators['net_margin']),
+            'change' => [
+                'base_title' => $comparison['base_title'],
+                'diff' => $diff === null ? '—' : $change['diff'],
+                'pct' => $diff === null ? '—' : $change['pct'],
+                'direction' => $diff === null ? null : ($diff > 0 ? 'up' : ($diff < 0 ? 'down' : 'flat')),
+            ],
+            'kpis' => array_map(fn (string $key) => $dash($indicators[$key]), ['net_revenue', 'gross_margin', 'tax_weight']),
+            'more' => array_map($dash, array_values(array_filter(
+                $report['indicators']['cards'],
+                fn (array $card) => ! in_array($card['key'], ['net_revenue', 'net_margin', 'gross_margin', 'tax_weight'], true),
+            ))),
         ];
-
-        // Mês sem lançamento: os cartões ficam com «—», sem zeros nem variação de −100%.
-        return $report['has_data']
-            ? $cards
-            : array_map(fn (array $card) => [...$card, 'value' => '—', 'negative' => false], $cards);
     }
 
     /**

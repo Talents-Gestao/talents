@@ -210,7 +210,7 @@ const confirmDestroy = () => {
                 <div class="sm:col-span-4 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="clearFilters"
                     >
                         Limpar
@@ -352,7 +352,7 @@ const confirmDestroy = () => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+                        class="ui-btn ui-btn--secondary"
                         :disabled="destroying"
                         @click="closeDestroyModal"
                     >

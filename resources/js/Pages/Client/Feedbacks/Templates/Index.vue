@@ -122,7 +122,7 @@ function usageLabel(template) {
                 <template v-if="permissions.create" #trailing>
                     <Link
                         :href="feedbackRoute('templates.create')"
-                        class="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-talents-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500 focus-visible:ring-offset-2"
+                        class="ui-btn ui-btn--primary min-h-[40px]"
                     >
                         <PlusIcon class="h-4 w-4" aria-hidden="true" />
                         Novo modelo
@@ -233,7 +233,7 @@ function usageLabel(template) {
                 <Link
                     v-if="section.emptyCreate && permissions.create"
                     :href="feedbackRoute('templates.create')"
-                    class="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-talents-700 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500 focus-visible:ring-offset-2"
+                    class="ui-btn ui-btn--primary min-h-[40px]"
                 >
                     <PlusIcon class="h-4 w-4" aria-hidden="true" />
                     Criar primeiro modelo

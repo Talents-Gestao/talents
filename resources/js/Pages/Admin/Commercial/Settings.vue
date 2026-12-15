@@ -345,7 +345,7 @@ const pdfProductLabels = computed(() =>
                     <div class="mt-8">
                         <Link
                             :href="route('admin.empresa-talents.edit')"
-                            class="inline-flex items-center rounded-xl bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700"
+                            class="ui-btn ui-btn--primary"
                         >
                             Editar dados da {{ $org }} (Empresa)
                         </Link>
@@ -382,7 +382,7 @@ const pdfProductLabels = computed(() =>
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="inline-flex items-center rounded-xl bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                    class="ui-btn ui-btn--primary"
                 >
                     Salvar parâmetros
                 </button>

@@ -82,7 +82,7 @@ const formatDate = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateStrin
                     </p>
                     <Link
                         :href="desligamentoRoute('create')"
-                        class="rounded-md bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-talents-700"
+                        class="ui-btn ui-btn--primary"
                     >
                         Nova pesquisa
                     </Link>

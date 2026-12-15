@@ -97,7 +97,7 @@ const copyLink = async () => {
             <div class="flex shrink-0 flex-col gap-2 sm:items-stretch">
                 <button
                     type="button"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-talents-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 focus:outline-none focus:ring-2 focus:ring-talents-500/40"
+                    class="ui-btn ui-btn--primary"
                     @click="copyLink"
                 >
                     <ClipboardDocumentIcon class="h-4 w-4" aria-hidden="true" />
@@ -107,7 +107,7 @@ const copyLink = async () => {
                     :href="url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-talents-200 hover:bg-talents-50 hover:text-talents-800"
+                    class="ui-btn ui-btn--secondary"
                 >
                     Abrir formulário
                 </a>

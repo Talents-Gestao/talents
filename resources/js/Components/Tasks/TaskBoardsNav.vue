@@ -98,7 +98,7 @@ function jump(event, board) {
             <li v-for="board in boards" :key="board.id" class="shrink-0">
                 <a
                     :href="route(showRouteName, board.id)"
-                    class="inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-talents-300 hover:bg-talents-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500"
+                    class="ui-btn ui-btn--secondary ui-btn--sm max-w-[14rem]"
                     @click="jump($event, board)"
                 >
                     <span

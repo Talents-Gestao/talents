@@ -17,7 +17,7 @@ defineProps({ surveys: Object });
                 <h2 class="text-xl font-semibold leading-tight text-talents-900">Pesquisas NR1</h2>
                 <Link
                     :href="route('client.surveys.create')"
-                    class="rounded-md bg-talents-700 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-800"
+                    class="ui-btn ui-btn--primary"
                 >
                     Nova campanha
                 </Link>
