@@ -1,0 +1,100 @@
+{
+  "Components/Commercial/ProposalBoardMetrics.vue": {
+    "família violeta fora da marca": 8
+  },
+  "Components/Commercial/ProposalKanbanCard.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Components/Dashboard/EmptyState.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Components/Dashboard/ProgressBar.vue": {
+    "texto claro demais para fundo branco": 3
+  },
+  "Components/Feedback/FeedbackSessionJourney.vue": {
+    "branco sobre branco": 1
+  },
+  "Components/HiringFollowUpBoard.vue": {
+    "texto claro demais para fundo branco": 4
+  },
+  "Components/HiringProcessStepper.vue": {
+    "branco sobre branco": 1
+  },
+  "Components/InfoTooltip.vue": {
+    "branco sobre branco": 1
+  },
+  "Components/Nr1Dashboard/Nr1WelcomeStrip.vue": {
+    "branco sobre branco": 1
+  },
+  "Components/Perception/PerceptionFlow.vue": {
+    "branco sobre branco": 1
+  },
+  "Components/StrategicCalendar.vue": {
+    "texto claro demais para fundo branco": 3
+  },
+  "Components/Tasks/BoardHeader.vue": {
+    "família violeta fora da marca": 3
+  },
+  "Pages/Admin/BusinessDiagnostics/Form.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Pages/Admin/Commercial/Proposals/Index.vue": {
+    "texto claro demais para fundo branco": 1,
+    "branco sobre branco": 2
+  },
+  "Pages/Admin/Commercial/Settings.vue": {
+    "branco sobre branco": 1
+  },
+  "Pages/Admin/Companies/Show.vue": {
+    "branco sobre branco": 6
+  },
+  "Pages/Admin/Finance/Dashboard.vue": {
+    "branco sobre branco": 1
+  },
+  "Pages/Admin/Finance/Receivables/Index.vue": {
+    "branco sobre branco": 1
+  },
+  "Pages/Admin/Hiring/Candidates/Show.vue": {
+    "texto claro demais para fundo branco": 3
+  },
+  "Pages/Admin/Hiring/Vacancies/Show.vue": {
+    "texto claro demais para fundo branco": 2
+  },
+  "Pages/Admin/TimeClock/Index.vue": {
+    "branco sobre branco": 1
+  },
+  "Pages/Client/Dashboard.vue": {
+    "texto claro demais para fundo branco": 2,
+    "branco sobre branco": 2
+  },
+  "Pages/Client/StrategicCalendar/Index.vue": {
+    "branco sobre branco": 1
+  },
+  "Pages/Client/TeamVoice/Index.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Pages/ContratacaoTalentos.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Pages/DiagnosticoComportamental.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Pages/DirecionamentoEstrategico.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Pages/HiringFollowup/Take.vue": {
+    "texto claro demais para fundo branco": 1
+  },
+  "Pages/Methodology/SurveyTake.vue": {
+    "branco sobre branco": 1
+  },
+  "Pages/NossosClientes.vue": {
+    "família violeta fora da marca": 25
+  },
+  "Pages/Nr1.vue": {
+    "texto claro demais para fundo branco": 8
+  },
+  "Pages/Sobre.vue": {
+    "branco sobre branco": 1
+  }
+}
