@@ -17,17 +17,17 @@ export const monthCampaigns = {
 /** Paletas padrão por mês (campanhas de saúde). */
 export const monthDefaultPalettes = {
     1: { color: '#475569', background: '#f1f5f9' },
-    2: { color: '#ea580c', background: '#ffedd5' },
-    3: { color: '#0284c7', background: '#e0f2fe' },
-    4: { color: '#2563eb', background: '#dbeafe' },
-    5: { color: '#ca8a04', background: '#fef9c3' },
-    6: { color: '#dc2626', background: '#fee2e2' },
+    2: { color: '#b74509', background: '#ffedd5' },
+    3: { color: '#026ea5', background: '#e0f2fe' },
+    4: { color: '#235ddd', background: '#dbeafe' },
+    5: { color: '#946503', background: '#fef9c3' },
+    6: { color: '#c22222', background: '#fee2e2' },
     7: { color: '#a16207', background: '#fef9c3' },
-    8: { color: '#d97706', background: '#fef3c7' },
-    9: { color: '#ca8a04', background: '#fef08a' },
-    10: { color: '#db2777', background: '#fce7f3' },
+    8: { color: '#9f5704', background: '#fef3c7' },
+    9: { color: '#8b5f03', background: '#fef08a' },
+    10: { color: '#c22269', background: '#fce7f3' },
     11: { color: '#1d4ed8', background: '#dbeafe' },
-    12: { color: '#dc2626', background: '#fee2e2' },
+    12: { color: '#c22222', background: '#fee2e2' },
 };
 
 /** Compatibilidade retroativa com imports existentes. */
@@ -39,10 +39,10 @@ export const monthThemes = Object.fromEntries(
 );
 
 export const kindThemes = {
-    event: { label: 'Evento', color: '#0284c7', background: '#bae6fd' },
-    ritual: { label: 'Ritual', color: '#dc2626', background: '#fecaca' },
-    birthday: { label: 'Aniversário', color: '#d97706', background: '#fde68a' },
-    task: { label: 'Tarefa', color: '#059669', background: '#a7f3d0' },
+    event: { label: 'Evento', color: '#02679b', background: '#bae6fd' },
+    ritual: { label: 'Ritual', color: '#ac1e1e', background: '#fecaca' },
+    birthday: { label: 'Aniversário', color: '#965204', background: '#fde68a' },
+    task: { label: 'Tarefa', color: '#046e4d', background: '#a7f3d0' },
     leave: { label: 'Férias', color: '#7c3aed', background: '#ede9fe' },
 };
 

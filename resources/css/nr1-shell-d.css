@@ -113,7 +113,7 @@
 .nr1-shell .n1-variant small,
 .nr1-shell .n1-setting p,
 .nr1-shell .n1-variant.optional,
-.nr1-shell .n1-svc-num { color: rgb(var(--brand-a283b5)); }
+.nr1-shell .n1-svc-num { color: #7a5f83; }
 .nr1-shell .n1-stepper li.done .n1-step-dot { background: #11766d; }
 .nr1-shell input.n1-field:focus-visible,
 .nr1-shell select.n1-field:focus-visible,
