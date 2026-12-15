@@ -26,20 +26,14 @@ return [
     'min_group_size' => 5,
 
     'owner' => [
-        // Vídeo final da Talents (vertical 720×1280, H.264+AAC, faststart).
+        // Vídeo final do empresário, o mesmo na Talents e na PASSEG (vertical 720×1280, H.264+AAC, faststart).
         'video' => [
             'src' => 'videos/empresario-talents.mp4',
             'poster' => 'videos/empresario-talents.jpg',
             'captions' => null,
         ],
-        // Outros inquilinos mantêm o vídeo próprio: a PASSEG segue com o vídeo atual.
-        'video_by_tenant' => [
-            'passeg' => [
-                'src' => 'videos/empresario.mp4',
-                'poster' => 'videos/empresario.jpg',
-                'captions' => null,
-            ],
-        ],
+        // Vídeo próprio por inquilino (chave do inquilino => src/poster/captions); vazio = todos usam o de cima.
+        'video_by_tenant' => [],
         'intro' => 'Considere os últimos meses e responda com base no que você percebeu na sua empresa.',
         'questions' => [
             ['dimension' => 'demandas_sobrecarga', 'text' => 'Pensando em *Demandas e Sobrecarga*, com que frequência você percebeu situações que merecem atenção?'],

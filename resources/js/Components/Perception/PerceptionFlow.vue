@@ -56,12 +56,12 @@ const stage = ref('intro');
 const videoFailed = ref(!props.flow?.video?.src);
 const videoCompleted = ref(false);
 const videoProgress = ref(0);
-/** Proporção do vídeo (largura/altura), lida dos metadados; 16:9 até carregar. */
-const videoRatio = ref(16 / 9);
+/** Proporção do vídeo (largura/altura), lida dos metadados; vertical (9:16) até carregar. */
+const videoRatio = ref(9 / 16);
 let maxWatched = 0;
 const soft = computed(() => props.overlay === 'soft');
 const boxStyle = computed(() => (soft.value
-    ? { aspectRatio: String(videoRatio.value), width: `min(90vw, calc(90vh * ${videoRatio.value}))` }
+    ? { '--video-ratio': String(videoRatio.value) }
     : null));
 
 /** Diagnóstico: código do MediaError e a URL tentada (códigos 1 abortado, 2 rede, 3 decodificação, 4 formato/URL). */
@@ -571,12 +571,26 @@ onBeforeUnmount(() => {
 .perception-intro-logo {
     filter: brightness(0) invert(1);
 }
+/* Player vertical: no desktop até ~80vh de altura e largura proporcional; no celular, a largura toda. */
 .perception-stage--box {
     left: 50%;
     top: 50%;
-    max-width: 90vw;
-    max-height: 90vh;
+    aspect-ratio: var(--video-ratio, 0.5625);
+    width: min(90vw, calc(80vh * var(--video-ratio, 0.5625)));
     translate: -50% -50%;
+}
+@media (max-width: 767px) {
+    .perception-stage--box {
+        width: min(100vw, calc(100dvh * var(--video-ratio, 0.5625)));
+        border-radius: 0;
+    }
+}
+@media (min-width: 768px) {
+    .perception-stage:not(.perception-stage--box) .perception-video {
+        width: auto;
+        height: min(80vh, 100%);
+        max-width: 100%;
+    }
 }
 .perception-stage {
     transition: opacity 600ms ease;
@@ -586,11 +600,8 @@ onBeforeUnmount(() => {
     filter: blur(40px) brightness(0.4);
     transform: scale(1.15);
 }
-/* Celular em retrato: o vídeo ocupa a tela toda, sem fundo. */
+/* Celular em retrato: o vídeo na largura toda, inteiro, sem fundo desfocado. */
 @media (orientation: portrait) and (max-width: 767px) {
-    .perception-video {
-        object-fit: cover;
-    }
     .perception-backdrop {
         display: none;
     }

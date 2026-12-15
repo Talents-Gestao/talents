@@ -157,17 +157,17 @@ class PerceptionWelcomeTest extends TestCase
             ->assertInertia(fn ($page) => $page->where('welcome', null)->where('teamInvite', null));
     }
 
-    public function test_owner_video_is_per_tenant_and_passeg_keeps_its_current_video(): void
+    public function test_passeg_uses_the_same_final_owner_video(): void
     {
         $talents = PerceptionQuestionnaire::payload('owner')['video'];
         $this->assertStringEndsWith('videos/empresario-talents.mp4', $talents['src']);
         $this->assertStringEndsWith('videos/empresario-talents.jpg', $talents['poster']);
 
         $passeg = $this->inPasseg(fn () => PerceptionQuestionnaire::payload('owner')['video']);
-        $this->assertStringEndsWith('videos/empresario.mp4', $passeg['src']);
-        $this->assertStringEndsWith('videos/empresario.jpg', $passeg['poster']);
+        $this->assertStringEndsWith('videos/empresario-talents.mp4', $passeg['src']);
+        $this->assertStringEndsWith('videos/empresario-talents.jpg', $passeg['poster']);
         $this->assertFileExists(public_path('videos/empresario-talents.mp4'));
-        $this->assertFileExists(public_path('videos/empresario.mp4'));
+        $this->assertFileExists(public_path('videos/empresario-talents.jpg'));
     }
 
     public function test_modal_reappears_until_answers_are_saved_and_never_after(): void
