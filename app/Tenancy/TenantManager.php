@@ -385,8 +385,9 @@ class TenantManager
 
     /**
      * Remetente do inquilino corrente. Na Talents, só o SMTP do painel, como sempre. No inquilino, depois do SMTP
-     * gravado para ele: nome do remetente da marca (Configuração → Marca) > nome do SMTP do painel > nome da
-     * marca; e o e-mail de resposta da marca, quando preenchido. Sem SMTP próprio, ver {@see useEnvSmtpForTenant()}.
+     * gravado para ele: nome do remetente da marca (Configuração → Marca) > `tenants.{chave}.mail.from_name` > nome do
+     * SMTP do painel > nome da marca; e o e-mail de resposta da marca, quando preenchido. Só o nome muda: o endereço
+     * segue o do SMTP. Sem SMTP próprio, ver {@see useEnvSmtpForTenant()}.
      */
     public function applyMailSettings(): void
     {
@@ -404,8 +405,11 @@ class TenantManager
         }
 
         $identity = TenantBrand::mailIdentity();
+        $configuredName = $config->get('tenants.tenants.'.$this->current()->key.'.mail.from_name');
         if ($identity['from_name'] !== null) {
             $config->set('mail.from.name', $identity['from_name']);
+        } elseif (is_string($configuredName) && trim($configuredName) !== '') {
+            $config->set('mail.from.name', trim($configuredName));
         } elseif ($config->get('mail.from.name') === $baseName) {
             $config->set('mail.from.name', TenantBrand::name());
         }
