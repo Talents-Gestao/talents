@@ -24,14 +24,26 @@ const searchInput = ref(null);
 const failed = ref(false);
 const creating = ref(false);
 
-const filtered = computed(() => filterCompanies(props.companies ?? [], { term: term.value, filter: filter.value }));
+// Origem do cadastro (só quando a tela lista mais de uma: a Talents vendo também os clientes da PASSEG).
+const origin = ref('todas');
+const origins = computed(() => {
+    const seen = new Map();
+    (props.companies ?? []).forEach((company) => company.origin && seen.set(company.origin.key, company.origin.label));
+    return seen.size > 1 ? [...seen].map(([key, label]) => ({ key, label })) : [];
+});
+const filtered = computed(() =>
+    filterCompanies(props.companies ?? [], { term: term.value, filter: filter.value }).filter(
+        (company) => origin.value === 'todas' || company.origin?.key === origin.value,
+    ),
+);
 const groups = computed(() => splitRecent(filtered.value, props.recentIds));
 const total = computed(() => filtered.value.length);
-const searching = computed(() => term.value.trim() !== '' || filter.value !== 'todas');
+const searching = computed(() => term.value.trim() !== '' || filter.value !== 'todas' || origin.value !== 'todas');
 
 const clear = () => {
     term.value = '';
     filter.value = 'todas';
+    origin.value = 'todas';
     searchInput.value?.focus();
 };
 
@@ -137,6 +149,27 @@ onBeforeUnmount(() => {
                 >
                     {{ item.label }}
                 </button>
+            </div>
+
+            <div v-if="origins.length" class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Origem do cadastro">
+                    <span class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Origem</span>
+                    <button
+                        v-for="item in [{ key: 'todas', label: 'Todas' }, ...origins]"
+                        :key="item.key"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring"
+                        :class="[origin === item.key ? 'border-slate-400 bg-white text-slate-900 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300', item.key !== 'todas' ? `ui-origin--${item.key}` : '']"
+                        :aria-pressed="origin === item.key"
+                        @click="origin = item.key"
+                    >
+                        <span v-if="item.key !== 'todas'" class="ui-origin-dot" aria-hidden="true" />
+                        {{ item.label }}
+                    </button>
+                </div>
+                <p class="ui-origin-legend" aria-label="Legenda de cores por origem">
+                    <span v-for="item in origins" :key="item.key" :class="`ui-origin--${item.key}`"><span class="ui-origin-dot" aria-hidden="true" />{{ item.label }}</span>
+                </p>
             </div>
 
             <Deferred data="companies">

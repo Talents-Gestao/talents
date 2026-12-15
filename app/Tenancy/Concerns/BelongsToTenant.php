@@ -2,6 +2,7 @@
 
 namespace App\Tenancy\Concerns;
 
+use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantManager;
 use App\Tenancy\TenantMismatchException;
 use App\Tenancy\TenantScope;
@@ -46,6 +47,20 @@ trait BelongsToTenant
                 throw TenantMismatchException::forModel($model, (string) $model->getAttribute('tenant_key'), (string) $model->getOriginal('tenant_key'));
             }
         });
+    }
+
+    /**
+     * Rota com {registro}: o filtro de inquilino segue valendo. Registro que existe só num inquilino lido (a Talents
+     * vendo a PASSEG) é recusado com 403 em vez de 404 ({@see CrossTenantReader::refuseIfForeign()}).
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $model = parent::resolveRouteBinding($value, $field);
+        if ($model === null) {
+            app(CrossTenantReader::class)->refuseIfForeign($this, $value, $field);
+        }
+
+        return $model;
     }
 
     /** Consulta sem o filtro de inquilino: só para comandos de sistema, com motivo registrado no código. */

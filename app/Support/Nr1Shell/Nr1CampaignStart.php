@@ -9,6 +9,9 @@ use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\Survey;
 use App\Models\User;
+use App\Tenancy\CrossTenantReader;
+use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
 
 /**
@@ -57,6 +60,49 @@ final class Nr1CampaignStart
                 'href' => $company->surveyTemplates->isEmpty() ? null : route('admin.companies.campaigns.create', $company),
                 'companyUrl' => route('admin.companies.show', $company),
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Seletor «Criar nova pesquisa» na Talents: as próprias e, desabilitadas com o aviso, as clientes da PASSEG (a
+     * campanha delas é criada só no /passeg; o servidor recusa por aqui).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function companiesFor(User $user): array
+    {
+        $reader = app(CrossTenantReader::class);
+        $own = array_map(
+            fn (array $company) => $company + ['origin' => ['key' => TenantManager::currentKey(), 'label' => TenantBrand::name(), 'foreign' => false]],
+            self::companies(),
+        );
+        if (! $reader->allowedFor($user)) {
+            return $own;
+        }
+
+        $foreign = $reader->collectFromSources(fn (string $key) => Company::query()
+            ->where('is_active', true)
+            ->withCount('surveys')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Company $company) => self::companyEligible($company))
+            ->map(fn (Company $company) => ['id' => (int) $company->id, 'name' => (string) $company->name, 'campaigns' => (int) $company->surveys_count, 'tenant' => $key])
+            ->all())
+            ->map(fn (array $company) => [
+                'id' => $company['id'],
+                'name' => $company['name'],
+                'campaigns' => $company['campaigns'],
+                'activeCampaign' => false,
+                'href' => null,
+                'companyUrl' => route('admin.companies.foreign.show', $company['id']),
+                'managedBy' => CrossTenantReader::MANAGED_BY,
+                'origin' => ['key' => $company['tenant'], 'label' => $reader->label($company['tenant']), 'foreign' => true],
+            ])
+            ->all();
+
+        return collect([...$own, ...$foreign])
+            ->sortBy(fn (array $company) => mb_strtolower($company['name']).'|'.$company['id'])
             ->values()
             ->all();
     }

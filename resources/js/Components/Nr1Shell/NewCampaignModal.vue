@@ -134,20 +134,30 @@ const onKeydown = async (event) => {
                         :aria-disabled="!company.href"
                         class="flex items-start gap-3 rounded-xl border px-3 py-2.5"
                         :class="[
+                            company.origin ? `ui-origin--${company.origin.key}` : '',
                             index === active ? 'border-primary-border bg-brand-f3eaf9' : 'border-transparent',
                             company.href ? 'cursor-pointer' : 'cursor-not-allowed',
                         ]"
                         @mousemove="active = index"
                         @click="choose(company)"
                     >
-                        <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold" :class="company.href ? '' : 'opacity-50'" :style="monogram" aria-hidden="true">
+                        <span
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
+                            :class="[company.origin ? 'ui-origin-avatar' : '', company.href || company.managedBy ? '' : 'opacity-50']"
+                            :style="company.origin ? null : monogram"
+                            aria-hidden="true"
+                        >
                             {{ initials(company.name) }}
                         </span>
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm font-semibold" :class="company.href ? 'text-slate-900' : 'text-slate-500'">{{ company.name }}</span>
                             <span class="block text-xs text-slate-600">{{ company.campaigns ? campaignsLabel(company.campaigns) : 'Sem campanha' }}</span>
                             <span v-if="company.activeCampaign" class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">Já tem campanha ativa</span>
-                            <span v-if="!company.href" class="mt-1 block text-xs text-amber-800">
+                            <span v-if="company.managedBy" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                                <span class="ui-origin-badge">{{ company.origin?.label }}</span>
+                                {{ company.managedBy }}: a campanha é criada no painel dela.
+                            </span>
+                            <span v-else-if="!company.href" class="mt-1 block text-xs text-amber-800">
                                 <strong>Sem modelo vinculado.</strong> Vincule um na ficha da empresa, em «Mapeamentos disponíveis».
                             </span>
                         </span>

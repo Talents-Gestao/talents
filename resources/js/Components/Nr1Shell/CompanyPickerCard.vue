@@ -16,7 +16,9 @@ const props = defineProps({
 
 const open = ref(false);
 const parts = computed(() => highlightParts(props.company.name, props.term));
-const monogram = computed(() => monogramColors(props.company.brandColor));
+// Cor do avatar: pela origem do cadastro (Talents × PASSEG) quando a tela lista as duas; senão, a cor do inquilino.
+const origin = computed(() => props.company.origin ?? null);
+const monogram = computed(() => (origin.value ? null : monogramColors(null)));
 const latest = computed(() => props.company.latest);
 const methodLabel = (method) => (method === 'v11' ? 'V11' : 'Modelo anterior');
 const menuId = computed(() => `nr1-outras-${props.company.id}`);
@@ -24,18 +26,20 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
 
 <template>
     <article
+        :class="origin ? `ui-origin--${origin.key}` : null"
         class="group relative flex h-full flex-col rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-slate-300/80 hover:shadow-md focus-within:border-slate-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-        <!-- Detalhe de acento pelo método (lilás V11, dourado modelo anterior). -->
+        <!-- Faixa superior: pela origem do cadastro quando há duas origens; senão, pelo método (lilás V11, dourado modelo anterior). -->
         <span
-            class="pointer-events-none absolute inset-x-6 top-0 h-[3px] rounded-b-full"
-            :class="latest?.method === 'v11' ? 'bg-brand-c9a3df' : 'bg-[#ebc27a]'"
+            class="pointer-events-none absolute inset-x-6 top-0 rounded-b-full"
+            :class="origin ? 'ui-origin-stripe h-1' : ['h-[3px]', latest?.method === 'v11' ? 'bg-brand-c9a3df' : 'bg-[#ebc27a]']"
             aria-hidden="true"
         />
 
         <div class="flex items-start gap-3.5">
             <span
                 class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-bold tracking-wide shadow-sm"
+                :class="origin ? 'ui-origin-avatar' : null"
                 :style="monogram"
                 aria-hidden="true"
             >
@@ -55,6 +59,10 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
                     </Link>
                 </h3>
                 <p class="mt-0.5 text-xs text-slate-600">{{ campaignsLabel(company.campaigns) }}</p>
+                <p v-if="origin?.foreign" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span class="ui-origin-badge">{{ origin.label }}</span>
+                    <span class="text-[11px] text-slate-600">{{ origin.note }} · somente leitura</span>
+                </p>
             </div>
             <ArrowRightIcon
                 class="mt-1 h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-primary-text motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"

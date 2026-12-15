@@ -252,6 +252,16 @@
     --ui-primary-strong: var(--brand-46195a);
     --ui-accent: var(--brand-823493);
     --ui-highlight: var(--brand-bea1f7);
+    /*
+     * Cor por ORIGEM do cadastro (inquilino dono), fixa e independente da marca do inquilino em uso: cliente da Talents
+     * em roxo, cliente da PASSEG em verde com texto azul-marinho (AA). Só nas telas da Talents que listam as duas origens.
+     */
+    --ui-origin-talents: 84 33 104;
+    --ui-origin-talents-soft: 243 234 249;
+    --ui-origin-talents-ink: 255 255 255;
+    --ui-origin-passeg: 147 201 131;
+    --ui-origin-passeg-soft: 236 246 232;
+    --ui-origin-passeg-ink: 27 42 74;
     --ui-tint: var(--brand-f3eaf9);
     --ui-deep: var(--brand-3b1a5c);
     --ui-on-primary: 255 255 255;

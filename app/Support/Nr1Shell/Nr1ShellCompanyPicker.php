@@ -8,6 +8,12 @@ use App\Models\Company;
 use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
+use App\Models\User;
+use App\Support\SurveyPublicationGate;
+use App\Tenancy\CrossTenantReader;
+use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantManager;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,14 +29,23 @@ final class Nr1ShellCompanyPicker
     /**
      * @return list<array<string, mixed>>
      */
-    public static function cards(): array
+    public static function cards(bool $onlyPublished = false): array
     {
+        // Só campanhas já publicadas (cartões de cliente de outro inquilino). No eager loading chega a relação: o filtro
+        // vai na consulta dela.
+        $visible = function ($query) use ($onlyPublished) {
+            if ($onlyPublished) {
+                SurveyPublicationGate::scopeVisible($query instanceof Relation ? $query->getQuery() : $query);
+            }
+
+            return $query;
+        };
         $companies = Company::query()
-            ->whereHas('surveys')
-            ->with(['surveys' => fn ($query) => $query->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id')])
+            ->whereHas('surveys', fn ($query) => $visible($query))
+            ->with(['surveys' => fn ($query) => $visible($query->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id'))])
             ->orderBy('name')
             ->orderBy('id')
-            ->get(['id', 'name', 'brand_primary_color']);
+            ->get(['id', 'name']);
 
         $v11Id = (int) SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1);
         $surveys = $companies->flatMap(fn (Company $company) => $company->surveys);
@@ -66,7 +81,6 @@ final class Nr1ShellCompanyPicker
             return [
                 'id' => (int) $company->id,
                 'name' => (string) $company->name,
-                'brandColor' => self::brandColor($company->brand_primary_color),
                 'campaigns' => $campaigns->count(),
                 'href' => route('nr1.visao-geral', ['empresa' => $company->id], false),
                 'latest' => $latest === null ? null : collect($latest)->except('collecting')->all(),
@@ -80,6 +94,46 @@ final class Nr1ShellCompanyPicker
         })->values()->all();
     }
 
+    /**
+     * Cartões do seletor com a origem do cadastro: na Talents, os próprios (origem Talents) e os clientes da PASSEG
+     * (só campanhas já publicadas, links para o painel somente leitura). Sem leitura cruzada, os cartões de sempre.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function cardsFor(?User $user): array
+    {
+        $reader = app(CrossTenantReader::class);
+        // A cor do cartão vem só da origem do cadastro (inquilino dono), também no painel do próprio inquilino.
+        $own = array_map(fn (array $card) => $card + [
+            'origin' => ['key' => TenantManager::currentKey(), 'label' => TenantBrand::name(), 'foreign' => false],
+        ], self::cards());
+        if (! $reader->allowedFor($user)) {
+            return $own;
+        }
+
+        $foreign = $reader->collectFromSources(fn (string $key) => array_map(
+            fn (array $card) => $card + ['tenant' => $key],
+            self::cards(onlyPublished: true),
+        ))->map(function (array $card) use ($reader) {
+            // Links montados fora do contexto do inquilino dono: levam ao painel somente leitura da Talents.
+            $url = fn (?int $campaign = null) => route('nr1.foreign.show', array_filter(['empresa' => $card['id'], 'campanha' => $campaign]));
+            $card['href'] = $url();
+            if ($card['latest'] !== null) {
+                $card['latest']['href'] = $url((int) $card['latest']['id']);
+            }
+            $card['others'] = array_map(fn (array $other) => ['href' => $url((int) $other['id'])] + $other, $card['others']);
+            $card['origin'] = ['key' => $card['tenant'], 'label' => $reader->label($card['tenant']), 'foreign' => true, 'note' => CrossTenantReader::MANAGED_BY];
+            unset($card['tenant']);
+
+            return $card;
+        })->all();
+
+        return collect([...$own, ...$foreign])
+            ->sortBy(fn (array $card) => mb_strtolower($card['name']).'|'.$card['id'])
+            ->values()
+            ->all();
+    }
+
     private static function period(Survey $survey): ?string
     {
         $start = $survey->starts_at?->timezone('America/Sao_Paulo');
@@ -89,13 +143,5 @@ final class Nr1ShellCompanyPicker
         }
 
         return $end === null ? 'desde '.$start->format('d/m/Y') : $start->format('d/m/Y').' – '.$end->format('d/m/Y');
-    }
-
-    /** Cor da marca da empresa, só se for um hex válido (o front calcula o contraste). */
-    private static function brandColor(mixed $value): ?string
-    {
-        $value = is_string($value) ? trim($value) : '';
-
-        return preg_match('/^#?[0-9a-fA-F]{6}$/', $value) === 1 ? '#'.ltrim(strtolower($value), '#') : null;
     }
 }
