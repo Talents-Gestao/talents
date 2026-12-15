@@ -4,7 +4,7 @@
  * No portal (company_admin) e na tela da empresa no admin.
  */
 import { computed, ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { shareLinks } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
@@ -15,7 +15,7 @@ const props = defineProps({
     deactivateUrl: { type: String, default: null },
     regenerateUrl: { type: String, default: null },
     title: { type: String, default: 'Convide sua equipe' },
-    description: { type: String, default: 'Um link anônimo para a equipe assistir ao vídeo e responder o questionário de percepção.' },
+    description: { type: String, default: 'Um link anônimo para a equipe assistir ao vídeo e responder a pesquisa NR-1.' },
     /** Prefixo dos data-testid e do id do campo (o mesmo card serve ao link do empresário). */
     idPrefix: { type: String, default: 'team-invite' },
     inputLabel: { type: String, default: 'Link dos colaboradores' },
@@ -35,6 +35,24 @@ const props = defineProps({
         type: String,
         default: 'Conclua o questionário de boas-vindas para liberar o link da sua equipe. Ele aparece ao entrar no sistema.',
     },
+});
+
+const page = usePage();
+const brand = computed(() => page.props.tenant?.name || 'Talents');
+/** Aviso antes de compartilhar, quando a pesquisa NR-1 não está aberta para quem abrir o link (só no link da equipe). */
+const surveyNotice = computed(() => {
+    switch (props.invite.survey_state) {
+        case 'not_open':
+            return `A pesquisa ainda não está ativa; o link só funcionará quando a ${brand.value} liberar.`;
+        case 'invitations_only':
+            return 'A pesquisa desta empresa é só por convite individual: quem abrir este link verá um aviso para usar o convite que recebeu.';
+        case 'closed':
+            return 'A pesquisa foi encerrada: quem abrir este link verá o aviso de encerramento.';
+        case 'module_off':
+            return 'O NR-1 não está ativo para esta empresa: o link não leva a nenhuma pesquisa.';
+        default:
+            return '';
+    }
 });
 
 const copied = ref(false);
@@ -102,11 +120,11 @@ function post(url, confirmText) {
         </div>
 
         <p
-            v-if="invite.questionnaire_ready === false"
+            v-if="surveyNotice"
             class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200"
             :data-testid="`${idPrefix}-preparing`"
         >
-            As perguntas da equipe estão em preparação; quem abrir o link vai direto para a pesquisa NR-1.
+            {{ surveyNotice }}
         </p>
 
         <!-- Antes da liberação -->

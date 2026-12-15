@@ -61,17 +61,8 @@ final class PerceptionQuestionnaire
         return true;
     }
 
-    /** Verdadeiro quando o público tem vídeo e ele não está marcado como provisório (`video.provisional`). */
-    public static function hasFinalVideo(string $audience): bool
-    {
-        $video = self::video($audience);
-
-        return ! empty($video['src']) && empty($video['provisional']);
-    }
-
     /**
-     * Só o vídeo do fluxo, sem enunciado nem perguntas: o colaborador assiste e segue para a pesquisa NR-1 enquanto as
-     * 7 perguntas não estão prontas.
+     * Só o vídeo do fluxo, sem enunciado nem perguntas: o colaborador assiste e segue para a pesquisa NR-1 (PRD 7.14).
      *
      * @return array<string, mixed>
      */

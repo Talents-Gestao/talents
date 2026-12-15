@@ -5,22 +5,21 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Perception;
 
 use App\Http\Controllers\Controller;
-use App\Models\PerceptionEmployeeLink;
-use App\Models\PerceptionEmployeeResponse;
-use App\Support\Nr1GroupPrivacy;
+use App\Models\Company;
 use App\Support\Perception\PerceptionEmployeeLinks;
 use App\Support\Perception\PerceptionJourney;
 use App\Support\Perception\PerceptionQuestionnaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Página pública dos colaboradores pelo link da empresa (PRD 7.14). Anônima: não pede nem guarda nome, e-mail, IP,
- * user agent ou qualquer identificador; a resposta leva só a empresa e o mês.
+ * Link dos colaboradores (PRD 7.14): vídeo do colaborador → pesquisa NR-1 de 39 perguntas da campanha ativa da
+ * empresa, por redirecionamento do navegador (`/pesquisa/{token}`, ou o link «Time» quando a campanha tem links por
+ * público). O colaborador não responde as 7 perguntas. Anônimo: nada que identifique a pessoa é pedido ou guardado
+ * aqui; anonimato, grupo mínimo, limite de envios e resposta única ficam com a pesquisa.
  */
 class PublicEmployeeController extends Controller
 {
@@ -29,69 +28,67 @@ class PublicEmployeeController extends Controller
         private readonly PerceptionJourney $journey,
     ) {}
 
-    public function show(string $token): Response|HttpResponse
+    public function show(Request $request, string $token): Response|HttpResponse
     {
-        $link = $this->links->findActiveOrFail($token);
-        // Próxima etapa: o navegador segue para a pesquisa NR-1. O servidor não guarda ligação entre as 7 respostas e as
-        // da pesquisa (PRD 7.14); nulo quando não há campanha aberta.
-        $surveyUrl = $this->journey->employeeUrl($this->journey->activeSurvey($link->company));
+        $link = $this->links->findActive($token);
 
-        // 7 perguntas ainda com texto provisório: o colaborador não as vê e vai direto para a pesquisa NR-1 (com o vídeo
-        // antes, só se ele for final). Sem campanha aberta, só o aviso de que a pesquisa ainda não abriu.
-        if (! PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE)) {
-            if ($surveyUrl === null) {
-                return Inertia::render('Perception/SurveyNotOpen', ['company' => $this->companyPayload($link)]);
-            }
-            if (! PerceptionQuestionnaire::hasFinalVideo(PerceptionQuestionnaire::EMPLOYEE)) {
-                return Inertia::location($surveyUrl);
-            }
+        // Link desativado, trocado, inexistente, de empresa inativa ou do outro inquilino: 404 com uma página amigável.
+        if ($link === null) {
+            return $this->notice(null, 'Link indisponível', 'Este link foi desativado ou não existe. Peça à sua empresa o link atualizado.')
+                ->toResponse($request)
+                ->setStatusCode(404);
+        }
 
-            return Inertia::render('Perception/Employee', [
-                'token' => $token,
-                'company' => $this->companyPayload($link),
-                'survey_url' => $surveyUrl,
-                'video_only' => true,
-                'flow' => PerceptionQuestionnaire::videoOnlyPayload(PerceptionQuestionnaire::EMPLOYEE),
-            ]);
+        $company = $link->company;
+        $state = $this->journey->employeeState($company);
+
+        if ($state['state'] !== PerceptionJourney::STATE_OPEN) {
+            return match ($state['state']) {
+                PerceptionJourney::STATE_CLOSED => $this->notice(
+                    $company,
+                    'A pesquisa foi encerrada',
+                    "O período de respostas da pesquisa da {$company->name} terminou. Obrigado pelo interesse.",
+                ),
+                PerceptionJourney::STATE_INVITATIONS_ONLY => $this->notice(
+                    $company,
+                    'Esta pesquisa é por convite',
+                    "A pesquisa da {$company->name} é respondida pelo convite individual que cada pessoa recebe. Procure o seu convite ou fale com o RH.",
+                ),
+                default => $this->notice(
+                    $company,
+                    'A pesquisa ainda não foi aberta',
+                    "Avisaremos quando estiver disponível. Obrigado por contribuir com a {$company->name}.",
+                ),
+            };
+        }
+
+        $flow = PerceptionQuestionnaire::videoOnlyPayload(PerceptionQuestionnaire::EMPLOYEE);
+
+        // Sem vídeo configurado: direto para a pesquisa.
+        if (empty($flow['video']['src'])) {
+            return Inertia::location((string) $state['url']);
         }
 
         return Inertia::render('Perception/Employee', [
-            'token' => $token,
-            'company' => $this->companyPayload($link),
-            'survey_url' => $surveyUrl,
-            'flow' => PerceptionQuestionnaire::payload(PerceptionQuestionnaire::EMPLOYEE) + [
-                'submit_url' => route('perception.employee.store', ['token' => $token]),
-            ],
+            'company' => ['name' => (string) $company->name],
+            // Próxima etapa: o navegador segue para a pesquisa depois do vídeo. O servidor não guarda nada de quem abriu.
+            'survey_url' => $state['url'],
+            'flow' => $flow,
         ]);
     }
 
-    public function store(Request $request, string $token): RedirectResponse
+    /**
+     * O colaborador não responde mais as 7 perguntas (PRD 7.14). A rota fica para envios de páginas antigas ainda
+     * abertas, que são recusados sem gravar; as respostas já gravadas e a tabela continuam.
+     */
+    public function store(string $token): never
     {
-        $link = $this->links->findActiveOrFail($token);
+        $this->links->findActiveOrFail($token);
 
-        // Erro de formulário (e não redirecionamento simples): uma página já aberta não pode tomar a recusa por sucesso.
-        if (! PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE)) {
-            throw ValidationException::withMessages([
-                'answers' => 'O questionário está em preparação. Tente novamente mais tarde.',
-            ]);
-        }
-
-        $data = $request->validate(
-            PerceptionQuestionnaire::rules(PerceptionQuestionnaire::EMPLOYEE),
-            PerceptionQuestionnaire::messages(),
-        );
-
-        PerceptionEmployeeResponse::query()->create([
-            'company_id' => $link->company_id,
-            'answers' => PerceptionQuestionnaire::normalize(PerceptionQuestionnaire::EMPLOYEE, $data['answers']),
-            'completed_month' => Nr1GroupPrivacy::month(now()),
-        ]);
-
-        // O modal de sucesso aparece na própria página (sem página de agradecimento separada).
-        return redirect()->route('perception.employee.show', ['token' => $token]);
+        abort(404);
     }
 
-    /** Endereço antigo da página de agradecimento: volta ao link (que mostra «Você já respondeu» neste navegador). */
+    /** Endereço antigo da página de agradecimento: volta ao link. */
     public function thanks(string $token): RedirectResponse
     {
         $this->links->findActiveOrFail($token);
@@ -99,13 +96,12 @@ class PublicEmployeeController extends Controller
         return redirect()->route('perception.employee.show', ['token' => $token]);
     }
 
-    /**
-     * Só o nome da empresa: a marca por cliente está desativada (logo e cores da empresa não são lidos).
-     *
-     * @return array{name: string}
-     */
-    private function companyPayload(PerceptionEmployeeLink $link): array
+    private function notice(?Company $company, string $title, string $message): Response
     {
-        return ['name' => (string) $link->company->name];
+        return Inertia::render('Perception/EmployeeNotice', [
+            'company' => $company ? ['name' => (string) $company->name] : null,
+            'title' => $title,
+            'message' => $message,
+        ]);
     }
 }

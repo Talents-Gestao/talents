@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Perception;
 
 use App\Http\Controllers\Controller;
 use App\Models\PerceptionOwnerLink;
-use App\Support\Perception\PerceptionJourney;
 use App\Support\Perception\PerceptionOwnerLinks;
 use App\Support\Perception\PerceptionOwnerResponses;
 use App\Support\Perception\PerceptionQuestionnaire;
@@ -16,8 +15,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Jornada do empresário pelo link da empresa, sem login (PRD 7.14): vídeo → 7 perguntas → pesquisa NR-1 da campanha
- * ativa. Uma conclusão das 7 perguntas por empresa e mês, no servidor; a segunda tentativa segue direto para a pesquisa.
+ * Boas-vindas do empresário pelo link da empresa, sem login (PRD 7.14): vídeo do empresário → 7 perguntas →
+ * agradecimento. O empresário não segue para a pesquisa NR-1. Uma conclusão das 7 perguntas por empresa e mês, no
+ * servidor; quem volta vê que a etapa já foi respondida.
  * A página só expõe o nome da empresa; as respostas ficam no nível da empresa (sem usuário).
  */
 class PublicOwnerController extends Controller
@@ -25,7 +25,6 @@ class PublicOwnerController extends Controller
     public function __construct(
         private readonly PerceptionOwnerLinks $links,
         private readonly PerceptionOwnerResponses $responses,
-        private readonly PerceptionJourney $journey,
     ) {}
 
     public function show(string $token): Response
@@ -43,7 +42,6 @@ class PublicOwnerController extends Controller
             'company' => $this->companyPayload($link),
             'answered' => $answered,
             'already' => (bool) session()->pull('perception_owner_already', false),
-            'survey_url' => $this->journey->ownerUrl($this->journey->activeSurvey($link->company)),
             'flow' => $answered ? null : PerceptionQuestionnaire::payload(PerceptionQuestionnaire::OWNER) + [
                 'submit_url' => route('perception.owner.store', ['token' => $token]),
             ],

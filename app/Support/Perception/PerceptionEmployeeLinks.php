@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 
 /**
  * Link dos colaboradores (PRD 7.14): um por empresa, liberado quando o primeiro company_admin conclui o
- * questionário do empresário. O token sai uma vez na URL; o banco busca pelo hash. Desativar derruba o link;
+ * questionário do empresário. Leva ao vídeo do colaborador e à pesquisa NR-1 da campanha ativa. O token sai uma vez na URL; o banco busca pelo hash. Desativar derruba o link;
  * regerar troca o token (o antigo deixa de funcionar) e reativa.
  */
 final class PerceptionEmployeeLinks
@@ -71,8 +71,8 @@ final class PerceptionEmployeeLinks
         $link->update(['active' => false]);
     }
 
-    /** Link ativo pelo token, no inquilino corrente (o filtro do inquilino faz o token do outro lado dar 404). */
-    public function findActiveOrFail(string $token): PerceptionEmployeeLink
+    /** Link ativo pelo token, no inquilino corrente (o filtro do inquilino faz o token do outro lado não ser achado). */
+    public function findActive(string $token): ?PerceptionEmployeeLink
     {
         $link = PerceptionEmployeeLink::query()
             ->where('token_hash', PerceptionEmployeeLink::hashToken($token))
@@ -80,7 +80,13 @@ final class PerceptionEmployeeLinks
             ->with('company')
             ->first();
 
-        abort_if($link === null || $link->company === null || ! $link->company->is_active, 404);
+        return $link === null || $link->company === null || ! $link->company->is_active ? null : $link;
+    }
+
+    public function findActiveOrFail(string $token): PerceptionEmployeeLink
+    {
+        $link = $this->findActive($token);
+        abort_if($link === null, 404);
 
         return $link;
     }
@@ -93,11 +99,12 @@ final class PerceptionEmployeeLinks
     /**
      * Resumo do link para o card do portal e a tela do admin.
      *
-     * @return array{released: bool, active: bool, url: string|null, released_at: string|null, released_by: string|null, regenerated_at: string|null, responses_count: int, questionnaire_ready: bool}
+     * @return array{released: bool, active: bool, url: string|null, released_at: string|null, released_by: string|null, regenerated_at: string|null, responses_count: int, survey_state: string, survey_title: string|null}
      */
     public function summary(Company $company): array
     {
         $link = $this->forCompany($company)?->loadMissing('releasedBy:id,name');
+        $survey = app(PerceptionJourney::class)->employeeState($company);
 
         return [
             'released' => $link !== null,
@@ -107,7 +114,9 @@ final class PerceptionEmployeeLinks
             'released_by' => $link?->releasedBy?->name,
             'regenerated_at' => $link?->regenerated_at?->toIso8601String(),
             'responses_count' => PerceptionEmployeeResponse::query()->where('company_id', $company->id)->count(),
-            'questionnaire_ready' => PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE),
+            // Situação da pesquisa NR-1 aberta pelo link (o card avisa antes de compartilhar quando ela não está aberta).
+            'survey_state' => $survey['state'],
+            'survey_title' => $survey['title'],
         ];
     }
 

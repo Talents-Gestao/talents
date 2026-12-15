@@ -251,13 +251,13 @@ watch(index, () => nextTick(() => focusCurrentOption()));
 
 /** Retomada (só na jornada por link): guarda no navegador o passo das perguntas; recarregar volta para onde parou. */
 watch([stage, answers, index], () => {
-    if (props.journey && props.progressKey && stage.value === 'questions') {
+    if (props.progressKey && stage.value === 'questions') {
         writeProgress(window.localStorage, props.progressKey, answers.value, index.value);
     }
 }, { deep: true });
 
 function resumeProgress() {
-    if (!props.journey || !props.progressKey) {
+    if (!props.progressKey) {
         return;
     }
     const saved = readProgress(window.localStorage, props.progressKey);
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
                         data-testid="perception-skip-failed"
                         @click="goToQuestions"
                     >
-                        Continuar para o questionário
+                        {{ questions.length ? 'Continuar para o questionário' : 'Continuar para a pesquisa' }}
                     </button>
                 </div>
 
