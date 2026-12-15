@@ -58,7 +58,7 @@ const hasCharts = computed(
 );
 
 const thermometerOptions = computed(() => ({
-    chart: { fontFamily: 'Figtree, sans-serif' },
+    chart: { fontFamily: 'Montserrat, sans-serif' },
     labels: props.analytics.thermometer?.labels ?? [],
     legend: { position: 'bottom', fontSize: '12px' },
     colors: ['#16a34a', '#4ade80', '#eab308', '#fb923c', '#ef4444'],
@@ -68,7 +68,7 @@ const thermometerOptions = computed(() => ({
 const thermometerSeries = computed(() => props.analytics.thermometer?.series ?? []);
 
 const timelineOptions = computed(() => ({
-    chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif', sparkline: { enabled: false } },
+    chart: { toolbar: { show: false }, fontFamily: 'Montserrat, sans-serif', sparkline: { enabled: false } },
     stroke: { curve: 'smooth', width: 3 },
     xaxis: { categories: props.analytics.timeline?.labels ?? [], labels: { style: { fontSize: '11px' } } },
     colors: [brandHex],
@@ -80,7 +80,7 @@ const timelineSeries = computed(() => [
 ]);
 
 const perceptionOptions = computed(() => ({
-    chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif' },
+    chart: { toolbar: { show: false }, fontFamily: 'Montserrat, sans-serif' },
     plotOptions: { bar: { borderRadius: 6, columnWidth: '45%' } },
     xaxis: { categories: props.analytics.perceptions?.labels ?? [] },
     colors: [brandHex, brandSecondHex],

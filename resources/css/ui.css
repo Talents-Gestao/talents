@@ -400,3 +400,130 @@
         animation: none;
     }
 }
+
+/* ===== Escopo do sistema (html[data-ui]) ===== */
+
+/* O html também leva o fundo claro: conteúdo mais alto que a janela não cai em branco. */
+html[data-ui] {
+    background-color: rgb(var(--ui-bg));
+}
+[data-ui] body {
+    color: rgb(var(--ui-ink));
+}
+[data-ui] .app-shell {
+    background-color: rgb(var(--ui-bg));
+    background-image: radial-gradient(ellipse 90% 40% at 50% -8%, rgb(var(--ui-highlight) / 0.22), transparent 70%);
+    background-attachment: fixed;
+}
+/* Cartões brancos sobre o fundo claro: o painel deixa de ser uma folha branca contínua. */
+[data-ui] .app-shell-panel {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+[data-ui] [data-shell-topbar] {
+    border-bottom: 0;
+    background: transparent;
+    backdrop-filter: none;
+}
+[data-ui] .ui-header-zone {
+    border-bottom: 0;
+    background: transparent;
+    backdrop-filter: none;
+    padding-bottom: 0.25rem;
+}
+[data-ui] .surface-card {
+    border-color: rgb(var(--ui-line));
+    box-shadow: var(--ui-shadow);
+}
+
+/* Campos nativos: o visual do login (borda, raio, foco) sem tocar em cada tela. */
+[data-ui] :is(input[type='text'], input[type='email'], input[type='password'], input[type='number'], input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='tel'], input[type='url'], input[type='search'], select, textarea):not(.ui-input) {
+    border-color: rgb(var(--ui-line-strong));
+    border-radius: var(--ui-radius);
+}
+[data-ui] :is(input[type='text'], input[type='email'], input[type='password'], input[type='number'], input[type='date'], input[type='time'], input[type='datetime-local'], input[type='month'], input[type='tel'], input[type='url'], input[type='search'], select, textarea):not(.ui-input):focus {
+    border-color: rgb(var(--ui-accent));
+    box-shadow: 0 0 0 4px rgb(var(--ui-highlight) / 0.35);
+    outline: none;
+}
+[data-ui] :is(input[type='checkbox'], input[type='radio']) {
+    border-color: rgb(var(--ui-line-strong));
+    color: rgb(var(--ui-primary));
+}
+[data-ui] :focus-visible {
+    outline-color: rgb(var(--ui-accent));
+}
+
+/* ===== Cabeçalho de página ===== */
+.ui-banner--compact {
+    padding-block: 0.875rem;
+}
+.ui-banner--compact .ui-banner__title {
+    font-size: 1.25rem;
+}
+/* Botões e links dentro da faixa: versão clara (a faixa é escura). */
+.ui-banner .ui-btn--primary {
+    background: rgb(var(--ui-card));
+    color: rgb(var(--ui-primary));
+    box-shadow: none;
+}
+.ui-banner .ui-btn--secondary,
+.ui-banner .ui-btn--ghost {
+    border-color: rgb(255 255 255 / 0.4);
+    background: transparent;
+    color: rgb(var(--ui-on-primary));
+}
+.ui-banner .ui-btn--secondary:hover:not(:disabled),
+.ui-banner .ui-btn--ghost:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.14);
+}
+.ui-banner .ui-banner__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgb(var(--ui-highlight));
+}
+.ui-banner .ui-banner__back:hover {
+    color: rgb(var(--ui-on-primary));
+}
+
+/*
+ * Páginas que ainda montam o próprio cabeçalho (título + botões soltos) ganham a faixa por aqui, sem editar cada uma;
+ * as que usam UiPageHeader/FormPageHeader já trazem a faixa e ficam como estão.
+ */
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) {
+    position: relative;
+    overflow: hidden;
+    padding: 1rem 1.5rem;
+    border-radius: var(--ui-radius-lg);
+    background: radial-gradient(600px 300px at 85% 20%, rgb(var(--ui-deep)), transparent 65%), rgb(var(--ui-primary));
+    color: rgb(var(--ui-on-primary));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(h1, h2, h3, p, label, li, dt, dd, time, strong, small, a:not([class*='bg-']):not(.ui-btn), span:not([class*='bg-']):not([class*='ring-'])) {
+    color: rgb(var(--ui-on-primary));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-talents-'] {
+    background: rgb(var(--ui-card));
+    color: rgb(var(--ui-primary));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) button:not([class*='bg-']) {
+    border-color: rgb(255 255 255 / 0.45);
+    color: rgb(var(--ui-on-primary));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-white'] {
+    color: rgb(var(--ui-primary));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) > div {
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+}
+@media (max-width: 640px) {
+    [data-ui] .ui-header-auto:not(:has(.ui-banner)) {
+        padding: 0.875rem 1rem;
+    }
+}

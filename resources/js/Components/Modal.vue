@@ -156,7 +156,7 @@ const maxWidthClass = computed(() => {
                     @click="onBackdropClick"
                 >
                     <div
-                        class="absolute inset-0 bg-gray-500 opacity-75"
+                        class="absolute inset-0 bg-[rgb(var(--ui-deep)/0.55)] backdrop-blur-[2px]"
                     />
                 </div>
             </Transition>
@@ -171,7 +171,7 @@ const maxWidthClass = computed(() => {
             >
                 <div
                     v-show="show"
-                    class="relative max-h-full w-full transform overflow-hidden rounded-lg bg-white shadow-xl transition-all sm:mx-auto"
+                    class="relative max-h-full w-full transform overflow-hidden rounded-3xl bg-white shadow-lg transition-all sm:mx-auto"
                     :class="maxWidthClass"
                     @mousedown="onPanelPointerDown"
                 >

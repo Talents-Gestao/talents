@@ -531,7 +531,7 @@ const removeRegulation = async (id) => {
                         <Link
                             v-if="rhidConfigured"
                             :href="route('admin.ponto.index', { company: company.id })"
-                            class="inline-flex shrink-0 items-center justify-center rounded-full bg-talents-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-800"
+                            class="ui-btn ui-btn--primary shrink-0"
                         >
                             Abrir gestão de ponto
                         </Link>

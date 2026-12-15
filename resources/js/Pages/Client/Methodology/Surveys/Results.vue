@@ -20,7 +20,7 @@ const props = defineProps({
 });
 
 const chartOptions = computed(() => ({
-    chart: { toolbar: { show: false }, fontFamily: 'Figtree, sans-serif' },
+    chart: { toolbar: { show: false }, fontFamily: 'Montserrat, sans-serif' },
     colors: [brandHex],
     plotOptions: {
         radar: {

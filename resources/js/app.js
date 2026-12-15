@@ -12,6 +12,7 @@ import { createApp, createSSRApp } from 'vue';
 import { ZiggyRelativeVue } from '@/plugins/ziggyRelative';
 import { orgName, setOrgName } from '@/utils/orgName';
 import { brandColor } from '@/utils/brandPalette';
+import { usesDesignSystem } from '@/utils/uiScope';
 
 let pendingVisitReplace = false;
 let replaceNextNavigation = false;
@@ -27,6 +28,8 @@ router.on('before', (event) => {
 });
 
 router.on('navigate', (event) => {
+    document.documentElement.toggleAttribute('data-ui', usesDesignSystem(event.detail.page.component));
+
     // Aba do portal da empresa: «Painel - PASSEG». O <Head> da página pode ter rodado antes da troca de marca.
     if (syncPortalBrandName(event.detail.page.props)) {
         const brand = String(event.detail.page.props.portal.name);

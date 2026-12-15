@@ -10,7 +10,7 @@ defineProps({
 <template>
     <button
         :type="type"
-        class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition duration-150 ease-in-out hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-talents-500/40 focus:ring-offset-2 disabled:opacity-25"
+        class="ui-btn ui-btn--secondary"
     >
         <slot />
     </button>

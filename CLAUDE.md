@@ -121,6 +121,7 @@ Esconder item de menu nunca é a única barreira: a rota precisa recusar (403/40
 - **Fonte:** Montserrat variável (400–800) hospedada (`resources/css/fonts.css`, `resources/fonts/`, OFL).
 - **Componentes:** `resources/js/Components/Ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiTextarea`, `UiCheckbox`, `UiToggle`, `UiUpload`, `UiCard`, `UiBadge`, `UiAlert`, `UiTabs`, `UiTable`, `UiEmptyState`, `UiSkeleton`, `UiPageHeader`, `UiBreadcrumbs`); o CSS é `resources/css/ui.css` (classes `ui-*`, só tokens). Tela nova usa esses componentes ou as classes, não utilitários soltos para botão, campo, cartão, tabela ou status.
 - **Regras:** status sempre com cor **e** ícone/texto; movimento de 150–250 ms e `prefers-reduced-motion`; sem efeito pesado em tela de trabalho; contraste AA; sem rolagem horizontal da página em 390px (tabela larga rola no próprio quadro).
+- **Escopo:** o `<html>` leva `data-ui` em todas as telas, menos landing e login (`app.blade.php` e `utils/uiScope.js`). Com ele, `slate`/`gray`, raios (`lg`…`3xl`) e sombras (`sm`/`md`/`lg`) do Tailwind viram os do design system (variáveis em `tokens.css`, padrões do Tailwind como reserva) e o cabeçalho (`#header`) vira a faixa roxa. Landing e login seguem com a identidade própria.
 - **Vitrine:** `/_vitrine` e `/passeg/_vitrine`, só em `local`/`testing` (404 fora).
 
 # 7. Domínios e invariantes
