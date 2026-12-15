@@ -41,7 +41,7 @@ const props = defineProps({
     progressKey: { type: String, default: '' },
 });
 
-const emit = defineEmits(['submit']);
+const emit = defineEmits(['submit', 'video-done']);
 
 const uid = `perception-${Math.random().toString(36).slice(2, 9)}`;
 const dialogRef = ref(null);
@@ -175,6 +175,13 @@ function onEnded() {
 }
 
 function goToQuestions() {
+    // Só o vídeo (sem perguntas): quem usa o fluxo decide a próxima etapa.
+    if (questions.value.length === 0) {
+        videoRef.value?.pause?.();
+        emit('video-done');
+
+        return;
+    }
     videoRef.value?.pause?.();
     stage.value = 'questions';
     nextTick(() => focusCurrentOption());

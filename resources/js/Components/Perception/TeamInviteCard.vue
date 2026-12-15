@@ -106,7 +106,7 @@ function post(url, confirmText) {
             class="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200"
             :data-testid="`${idPrefix}-preparing`"
         >
-            O questionário da equipe está em preparação; quem abrir o link verá uma página de espera.
+            As perguntas da equipe estão em preparação; quem abrir o link vai direto para a pesquisa NR-1.
         </p>
 
         <!-- Antes da liberação -->
