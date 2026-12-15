@@ -470,13 +470,19 @@ html[data-ui] {
     box-shadow: none;
 }
 .ui-banner .ui-btn--secondary,
-.ui-banner .ui-btn--ghost {
+.ui-banner .ui-btn--ghost,
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--secondary,
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--ghost,
+.ui-header-auto:not(:has(.ui-banner)) .n1b--secondary,
+.ui-header-auto:not(:has(.ui-banner)) .n1b--ghost {
     border-color: rgb(255 255 255 / 0.4);
     background: transparent;
     color: rgb(var(--ui-on-primary));
 }
 .ui-banner .ui-btn--secondary:hover:not(:disabled),
-.ui-banner .ui-btn--ghost:hover:not(:disabled) {
+.ui-banner .ui-btn--ghost:hover:not(:disabled),
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--secondary:hover:not(:disabled),
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--ghost:hover:not(:disabled) {
     background: rgb(255 255 255 / 0.14);
 }
 .ui-banner .ui-banner__back {
@@ -504,18 +510,45 @@ html[data-ui] {
     background: radial-gradient(600px 300px at 85% 20%, rgb(var(--ui-deep)), transparent 65%), rgb(var(--ui-primary));
     color: rgb(var(--ui-on-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(h1, h2, h3, p, label, li, dt, dd, time, strong, small, a:not([class*='bg-']):not(.ui-btn), span:not([class*='bg-']):not([class*='ring-'])) {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(h1, h2, h3, p, label, li, dt, dd, time, strong, small, a:not([class^='bg-']):not([class*=' bg-']):not(.ui-btn), span:not([class^='bg-']):not([class*=' bg-']):not([class*='ring-']):not(.dashboard-header-cta-badge)) {
     color: rgb(var(--ui-on-primary));
 }
 [data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-talents-'] {
     background: rgb(var(--ui-card));
     color: rgb(var(--ui-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) button:not([class*='bg-']) {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) button:not([class^='bg-']):not([class*=' bg-']) {
     border-color: rgb(255 255 255 / 0.45);
     color: rgb(var(--ui-on-primary));
 }
 [data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-white'] {
+    color: rgb(var(--ui-primary));
+}
+/* Voltar (BackLink) sobre a faixa. */
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .ui-backlink,
+[data-ui] .ui-banner .ui-backlink {
+    color: rgb(var(--ui-on-primary));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .ui-backlink:hover,
+[data-ui] .ui-banner .ui-backlink:hover {
+    background: rgb(255 255 255 / 0.14);
+    color: rgb(var(--ui-on-primary));
+}
+/* Botão do NR-1 (Nr1Button) fora do painel: sem as variáveis do painel, vira contorno claro sobre a faixa. */
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .n1b--secondary,
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .n1b--ghost {
+    background: transparent;
+    color: rgb(var(--ui-on-primary));
+    border-color: rgb(255 255 255 / 0.4);
+}
+/*
+ * Ilhas claras dentro da faixa (grupo de alternância, cartão, campo): o texto volta a ser escuro;
+ * o item ativo (fundo branco) usa a primária.
+ */
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is([class^="bg-slate-"], [class*=" bg-slate-"], [class^="bg-gray-"], [class*=" bg-gray-"], [class~="bg-white"], .ui-card) :is(button, a, span, p, label, small, strong, time):not([class*="bg-talents-"]):not(.ui-btn) {
+    color: rgb(var(--slate-600));
+}
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is([class^="bg-slate-"], [class*=" bg-slate-"], [class^="bg-gray-"], [class*=" bg-gray-"], [class~="bg-white"], .ui-card) :is(button, a)[class*="bg-white"] {
     color: rgb(var(--ui-primary));
 }
 [data-ui] .ui-header-auto:not(:has(.ui-banner)) > div {
@@ -526,4 +559,10 @@ html[data-ui] {
     [data-ui] .ui-header-auto:not(:has(.ui-banner)) {
         padding: 0.875rem 1rem;
     }
+}
+
+/* Botões soltos (sem classe ui-btn) dentro da faixa: contorno claro sobre o fundo escuro. */
+html[data-ui] .ui-banner :is(button, a[class*='border']):not(.ui-btn):not([class^='bg-']):not([class*=' bg-']) {
+    border-color: rgb(255 255 255 / 0.45);
+    color: rgb(var(--ui-on-primary));
 }
