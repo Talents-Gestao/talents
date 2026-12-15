@@ -24,7 +24,9 @@ use App\Support\Companies\CompanyModuleAccess;
 use App\Support\EmailAddress;
 use App\Support\Hiring\CompanyContactsPayload;
 use App\Support\WorkspaceManager;
+use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantAccessProvisioner;
+use App\Tenancy\TenantBrand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,9 +48,12 @@ class CompanyController extends Controller
         private WorkspaceManager $workspaceManager,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, CrossTenantReader $reader): Response
     {
-        $q = Company::query()->orderBy('name');
+        // A Talents também lista os clientes da PASSEG (somente leitura); filtro «Origem»: todas, própria ou PASSEG.
+        $readsForeign = $reader->allowedFor($request->user());
+        $origin = $readsForeign ? (string) $request->query('origem', 'all') : 'own';
+        $q = ($readsForeign ? $reader->companiesQuery($origin === 'talents' ? 'own' : $origin) : Company::query())->orderBy('name');
 
         if ($request->filled('search')) {
             $s = $request->string('search');
@@ -59,14 +64,32 @@ class CompanyController extends Controller
         }
 
         $companies = $q->paginate(15)->withQueryString();
+        $companies->getCollection()->each(function (Company $company) use ($reader) {
+            $origin = $reader->originOf($company);
+            if ($origin !== 'own') {
+                // Cliente de outro inquilino: só a identificação da linha (sem contatos, endereço nem credenciais).
+                $company->setRawAttributes(Arr::only($company->getAttributes(), ['id', 'name', 'cnpj', 'segment', 'is_active']));
+            }
+            $company->setAttribute('origin', $origin === 'own' ? null : [
+                'key' => $origin,
+                'label' => $reader->label($origin),
+                'url' => route('admin.companies.foreign.show', $company->id),
+            ]);
+        });
 
-        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa.
+        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa (só os próprios).
         $admins = $companies->getCollection()
+            ->filter(fn (Company $company) => $company->getAttribute('origin') === null)
             ->mapWithKeys(fn (Company $company) => [$company->id => $company->registrationAdmin()]);
 
         return Inertia::render('Admin/Companies/Index', [
             'companies' => $companies,
-            'filters' => $request->only(['search']),
+            'filters' => $request->only(['search', 'origem']),
+            'origins' => $readsForeign ? [
+                ['key' => 'talents', 'label' => TenantBrand::name()],
+                ...array_map(fn (string $key) => ['key' => $key, 'label' => $reader->label($key)], $reader->sources()),
+            ] : [],
+            'managedByLabel' => CrossTenantReader::MANAGED_BY,
             'pendingRegistrationIds' => $admins
                 ->filter(fn (?User $admin) => $admin !== null && ! $admin->hasCompletedRegistration())
                 ->keys()

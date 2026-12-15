@@ -200,7 +200,8 @@ class Nr1ShellNavigationTest extends TestCase
                     ->where('companies.0.latest.status', ['label' => 'Ativa', 'tone' => 'ok'])
                     ->where('companies.0.others.0.id', $older->id)->where('companies.0.others.0.href', '/nr1/visao-geral?empresa='.$other->company_id.'&campanha='.$older->id)
                     ->where('companies.0.flags', ['active' => true, 'review' => false, 'published' => false])
-                    ->where('companies.1.name', 'Empresa V11')->where('companies.1.brandColor', '#1e6b5c')
+                    ->where('companies.1.name', 'Empresa V11')->missing('companies.1.brandColor')
+                    ->where('companies.1.origin', ['key' => 'talents', 'label' => 'Talents', 'foreign' => false])
                     ->where('companies.1.latest.method', 'v11')->where('companies.1.latest.status', ['label' => 'Publicado', 'tone' => 'ok'])
                     ->where('companies.1.flags.published', true)->missing('companies.1.flags.v11')
                     ->where('companies.1.href', '/nr1/visao-geral?empresa='.$c->company->id)
@@ -214,7 +215,8 @@ class Nr1ShellNavigationTest extends TestCase
             });
         });
         foreach ($props['companies'] as $row) {
-            $this->assertSame(['id', 'name', 'brandColor', 'campaigns', 'href', 'latest', 'others', 'flags'], array_keys($row));
+            // A cor do cartão vem só da origem do cadastro (Talents ou PASSEG), nunca da marca da empresa.
+            $this->assertSame(['id', 'name', 'campaigns', 'href', 'latest', 'others', 'flags', 'origin'], array_keys($row));
             $this->assertSame(['id', 'title', 'year', 'period', 'method', 'status', 'href'], array_keys($row['latest']));
         }
         $json = (string) json_encode($props['companies'], JSON_UNESCAPED_UNICODE);
