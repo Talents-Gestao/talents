@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Perception;
 
+use App\Tenancy\TenantManager;
 use InvalidArgumentException;
 
 /**
@@ -68,7 +69,7 @@ final class PerceptionQuestionnaire
     public static function payload(string $audience): array
     {
         self::assertAudience($audience);
-        $video = (array) config("perception.{$audience}.video", []);
+        $video = (array) config("perception.{$audience}.video_by_tenant.".TenantManager::currentKey(), config("perception.{$audience}.video", []));
         $asset = fn (?string $path) => $path ? asset($path) : null;
 
         return [

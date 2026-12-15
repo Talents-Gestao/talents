@@ -8,6 +8,7 @@ use App\Models\PerceptionEmployeeResponse;
 use App\Models\PerceptionOnboardingResponse;
 use App\Models\User;
 use App\Support\Perception\PerceptionEmployeeLinks;
+use App\Support\Perception\PerceptionQuestionnaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -148,11 +149,25 @@ class PerceptionWelcomeTest extends TestCase
                     ->has('welcome.scale', 4)
                     ->where('welcome.scale.0.label', 'Nunca')
                     ->where('welcome.scale.3.label', 'Sempre')
-                    ->where('welcome.video.src', asset('videos/empresario.mp4')));
+                    ->where('welcome.video.src', asset('videos/empresario-talents.mp4'))
+                    ->where('welcome.video.poster', asset('videos/empresario-talents.jpg')));
         }
 
         $this->actingAs($companyUser)->get(route('client.dashboard'))->assertOk()
             ->assertInertia(fn ($page) => $page->where('welcome', null)->where('teamInvite', null));
+    }
+
+    public function test_owner_video_is_per_tenant_and_passeg_keeps_its_current_video(): void
+    {
+        $talents = PerceptionQuestionnaire::payload('owner')['video'];
+        $this->assertStringEndsWith('videos/empresario-talents.mp4', $talents['src']);
+        $this->assertStringEndsWith('videos/empresario-talents.jpg', $talents['poster']);
+
+        $passeg = $this->inPasseg(fn () => PerceptionQuestionnaire::payload('owner')['video']);
+        $this->assertStringEndsWith('videos/empresario.mp4', $passeg['src']);
+        $this->assertStringEndsWith('videos/empresario.jpg', $passeg['poster']);
+        $this->assertFileExists(public_path('videos/empresario-talents.mp4'));
+        $this->assertFileExists(public_path('videos/empresario.mp4'));
     }
 
     public function test_modal_reappears_until_answers_are_saved_and_never_after(): void
