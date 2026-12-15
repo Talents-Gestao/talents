@@ -422,6 +422,11 @@ html[data-ui] {
     box-shadow: none;
     backdrop-filter: none;
 }
+[data-ui] [data-shell-mobilebar] {
+    border-bottom: 0;
+    background: rgb(var(--ui-bg));
+    backdrop-filter: none;
+}
 [data-ui] [data-shell-topbar] {
     border-bottom: 0;
     background: transparent;
