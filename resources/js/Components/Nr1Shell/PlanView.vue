@@ -10,7 +10,7 @@ import MeasureAccordionItem from './MeasureAccordionItem.vue';
 import Nr1Button from './Nr1Button.vue';
 import MeasureDuplicatesPanel from './MeasureDuplicatesPanel.vue';
 import ActionPlanQuotesDialog from './ActionPlanQuotesDialog.vue';
-import SolutionsBlock from './SolutionsBlock.vue';
+import ServicesBlock from './ServicesBlock.vue';
 import { useNr1Toast } from './useNr1Toast';
 import { orgName } from '@/utils/orgName';
 

@@ -6,7 +6,7 @@ import { computed } from 'vue';
 import EmptyState from './EmptyState.vue';
 import MeasureCard from './MeasureCard.vue';
 import Nr1Button from './Nr1Button.vue';
-import SolutionsBlock from './SolutionsBlock.vue';
+import ServicesBlock from './ServicesBlock.vue';
 
 /**
  * Plano de ação de uma campanha do modelo anterior. As medidas geradas (e as incluídas à mão) aparecem para a
