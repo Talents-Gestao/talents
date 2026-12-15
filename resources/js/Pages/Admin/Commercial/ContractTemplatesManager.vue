@@ -210,7 +210,7 @@ const docxUrl = (t) => route('admin.comercial.contract-templates.docx', t.id);
             </p>
             <button
                 type="button"
-                class="inline-flex items-center rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700"
+                class="ui-btn ui-btn--primary"
                 @click="openCreate"
             >
                 Novo modelo
@@ -380,7 +380,7 @@ const docxUrl = (t) => route('admin.comercial.contract-templates.docx', t.id);
                             </button>
                             <button
                                 type="button"
-                                class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                                class="ui-btn ui-btn--primary"
                                 :disabled="editorBodyLoading"
                                 @click="submitModal"
                             >

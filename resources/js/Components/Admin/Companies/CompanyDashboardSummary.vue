@@ -246,7 +246,7 @@ const toneClass = (tone) =>
                         <Link
                             v-if="survey.nr1_url"
                             :href="survey.nr1_url"
-                            class="shrink-0 rounded-full bg-talents-700 px-3 py-1 text-xs font-semibold text-white transition hover:bg-talents-800"
+                            class="ui-btn ui-btn--primary ui-btn--sm shrink-0"
                         >
                             Abrir painel NR-1
                         </Link>

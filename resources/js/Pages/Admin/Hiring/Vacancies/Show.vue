@@ -448,7 +448,7 @@ const stageNameById = (id) => props.stages.find((s) => s.id === id)?.name ?? '';
                     <button
                         v-if="can.edit"
                         type="button"
-                        class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="openEdit"
                     >
                         <PencilSquareIcon class="h-4 w-4" aria-hidden="true" />
@@ -723,7 +723,7 @@ const stageNameById = (id) => props.stages.find((s) => s.id === id)?.name ?? '';
                             </div>
                             <button
                                 type="button"
-                                class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-talents-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                                class="ui-btn ui-btn--primary ui-btn--sm shrink-0"
                                 :disabled="pickForm.processing"
                                 @click="pickCandidate(c)"
                             >

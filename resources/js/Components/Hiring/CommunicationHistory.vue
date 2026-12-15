@@ -66,7 +66,7 @@ const copy = async (item) => {
                 <div v-if="canCopy && item.copy_url" class="mt-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-lg border border-talents-200 bg-white px-3 py-1.5 text-xs font-semibold text-talents-800 hover:bg-talents-50"
+                        class="ui-btn ui-btn--secondary ui-btn--sm"
                         :aria-label="`Copiar texto do WhatsApp para ${item.contact_name}`"
                         @click="copy(item)"
                     >

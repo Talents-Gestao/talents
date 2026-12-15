@@ -847,14 +847,14 @@ watch(suggestUpdatedContract, (on) => {
                     <button
                         v-if="isEdit"
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="downloadPdf"
                     >
                         Gerar PDF
                     </button>
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                        class="ui-btn ui-btn--primary"
                         :disabled="form.processing"
                         @click="submit"
                     >
@@ -1013,7 +1013,7 @@ watch(suggestUpdatedContract, (on) => {
                                 />
                                 <button
                                     type="button"
-                                    class="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+                                    class="ui-btn ui-btn--secondary shrink-0"
                                     :disabled="form.processing || cnpjLookupLoading || !canLookupCnpj"
                                     @click="fetchCnpjFromReceita"
                                 >
@@ -1926,7 +1926,7 @@ watch(suggestUpdatedContract, (on) => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="closeSaveImpactModal"
                     >
                         Cancelar
@@ -1934,7 +1934,7 @@ watch(suggestUpdatedContract, (on) => {
                     <button
                         type="button"
                         :disabled="form.processing"
-                        class="inline-flex items-center rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                        class="ui-btn ui-btn--primary"
                         @click="confirmSaveWithImpact"
                     >
                         {{ form.processing ? 'Salvando…' : 'Salvar mesmo assim' }}
@@ -1953,7 +1953,7 @@ watch(suggestUpdatedContract, (on) => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+                        class="ui-btn ui-btn--secondary"
                         :disabled="reopening"
                         @click="closeReopenModal"
                     >
@@ -1980,7 +1980,7 @@ watch(suggestUpdatedContract, (on) => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="closeMarkAsClosedModal"
                     >
                         Cancelar
@@ -2040,14 +2040,14 @@ watch(suggestUpdatedContract, (on) => {
                     <div class="flex flex-wrap gap-2">
                         <button
                             type="button"
-                            class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-talents-700 hover:bg-talents-50"
+                            class="ui-btn ui-btn--secondary"
                             @click="openContractPdf(generatedContractId)"
                         >
                             Abrir PDF
                         </button>
                         <button
                             type="button"
-                            class="rounded-xl bg-talents-600 px-3 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-60"
+                            class="ui-btn ui-btn--primary"
                             :disabled="!zapsign_configured || zapsignSending || zapsignSent"
                             @click="sendUpdatedContractZapSign"
                         >
@@ -2065,7 +2065,7 @@ watch(suggestUpdatedContract, (on) => {
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="closeUpdatedContractModal"
                     >
                         Fechar
@@ -2073,7 +2073,7 @@ watch(suggestUpdatedContract, (on) => {
                     <button
                         v-if="!generatedContractId"
                         type="button"
-                        class="inline-flex items-center rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                        class="ui-btn ui-btn--primary"
                         :disabled="contractGenerating || !contractTemplateId"
                         @click="submitUpdatedContract"
                     >

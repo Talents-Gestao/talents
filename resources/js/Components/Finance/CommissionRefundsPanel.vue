@@ -60,7 +60,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '
                     <button
                         v-if="can.register_refund"
                         type="button"
-                        class="rounded-lg bg-talents-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-talents-700"
+                        class="ui-btn ui-btn--primary ui-btn--sm"
                         @click="emit('return', commission, refund)"
                     >
                         Registrar devolução
@@ -68,7 +68,7 @@ const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '
                     <button
                         v-if="can.assume_loss"
                         type="button"
-                        class="rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                        class="ui-btn ui-btn--secondary ui-btn--sm"
                         @click="emit('loss', commission, refund)"
                     >
                         Assumir como perda

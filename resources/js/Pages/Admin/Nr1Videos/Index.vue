@@ -158,7 +158,7 @@ const formatSize = (bytes) => {
                     <div class="sm:col-span-2">
                         <button
                             type="submit"
-                            class="rounded-md bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-talents-700 disabled:opacity-60"
+                            class="ui-btn ui-btn--primary"
                             :disabled="form.processing"
                         >
                             Enviar para a biblioteca
@@ -209,7 +209,7 @@ const formatSize = (bytes) => {
                                     <div class="flex gap-2">
                                         <button
                                             type="button"
-                                            class="rounded-md bg-talents-600 px-3 py-1.5 text-xs font-semibold text-white"
+                                            class="ui-btn ui-btn--primary ui-btn--sm"
                                             @click="saveEdit(video)"
                                         >
                                             Salvar
@@ -238,7 +238,7 @@ const formatSize = (bytes) => {
                                 <button
                                     v-if="editingId !== video.id"
                                     type="button"
-                                    class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                    class="ui-btn ui-btn--secondary ui-btn--sm"
                                     @click="startEdit(video)"
                                 >
                                     Editar

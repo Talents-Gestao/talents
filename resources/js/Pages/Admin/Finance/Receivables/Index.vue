@@ -734,7 +734,7 @@ const submitEdit = () => {
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="paymentForm.processing"
                         >
                             {{ paymentForm.processing ? 'Salvando…' : 'Salvar' }}
@@ -890,7 +890,7 @@ const submitEdit = () => {
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="editForm.processing"
                         >
                             {{ editForm.processing ? 'Salvando…' : 'Salvar' }}
@@ -960,7 +960,7 @@ const submitEdit = () => {
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="manualReceiveForm.processing"
                         >
                             {{ manualReceiveForm.processing ? 'A receber…' : 'Confirmar recebimento' }}

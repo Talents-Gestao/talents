@@ -201,7 +201,7 @@ const typeLabel = (type) => props.pricingTypeLabels[type] ?? type;
             </div>
             <button
                 type="button"
-                class="inline-flex items-center rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700"
+                class="ui-btn ui-btn--primary"
                 @click="openCreate"
             >
                 Novo produto
@@ -425,7 +425,7 @@ const typeLabel = (type) => props.pricingTypeLabels[type] ?? type;
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-60"
+                            class="ui-btn ui-btn--primary"
                         >
                             Salvar
                         </button>

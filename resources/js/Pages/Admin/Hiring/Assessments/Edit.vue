@@ -112,7 +112,7 @@ const fieldClass =
                     <a
                         v-if="approved"
                         :href="route('admin.contratacao.vagas.applications.assessment.dossier', routeParams)"
-                        class="inline-flex items-center rounded-md bg-talents-600 px-3 py-2 text-sm font-medium text-white hover:bg-talents-700"
+                        class="ui-btn ui-btn--primary"
                     >
                         Dossiê em PDF
                     </a>

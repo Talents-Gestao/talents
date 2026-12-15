@@ -51,7 +51,7 @@ const saveNext = () => nextForm.post(route('admin.nr1-opportunities.next-action'
                 </dl>
 
                 <div v-if="canWork && opportunity.open" class="mt-4 flex flex-wrap gap-3">
-                    <button v-if="!opportunity.assigned_to" type="button" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white" @click="assume">Assumir oportunidade</button>
+                    <button v-if="!opportunity.assigned_to" type="button" class="ui-btn ui-btn--primary ui-btn--sm" @click="assume">Assumir oportunidade</button>
                 </div>
             </section>
 
@@ -66,7 +66,7 @@ const saveNext = () => nextForm.post(route('admin.nr1-opportunities.next-action'
                     <p v-if="statusForm.errors.status" class="text-xs text-red-600">{{ statusForm.errors.status }}</p>
                     <label for="opp-note" class="mt-3 block text-xs font-semibold text-gray-600">Nota (obrigatória para Perdido: motivo da recusa)</label>
                     <textarea id="opp-note" v-model="statusForm.note" rows="3" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                    <button type="submit" class="mt-3 rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="statusForm.processing">Salvar estado</button>
+                    <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm mt-3" :disabled="statusForm.processing">Salvar estado</button>
                 </form>
 
                 <form class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm" @submit.prevent="saveNext">
@@ -75,7 +75,7 @@ const saveNext = () => nextForm.post(route('admin.nr1-opportunities.next-action'
                     <textarea id="opp-next" v-model="nextForm.next_action" rows="3" required class="mt-1 w-full rounded-md border-gray-300 text-sm" />
                     <label for="opp-next-at" class="mt-3 block text-xs font-semibold text-gray-600">Quando</label>
                     <input id="opp-next-at" v-model="nextForm.next_action_at" type="date" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                    <button type="submit" class="mt-3 rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="nextForm.processing">Salvar próxima ação</button>
+                    <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm mt-3" :disabled="nextForm.processing">Salvar próxima ação</button>
                 </form>
             </div>
 

@@ -580,7 +580,7 @@ const pageSubtitle = computed(() =>
                 <div class="mt-6 flex justify-end gap-2">
                     <button
                         type="button"
-                        class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="closeSaveImpactModal"
                     >
                         Cancelar
@@ -588,7 +588,7 @@ const pageSubtitle = computed(() =>
                     <button
                         type="button"
                         :disabled="form.processing"
-                        class="inline-flex items-center rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                        class="ui-btn ui-btn--primary"
                         @click="confirmSaveWithImpact"
                     >
                         {{ form.processing ? 'Salvando…' : 'Salvar mesmo assim' }}

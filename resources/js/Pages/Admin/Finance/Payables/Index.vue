@@ -360,7 +360,7 @@ const remove = async (id) => {
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="payForm.processing"
                         >
                             {{ payForm.processing ? 'A pagar…' : 'Confirmar pagamento' }}

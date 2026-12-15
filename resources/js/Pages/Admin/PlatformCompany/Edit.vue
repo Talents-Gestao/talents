@@ -155,7 +155,7 @@ const submit = () => {
                             />
                             <button
                                 type="button"
-                                class="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+                                class="ui-btn ui-btn--secondary shrink-0"
                                 :disabled="form.processing || cnpjLookupLoading || !canLookupCnpj"
                                 @click="fetchCnpjFromReceita"
                             >
@@ -307,7 +307,7 @@ const submit = () => {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="inline-flex items-center rounded-xl bg-talents-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700 disabled:opacity-60"
+                    class="ui-btn ui-btn--primary"
                 >
                     Salvar dados da {{ $org }}
                 </button>

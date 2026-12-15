@@ -110,7 +110,7 @@ const destinationAccounts = computed(() =>
                 <div class="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
-                        class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="ui-btn ui-btn--secondary"
                         :disabled="!canTransfer"
                         :title="
                             canTransfer
@@ -357,7 +357,7 @@ const destinationAccounts = computed(() =>
                         </button>
                         <button
                             type="submit"
-                            class="rounded-xl bg-talents-600 px-4 py-2 text-sm font-semibold text-white hover:bg-talents-700 disabled:opacity-50"
+                            class="ui-btn ui-btn--primary"
                             :disabled="transferForm.processing"
                         >
                             {{ transferForm.processing ? 'A transferir…' : 'Confirmar transferência' }}

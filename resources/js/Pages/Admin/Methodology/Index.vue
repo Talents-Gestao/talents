@@ -42,19 +42,19 @@ const selectedStep = ref(2);
                     <div class="flex flex-wrap gap-3">
                         <Link
                             :href="route('admin.methodology-templates.index')"
-                            class="inline-flex items-center rounded-lg bg-talents-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-700"
+                            class="ui-btn ui-btn--primary"
                         >
                             Gerenciar templates (etapa 02)
                         </Link>
                         <Link
                             :href="route('admin.plans.index')"
-                            class="inline-flex items-center rounded-lg border border-talents-300 bg-white px-4 py-2.5 text-sm font-semibold text-talents-800 hover:bg-talents-50"
+                            class="ui-btn ui-btn--secondary"
                         >
                             Assinaturas — incluir módulo
                         </Link>
                         <Link
                             :href="route('admin.companies.index')"
-                            class="inline-flex items-center rounded-lg border border-talents-300 bg-white px-4 py-2.5 text-sm font-semibold text-talents-800 hover:bg-talents-50"
+                            class="ui-btn ui-btn--secondary"
                         >
                             Empresas — vincular templates
                         </Link>

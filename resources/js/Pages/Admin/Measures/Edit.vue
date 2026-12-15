@@ -177,7 +177,7 @@ const saveStatus = (measure) => {
                 </div>
                 <button
                     type="button"
-                    class="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                    class="ui-btn ui-btn--secondary"
                     :disabled="measuresAi.pending"
                     @click="refreshMeasures"
                 >
@@ -201,7 +201,7 @@ const saveStatus = (measure) => {
                     <button
                         v-if="canEditSuggestion && measure.origin === 'engine_suggestion'"
                         type="button"
-                        class="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary ui-btn--sm"
                         @click="toggleEdit(measure.id)"
                     >
                         {{ editingId === measure.id ? 'Fechar' : 'Editar' }}
@@ -213,7 +213,7 @@ const saveStatus = (measure) => {
                         </select>
                         <button
                             type="submit"
-                            class="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            class="ui-btn ui-btn--secondary ui-btn--sm"
                         >
                             Atualizar status
                         </button>

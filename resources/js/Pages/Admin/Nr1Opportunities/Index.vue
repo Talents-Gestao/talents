@@ -116,7 +116,7 @@ const statusClass = (row) => {
                                     <button
                                         v-if="canWork && row.open && !row.assigned_to"
                                         type="button"
-                                        class="mr-3 rounded-md bg-talents-700 px-3 py-1 text-xs font-semibold text-white"
+                                        class="ui-btn ui-btn--primary ui-btn--sm mr-3"
                                         @click="assume(row)"
                                     >
                                         Assumir oportunidade
