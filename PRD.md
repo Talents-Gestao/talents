@@ -1610,7 +1610,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 Regras:
 
 - O método da campanha nova segue o template (hook `creating` do model `Survey`, `Survey::methodCodeForTemplate`): o instrumento de 39 itens (código de instrumento `talents39`, template «Talents NR-1 (39 itens)»; a identificação é pelo código, não pelo nome) cria a campanha em `talents39_v1`; qualquer outro template, em `production_v1`. Quem grava o método explicitamente (seeders, testes) continua decidindo.
-- Na criação (`/client/surveys/create`), o template V11 aparece no topo da lista e já vem selecionado quando está vinculado à empresa; sem ele, nada vem pré-selecionado.
+- Na criação (`/client/surveys/create` e, pelo admin, `/admin/companies/{company}/campanhas/criar`), o template V11 aparece no topo da lista e já vem selecionado quando está vinculado à empresa; sem ele, nada vem pré-selecionado. Os demais modelos aparecem como «(modelo anterior)» (só na lista; o título gravado não muda). Toda empresa nova, nos dois inquilinos, já nasce com os templates V11 ativos do inquilino vinculados (`CreateCompanyWithAdmin` → `CreateSurveyCampaign::currentInstrumentTemplateIds`); nas empresas antigas, o V11 entra pelo «Mapeamentos disponíveis» da ficha.
 - O método nunca muda depois de criada a campanha, nem na edição (o model recusa a troca). Campanhas existentes ficam como estão: sem migration nem conversão de dados.
 - `Survey::usesReviewFlow()` é verdadeiro só para `talents39_v1`; é ele que separa V11 e modelo anterior em todo o painel.
 - A versão do instrumento é congelada na criação (`instrument_version_id`) a partir do template.
