@@ -571,3 +571,61 @@ html[data-ui] .ui-banner :is(button, a[class*='border']):not(.ui-btn):not([class
     border-color: rgb(255 255 255 / 0.45);
     color: rgb(var(--ui-on-primary));
 }
+
+/*
+ * Cor por origem do cadastro (empresa da Talents × empresa da PASSEG): faixa superior, avatar, selo e legenda.
+ * A cor depende só da origem, nunca do nome nem da marca da empresa; os chips de status seguem com as próprias cores.
+ */
+.ui-origin--talents {
+    --origin: var(--ui-origin-talents);
+    --origin-soft: var(--ui-origin-talents-soft);
+    --origin-ink: var(--ui-origin-talents-ink);
+    --origin-text: var(--ui-origin-talents);
+}
+.ui-origin--passeg {
+    --origin: var(--ui-origin-passeg);
+    --origin-soft: var(--ui-origin-passeg-soft);
+    --origin-ink: var(--ui-origin-passeg-ink);
+    --origin-text: var(--ui-origin-passeg-ink);
+}
+.ui-origin-stripe {
+    background: rgb(var(--origin));
+}
+.ui-origin-avatar {
+    background: rgb(var(--origin));
+    color: rgb(var(--origin-ink));
+}
+.ui-origin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: rgb(var(--origin-soft));
+    color: rgb(var(--origin-text));
+    box-shadow: inset 0 0 0 1px rgb(var(--origin) / 0.55);
+}
+.ui-origin-dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 9999px;
+    background: rgb(var(--origin));
+    box-shadow: inset 0 0 0 1px rgb(var(--origin-text) / 0.25);
+}
+.ui-origin-legend {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.875rem;
+    font-size: 0.75rem;
+    color: rgb(var(--ui-muted));
+}
+.ui-origin-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
