@@ -3,7 +3,6 @@ import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import TeamInviteCard from '@/Components/Perception/TeamInviteCard.vue';
 import { useAdminPermissions } from '@/composables/useAdminPermissions';
-import { ownerLinkNote } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
     company: { type: Object, required: true },
@@ -29,7 +28,7 @@ const formatAverage = (value) => Number(value).toLocaleString('pt-BR', { minimum
             <div>
                 <Link :href="route('admin.companies.show', company.id)" class="text-sm font-medium text-talents-700 hover:underline">← {{ company.name }}</Link>
                 <h2 class="mt-1 text-xl font-semibold leading-tight text-gray-900">Boas-vindas e link dos colaboradores</h2>
-                <p class="mt-1 text-sm text-gray-500">Vídeo e questionário de percepção: respostas do empresário e da equipe.</p>
+                <p class="mt-1 text-sm text-gray-500">Vídeo e 7 perguntas do empresário; vídeo e pesquisa NR-1 da equipe.</p>
             </div>
         </template>
 
@@ -39,6 +38,7 @@ const formatAverage = (value) => Number(value).toLocaleString('pt-BR', { minimum
                     :invite="link"
                     :company-name="company.name"
                     title="Link dos colaboradores"
+                    :note="link.survey_state === 'open' && link.survey_title ? `A pesquisa usa a campanha «${link.survey_title}».` : ''"
                     pending-text="O link é liberado quando um Administrador da empresa conclui o questionário de boas-vindas."
                     :qr-url="link.active ? route('admin.companies.perception.qr', company.id) : null"
                     :deactivate-url="canEdit ? route('admin.companies.perception.deactivate', company.id) : null"
@@ -49,18 +49,17 @@ const formatAverage = (value) => Number(value).toLocaleString('pt-BR', { minimum
                     :company-name="company.name"
                     :qr-url="ownerLink.qr_url"
                     title="Link do empresário"
-                    description="Um link para o empresário assistir ao vídeo, responder as 7 perguntas e seguir para a pesquisa NR-1."
+                    description="Um link para o empresário assistir ao vídeo e responder as 7 perguntas."
                     id-prefix="owner-invite"
                     input-label="Link do empresário"
                     qr-alt="QR code do link do empresário"
                     qr-filename="qr-empresario.svg"
-                    :share-message="`Olá! Este é o link para responder às perguntas e à pesquisa da ${company.name}:`"
-                    share-subject="Pesquisa da empresa"
+                    :share-message="`Olá! Este é o link para assistir ao vídeo e responder às perguntas de boas-vindas da ${company.name}:`"
+                    share-subject="Boas-vindas"
                     count-singular="conclusão das 7 perguntas"
                     count-plural="conclusões das 7 perguntas"
                     release-label="Gerar link"
                     pending-text="Gere o link para o empresário responder pelo celular ou computador, sem precisar entrar no sistema."
-                    :note="ownerLinkNote(ownerLink.campaign)"
                     :release-url="canEdit ? route('admin.companies.perception.owner.release', company.id) : null"
                     :deactivate-url="canEdit ? route('admin.companies.perception.owner.deactivate', company.id) : null"
                     :regenerate-url="canEdit ? route('admin.companies.perception.owner.regenerate', company.id) : null"

@@ -279,7 +279,8 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $company = $user?->isCompanyAdmin() ? $user->contextCompany() : null;
-        if ($company === null) {
+        // Sem o NR-1 na empresa o link não leva a pesquisa nenhuma: o card não é oferecido.
+        if ($company === null || ! $company->hasNr1Enabled()) {
             return null;
         }
 
