@@ -10,9 +10,6 @@ use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
 use App\Models\User;
 use App\Support\Companies\PassegMark;
-use App\Support\SurveyPublicationGate;
-use App\Tenancy\CrossTenantReader;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,20 +25,11 @@ final class Nr1ShellCompanyPicker
     /**
      * @return list<array<string, mixed>>
      */
-    public static function cards(bool $onlyPublished = false): array
+    public static function cards(): array
     {
-        // Só campanhas já publicadas (cartões de cliente de outro inquilino). No eager loading chega a relação: o filtro
-        // vai na consulta dela.
-        $visible = function ($query) use ($onlyPublished) {
-            if ($onlyPublished) {
-                SurveyPublicationGate::scopeVisible($query instanceof Relation ? $query->getQuery() : $query);
-            }
-
-            return $query;
-        };
         $companies = Company::query()
-            ->whereHas('surveys', fn ($query) => $visible($query))
-            ->with(['surveys' => fn ($query) => $visible($query->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id'))])
+            ->whereHas('surveys')
+            ->with(['surveys' => fn ($query) => $query->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id')])
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name']);
@@ -94,45 +82,21 @@ final class Nr1ShellCompanyPicker
     }
 
     /**
-     * Cartões do seletor com a origem do cadastro: na Talents, os próprios (origem Talents) e os clientes da PASSEG
-     * (só campanhas já publicadas, links para o painel somente leitura). Sem leitura cruzada, os cartões de sempre.
+     * Cartões do seletor com a cor da marcação «Cliente PASSEG» (só para a equipe da Talents). Fora dela (ex.: /passeg),
+     * os cartões de sempre, sem cor nem selo.
      *
      * @return list<array<string, mixed>>
      */
     public static function cardsFor(?User $user): array
     {
-        $reader = app(CrossTenantReader::class);
         $cards = self::cards();
-        if (! $reader->allowedFor($user)) {
-            // Fora do admin da Talents (ex.: /passeg) o cartão segue como sempre: sem cor nem selo de origem.
+        if (! PassegMark::visibleTo($user)) {
             return $cards;
         }
 
-        // A cor e o selo vêm só da marcação «Cliente PASSEG» da empresa (ou de ser cadastro lido da PASSEG).
         $marked = PassegMark::markedAmong(array_column($cards, 'id'));
-        $own = array_map(fn (array $card) => $card + ['origin' => PassegMark::origin(isset($marked[$card['id']]))], $cards);
 
-        $foreign = $reader->collectFromSources(fn (string $key) => array_map(
-            fn (array $card) => $card + ['tenant' => $key],
-            self::cards(onlyPublished: true),
-        ))->map(function (array $card) {
-            // Links montados fora do contexto do inquilino dono: levam ao painel somente leitura da Talents.
-            $url = fn (?int $campaign = null) => route('nr1.foreign.show', array_filter(['empresa' => $card['id'], 'campanha' => $campaign]));
-            $card['href'] = $url();
-            if ($card['latest'] !== null) {
-                $card['latest']['href'] = $url((int) $card['latest']['id']);
-            }
-            $card['others'] = array_map(fn (array $other) => ['href' => $url((int) $other['id'])] + $other, $card['others']);
-            $card['origin'] = PassegMark::origin(true, true) + ['note' => CrossTenantReader::MANAGED_BY];
-            unset($card['tenant']);
-
-            return $card;
-        })->all();
-
-        return collect([...$own, ...$foreign])
-            ->sortBy(fn (array $card) => mb_strtolower($card['name']).'|'.$card['id'])
-            ->values()
-            ->all();
+        return array_map(fn (array $card) => $card + ['origin' => PassegMark::origin(isset($marked[$card['id']]))], $cards);
     }
 
     private static function period(Survey $survey): ?string

@@ -6,34 +6,41 @@ namespace App\Support\Companies;
 
 use App\Models\Company;
 use App\Models\User;
-use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantManager;
 
 /**
  * Marcação visual «Cliente PASSEG» (organização interna da equipe Talents). A cor e o selo das telas do admin da
- * Talents vêm SÓ de `companies.is_passeg_client` (marcada: verde + «PASSEG»; não marcada: roxo da Talents); empresas
- * lidas da PASSEG ({@see CrossTenantReader}) contam como PASSEG. Nada aqui muda acesso, isolamento ou o que cliente,
- * colaborador ou o admin do /passeg veem: fora do admin da Talents a marcação não existe nas telas.
+ * Talents vêm SÓ de `companies.is_passeg_client` (marcada: verde + «PASSEG»; não marcada: roxo da Talents). Nada aqui
+ * muda acesso, isolamento ou o que cliente, colaborador ou o admin do /passeg veem: fora do admin da Talents a
+ * marcação não existe nas telas, e a empresa marcada abre a mesma ficha de qualquer cliente da Talents.
  */
 final class PassegMark
 {
+    private const PASSEG_TENANT = 'passeg';
+
     /** Só a equipe interna da Talents (nunca o /passeg, o portal da empresa ou páginas públicas). */
     public static function visibleTo(?User $user): bool
     {
-        return app(CrossTenantReader::class)->allowedFor($user);
+        return $user !== null && $user->isSuperAdmin() && app(TenantManager::class)->current()->isDefault;
+    }
+
+    /** Nome de exibição do selo e do filtro («PASSEG»). */
+    public static function label(): string
+    {
+        return app(TenantManager::class)->find(self::PASSEG_TENANT)?->name() ?? 'PASSEG';
     }
 
     /**
-     * Origem de cor da tela: `key` define o verde (`passeg`) ou o roxo (`talents`); `foreign` marca empresa de outro
-     * inquilino (somente leitura).
+     * Origem de cor da tela: `key` define o verde (`passeg`) ou o roxo (`talents`).
      *
-     * @return array{key: string, label: string, foreign: bool}
+     * @return array{key: string, label: string}
      */
-    public static function origin(bool $passeg, bool $foreign = false): array
+    public static function origin(bool $passeg): array
     {
         return $passeg
-            ? ['key' => 'passeg', 'label' => app(CrossTenantReader::class)->label('passeg'), 'foreign' => $foreign]
-            : ['key' => 'talents', 'label' => TenantBrand::name(), 'foreign' => $foreign];
+            ? ['key' => 'passeg', 'label' => self::label()]
+            : ['key' => 'talents', 'label' => TenantBrand::name()];
     }
 
     /**

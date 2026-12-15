@@ -54,9 +54,6 @@ class TenantRecordIsolationTest extends TestCase
 
     private const MARKER = ['talents' => 'Iso-Talents-7Q2', 'passeg' => 'Iso-Passeg-4K9'];
 
-    /** Telas da Talents que listam os clientes da PASSEG (nome da empresa, somente leitura). */
-    private const TALENTS_READS_PASSEG_CLIENTS = ['admin.companies.index', 'nr1.empresas', 'nr1.campaign-companies'];
-
     public function test_passeg_cannot_reach_any_talents_record_by_any_route(): void
     {
         Queue::fake();
@@ -94,14 +91,7 @@ class TenantRecordIsolationTest extends TestCase
             $actorKey = str_starts_with($name, 'client.') ? 'company' : 'owner';
             foreach ([['', $talents, self::MARKER['passeg']], ['/passeg', $passeg, self::MARKER['talents']]] as [$prefix, $world, $foreignMarker]) {
                 $response = $this->actingAsMfa($world['actors'][$actorKey])->get($prefix.$uri);
-                $body = $this->body($response);
-                // Mão única e intencional (CrossTenantReader): na Talents, a lista de Clientes e os seletores do NR-1
-                // mostram a identificação dos clientes da PASSEG. Só o nome da empresa sai; qualquer outro dado da
-                // PASSEG continua sendo vazamento. No /passeg nada da Talents aparece, sem exceção.
-                if ($prefix === '' && in_array($name, self::TALENTS_READS_PASSEG_CLIENTS, true)) {
-                    $body = str_replace("Empresa {$foreignMarker}", '', $body);
-                }
-                if ($response->getStatusCode() < 500 && str_contains($body, $foreignMarker)) {
+                if ($response->getStatusCode() < 500 && str_contains($this->body($response), $foreignMarker)) {
                     $leaks[] = "{$prefix}{$uri}: dado do outro inquilino";
                 }
             }

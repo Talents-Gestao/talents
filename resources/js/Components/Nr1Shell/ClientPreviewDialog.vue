@@ -18,8 +18,6 @@ const props = defineProps({
     current: { type: String, required: true },
     companyName: { type: String, default: '' },
     surveyTitle: { type: String, default: '' },
-    // Título da barra (a Talents vendo um cliente da PASSEG usa «Painel publicado — somente leitura»).
-    title: { type: String, default: 'Pré-visualização — visão do cliente' },
 });
 
 const dialog = ref(null);
@@ -106,7 +104,7 @@ defineExpose({ open });
         <template v-if="isOpen">
             <header class="n1-preview-bar">
                 <h2 id="n1-preview-title" class="n1-preview-title">
-                    {{ title }}<span v-if="companyName"> · {{ companyName }}</span><span v-if="surveyTitle"> · {{ surveyTitle }}</span>
+                    Pré-visualização — visão do cliente<span v-if="companyName"> · {{ companyName }}</span><span v-if="surveyTitle"> · {{ surveyTitle }}</span>
                 </h2>
                 <div class="n1-preview-tools">
                     <div class="n1-segmented" role="group" aria-label="Tamanho da tela">

@@ -28,14 +28,6 @@ Route::middleware(['web'])->prefix('nr1')->name('nr1.')->group(function () {
         Route::get('previa-cliente/{section}', [ShellController::class, 'preview'])
             ->whereIn('section', Nr1ShellPreview::sections())
             ->name('preview');
-        // Clientes de outro inquilino (a Talents vendo a PASSEG): o que o inquilino dono já publicou, somente leitura.
-        Route::get('clientes-externos/{empresa}', [ShellController::class, 'foreign'])
-            ->whereNumber('empresa')
-            ->name('foreign.show');
-        Route::get('clientes-externos/{empresa}/{section}', [ShellController::class, 'foreignSection'])
-            ->whereNumber('empresa')
-            ->whereIn('section', Nr1ShellPreview::sections())
-            ->name('foreign.section');
 
         foreach (array_keys(Nr1Shell::SECTIONS) as $section) {
             if ($section === 'minha-jornada') {

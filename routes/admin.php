@@ -48,7 +48,6 @@ use App\Http\Controllers\Admin\Finance\PayableController as FinancePayableContro
 use App\Http\Controllers\Admin\Finance\PaymentMethodController as FinancePaymentMethodController;
 use App\Http\Controllers\Admin\Finance\ReceivableController as FinanceReceivableController;
 use App\Http\Controllers\Admin\Finance\SaleController as FinanceSaleController;
-use App\Http\Controllers\Admin\ForeignCompanyController;
 use App\Http\Controllers\Admin\Hiring\AdmissionController;
 use App\Http\Controllers\Admin\Hiring\ApplicationController as HiringApplicationController;
 use App\Http\Controllers\Admin\Hiring\AssessmentController;
@@ -224,9 +223,6 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
 
         Route::get('companies/{company}/rhid-metrics', [RhidPortfolioController::class, 'companyMetrics'])
             ->name('companies.rhid-metrics');
-        Route::get('companies/clientes-externos/{foreignCompany}', [ForeignCompanyController::class, 'show'])
-            ->whereNumber('foreignCompany')
-            ->name('companies.foreign.show');
         Route::get('companies/lookup-cnpj', [CompanyController::class, 'lookupCnpj'])->name('companies.lookup-cnpj');
         Route::post('companies/{company}/surveys/{survey}/resumo-executivo/liberar', [ExecutiveBriefAdminController::class, 'release'])
             ->name('companies.surveys.executive-brief.release');
