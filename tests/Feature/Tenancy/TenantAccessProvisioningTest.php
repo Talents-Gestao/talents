@@ -64,7 +64,7 @@ class TenantAccessProvisioningTest extends TestCase
         $this->assertNotSame($talentsUser->password, $passegUser->password, 'Hash de senha nunca é copiado.');
         $this->assertTrue($this->inPasseg(fn () => $passegUser->fresh()->isOwner()), 'Primeiro acesso vira Owner da PASSEG.');
 
-        $passegMail = collect($this->sent)->firstWhere('from', 'PASSEG');
+        $passegMail = collect($this->sent)->firstWhere('from', 'PASSEG - NR-1');
         $this->assertNotNull($passegMail, 'Convite com a marca PASSEG.');
         $this->assertSame('ana@passeg.test', $passegMail['to']);
         $this->assertStringContainsString('/passeg/reset-password/', $passegMail['html']);
@@ -187,7 +187,7 @@ class TenantAccessProvisioningTest extends TestCase
         $this->assertGuest();
 
         // Define a senha pelo link do convite da PASSEG.
-        $passegMail = collect($this->sent)->firstWhere('from', 'PASSEG');
+        $passegMail = collect($this->sent)->firstWhere('from', 'PASSEG - NR-1');
         $this->assertSame(1, preg_match('#/passeg/reset-password/([^?"&\s]+)#', $passegMail['html'], $match));
         $this->post('/passeg/reset-password', [
             'token' => $match[1], 'email' => 'ana@passeg.test',

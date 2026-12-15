@@ -72,12 +72,13 @@ class TenantBrandOutputTest extends TestCase
         $this->assertStringContainsString('bgcolor="#F4F6FA"', $html);
     }
 
-    public function test_passeg_sender_uses_the_brand_name_then_the_configured_sender_and_reply_to(): void
+    public function test_passeg_sender_uses_the_tenant_sender_name_then_the_configured_sender_and_reply_to(): void
     {
         $this->inPasseg(fn () => Mail::to('alguem@cliente.test')->send(new UserInvitationMail(
             User::factory()->create(), null, url('/x'),
         )));
-        $this->assertSame('PASSEG', $this->lastEmail()->getFrom()[0]->getName());
+        // Sem nome na Marca: o de tenants.passeg.mail.from_name.
+        $this->assertSame('PASSEG - NR-1', $this->lastEmail()->getFrom()[0]->getName());
 
         $this->inPasseg(fn () => TenantBrandSetting::query()->create([
             'name' => 'PASSEG', 'primary_color' => '#1b2a4a', 'mail_from_name' => 'PASSEG Saúde', 'reply_to_email' => 'contato@passeg.test',
