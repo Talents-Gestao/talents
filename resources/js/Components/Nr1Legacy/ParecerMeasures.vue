@@ -58,7 +58,7 @@ watch(() => props.measuresAi?.pending, watchRefresh);
             </p>
             <button
                 type="button"
-                class="no-print rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                class="ui-btn ui-btn--secondary no-print"
                 :disabled="measuresAi.pending"
                 @click="refreshMeasures"
             >

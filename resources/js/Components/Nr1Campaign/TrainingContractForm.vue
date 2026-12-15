@@ -109,7 +109,7 @@ const remove = () => {
             </label>
 
             <div class="flex flex-wrap gap-2 sm:col-span-2">
-                <button type="submit" class="rounded-md bg-talents-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60" :disabled="form.processing">
+                <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" :disabled="form.processing">
                     {{ contracted ? 'Salvar contratação' : 'Marcar contratado' }}
                 </button>
                 <button v-if="contracted" type="button" class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-semibold text-red-800" @click="remove">

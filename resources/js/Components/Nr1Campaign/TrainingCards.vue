@@ -54,7 +54,7 @@ const request = (modality, audience) => {
                     <div v-if="row.state === 'not_contracted' && canRequest && requestUrl" class="mt-2">
                         <button
                             type="button"
-                            class="rounded-md border border-gray-300 bg-white px-3 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                            class="ui-btn ui-btn--secondary ui-btn--sm"
                             @click="request(card.modality, row.audience)"
                         >
                             Solicitar proposta
