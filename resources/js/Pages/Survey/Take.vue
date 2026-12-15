@@ -416,7 +416,7 @@ const submit = () => {
                     <button
                         v-if="step > 0"
                         type="button"
-                        class="rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                        class="ui-btn ui-btn--secondary"
                         @click="previous"
                     >
                         Anterior
@@ -426,7 +426,7 @@ const submit = () => {
                     <button
                         v-if="step < lastStep"
                         type="button"
-                        class="rounded-full bg-talents-600 px-6 py-2 text-sm font-bold text-white shadow transition hover:bg-talents-700 disabled:opacity-60"
+                        class="ui-btn ui-btn--primary"
                         :disabled="step === 0 && introVideo?.required && !introDone"
                         @click="next"
                     >
@@ -435,7 +435,7 @@ const submit = () => {
                     <button
                         v-else
                         type="submit"
-                        class="rounded-full bg-talents-600 px-6 py-2 text-sm font-bold text-white shadow transition hover:bg-talents-700 disabled:opacity-60"
+                        class="ui-btn ui-btn--primary"
                         :disabled="form.processing || (hasClosingVideo && !closingDone)"
                     >
                         Enviar respostas

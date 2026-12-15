@@ -130,7 +130,7 @@ const submit = () => {
 
                     <button
                         type="button"
-                        class="w-full rounded-xl bg-talents-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-talents-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        class="ui-btn ui-btn--primary w-full"
                         :disabled="form.processing || !form.declaration_accepted || !form.signature_data"
                         @click="submit"
                     >
