@@ -1,5 +1,6 @@
 <script setup>
-import { ChevronRightIcon, InformationCircleIcon } from '@heroicons/vue/20/solid';
+import UiTooltip from '@/Components/Ui/UiTooltip.vue';
+import { ChevronRightIcon } from '@heroicons/vue/20/solid';
 import { computed, ref } from 'vue';
 
 /**
@@ -24,7 +25,8 @@ const open = ref([]);
 const toggle = (key) => {
     open.value = open.value.includes(key) ? open.value.filter((k) => k !== key) : [...open.value, key];
 };
-const formula = ref(null);
+/** Nome do resultado sem o sinal «(=) », para o rótulo do botão da fórmula. */
+const plain = (label) => label.replace(/^\([^)]*\)\s*/, '');
 const cell = 'whitespace-nowrap px-3 py-2.5 text-right';
 </script>
 
@@ -47,9 +49,13 @@ const cell = 'whitespace-nowrap px-3 py-2.5 text-right';
                 <tr>
                     <th scope="col" class="text-left sm:pl-5">Tópico</th>
                     <th scope="col" class="text-right" :title="table.current_title">{{ option.current }}</th>
-                    <th scope="col" class="hidden text-right sm:table-cell" title="Quanto a linha representa da receita líquida do período">% da receita</th>
+                    <th scope="col" class="hidden text-right sm:table-cell">
+                        <span class="inline-flex items-center gap-1">% da receita <UiTooltip text="Quanto a linha representa da receita líquida do período" label="O que é: % da receita" /></span>
+                    </th>
                     <th scope="col" class="hidden text-right sm:table-cell" :title="table.base_title">{{ option.base }}</th>
-                    <th scope="col" class="text-right sm:pr-5" :title="`Quanto mudou em relação a ${table.base_title}`"><span class="sm:hidden" aria-hidden="true">Var.</span><span class="sr-only sm:not-sr-only">{{ option.change }}</span></th>
+                    <th scope="col" class="text-right sm:pr-5">
+                        <span class="inline-flex items-center gap-1"><span class="sm:hidden" aria-hidden="true">Var.</span><span class="sr-only sm:not-sr-only">{{ option.change }}</span> <UiTooltip :text="`Quanto mudou em relação a ${table.base_title}`" :label="`O que é: ${option.change}`" /></span>
+                    </th>
                 </tr>
             </thead>
             <tbody>
@@ -68,11 +74,8 @@ const cell = 'whitespace-nowrap px-3 py-2.5 text-right';
                             </button>
                             <span v-else class="flex items-center gap-1">
                                 {{ row.label }}
-                                <button type="button" class="dre-focus shrink-0 rounded-full text-[rgb(var(--ui-muted))] hover:text-[rgb(var(--ui-primary))]" :title="row.formula" :aria-label="`Como é calculado: ${row.formula}`" :aria-expanded="formula === row.key" @click="formula = formula === row.key ? null : row.key">
-                                    <InformationCircleIcon class="h-4 w-4" aria-hidden="true" />
-                                </button>
+                                <UiTooltip :text="row.formula" :label="`Como é calculado: ${plain(row.label)}`" />
                             </span>
-                            <span v-if="formula === row.key" class="mt-1 block text-xs font-medium text-[rgb(var(--ui-muted))]">{{ row.formula }}</span>
                         </th>
                         <td :class="[cell, { 'dre-negative': row.negative }]">
                             {{ row.amount }}
