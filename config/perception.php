@@ -26,10 +26,19 @@ return [
     'min_group_size' => 5,
 
     'owner' => [
+        // Vídeo final da Talents (vertical 720×1280, H.264+AAC, faststart).
         'video' => [
-            'src' => 'videos/empresario.mp4',
-            'poster' => 'videos/empresario.jpg',
+            'src' => 'videos/empresario-talents.mp4',
+            'poster' => 'videos/empresario-talents.jpg',
             'captions' => null,
+        ],
+        // Outros inquilinos mantêm o vídeo próprio: a PASSEG segue com o vídeo atual.
+        'video_by_tenant' => [
+            'passeg' => [
+                'src' => 'videos/empresario.mp4',
+                'poster' => 'videos/empresario.jpg',
+                'captions' => null,
+            ],
         ],
         'intro' => 'Considere os últimos meses e responda com base no que você percebeu na sua empresa.',
         'questions' => [

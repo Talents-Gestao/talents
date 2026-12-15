@@ -360,6 +360,7 @@ onBeforeUnmount(() => {
                     ref="videoRef"
                     class="perception-video relative h-full w-full object-contain"
                     :poster="flow.video.poster || undefined"
+                    controls
                     playsinline
                     preload="metadata"
                     disablepictureinpicture
