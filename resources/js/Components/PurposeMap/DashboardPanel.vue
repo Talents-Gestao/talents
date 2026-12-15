@@ -131,7 +131,7 @@ const questionEntries = computed(() => Object.values(props.dashboard.questions ?
             </select>
             <button
                 type="button"
-                class="ml-auto rounded-md bg-talents-700 px-3 py-2 text-sm font-semibold text-white hover:bg-talents-800 disabled:opacity-60"
+                class="ui-btn ui-btn--primary ml-auto"
                 :disabled="themesPending"
                 @click="runAnalysis"
             >

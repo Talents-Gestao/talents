@@ -129,7 +129,7 @@ const revokeLink = async () => {
                     <button
                         v-if="canGenerateLink && !interview.has_public_link"
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-talents-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-talents-700 disabled:opacity-50"
+                        class="ui-btn ui-btn--primary ui-btn--sm"
                         :disabled="linkBusy"
                         @click="generateLink"
                     >
@@ -149,7 +149,7 @@ const revokeLink = async () => {
                         <div class="flex shrink-0 gap-2">
                             <button
                                 type="button"
-                                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                class="ui-btn ui-btn--secondary ui-btn--sm"
                                 @click="copyPublicLink"
                             >
                                 <ClipboardDocumentIcon class="h-4 w-4" />
@@ -158,7 +158,7 @@ const revokeLink = async () => {
                             <button
                                 v-if="canGenerateLink"
                                 type="button"
-                                class="inline-flex items-center gap-1.5 rounded-xl border border-rose-100 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                                class="ui-btn ui-btn--secondary ui-btn--sm"
                                 :disabled="linkBusy"
                                 @click="revokeLink"
                             >

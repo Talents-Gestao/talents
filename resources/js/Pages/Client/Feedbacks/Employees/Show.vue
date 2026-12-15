@@ -46,7 +46,7 @@ async function onKeydown(event, index) {
                 <template v-if="canManageEmployees" #trailing>
                     <Link
                         :href="feedbackRoute('employees.duplicates')"
-                        class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500 focus-visible:ring-offset-2"
+                        class="ui-btn ui-btn--secondary min-h-[40px]"
                     >
                         <UsersIcon class="h-4 w-4" aria-hidden="true" />
                         Cadastros duplicados

@@ -31,7 +31,7 @@ const selectedStep = ref(2);
                         <h3 class="text-lg font-semibold text-talents-900">Pesquisa de satisfação</h3>
                         <Link
                             :href="route('client.metodologia.pesquisa-satisfacao.create')"
-                            class="rounded-lg bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-talents-700"
+                            class="ui-btn ui-btn--primary"
                         >
                             Nova pesquisa
                         </Link>

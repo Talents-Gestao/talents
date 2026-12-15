@@ -201,7 +201,7 @@ function agendaBadgeClass(agenda) {
                 </p>
                 <button
                     type="button"
-                    class="rounded-lg bg-talents-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-talents-700"
+                    class="ui-btn ui-btn--primary ui-btn--sm"
                     @click="startCreate"
                 >
                     Novo evento interno
@@ -275,7 +275,7 @@ function agendaBadgeClass(agenda) {
                     </button>
                     <button
                         type="submit"
-                        class="rounded-lg bg-talents-600 px-3 py-1.5 text-sm font-semibold text-white"
+                        class="ui-btn ui-btn--primary ui-btn--sm"
                         :disabled="createForm.processing"
                     >
                         Salvar
@@ -385,7 +385,7 @@ function agendaBadgeClass(agenda) {
                             </button>
                             <button
                                 type="submit"
-                                class="rounded-lg bg-talents-600 px-3 py-1.5 text-sm font-semibold text-white"
+                                class="ui-btn ui-btn--primary ui-btn--sm"
                                 :disabled="editForm.processing"
                             >
                                 Atualizar

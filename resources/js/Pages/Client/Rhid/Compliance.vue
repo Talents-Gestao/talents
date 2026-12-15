@@ -3289,7 +3289,7 @@ const justDeptBarChart = computed(() => {
                                             </span>
                                             <button
                                                 type="button"
-                                                class="ml-auto rounded-md border border-talents-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-talents-800 hover:bg-talents-50"
+                                                class="ui-btn ui-btn--secondary ui-btn--sm ml-auto text-[11px]"
                                                 @click="syncParseAdherenceImportAndRefresh(imp.id)"
                                             >
                                                 Reprocessar agora
@@ -4271,7 +4271,7 @@ const justDeptBarChart = computed(() => {
                     <div class="mt-2 flex flex-wrap gap-2">
                         <a
                             :href="route('client.rhid.api.espelhos.imports.file', espelhoLastImport.id)"
-                            class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            class="ui-btn ui-btn--secondary ui-btn--sm"
                             target="_blank"
                             rel="noopener"
                         >

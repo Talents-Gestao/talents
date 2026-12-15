@@ -90,7 +90,7 @@ const formatSize = (bytes) => {
             <div class="mt-5 flex justify-end">
                 <button
                     type="button"
-                    class="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-talents-500 focus-visible:ring-offset-2 sm:w-auto"
+                    class="ui-btn ui-btn--secondary min-h-[44px] w-full sm:w-auto"
                     @click="emit('close')"
                 >
                     Fechar

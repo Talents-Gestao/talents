@@ -138,7 +138,7 @@ const saveAudienceLink = (link) =>
                             </label>
                             <button
                                 type="button"
-                                class="rounded-md bg-talents-700 px-3 py-2 text-sm font-semibold text-white"
+                                class="ui-btn ui-btn--primary"
                                 @click="saveAudienceLink(link)"
                             >
                                 Salvar
@@ -163,7 +163,7 @@ const saveAudienceLink = (link) =>
             <div v-else class="mt-6 flex flex-wrap gap-3">
                 <Link
                     :href="route('nr1.resultados', { campanha: survey.id })"
-                    class="rounded-md bg-talents-700 px-4 py-2 text-sm font-semibold text-white"
+                    class="ui-btn ui-btn--primary"
                 >
                     Resultados e gráficos
                 </Link>

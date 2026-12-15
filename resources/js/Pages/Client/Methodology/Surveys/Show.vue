@@ -49,7 +49,7 @@ const deleteSurvey = async () => {
                 <template #trailing>
                     <Link
                         :href="route('client.metodologia.pesquisa-satisfacao.results', survey.id)"
-                        class="rounded-md bg-talents-600 px-3 py-2 text-sm font-semibold text-white hover:bg-talents-700"
+                        class="ui-btn ui-btn--primary"
                     >
                         Resultados
                     </Link>
