@@ -244,6 +244,43 @@
 }
 
 /**
+ * Design system (componentes `ui-*`, resources/css/ui.css). Tons de marca apontam para os --brand-* (seguem o
+ * inquilino); --ui-highlight é sobrescrito pela cor secundária do inquilino (BrandTheme).
+ */
+:root {
+    --ui-primary: var(--brand-542168);
+    --ui-primary-strong: var(--brand-46195a);
+    --ui-accent: var(--brand-823493);
+    --ui-highlight: var(--brand-bea1f7);
+    --ui-tint: var(--brand-f3eaf9);
+    --ui-deep: var(--brand-3b1a5c);
+    --ui-on-primary: 255 255 255;
+
+    --ui-bg: 242 242 242;
+    --ui-card: 255 255 255;
+    --ui-subtle: 250 249 251;
+    --ui-ink: 43 43 43;
+    --ui-muted: 95 88 102;
+    --ui-line: 231 227 234;
+    --ui-line-strong: 205 199 212;
+
+    --ui-ok: 31 111 80;
+    --ui-ok-soft: 232 245 238;
+    --ui-warn: 138 75 15;
+    --ui-warn-soft: 255 244 226;
+    --ui-danger: 168 35 59;
+    --ui-danger-soft: 253 236 239;
+    --ui-info: 31 92 139;
+    --ui-info-soft: 233 243 251;
+
+    --ui-radius-sm: 10px;
+    --ui-radius: 14px;
+    --ui-radius-lg: 20px;
+    --ui-shadow: 0 1px 2px rgb(20 10 30 / 0.06), 0 8px 24px -14px rgb(20 10 30 / 0.16);
+    --ui-font: 'Montserrat', system-ui, sans-serif;
+}
+
+/**
  * Dark mode: tokens preparados, NÃO ativado. Só vale com `data-theme="dark"` no <html>,
  * que nenhuma tela define hoje.
  */

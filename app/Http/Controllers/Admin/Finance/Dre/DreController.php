@@ -9,29 +9,39 @@ use App\Http\Controllers\Controller;
 use App\Services\Dre\DreChartData;
 use App\Services\Dre\DreChartService;
 use App\Services\Dre\DreEntryGrid;
+use App\Services\Dre\DreHistory;
 use App\Services\Dre\DreReportBuilder;
+use App\Services\Dre\DreView;
 use App\Support\Dre\DrePeriod;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Página única do DRE: indicadores, gráficos e um tópico por seção, com os lançamentos do ano e o período pedido. */
+/** Página única do DRE, nos modos «Ver DRE» e «Lançar valores», sempre sobre um mês. */
 class DreController extends Controller
 {
     use DrePermissions;
 
-    public function index(Request $request, DreReportBuilder $builder, DreChartData $charts, DreEntryGrid $grid, DreChartService $chart): Response
+    public function index(Request $request, DreReportBuilder $builder, DreView $view, DreChartData $charts, DreEntryGrid $grid, DreChartService $chart, DreHistory $history): Response
     {
-        $period = self::periodFrom($request);
+        // A tela trabalha por mês; um endereço com trimestre ou acumulado abre no último mês do período.
+        $requested = self::periodFrom($request);
+        $period = DrePeriod::month($requested->year, $requested->lastMonth());
+        $report = $builder->build($period);
         $current = (int) now('America/Sao_Paulo')->year;
 
         return Inertia::render('Admin/Finance/Dre/Index', [
-            'report' => $builder->build($period),
+            'report' => $report,
+            'view' => $view->build($report, $period),
+            'initialColumns' => $requested->mode === DrePeriod::YEAR_TO_DATE ? 'ytd' : 'month',
             'charts' => $charts->build($period),
             'grid' => $grid->build($period->year),
             'catalog' => $chart->catalog(),
             'years' => range($current + 1, max(2020, $current - 6)),
             'can' => $this->drePermissions($request),
+            // Só vão quando a tela pede (recarga parcial): os 12 meses e a gaveta do histórico.
+            'yearView' => Inertia::optional(fn () => $view->year($period->year)),
+            'history' => Inertia::optional(fn () => $history->page((string) $request->query('historico_tipo', 'all'), (int) $request->query('historico_pagina', '1'))),
         ]);
     }
 

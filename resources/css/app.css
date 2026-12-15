@@ -1,4 +1,6 @@
 @import './tokens.css';
+@import './fonts.css';
+@import './ui.css';
 
 /* Figtree hospedada localmente (subset latin cobre PT-BR); pesos 400/500/600/700. */
 @font-face {

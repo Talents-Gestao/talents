@@ -1396,18 +1396,25 @@ Saldo atual (`FinanceBankAccountBalance`) = saldo inicial + recebimentos manuais
 
 **Estrutura (ordem fixa, `DreGroup`):** (+) Receitas − Devoluções − Impostos = **Receita líquida** − Custos = **Lucro bruto** − Despesas administrativas = **Lucro 1** (operacional) − Investimentos = **Lucro 2** − Despesas da diretoria = **Lucro líquido**. Não há IR/CSLL nem resultado financeiro (juros e tarifas entram em Despesas administrativas).
 
-**Página:** topo fixo com ano, período (mês, trimestre ou acumulado), situação do mês com Fechar/Reabrir (o último mês do período) e Exportar PDF/Excel; cartões de indicadores e gráficos; 12 seções na ordem do DRE, com índice lateral (chips no celular) que acompanha a rolagem. Cada seção de lançamento traz a frase do que entra, total com AV% e AH%, grade de 12 meses (no celular, um mês por vez), comparativos expansíveis e contas em modal (linhas de serviço no de Receitas); pode ser recolhida, e o estado fica no navegador, por usuário. Cada faixa de resultado é só leitura: valor (negativo em vermelho), margem, variação e fórmula. A barra «Salvar» aparece quando há valores não salvos; os totais mudam ao salvar. Histórico de alterações no fim.
+**Página:** sempre sobre um mês. Topo fixo com «DRE gerencial · {Mês} de {Ano}», período, mês e ano com setas ‹ ›, situação do mês (Aberto/Fechado), os modos «Ver DRE» (padrão) e «Lançar valores» (só com `edit`) e o menu «Mais»: Exportar PDF, Exportar Excel, Gerenciar contas (`edit`), Histórico e Fechar/Reabrir mês (`validate`).
+
+- **Ver DRE:** quatro cartões (receita líquida, lucro líquido, margem líquida e lucro líquido vs. mês anterior; «—» no mês sem lançamento); os demais indicadores e a participação por linha em «Mais indicadores», recolhido. Uma tabela na ordem do DRE (Tópico, valor, % da receita, comparação, variação), com o alternador «Mês | Acumulado do ano | Mesmo mês do ano anterior»; cada tópico expande as suas contas (Receitas, por linha de serviço); resultados em faixa, negativos em vermelho, com a fórmula num ícone de informação. «Gráficos» recolhido abaixo. «Ver ano inteiro» mostra os 12 meses, só leitura (a única visão com 12 colunas). No celular, «% da receita» vai sob o valor e a coluna de comparação fica oculta.
+- **Lançar valores:** só o mês escolhido, um campo por conta, agrupado pelos tópicos, com totais e resultados ao vivo (`utils/dreLive.js`; o servidor recalcula ao salvar); «Salvar» fixo no rodapé; aviso ao sair ou trocar de mês com valores não salvos; mês fechado trava os campos («Mês fechado — reabra para editar»).
+- **Gavetas:** «Gerenciar contas» (tópicos, contas e linhas de serviço) e «Histórico» (paginado, 20 por página, filtros de valores, contas e fechamento; a criação do plano padrão aparece numa linha só, `DreHistory`).
+- **Primeiro uso** (ano sem lançamentos): no lugar do resumo, três passos (conferir as contas, lançar o mês, fechar o mês).
+
+Os números da tela vêm do `DreReportBuilder`, compostos para a tabela por `DreView`; o ano inteiro e o histórico chegam por recarga parcial da própria `/admin/dre`.
 
 | Regra | Comportamento |
 |-------|---------------|
 | Cálculo | `DreCalculator` é a fonte única; subtotais, AV% e margens nunca são digitados nem gravados. Centavos inteiros; percentuais com 1 casa, meio para cima; base zero = «—» |
-| Competência | o mês do lançamento é o de competência; exercício = ano civil; visão por mês, trimestre ou acumulado (janeiro até o mês) |
+| Competência | o mês do lançamento é o de competência; exercício = ano civil; a tela mostra o mês e o acumulado (janeiro até o mês); o trimestre segue só nas exportações (`?modo=quarter`) |
 | Contas | dentro dos 7 grupos fixos: criar, renomear, desativar; apagar só sem lançamentos. Plano padrão só pela ação «Criar plano de contas padrão» (nunca por migration) |
 | Linhas de serviço | NR-1, Contratação, Direcionamento e outras; classificam só a receita (uma conta por linha); «Outras receitas» fica sem linha. Devoluções e impostos não são rateados |
-| Lançamentos | grade de 12 meses por conta (no celular, um mês por vez); valores positivos em pt-BR (1.234,56), vazio = 0, máximo R$ 999.999.999,99; gravação tudo ou nada e sem duplicar (`DreEntryWriter`) |
+| Lançamentos | um mês por vez, um campo por conta; valores positivos em pt-BR (1.234,56), vazio = 0, máximo R$ 999.999.999,99; gravação tudo ou nada e sem duplicar (`DreEntryWriter`) |
 | Fechamento | mês fechado trava os lançamentos; reabrir exige `validate` e motivo de 10 caracteres ou mais |
 | Auditoria | `finance_audit_logs` (`dre_*`): valor anterior e novo, contas, linhas, fechamento e reabertura com motivo |
-| AV% e AH% | AV sobre a receita líquida; AH sobre o mês anterior (modo mês) ou o mesmo período do ano anterior (trimestre e acumulado) |
+| Percentuais | na tela, «% da receita» (sobre a receita líquida) e a variação sobre a coluna comparada; no PDF e no Excel, AV% e AH% (sobre o mês anterior no mês, ou o mesmo período do ano anterior) |
 | Comparativos | mês × mês anterior; mês × mesmo mês do ano anterior; acumulado × acumulado anterior; base parcial é avisada |
 | Indicadores | receita líquida; margens bruta, operacional, após investimentos e líquida; peso dos impostos (sobre a receita bruta); crescimento da receita no mês e no acumulado; participação por linha |
 | Gráficos | receita líquida × lucro líquido; receita por linha; composição de custos e despesas; margens; cada um com tabela equivalente |

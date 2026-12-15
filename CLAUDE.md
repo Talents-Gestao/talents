@@ -115,6 +115,14 @@ Esconder item de menu nunca é a única barreira: a rota precisa recusar (403/40
 - Animações respeitam `prefers-reduced-motion`.
 - Cor de marca nunca fixa (hex, rgb, `violet-*`/`purple-*`/`fuchsia-*`): sempre token (seção 5, Inquilinos; `BrandPaletteRulesTest`).
 
+## 6.1 Design system (identidade da landing e do login)
+
+- **Tokens:** `resources/css/tokens.css`, bloco «Design system» (`--ui-*`: primária, destaque, realce, fundo, texto, linhas, status, raios 10/14/20px, sombra). Tons de marca apontam para `--brand-*` e seguem o inquilino; `--ui-highlight` vira a secundária do inquilino (`BrandTheme`). E-mails, PDFs e o `primary_color` da configuração não usam esses tokens.
+- **Fonte:** Montserrat variável (400–800) hospedada (`resources/css/fonts.css`, `resources/fonts/`, OFL).
+- **Componentes:** `resources/js/Components/Ui/` (`UiButton`, `UiField`, `UiInput`, `UiSelect`, `UiTextarea`, `UiCheckbox`, `UiToggle`, `UiUpload`, `UiCard`, `UiBadge`, `UiAlert`, `UiTabs`, `UiTable`, `UiEmptyState`, `UiSkeleton`, `UiPageHeader`, `UiBreadcrumbs`); o CSS é `resources/css/ui.css` (classes `ui-*`, só tokens). Tela nova usa esses componentes ou as classes, não utilitários soltos para botão, campo, cartão, tabela ou status.
+- **Regras:** status sempre com cor **e** ícone/texto; movimento de 150–250 ms e `prefers-reduced-motion`; sem efeito pesado em tela de trabalho; contraste AA; sem rolagem horizontal da página em 390px (tabela larga rola no próprio quadro).
+- **Vitrine:** `/_vitrine` e `/passeg/_vitrine`, só em `local`/`testing` (404 fora).
+
 # 7. Domínios e invariantes
 
 ## 7.1 NR-1 (PRD cap. 8) — o domínio mais sensível

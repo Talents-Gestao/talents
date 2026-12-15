@@ -9,15 +9,14 @@ use App\Models\DreAccount;
 use App\Models\DreEntry;
 use App\Models\DreMonthClosing;
 use App\Models\DreServiceLine;
-use App\Models\FinanceAuditLog;
 use App\Support\Dre\DreMoney;
 use App\Support\Dre\DrePeriod;
 use Illuminate\Support\Collection;
 
 /**
  * Dados da grade de lançamentos do DRE de um ano: grupos na ordem do demonstrativo, contas (ativas e as desativadas
- * com valor no ano), valores por mês já formatados no servidor (formatação num só lugar), totais do grupo e do ano,
- * situação de cada mês (aberto/fechado) e o histórico recente da auditoria.
+ * com valor no ano), valores por mês já formatados no servidor (formatação num só lugar), totais do grupo e do ano e
+ * situação de cada mês (aberto/fechado).
  */
 final class DreEntryGrid
 {
@@ -95,67 +94,6 @@ final class DreEntryGrid
             'months' => $months,
             'has_chart' => DreAccount::query()->exists(),
             'service_lines' => DreServiceLine::query()->ordered()->get(['id', 'name', 'is_active'])->all(),
-            'history' => $this->history(),
         ];
-    }
-
-    /** @return list<array<string, mixed>> últimas alterações do DRE (auditoria) */
-    public function history(int $limit = 30): array
-    {
-        $logs = FinanceAuditLog::query()
-            ->with(['user:id,name', 'auditable'])
-            ->where('field', 'like', 'dre%')
-            ->latest('id')
-            ->limit($limit)
-            ->get();
-
-        $accountNames = DreAccount::query()
-            ->whereIn('id', $logs->map(fn (FinanceAuditLog $l) => $l->auditable instanceof DreEntry ? $l->auditable->account_id : null)->filter()->unique())
-            ->pluck('name', 'id');
-
-        return $logs->map(fn (FinanceAuditLog $log) => [
-            'id' => $log->id,
-            'when' => $log->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
-            'user' => $log->user?->name ?? 'Sistema',
-            'description' => $this->describe($log, $accountNames->all()),
-            'reason' => $log->reason,
-        ])->values()->all();
-    }
-
-    /** @param array<int, string> $accountNames */
-    private function describe(FinanceAuditLog $log, array $accountNames): string
-    {
-        $auditable = $log->auditable;
-
-        return match ($log->field) {
-            FinanceAuditLog::FIELD_DRE_AMOUNT => sprintf(
-                '%s · %s: %s → %s',
-                $auditable instanceof DreEntry ? ($accountNames[$auditable->account_id] ?? 'Conta') : 'Conta',
-                $auditable instanceof DreEntry ? sprintf('%02d/%04d', $auditable->month, $auditable->year) : '',
-                DreMoney::format((int) $log->old_value),
-                DreMoney::format((int) $log->new_value),
-            ),
-            FinanceAuditLog::FIELD_DRE_MONTH_CLOSED => 'Mês '.$this->monthLabel($log->new_value).' fechado',
-            FinanceAuditLog::FIELD_DRE_MONTH_REOPENED => 'Mês '.$this->monthLabel($log->old_value).' reaberto',
-            FinanceAuditLog::FIELD_DRE_ACCOUNT_CREATED => 'Conta criada: '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_ACCOUNT_RENAMED => 'Conta renomeada: '.$log->old_value.' → '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_ACCOUNT_DEACTIVATED => 'Conta desativada: '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_ACCOUNT_REACTIVATED => 'Conta reativada: '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_ACCOUNT_DELETED => 'Conta apagada (sem lançamentos): '.$log->old_value,
-            FinanceAuditLog::FIELD_DRE_SERVICE_LINE_CREATED => 'Linha de serviço criada: '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_SERVICE_LINE_RENAMED => 'Linha de serviço renomeada: '.$log->old_value.' → '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_SERVICE_LINE_DEACTIVATED => 'Linha de serviço desativada: '.$log->new_value,
-            FinanceAuditLog::FIELD_DRE_SERVICE_LINE_REACTIVATED => 'Linha de serviço reativada: '.$log->new_value,
-            default => 'Alteração no DRE',
-        };
-    }
-
-    private function monthLabel(?string $key): string
-    {
-        if ($key === null || preg_match('/^(\d{4})-(\d{2})$/', $key, $m) !== 1) {
-            return '';
-        }
-
-        return $m[2].'/'.$m[1];
     }
 }
