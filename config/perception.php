@@ -47,6 +47,7 @@ return [
     ],
 
     'employee' => [
+        // Vídeo final do colaborador, o mesmo na Talents e na PASSEG (antes da pesquisa NR-1).
         'video' => [
             'src' => 'videos/colaborador.mp4',
             'poster' => 'videos/colaborador.jpg',
