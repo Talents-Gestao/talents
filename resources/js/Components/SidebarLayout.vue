@@ -387,7 +387,7 @@ const pinButtonTitle = computed(() =>
 
         <div data-shell-column :class="['flex min-h-screen flex-1 flex-col', mainTransitionClass, mainMarginClass]">
             <div
-                class="app-shell-panel mx-3 mb-4 mt-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden shadow-shell-inner sm:mx-4 lg:mx-4 lg:mb-6 lg:mt-4 lg:min-h-[calc(100vh-2rem)]"
+                class="app-shell-panel mx-3 mb-4 mt-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden sm:mx-4 lg:mx-4 lg:mb-6 lg:mt-4 lg:min-h-[calc(100vh-2rem)]"
             >
                 <div
                     data-shell-mobilebar

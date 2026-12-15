@@ -40,7 +40,7 @@
     }
 
     .app-shell-panel {
-        @apply flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-shell border border-white/70 bg-white/90 shadow-shell-inner backdrop-blur-md;
+        @apply flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden;
     }
 
     /** Cartão claro (listagens, formulários) */
