@@ -118,7 +118,7 @@ class Nr1CampaignMethodDefaultTest extends TestCase
         $passegV11 = $this->inPasseg(fn () => SurveyTemplate::query()->create(['title' => self::V11_TITLE, 'is_active' => true])->id);
 
         $owner = User::factory()->talentsOwner()->mfaVerified()->create();
-        $this->actingAsMfa($owner)->post(route('admin.companies.store'), ['name' => 'Nova Talents', 'contact_email' => 'nova@exemplo.test'])->assertSessionHasNoErrors();
+        $this->actingAsMfa($owner)->post(route('admin.companies.store'), ['name' => 'Nova Talents', 'contact_email' => 'nova@exemplo.test', 'modules' => ['nr1' => true]])->assertSessionHasNoErrors();
         $company = Company::query()->where('name', 'Nova Talents')->sole();
         $this->assertSame([$v11->id], $company->surveyTemplates()->pluck('survey_templates.id')->all());
 
@@ -132,7 +132,7 @@ class Nr1CampaignMethodDefaultTest extends TestCase
 
         // PASSEG: empresa nova também sai com o V11 do catálogo dela.
         $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
-        $this->actingAsMfa($passegOwner)->post('/passeg/admin/companies', ['name' => 'Nova PASSEG', 'contact_email' => 'passeg@exemplo.test'])->assertSessionHasNoErrors();
+        $this->actingAsMfa($passegOwner)->post('/passeg/admin/companies', ['name' => 'Nova PASSEG', 'contact_email' => 'passeg@exemplo.test', 'modules' => ['nr1' => true]])->assertSessionHasNoErrors();
         $this->assertSame([$passegV11], $this->inPasseg(
             fn () => Company::query()->where('name', 'Nova PASSEG')->sole()->surveyTemplates()->pluck('survey_templates.id')->all(),
         ));
