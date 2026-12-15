@@ -1,9 +1,14 @@
 <script setup>
 import PaginationBar from '@/Components/PaginationBar.vue';
-import TableEmptyRow from '@/Components/TableEmptyRow.vue';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
+import UiBadge from '@/Components/Ui/UiBadge.vue';
+import UiButton from '@/Components/Ui/UiButton.vue';
+import UiCard from '@/Components/Ui/UiCard.vue';
+import UiEmptyState from '@/Components/Ui/UiEmptyState.vue';
+import UiPageHeader from '@/Components/Ui/UiPageHeader.vue';
+import UiTable from '@/Components/Ui/UiTable.vue';
 import { formatCnpj } from '@/utils/formatCnpj';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
@@ -53,122 +58,91 @@ const submit = () => {
 
     <AdminLayout>
         <template #header>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 class="text-xl font-semibold leading-tight text-gray-900">Empresas</h2>
-                <Link
-                    :href="route('admin.companies.create')"
-                    class="rounded-md bg-talents-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-talents-700"
-                >
-                    Nova empresa
-                </Link>
-            </div>
+            <UiPageHeader kicker="Clientes" title="Empresas" :subtitle="`${companies.total ?? companies.data.length} empresas cadastradas`">
+                <UiButton variant="light" :href="route('admin.companies.create')">Nova empresa</UiButton>
+            </UiPageHeader>
         </template>
 
         <form class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center" @submit.prevent="submit">
-            <TextInput v-model="form.search" class="w-full max-w-md" placeholder="Buscar por nome ou CNPJ" />
+            <TextInput v-model="form.search" class="w-full max-w-md" placeholder="Buscar por nome ou CNPJ" aria-label="Buscar por nome ou CNPJ" />
             <PrimaryButton type="submit" class="shrink-0 justify-center">Filtrar</PrimaryButton>
         </form>
 
-        <div class="surface-card overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="min-w-full border-collapse text-sm text-slate-900">
-                    <thead class="bg-slate-50">
-                        <tr class="border-b border-slate-200">
-                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-700">
-                                Nome
-                            </th>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-700">
-                                CNPJ
-                            </th>
-                            <th
-                                scope="col"
-                                class="min-w-[12rem] max-w-[18rem] px-4 py-3 text-left font-medium text-slate-700"
-                            >
-                                Segmento
-                            </th>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-700">
-                                Ativa
-                            </th>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-left font-medium text-slate-700">
-                                Cadastro
-                            </th>
-                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-700">
-                                Ações
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="c in companies.data"
-                            :key="c.id"
-                            class="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/70"
-                        >
-                            <td class="max-w-[16rem] px-4 py-3 align-middle">
-                                <p class="truncate font-medium text-slate-900" :title="c.name">
-                                    {{ c.name }}
-                                </p>
+        <UiCard flush>
+            <UiEmptyState v-if="!companies.data.length" title="Nenhuma empresa encontrada." description="Ajuste a busca ou cadastre uma nova empresa." />
+
+            <template v-else>
+                <!-- Tela larga: tabela. Celular: um cartão por empresa. -->
+                <div class="hidden md:block">
+                    <UiTable>
+                        <template #head>
+                            <tr>
+                                <th scope="col">Nome</th>
+                                <th scope="col">CNPJ</th>
+                                <th scope="col">Segmento</th>
+                                <th scope="col">Ativa</th>
+                                <th scope="col">Cadastro</th>
+                                <th scope="col" class="text-right">Ações</th>
+                            </tr>
+                        </template>
+                        <tr v-for="c in companies.data" :key="c.id">
+                            <td class="max-w-[16rem]">
+                                <p class="truncate font-semibold" :title="c.name">{{ c.name }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3 align-middle">
-                                <span class="font-mono text-[13px] tabular-nums text-slate-700">
-                                    {{ formatCnpj(c.cnpj) || '—' }}
-                                </span>
+                            <td class="whitespace-nowrap tabular-nums">{{ formatCnpj(c.cnpj) || '—' }}</td>
+                            <td class="max-w-[14rem]">
+                                <p class="truncate" :title="c.segment || undefined">{{ c.segment || '—' }}</p>
                             </td>
-                            <td class="min-w-[12rem] max-w-[18rem] px-4 py-3 align-middle">
-                                <p class="truncate text-slate-600" :title="c.segment || undefined">
-                                    {{ c.segment || '—' }}
-                                </p>
+                            <td><UiBadge :tone="c.is_active ? 'success' : 'neutral'">{{ c.is_active ? 'Sim' : 'Não' }}</UiBadge></td>
+                            <td>
+                                <UiBadge :tone="hasPendingRegistration(c.id) ? 'warning' : 'success'">
+                                    {{ hasPendingRegistration(c.id) ? 'Aguarda cadastro' : 'Concluído' }}
+                                </UiBadge>
                             </td>
-                            <td class="whitespace-nowrap px-4 py-3 align-middle">
-                                <span
-                                    class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1"
-                                    :class="
-                                        c.is_active
-                                            ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
-                                            : 'bg-slate-100 text-slate-600 ring-slate-200'
-                                    "
-                                >
-                                    {{ c.is_active ? 'Sim' : 'Não' }}
-                                </span>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-3 align-middle">
-                                <span
-                                    v-if="hasPendingRegistration(c.id)"
-                                    class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200"
-                                >
-                                    Aguarda cadastro
-                                </span>
-                                <span
-                                    v-else
-                                    class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200"
-                                >
-                                    Concluído
-                                </span>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-3 align-middle text-right">
-                                <div class="inline-flex items-center justify-end gap-3">
-                                    <Link
-                                        :href="route('admin.companies.show', c.id)"
-                                        class="font-medium text-talents-700 hover:underline"
-                                    >
-                                        Ver
-                                    </Link>
-                                    <button
+                            <td class="text-right">
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    <UiButton variant="ghost" small :href="route('admin.companies.show', c.id)">Ver</UiButton>
+                                    <UiButton
                                         v-if="hasPendingRegistration(c.id)"
-                                        type="button"
-                                        class="font-medium text-amber-700 hover:underline disabled:opacity-50"
+                                        variant="secondary"
+                                        small
                                         :disabled="resendingId === c.id"
                                         @click="resendInvitation(c)"
                                     >
                                         {{ resendingId === c.id ? 'Enviando…' : 'Reenviar convite' }}
-                                    </button>
+                                    </UiButton>
                                 </div>
                             </td>
                         </tr>
-                        <TableEmptyRow v-if="!companies.data.length" :colspan="6" message="Nenhuma empresa encontrada." />
-                    </tbody>
-                </table>
-            </div>
+                    </UiTable>
+                </div>
+
+                <ul class="divide-y divide-slate-200 md:hidden">
+                    <li v-for="c in companies.data" :key="c.id" class="space-y-2 p-4">
+                        <p class="font-semibold">{{ c.name }}</p>
+                        <p class="text-xs text-slate-600">{{ formatCnpj(c.cnpj) || '—' }}<template v-if="c.segment"> · {{ c.segment }}</template></p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <UiBadge :tone="c.is_active ? 'success' : 'neutral'">{{ c.is_active ? 'Ativa' : 'Inativa' }}</UiBadge>
+                            <UiBadge :tone="hasPendingRegistration(c.id) ? 'warning' : 'success'">
+                                {{ hasPendingRegistration(c.id) ? 'Aguarda cadastro' : 'Concluído' }}
+                            </UiBadge>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <UiButton variant="secondary" small :href="route('admin.companies.show', c.id)">Ver</UiButton>
+                            <UiButton
+                                v-if="hasPendingRegistration(c.id)"
+                                variant="secondary"
+                                small
+                                :disabled="resendingId === c.id"
+                                @click="resendInvitation(c)"
+                            >
+                                {{ resendingId === c.id ? 'Enviando…' : 'Reenviar convite' }}
+                            </UiButton>
+                        </div>
+                    </li>
+                </ul>
+            </template>
             <PaginationBar :paginator="companies" />
-        </div>
+        </UiCard>
     </AdminLayout>
 </template>

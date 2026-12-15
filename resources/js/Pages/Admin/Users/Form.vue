@@ -164,14 +164,14 @@ const submit = () => {
                     <div class="flex flex-wrap gap-2">
                         <button
                             type="button"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            class="ui-btn ui-btn--secondary ui-btn--sm"
                             @click="grantAll"
                         >
                             Marcar tudo
                         </button>
                         <button
                             type="button"
-                            class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            class="ui-btn ui-btn--secondary ui-btn--sm"
                             @click="clearAll"
                         >
                             Limpar

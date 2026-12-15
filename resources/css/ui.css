@@ -403,6 +403,10 @@
 
 /* ===== Escopo do sistema (html[data-ui]) ===== */
 
+/* O html também leva o fundo claro: conteúdo mais alto que a janela não cai em branco. */
+html[data-ui] {
+    background-color: rgb(var(--ui-bg));
+}
 [data-ui] body {
     color: rgb(var(--ui-ink));
 }
