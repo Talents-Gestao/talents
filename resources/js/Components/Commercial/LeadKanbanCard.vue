@@ -41,7 +41,7 @@ const qualifiedClass = computed(() => {
 
         <div class="pl-3.5 pr-3 pt-3 pb-3">
             <div class="min-w-0">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-sky-600/80">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-sky-700">
                     {{ lead.code }}
                 </p>
                 <h4
