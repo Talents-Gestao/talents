@@ -51,6 +51,8 @@ return [
             'src' => 'videos/colaborador.mp4',
             'poster' => 'videos/colaborador.jpg',
             'captions' => null,
+            // Vídeo provisório: enquanto as 7 perguntas não estão prontas, o link vai direto para a pesquisa NR-1 sem ele.
+            'provisional' => true,
         ],
         // TEXTO PROVISÓRIO: as perguntas do colaborador ainda não foram enviadas pela gestão. Trocar antes de ir à main.
         'intro' => '[TEXTO PROVISÓRIO] Considere os últimos meses e responda com base no que você viveu no seu trabalho.',

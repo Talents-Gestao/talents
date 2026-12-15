@@ -16,6 +16,8 @@ const props = defineProps({
     flow: { type: Object, required: true },
     /** Pesquisa NR-1 da campanha aberta (próxima etapa); nulo quando não há campanha aberta. */
     survey_url: { type: String, default: null },
+    /** Só o vídeo, enquanto as 7 perguntas não estão prontas: ao terminar, segue para a pesquisa NR-1. */
+    video_only: { type: Boolean, default: false },
 });
 
 const page = usePage();
@@ -40,7 +42,7 @@ const dispatch = (event) => {
 
 onMounted(() => {
     try {
-        alreadyAnswered.value = window.localStorage.getItem(doneKey.value) === '1';
+        alreadyAnswered.value = !props.video_only && window.localStorage.getItem(doneKey.value) === '1';
     } catch {
         alreadyAnswered.value = false;
     }
@@ -65,6 +67,12 @@ function submit(payload) {
         onError: (errors) => dispatch({ type: 'error', message: Object.values(errors)[0] }),
         onFinish: () => dispatch({ type: 'finish' }),
     });
+}
+
+function goToSurvey() {
+    if (props.survey_url) {
+        window.location.assign(props.survey_url);
+    }
 }
 
 function closeSuccess() {
@@ -125,6 +133,7 @@ function closeSuccess() {
             :submitting="submitting"
             :error-message="errorMessage"
             @submit="submit"
+            @video-done="goToSurvey"
         />
     </div>
 </template>

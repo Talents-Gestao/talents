@@ -61,6 +61,33 @@ final class PerceptionQuestionnaire
         return true;
     }
 
+    /** Verdadeiro quando o público tem vídeo e ele não está marcado como provisório (`video.provisional`). */
+    public static function hasFinalVideo(string $audience): bool
+    {
+        $video = self::video($audience);
+
+        return ! empty($video['src']) && empty($video['provisional']);
+    }
+
+    /**
+     * Só o vídeo do fluxo, sem enunciado nem perguntas: o colaborador assiste e segue para a pesquisa NR-1 enquanto as
+     * 7 perguntas não estão prontas.
+     *
+     * @return array<string, mixed>
+     */
+    public static function videoOnlyPayload(string $audience): array
+    {
+        return ['audience' => $audience, 'video' => self::payload($audience)['video'], 'intro' => '', 'questions' => [], 'scale' => []];
+    }
+
+    /** @return array<string, mixed> */
+    private static function video(string $audience): array
+    {
+        self::assertAudience($audience);
+
+        return (array) config("perception.{$audience}.video_by_tenant.".TenantManager::currentKey(), config("perception.{$audience}.video", []));
+    }
+
     /**
      * Dados do fluxo para a tela: vídeo, enunciado, perguntas e escala.
      *
@@ -69,7 +96,7 @@ final class PerceptionQuestionnaire
     public static function payload(string $audience): array
     {
         self::assertAudience($audience);
-        $video = (array) config("perception.{$audience}.video_by_tenant.".TenantManager::currentKey(), config("perception.{$audience}.video", []));
+        $video = self::video($audience);
         $asset = fn (?string $path) => $path ? asset($path) : null;
 
         return [

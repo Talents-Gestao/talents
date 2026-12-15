@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Página pública dos colaboradores pelo link da empresa (PRD 7.14). Anônima: não pede nem guarda nome, e-mail, IP,
@@ -28,21 +29,36 @@ class PublicEmployeeController extends Controller
         private readonly PerceptionJourney $journey,
     ) {}
 
-    public function show(string $token): Response
+    public function show(string $token): Response|HttpResponse
     {
         $link = $this->links->findActiveOrFail($token);
+        // Próxima etapa: o navegador segue para a pesquisa NR-1. O servidor não guarda ligação entre as 7 respostas e as
+        // da pesquisa (PRD 7.14); nulo quando não há campanha aberta.
+        $surveyUrl = $this->journey->employeeUrl($this->journey->activeSurvey($link->company));
 
-        // Textos ainda não aprovados nunca chegam ao colaborador: nem vídeo nem perguntas, só a página de espera.
+        // 7 perguntas ainda com texto provisório: o colaborador não as vê e vai direto para a pesquisa NR-1 (com o vídeo
+        // antes, só se ele for final). Sem campanha aberta, só o aviso de que a pesquisa ainda não abriu.
         if (! PerceptionQuestionnaire::isReady(PerceptionQuestionnaire::EMPLOYEE)) {
-            return Inertia::render('Perception/Preparing', ['company' => $this->companyPayload($link)]);
+            if ($surveyUrl === null) {
+                return Inertia::render('Perception/SurveyNotOpen', ['company' => $this->companyPayload($link)]);
+            }
+            if (! PerceptionQuestionnaire::hasFinalVideo(PerceptionQuestionnaire::EMPLOYEE)) {
+                return Inertia::location($surveyUrl);
+            }
+
+            return Inertia::render('Perception/Employee', [
+                'token' => $token,
+                'company' => $this->companyPayload($link),
+                'survey_url' => $surveyUrl,
+                'video_only' => true,
+                'flow' => PerceptionQuestionnaire::videoOnlyPayload(PerceptionQuestionnaire::EMPLOYEE),
+            ]);
         }
 
         return Inertia::render('Perception/Employee', [
             'token' => $token,
             'company' => $this->companyPayload($link),
-            // Próxima etapa: o navegador segue para a pesquisa NR-1 depois das 7 perguntas. O servidor não guarda ligação
-            // entre as duas respostas (PRD 7.14); nulo quando não há campanha aberta.
-            'survey_url' => $this->journey->employeeUrl($this->journey->activeSurvey($link->company)),
+            'survey_url' => $surveyUrl,
             'flow' => PerceptionQuestionnaire::payload(PerceptionQuestionnaire::EMPLOYEE) + [
                 'submit_url' => route('perception.employee.store', ['token' => $token]),
             ],

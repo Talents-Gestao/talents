@@ -491,14 +491,27 @@ class PerceptionJourneyTest extends TestCase
         $this->assertSame(1, SurveyResponse::query()->count());
     }
 
-    public function test_provisional_employee_texts_block_the_page_and_the_post_and_hide_the_survey_url(): void
+    public function test_provisional_employee_texts_go_straight_to_the_survey_and_refuse_the_post(): void
     {
         $fx = $this->createSurveyFixture();
         $token = $this->employeeToken($fx->company);
-        config(['perception.employee.questions.0.text' => '[TEXTO PROVISÓRIO] Pergunta']);
+        config(['perception.employee.questions.0.text' => '[TEXTO PROVISÓRIO] Pergunta', 'perception.employee.video.provisional' => true]);
+        $surveyUrl = route('survey.public', ['token' => $fx->survey->public_token]);
 
-        $this->get("/colaboradores/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('Perception/Preparing')->missing('flow')->missing('survey_url'));
+        // Vídeo provisório: direto para a pesquisa de 39 perguntas, pelo mesmo endereço do fim das 7 perguntas.
+        $this->get("/colaboradores/{$token}")->assertRedirect($surveyUrl);
+
+        // Vídeo final: só o vídeo (sem enunciado, perguntas nem escala) e, ao terminar, a pesquisa.
+        config(['perception.employee.video.provisional' => false]);
+        $response = $this->get("/colaboradores/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Perception/Employee')
+            ->where('video_only', true)
+            ->where('survey_url', $surveyUrl)
+            ->where('flow.questions', [])
+            ->where('flow.intro', '')
+            ->where('flow.video.src', asset('videos/colaborador.mp4')));
+        $this->assertStringNotContainsString('PROVIS', (string) $response->getContent());
+
         $this->post("/colaboradores/{$token}", $this->sevenAnswers())->assertSessionHasErrors('answers');
         $this->assertSame(0, DB::table('perception_employee_responses')->count());
     }

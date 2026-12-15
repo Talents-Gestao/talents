@@ -56,8 +56,9 @@ class PerceptionWelcomeTest extends TestCase
         ]);
     }
 
-    // ---- Questionário em preparação ----------------------------------------------------------------------------------
+    // ---- 7 perguntas ainda provisórias ----------------------------------------------------------------------------------
 
+    /** Sem campanha aberta: nem perguntas nem «Questionário em preparação», só o aviso de que a pesquisa não abriu. */
     public function test_provisional_texts_never_reach_the_employee_in_either_tenant(): void
     {
         $paths = [
@@ -71,9 +72,10 @@ class PerceptionWelcomeTest extends TestCase
             foreach ($paths as $path) {
                 $response = $this->get($path)->assertOk()
                     ->assertInertia(fn ($page) => $page
-                        ->component('Perception/Preparing')
+                        ->component('Perception/SurveyNotOpen')
                         ->missing('flow')
                         ->missing('token'));
+                $this->assertStringNotContainsString('Questionário em preparação', (string) $response->getContent());
                 $this->assertStringNotContainsString('PROVIS', (string) $response->getContent());
 
                 // O erro é lido na própria resposta: a sessão de cada inquilino é separada.
