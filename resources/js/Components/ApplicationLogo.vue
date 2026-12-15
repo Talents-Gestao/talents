@@ -12,7 +12,7 @@ defineOptions({ inheritAttrs: false });
         v-bind="$attrs"
         :src="$orgLogo"
         :alt="$org"
-        class="block h-auto w-auto object-contain"
+        class="block w-auto max-w-full object-contain"
     />
     <span
         v-else

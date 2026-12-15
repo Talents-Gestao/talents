@@ -29,7 +29,8 @@ final class CreateSurveyCampaign
     }
 
     /**
-     * Modelos ativos vinculados à empresa; o do instrumento atual (V11, 39 itens) vem no topo.
+     * Modelos ativos vinculados à empresa; o do instrumento atual (V11, 39 itens) vem no topo e os demais levam
+     * «(modelo anterior)» no título (só na lista: o título gravado não muda).
      *
      * @return Collection<int, SurveyTemplate>
      */
@@ -39,8 +40,30 @@ final class CreateSurveyCampaign
             ->whereHas('companies', fn ($q) => $q->where('companies.id', $companyId))
             ->where('is_active', true)
             ->get(['id', 'title', 'description'])
+            ->each(function (SurveyTemplate $template) {
+                if (! self::isCurrentInstrument($template)) {
+                    $template->title .= ' (modelo anterior)';
+                }
+            })
             ->sortBy(fn (SurveyTemplate $template) => self::isCurrentInstrument($template) ? 0 : 1)
             ->values();
+    }
+
+    /**
+     * Modelos ativos do instrumento atual (V11, 39 itens) do inquilino corrente: vão para toda empresa nova, para o
+     * padrão da criação de campanha existir também na PASSEG.
+     *
+     * @return list<int>
+     */
+    public static function currentInstrumentTemplateIds(): array
+    {
+        return SurveyTemplate::query()
+            ->where('is_active', true)
+            ->get(['id', 'title'])
+            ->filter(fn (SurveyTemplate $template) => self::isCurrentInstrument($template))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /** @param Collection<int, SurveyTemplate> $templates */
