@@ -43,11 +43,11 @@ const hasCampaignBar = computed(() => (props.context.survey && !props.context.co
         <!-- Linha 1: identificação (o nome da empresa é o destaque) e o voltar discreto -->
         <div class="n1-header-row">
             <div class="n1-header-main">
-                <CompanyAvatar v-if="!context.collaborator && context.company" :name="context.company.name" />
+                <CompanyAvatar v-if="!context.collaborator && context.company" :name="context.company.name" :passeg="context.company.passeg ?? null" />
                 <CompanyAvatar v-else name="NR" />
                 <div class="n1-header-titles">
                     <div class="n1-header-eyebrow">NR-1 · Pesquisa psicossocial</div>
-                    <div class="n1-header-title" :title="title">{{ title }}</div>
+                    <div class="n1-header-title" :title="title">{{ title }}<span v-if="context.company?.passeg && !context.collaborator" class="ui-origin-badge ui-origin--passeg n1-header-seal">PASSEG</span></div>
                     <div v-if="contextLine" class="n1-header-context">{{ contextLine }}</div>
                 </div>
             </div>

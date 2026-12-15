@@ -5,6 +5,8 @@ import { computed } from 'vue';
 const props = defineProps({
     name: { type: String, required: true },
     size: { type: Number, default: 46 },
+    /** Marcação «Cliente PASSEG» (admin da Talents): true = verde, false = roxo; nulo = cor padrão da marca. */
+    passeg: { type: Boolean, default: null },
 });
 
 const initials = computed(() => {
@@ -16,7 +18,7 @@ const initials = computed(() => {
 </script>
 
 <template>
-    <span class="n1-avatar" :style="{ width: size + 'px', height: size + 'px', fontSize: Math.round(size * 0.38) + 'px' }" aria-hidden="true">
+    <span class="n1-avatar" :class="passeg === null ? '' : (passeg ? 'n1-avatar--passeg' : 'n1-avatar--talents')" :style="{ width: size + 'px', height: size + 'px', fontSize: Math.round(size * 0.38) + 'px' }" aria-hidden="true">
         {{ initials }}
     </span>
 </template>

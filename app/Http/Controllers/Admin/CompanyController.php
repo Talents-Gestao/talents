@@ -21,12 +21,14 @@ use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
 use App\Support\Companies\CompanyAdminAccount;
 use App\Support\Companies\CompanyModuleAccess;
+use App\Support\Companies\PassegMark;
 use App\Support\EmailAddress;
 use App\Support\Hiring\CompanyContactsPayload;
 use App\Support\WorkspaceManager;
 use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantAccessProvisioner;
 use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,10 +52,16 @@ class CompanyController extends Controller
 
     public function index(Request $request, CrossTenantReader $reader): Response
     {
-        // A Talents também lista os clientes da PASSEG (somente leitura); filtro «Origem»: todas, própria ou PASSEG.
+        // A Talents também lista os clientes da PASSEG (somente leitura). Filtro «Origem»: todas, Talents ou PASSEG; a cor
+        // vem só da marcação «Cliente PASSEG» (empresa marcada ou lida da PASSEG = PASSEG; as demais = Talents).
         $readsForeign = $reader->allowedFor($request->user());
         $origin = $readsForeign ? (string) $request->query('origem', 'all') : 'own';
-        $q = ($readsForeign ? $reader->companiesQuery($origin === 'talents' ? 'own' : $origin) : Company::query())->orderBy('name');
+        $q = ($readsForeign ? $reader->companiesQuery('all') : Company::query())->orderBy('name');
+        if ($readsForeign && $origin === 'passeg') {
+            $q->where(fn ($w) => $w->where('companies.tenant_key', '!=', TenantManager::currentKey())->orWhere('companies.is_passeg_client', true));
+        } elseif ($readsForeign && $origin === 'talents') {
+            $q->where('companies.tenant_key', TenantManager::currentKey())->where('companies.is_passeg_client', false);
+        }
 
         if ($request->filled('search')) {
             $s = $request->string('search');
@@ -64,8 +72,9 @@ class CompanyController extends Controller
         }
 
         $companies = $q->paginate(15)->withQueryString();
-        $companies->getCollection()->each(function (Company $company) use ($reader) {
+        $companies->getCollection()->each(function (Company $company) use ($reader, $readsForeign) {
             $origin = $reader->originOf($company);
+            $marked = $origin !== 'own' || (bool) $company->getAttribute('is_passeg_client');
             if ($origin !== 'own') {
                 // Cliente de outro inquilino: só a identificação da linha (sem contatos, endereço nem credenciais).
                 $company->setRawAttributes(Arr::only($company->getAttributes(), ['id', 'name', 'cnpj', 'segment', 'is_active']));
@@ -75,6 +84,10 @@ class CompanyController extends Controller
                 'label' => $reader->label($origin),
                 'url' => route('admin.companies.foreign.show', $company->id),
             ]);
+            // Só para a equipe da Talents: a cor e o selo «PASSEG» da linha.
+            if ($readsForeign) {
+                $company->setAttribute('passeg_client', $marked);
+            }
         });
 
         // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa (só os próprios).
@@ -196,6 +209,8 @@ class CompanyController extends Controller
 
         $payload = [
             'company' => $company,
+            // Cor e selo «PASSEG» do cabeçalho; nulo fora do admin da Talents (nada muda lá).
+            'passegClient' => PassegMark::visibleTo($request->user()) ? (bool) $company->is_passeg_client : null,
             'tab' => $tab,
             'rhidConfigured' => $company->rhidConfigured(),
             'rhidEnabled' => $company->hasRhidEnabled(),
@@ -300,6 +315,9 @@ class CompanyController extends Controller
 
         return Inertia::render('Admin/Companies/Edit', [
             'company' => $company,
+            // Marcação visual interna: só a equipe da Talents vê e altera.
+            'canMarkPasseg' => PassegMark::visibleTo(request()->user()),
+            'passegClient' => (bool) $company->is_passeg_client,
             'activePlanId' => $activePlanId,
             'plans' => $plans,
             'moduleOptions' => CompanyModuleAccess::options(),
@@ -361,6 +379,7 @@ class CompanyController extends Controller
             'brand_name' => ['nullable', 'string', 'max:255'],
             'brand_primary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'brand_secondary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'is_passeg_client' => ['sometimes', 'boolean'],
         ], [
             'portal_slug.unique' => 'Este identificador de portal já está em uso.',
             'portal_slug.regex' => 'Use apenas letras minúsculas, números e hífens.',
@@ -371,6 +390,11 @@ class CompanyController extends Controller
 
         $planId = $data['plan_id'] ?? null;
         unset($data['plan_id']);
+
+        // «Cliente PASSEG» é organização visual interna: só a equipe da Talents grava; para os demais o campo é ignorado.
+        if (! PassegMark::visibleTo($request->user())) {
+            unset($data['is_passeg_client']);
+        }
 
         if (isset($data['address_state'])) {
             $data['address_state'] = strtoupper($data['address_state']);

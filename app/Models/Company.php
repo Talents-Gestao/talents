@@ -46,6 +46,7 @@ class Company extends Model
         'tax_regime',
         'employee_count_estimate',
         'is_active',
+        'is_passeg_client',
         'complaints_public_token',
         'rhid_base_url',
         'rhid_email',
@@ -71,7 +72,9 @@ class Company extends Model
     ];
 
     // logo_path e logo_disk: colunas sem uso (o logo da empresa foi removido); ficam no banco e fora do payload.
+    // is_passeg_client: marcação visual interna da Talents; fora do payload e só entra pelas telas do admin da Talents.
     protected $hidden = [
+        'is_passeg_client',
         'rhid_password',
         'logo_path',
         'logo_disk',
@@ -83,6 +86,7 @@ class Company extends Model
         return [
             'collective_bargaining_month' => 'integer',
             'is_active' => 'boolean',
+            'is_passeg_client' => 'boolean',
             'rhid_password' => 'encrypted',
             'strategic_calendar_access' => 'boolean',
             'tasks_access' => 'boolean',

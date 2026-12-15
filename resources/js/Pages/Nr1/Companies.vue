@@ -26,11 +26,10 @@ const creating = ref(false);
 
 // Origem do cadastro (só quando a tela lista mais de uma: a Talents vendo também os clientes da PASSEG).
 const origin = ref('todas');
-const origins = computed(() => {
-    const seen = new Map();
-    (props.companies ?? []).forEach((company) => company.origin && seen.set(company.origin.key, company.origin.label));
-    return seen.size > 1 ? [...seen].map(([key, label]) => ({ key, label })) : [];
-});
+// A cor vem só da marcação «Cliente PASSEG»; o filtro e a legenda aparecem sempre que a tela traz essa marcação (admin da Talents).
+const origins = computed(() => ((props.companies ?? []).some((company) => company.origin)
+    ? [{ key: 'talents', label: 'Talents' }, { key: 'passeg', label: 'PASSEG' }]
+    : []));
 const filtered = computed(() =>
     filterCompanies(props.companies ?? [], { term: term.value, filter: filter.value }).filter(
         (company) => origin.value === 'todas' || company.origin?.key === origin.value,

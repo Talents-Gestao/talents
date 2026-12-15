@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Psychosocial\ReviewRoundService;
 use App\Services\PsychosocialDashboardBuilder;
 use App\Services\SurveyPublicEntry;
+use App\Support\Companies\PassegMark;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\Nr1ServiceCards;
 use App\Support\Nr1Shell\Nr1CampaignStart;
@@ -214,7 +215,7 @@ class ShellController extends Controller
             // Só o que o inquilino dono já publicou: campanha fora do gate não existe aqui.
             $survey = SurveyPublicationGate::scopeVisible(Survey::query()->where('company_id', $own->id))->findOrFail($campanha);
 
-            return $this->clientViewPayload($request, $pages, $own, $survey, $section);
+            return $this->clientViewPayload($request, $pages, $own, $survey, $section, passeg: true);
         });
 
         return response()->json($payload);
@@ -225,7 +226,7 @@ class ShellController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function clientViewPayload(Request $request, Nr1ShellPageData $pages, Company $company, Survey $survey, string $section): array
+    private function clientViewPayload(Request $request, Nr1ShellPageData $pages, Company $company, Survey $survey, string $section, ?bool $passeg = null): array
     {
         $viewer = Nr1ShellPreview::viewerFor($company);
         $asClient = Nr1ShellPreview::requestAs($request, $viewer);
@@ -247,7 +248,8 @@ class ShellController extends Controller
             'current' => $section,
             'published' => $published,
             'context' => [
-                'company' => ['id' => $company->id, 'name' => $company->name],
+                // Só o painel somente leitura de cliente lido da PASSEG leva a cor (verde); a prévia «como o cliente» não.
+                'company' => ['id' => $company->id, 'name' => $company->name] + ($passeg === null ? [] : ['passeg' => $passeg]),
                 'survey' => [
                     'id' => $survey->id,
                     'title' => $survey->title,
@@ -483,7 +485,10 @@ class ShellController extends Controller
         $insufficient = $survey !== null && $this->sampleHidden($survey, (int) $respondents, $profile);
 
         return [
-            'company' => $context->company ? ['id' => $context->company->id, 'name' => $context->company->name] : null,
+            'company' => $context->company ? ['id' => $context->company->id, 'name' => $context->company->name] + (
+                // Selo «PASSEG» e cor do avatar do cabeçalho: só no admin da Talents, pela marcação da empresa.
+                PassegMark::visibleTo(auth()->user()) ? ['passeg' => (bool) $context->company->is_passeg_client] : []
+            ) : null,
             'survey' => $survey ? [
                 'id' => $survey->id,
                 'title' => $survey->title,

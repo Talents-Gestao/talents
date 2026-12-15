@@ -154,8 +154,11 @@ const onKeydown = async (event) => {
                             <span class="block text-xs text-slate-600">{{ company.campaigns ? campaignsLabel(company.campaigns) : 'Sem campanha' }}</span>
                             <span v-if="company.activeCampaign" class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">Já tem campanha ativa</span>
                             <span v-if="company.managedBy" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                                <span class="ui-origin-badge">{{ company.origin?.label }}</span>
+                                <span class="ui-origin-badge">PASSEG</span>
                                 {{ company.managedBy }}: a campanha é criada no painel dela.
+                            </span>
+                            <span v-else-if="company.origin?.key === 'passeg'" class="mt-1 block">
+                                <span class="ui-origin-badge">PASSEG</span>
                             </span>
                             <span v-else-if="!company.href" class="mt-1 block text-xs text-amber-800">
                                 <strong>Sem modelo vinculado.</strong> Vincule um na ficha da empresa, em «Mapeamentos disponíveis».

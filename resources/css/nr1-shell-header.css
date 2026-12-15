@@ -60,6 +60,21 @@
     box-shadow: 0 6px 14px rgb(var(--brand-61367d) / 0.22);
     overflow: hidden;
 }
+/* Marcação «Cliente PASSEG» (só no admin da Talents): avatar verde ou roxo e selo, pelos tokens de origem. */
+.nr1-shell .n1-avatar--passeg {
+    background: rgb(var(--ui-origin-passeg));
+    color: rgb(var(--ui-origin-passeg-ink));
+    box-shadow: none;
+}
+.nr1-shell .n1-avatar--talents {
+    background: rgb(var(--ui-origin-talents));
+    color: rgb(var(--ui-origin-talents-ink));
+    box-shadow: none;
+}
+.nr1-shell .n1-header-seal {
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
 .nr1-shell .n1-header-titles {
     flex: 1 1 auto;
     min-width: 0;

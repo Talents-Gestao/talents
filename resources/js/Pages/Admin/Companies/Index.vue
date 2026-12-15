@@ -25,7 +25,8 @@ const props = defineProps({
 
 // Ficha: a própria ou, para cliente de outro inquilino, a ficha somente leitura.
 const showUrl = (company) => company.origin?.url ?? route('admin.companies.show', company.id);
-const originClass = (company) => `ui-origin--${company.origin?.key ?? 'talents'}`;
+// Cor e selo só pela marcação «Cliente PASSEG» (empresa marcada ou cadastro lido da PASSEG = PASSEG).
+const originClass = (company) => `ui-origin--${company.passeg_client ? 'passeg' : 'talents'}`;
 
 const pendingRegistrationIdSet = new Set(props.pendingRegistrationIds.map((id) => Number(id)));
 
@@ -110,7 +111,7 @@ const submit = () => {
                                 <p class="flex items-center gap-2" :class="originClass(c)">
                                     <span v-if="origins.length" class="ui-origin-dot shrink-0" aria-hidden="true" />
                                     <span class="truncate font-semibold" :title="c.name">{{ c.name }}</span>
-                                    <span v-if="c.origin" class="ui-origin-badge shrink-0">{{ c.origin.label }}</span>
+                                    <span v-if="c.passeg_client" class="ui-origin-badge shrink-0">PASSEG</span>
                                 </p>
                                 <p v-if="c.origin" class="mt-0.5 text-xs text-slate-600">{{ managedByLabel }} · somente leitura</p>
                             </td>
@@ -148,7 +149,7 @@ const submit = () => {
                         <p class="flex flex-wrap items-center gap-2" :class="originClass(c)">
                             <span v-if="origins.length" class="ui-origin-dot shrink-0" aria-hidden="true" />
                             <span class="font-semibold">{{ c.name }}</span>
-                            <span v-if="c.origin" class="ui-origin-badge">{{ c.origin.label }}</span>
+                            <span v-if="c.passeg_client" class="ui-origin-badge">PASSEG</span>
                         </p>
                         <p v-if="c.origin" class="text-xs text-slate-600">{{ managedByLabel }} · somente leitura</p>
                         <p class="text-xs text-slate-600">{{ formatCnpj(c.cnpj) || '—' }}<template v-if="c.segment"> · {{ c.segment }}</template></p>
