@@ -59,9 +59,9 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
                     </Link>
                 </h3>
                 <p class="mt-0.5 text-xs text-slate-600">{{ campaignsLabel(company.campaigns) }}</p>
-                <p v-if="origin?.foreign" class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <span class="ui-origin-badge">{{ origin.label }}</span>
-                    <span class="text-[11px] text-slate-600">{{ origin.note }} · somente leitura</span>
+                <p v-if="origin?.key === 'passeg'" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span class="ui-origin-badge">PASSEG</span>
+                    <span v-if="origin.foreign" class="text-[11px] text-slate-600">{{ origin.note }} · somente leitura</span>
                 </p>
             </div>
             <ArrowRightIcon

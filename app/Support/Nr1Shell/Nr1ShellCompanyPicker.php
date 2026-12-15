@@ -9,10 +9,9 @@ use App\Models\PsychosocialReviewRound;
 use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
 use App\Models\User;
+use App\Support\Companies\PassegMark;
 use App\Support\SurveyPublicationGate;
 use App\Tenancy\CrossTenantReader;
-use App\Tenancy\TenantBrand;
-use App\Tenancy\TenantManager;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 
@@ -103,18 +102,20 @@ final class Nr1ShellCompanyPicker
     public static function cardsFor(?User $user): array
     {
         $reader = app(CrossTenantReader::class);
-        // A cor do cartão vem só da origem do cadastro (inquilino dono), também no painel do próprio inquilino.
-        $own = array_map(fn (array $card) => $card + [
-            'origin' => ['key' => TenantManager::currentKey(), 'label' => TenantBrand::name(), 'foreign' => false],
-        ], self::cards());
+        $cards = self::cards();
         if (! $reader->allowedFor($user)) {
-            return $own;
+            // Fora do admin da Talents (ex.: /passeg) o cartão segue como sempre: sem cor nem selo de origem.
+            return $cards;
         }
+
+        // A cor e o selo vêm só da marcação «Cliente PASSEG» da empresa (ou de ser cadastro lido da PASSEG).
+        $marked = PassegMark::markedAmong(array_column($cards, 'id'));
+        $own = array_map(fn (array $card) => $card + ['origin' => PassegMark::origin(isset($marked[$card['id']]))], $cards);
 
         $foreign = $reader->collectFromSources(fn (string $key) => array_map(
             fn (array $card) => $card + ['tenant' => $key],
             self::cards(onlyPublished: true),
-        ))->map(function (array $card) use ($reader) {
+        ))->map(function (array $card) {
             // Links montados fora do contexto do inquilino dono: levam ao painel somente leitura da Talents.
             $url = fn (?int $campaign = null) => route('nr1.foreign.show', array_filter(['empresa' => $card['id'], 'campanha' => $campaign]));
             $card['href'] = $url();
@@ -122,7 +123,7 @@ final class Nr1ShellCompanyPicker
                 $card['latest']['href'] = $url((int) $card['latest']['id']);
             }
             $card['others'] = array_map(fn (array $other) => ['href' => $url((int) $other['id'])] + $other, $card['others']);
-            $card['origin'] = ['key' => $card['tenant'], 'label' => $reader->label($card['tenant']), 'foreign' => true, 'note' => CrossTenantReader::MANAGED_BY];
+            $card['origin'] = PassegMark::origin(true, true) + ['note' => CrossTenantReader::MANAGED_BY];
             unset($card['tenant']);
 
             return $card;

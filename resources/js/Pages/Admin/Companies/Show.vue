@@ -31,6 +31,8 @@ import { confirmDialog } from '@/composables/useConfirmDialog';
 
 const props = defineProps({
     company: Object,
+    /** Marcação visual «Cliente PASSEG» (só no admin da Talents; nulo fora dele). */
+    passegClient: { type: Boolean, default: null },
     nr1ShellUrls: { type: Object, default: () => ({}) },
     tab: { type: String, default: 'empresa' },
     rhidConfigured: { type: Boolean, default: false },
@@ -323,13 +325,16 @@ const removeRegulation = async (id) => {
             <!-- Hero -->
             <section
                 class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-talents-800 via-talents-700 to-talents-600 p-6 text-white shadow-sm sm:p-8"
+                :class="passegClient === null ? '' : `ui-origin--${passegClient ? 'passeg' : 'talents'}`"
             >
+                <span v-if="passegClient !== null" class="ui-origin-stripe absolute inset-x-0 top-0 h-1.5" aria-hidden="true" />
                 <div class="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
                 <div class="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-start gap-4">
                             <div class="min-w-0 flex-1">
                                 <div class="flex flex-wrap items-center gap-2">
+                                    <span v-if="passegClient" class="ui-origin-badge">PASSEG</span>
                                     <span
                                         class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold"
                                         :class="

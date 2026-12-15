@@ -9,9 +9,8 @@ use App\Enums\PermissionAction;
 use App\Models\Company;
 use App\Models\Survey;
 use App\Models\User;
+use App\Support\Companies\PassegMark;
 use App\Tenancy\CrossTenantReader;
-use App\Tenancy\TenantBrand;
-use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
 
 /**
@@ -73,13 +72,14 @@ final class Nr1CampaignStart
     public static function companiesFor(User $user): array
     {
         $reader = app(CrossTenantReader::class);
-        $own = array_map(
-            fn (array $company) => $company + ['origin' => ['key' => TenantManager::currentKey(), 'label' => TenantBrand::name(), 'foreign' => false]],
-            self::companies(),
-        );
+        $companies = self::companies();
         if (! $reader->allowedFor($user)) {
-            return $own;
+            return $companies;
         }
+
+        // Cor e selo só pela marcação «Cliente PASSEG» (empresas lidas da PASSEG contam como PASSEG).
+        $marked = PassegMark::markedAmong(array_column($companies, 'id'));
+        $own = array_map(fn (array $company) => $company + ['origin' => PassegMark::origin(isset($marked[$company['id']]))], $companies);
 
         $foreign = $reader->collectFromSources(fn (string $key) => Company::query()
             ->where('is_active', true)
@@ -97,7 +97,7 @@ final class Nr1CampaignStart
                 'href' => null,
                 'companyUrl' => route('admin.companies.foreign.show', $company['id']),
                 'managedBy' => CrossTenantReader::MANAGED_BY,
-                'origin' => ['key' => $company['tenant'], 'label' => $reader->label($company['tenant']), 'foreign' => true],
+                'origin' => PassegMark::origin(true, true),
             ])
             ->all();
 

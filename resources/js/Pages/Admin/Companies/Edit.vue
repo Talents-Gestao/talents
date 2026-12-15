@@ -18,6 +18,9 @@ const props = defineProps({
     moduleOptions: { type: Array, default: () => [] },
     modules: { type: Object, default: () => ({}) },
     planModules: { type: Object, default: () => ({}) },
+    /** Marcação visual interna da Talents (só quem é da equipe vê e altera). */
+    canMarkPasseg: { type: Boolean, default: false },
+    passegClient: { type: Boolean, default: false },
 });
 
 const form = useForm({
@@ -37,6 +40,7 @@ const form = useForm({
     tax_regime: props.company.tax_regime ?? '',
     employee_count_estimate: props.company.employee_count_estimate,
     is_active: props.company.is_active,
+    is_passeg_client: Boolean(props.passegClient),
     modules: { ...props.modules },
     plan_id: props.activePlanId ?? null,
     portal_slug: props.company.portal_slug ?? '',
@@ -56,10 +60,13 @@ const onCnpjInput = (event) => {
 
 const submit = () => {
     form
-        .transform((data) => ({
-            ...data,
-            _method: 'put',
-        }))
+        .transform((data) => {
+            const body = { ...data, _method: 'put' };
+            // Marcação interna da Talents: quem não é da equipe nem a envia.
+            if (!props.canMarkPasseg) delete body.is_passeg_client;
+
+            return body;
+        })
         .post(route('admin.companies.update', props.company.id), {
             forceFormData: true,
         });
@@ -192,6 +199,15 @@ const submit = () => {
                 <input v-model="form.is_active" type="checkbox" class="rounded border-gray-300 text-talents-600 focus:ring-talents-500" />
                 Ativa
             </label>
+            <div v-if="canMarkPasseg" class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
+                <label class="flex items-center gap-2 text-sm font-medium">
+                    <input v-model="form.is_passeg_client" type="checkbox" class="rounded border-gray-300 text-talents-600 focus:ring-talents-500" />
+                    Cliente PASSEG
+                </label>
+                <p class="mt-1 text-xs text-gray-600">
+                    Só organização visual da equipe da Talents: a empresa aparece em verde, com o selo «PASSEG», nas telas do admin da Talents. Não muda acesso, módulos, e-mails nem o que o cliente vê.
+                </p>
+            </div>
             <div>
                 <InputLabel for="plan_id" value="Assinatura ativa" />
                 <p class="mt-0.5 text-xs text-gray-500">
