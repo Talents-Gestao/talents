@@ -5,9 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talents | Contratação Estratégica de Lideranças em Jundiaí e Região</title>
-<link rel="icon" href="/landing/favicon.ico?v=2" sizes="48x48">
-<link rel="icon" href="/landing/favicon.svg?v=2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=2">
+<link rel="icon" href="/landing/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/landing/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=3">
 <meta name="description" content="Talents Gestão de Pessoas, empresa do Hub Pasqualino: Contratação Estratégica de Lideranças em Jundiaí e Região, com avaliação técnica, comportamental e cultural e garantia de 90 dias.">
 <meta property="og:title" content="Talents | Contratação Estratégica de Lideranças em Jundiaí e Região">
 <meta property="og:description" content="Especialistas em Contratação Estratégica de Lideranças em Jundiaí e Região. Uma empresa do Hub Pasqualino.">
