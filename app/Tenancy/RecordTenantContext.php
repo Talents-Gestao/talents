@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tenancy;
 
+use App\Enums\UserRole;
 use App\Models\Company;
 use App\Models\Survey;
 use App\Models\TenantCrossAction;
@@ -40,6 +41,9 @@ final class RecordTenantContext
 
     /** Empresa em foco no painel NR-1 (mesma chave de {@see Nr1ShellContext}). */
     private const NR1_SESSION_COMPANY = 'nr1_shell.company_id';
+
+    /** Inquilino dos dados da empresa em foco, gravado só quando esta sessão abriu o painel com os dados dele. */
+    private const NR1_SESSION_TENANT = 'nr1_shell.record_tenant';
 
     /** Campo do formulário «Nova empresa» que cadastra a empresa direto num inquilino lido. */
     public const CREATE_FIELD = 'cadastro_inquilino';
@@ -93,9 +97,15 @@ final class RecordTenantContext
             if ($request->query('campanha') !== null) {
                 return $this->ownerOf(new Survey, 'id', $request->query('campanha'), $sources);
             }
-            $focused = $request->hasSession() ? $request->session()->get(self::NR1_SESSION_COMPANY) : null;
+            // Empresa em foco: só vale se esta sessão abriu o painel com os dados daquele inquilino ({@see rememberNr1()}).
+            $session = $request->hasSession() ? $request->session() : null;
+            $focused = $session?->get(self::NR1_SESSION_COMPANY);
+            $tenant = $session?->get(self::NR1_SESSION_TENANT);
+            if ($focused === null || ! in_array($tenant, $sources, true)) {
+                return null;
+            }
 
-            return $focused === null ? null : $this->ownerOf(new Company, 'id', $focused, $sources);
+            return $this->ownerOf(new Company, 'id', $focused, $sources) === $tenant ? $tenant : null;
         }
 
         // 4) «Nova empresa» cadastrada direto como cliente de um inquilino lido.
@@ -104,6 +114,17 @@ final class RecordTenantContext
         }
 
         return null;
+    }
+
+    /** Painel NR-1: lembra (ou esquece) que a empresa em foco desta sessão é de um inquilino lido. */
+    public function rememberNr1(Request $request, ?string $key): void
+    {
+        if (! $request->hasSession() || ! $this->isNr1Panel((string) $request->route()?->getName())) {
+            return;
+        }
+        $key === null
+            ? $request->session()->forget(self::NR1_SESSION_TENANT)
+            : $request->session()->put(self::NR1_SESSION_TENANT, $key);
     }
 
     /**
@@ -209,7 +230,9 @@ final class RecordTenantContext
 
     /**
      * Inquilino lido dono do registro ($field = $value), ou null. Consulta sem o filtro só por chave e restrita aos
-     * inquilinos de {@see CrossTenantReader::READS}.
+     * inquilinos de {@see CrossTenantReader::READS}. Só registro de CLIENTE troca o contexto: a empresa, o que é dela
+     * (`company_id` preenchido) e os usuários da empresa cliente. O que é interno do outro inquilino (equipe dele,
+     * financeiro, comercial, reuniões, quadros, catálogos) continua fora de alcance (404), gerido só no /passeg.
      *
      * @param  list<string>  $sources
      */
@@ -219,11 +242,27 @@ final class RecordTenantContext
             return null;
         }
 
-        $key = $model->newQueryWithoutScopes()
+        $row = $model->newQueryWithoutScopes()
             ->where($model->qualifyColumn($field), $value)
             ->whereIn($model->qualifyColumn('tenant_key'), $sources)
-            ->value($model->qualifyColumn('tenant_key'));
+            ->first();
+        if ($row === null || ! $this->isClientRecord($row)) {
+            return null;
+        }
+        $key = $row->getAttribute('tenant_key');
 
         return is_string($key) ? $key : null;
+    }
+
+    private function isClientRecord(Model $row): bool
+    {
+        if ($row instanceof Company) {
+            return true;
+        }
+        if ($row instanceof User) {
+            return in_array($row->getRawOriginal('role'), [UserRole::CompanyAdmin->value, UserRole::CompanyUser->value], true);
+        }
+
+        return $row->getAttribute('company_id') !== null;
     }
 }

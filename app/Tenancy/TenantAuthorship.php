@@ -67,14 +67,18 @@ final class TenantAuthorship
         return $user;
     }
 
-    /** Evento eloquent.saving: troca o id do usuário da Talents pelo da «Equipe Talents» nas colunas de usuário. */
-    public function saving(Model $model): void
+    /**
+     * Evento eloquent.saving: troca o id do usuário da Talents pelo da «Equipe Talents» nas colunas de usuário. Estado
+     * pessoal do usuário da Talents (coluna de usuário em índice único, ex.: aviso lido, favorito) não é gravado no outro
+     * inquilino, onde ele não existe: devolve false e o Eloquent cancela a gravação, sem erro.
+     */
+    public function saving(Model $model): ?bool
     {
         if ($this->actor === null || ! $this->tenants->inDataContext() || $model instanceof TenantCrossAction) {
-            return;
+            return null;
         }
         if ($model instanceof User && $model->getAttribute('email') === self::EMAIL) {
-            return;
+            return null;
         }
 
         $actorId = (int) $this->actor->getKey();
@@ -85,9 +89,31 @@ final class TenantAuthorship
             }
             $columns ??= $this->userColumns($model->getTable());
             if (in_array($column, $columns, true) || $column === 'user_id' || str_ends_with($column, '_by')) {
+                if ($this->inUniqueIndex($model->getTable(), $column)) {
+                    return false;
+                }
                 $model->setAttribute($column, $this->systemUser()->getKey());
             }
         }
+
+        return null;
+    }
+
+    /** @var array<string, list<string>> tabela → colunas que fazem parte de índice único */
+    private static array $uniqueColumns = [];
+
+    private function inUniqueIndex(string $table, string $column): bool
+    {
+        if (! array_key_exists($table, self::$uniqueColumns)) {
+            self::$uniqueColumns[$table] = [];
+            foreach (Schema::getIndexes($table) as $index) {
+                if (($index['unique'] ?? false) && ! ($index['primary'] ?? false)) {
+                    array_push(self::$uniqueColumns[$table], ...$index['columns']);
+                }
+            }
+        }
+
+        return in_array($column, self::$uniqueColumns[$table], true);
     }
 
     /** @return list<string> colunas da tabela com FK para `users` */

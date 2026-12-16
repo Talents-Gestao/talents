@@ -156,10 +156,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Migrations: filtro por inquilino só nas tabelas que já têm tenant_key (backfills antigos numa instalação nova).
         // Autoria dos registros da PASSEG gravados pela equipe da Talents («Equipe Talents»; TenantAuthorship).
-        Event::listen('eloquent.saving: *', function (string $event, array $payload): void {
-            if (($payload[0] ?? null) instanceof Model) {
-                $this->app->make(TenantAuthorship::class)->saving($payload[0]);
-            }
+        Event::listen('eloquent.saving: *', function (string $event, array $payload): ?bool {
+            return ($payload[0] ?? null) instanceof Model ? $this->app->make(TenantAuthorship::class)->saving($payload[0]) : null;
         });
         Event::listen(MigrationsStarted::class, fn () => TenantManager::migrating(true));
         Event::listen(MigrationEnded::class, fn () => TenantManager::forgetColumnCache());

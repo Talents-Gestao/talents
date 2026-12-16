@@ -26,6 +26,7 @@ class ActAsRecordTenant
     public function handle(Request $request, Closure $next): Response
     {
         $key = $this->context->resolve($request);
+        $this->context->rememberNr1($request, $key);
         $route = $request->route();
         if ($key === null || ! $route instanceof Route) {
             return $next($request);
