@@ -29,8 +29,8 @@ final class CreateSurveyCampaign
     }
 
     /**
-     * Modelos ativos vinculados à empresa; o do instrumento atual (V11, 39 itens) vem no topo e os demais levam
-     * «(modelo anterior)» no título (só na lista: o título gravado não muda).
+     * Modelos ativos vinculados à empresa; o do instrumento atual (V11, 39 itens) vem no topo (e é o padrão). Sem rótulo
+     * de versão no título.
      *
      * @return Collection<int, SurveyTemplate>
      */
@@ -40,11 +40,6 @@ final class CreateSurveyCampaign
             ->whereHas('companies', fn ($q) => $q->where('companies.id', $companyId))
             ->where('is_active', true)
             ->get(['id', 'title', 'description'])
-            ->each(function (SurveyTemplate $template) {
-                if (! self::isCurrentInstrument($template)) {
-                    $template->title .= ' (modelo anterior)';
-                }
-            })
             ->sortBy(fn (SurveyTemplate $template) => self::isCurrentInstrument($template) ? 0 : 1)
             ->values();
     }
