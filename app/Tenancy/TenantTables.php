@@ -172,6 +172,7 @@ final class TenantTables
         'team_suggestions',
         'tenant_brand_settings',
         'tenant_access_audit_logs',
+        'tenant_cross_actions',
         'perception_onboarding_responses',
         'perception_employee_links',
         'perception_employee_responses',

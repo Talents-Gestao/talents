@@ -6,6 +6,7 @@ namespace App\Tenancy;
 
 use App\Models\Company;
 use App\Models\Survey;
+use App\Models\TenantCrossAction;
 use App\Models\User;
 use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\Nr1Shell\Nr1ShellContext;
@@ -133,8 +134,15 @@ final class RecordTenantContext
     public function act(Request $request, string $key, Closure $action): mixed
     {
         $fullPage = null;
-        $response = $this->tenants->runData($key, function () use ($request, $action, &$fullPage) {
-            $result = $action();
+        $authorship = app(TenantAuthorship::class);
+        $response = $this->tenants->runData($key, function () use ($request, $action, $authorship, &$fullPage) {
+            // Autoria: o que a ação gravar com o id do usuário da Talents fica com a «Equipe Talents» da PASSEG.
+            $authorship->actingAs($request->user());
+            try {
+                $result = $action();
+            } finally {
+                $authorship->actingAs(null);
+            }
             if ($result instanceof InertiaResponse && ! $request->header('X-Inertia')) {
                 $fullPage = $result;
                 $request->headers->set('X-Inertia', 'true');
@@ -145,7 +153,10 @@ final class RecordTenantContext
                 }
             }
 
-            return Router::toResponse($request, $result);
+            $response = Router::toResponse($request, $result);
+            $this->audit($request, $response->getStatusCode());
+
+            return $response;
         });
 
         if ($fullPage === null) {
@@ -156,6 +167,25 @@ final class RecordTenantContext
         $viewData = (array) (new ReflectionProperty($fullPage, 'viewData'))->getValue($fullPage);
 
         return response()->view($rootView, $viewData + ['page' => $response]);
+    }
+
+    /** Ação de escrita sobre dados de outro inquilino: quem (usuário da Talents), o quê e quando, no inquilino dos dados. */
+    private function audit(Request $request, int $status): void
+    {
+        if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+            return;
+        }
+        $actor = $request->user();
+        TenantCrossAction::query()->create([
+            'actor_tenant_key' => $this->tenants->frame()->key,
+            'actor_user_id' => $actor?->getKey(),
+            'actor_name' => $actor?->name,
+            'actor_email' => $actor?->email,
+            'method' => $request->method(),
+            'route_name' => $request->route()?->getName(),
+            'path' => mb_substr('/'.ltrim($request->path(), '/'), 0, 500),
+            'status' => $status,
+        ]);
     }
 
     /** Selo da moldura: os dados em uso são de outro inquilino (chave e nome), ou null. */
