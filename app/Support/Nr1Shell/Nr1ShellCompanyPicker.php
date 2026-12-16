@@ -61,19 +61,6 @@ final class Nr1ShellCompanyPicker
     }
 
     /**
-     * Campanhas de uma empresa do inquilino corrente (todas, da mais recente para a mais antiga), com o mesmo estado e
-     * período dos cartões. Usado no painel somente leitura e na ficha de cliente de outro inquilino (dentro do readAs).
-     *
-     * @return list<array<string, mixed>>
-     */
-    public static function campaignsFor(int $companyId): array
-    {
-        $surveys = Survey::query()->where('company_id', $companyId)->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id')->get();
-
-        return $surveys->map(self::campaignMapper($surveys))->values()->all();
-    }
-
-    /**
      * Linha de campanha (estado, método, período), com a última rodada de revisão em lote e o id do método V11.
      *
      * @param  Collection<int, Survey>  $surveys
@@ -109,9 +96,9 @@ final class Nr1ShellCompanyPicker
     }
 
     /**
-     * Cartões do seletor com a origem do cadastro: na Talents, os próprios (origem Talents) e os clientes da PASSEG
-     * com todas as campanhas (rascunho, em coleta, em revisão, publicada), com links para o painel somente leitura. Sem
-     * leitura cruzada (ex.: no /passeg), os cartões de sempre.
+     * Cartões do seletor com a origem do cadastro: na Talents, os próprios e os clientes da PASSEG misturados, com todas
+     * as campanhas e os links do painel normal (montados com os dados da PASSEG, na raiz da Talents; o painel abre a
+     * empresa no contexto dela, RecordTenantContext). Sem leitura cruzada (ex.: no /passeg), os cartões de sempre.
      *
      * @return list<array<string, mixed>>
      */
@@ -128,22 +115,9 @@ final class Nr1ShellCompanyPicker
         $marked = PassegMark::markedAmong(array_column($cards, 'id'));
         $own = array_map(fn (array $card) => $card + ['origin' => PassegMark::origin(isset($marked[$card['id']]))], $cards);
 
-        $foreign = $reader->collectFromSources(fn (string $key) => array_map(
-            fn (array $card) => $card + ['tenant' => $key],
-            self::cards(),
-        ))->map(function (array $card) {
-            // Links montados fora do contexto do inquilino dono: levam ao painel somente leitura da Talents.
-            $url = fn (?int $campaign = null) => route('nr1.foreign.show', array_filter(['empresa' => $card['id'], 'campanha' => $campaign]));
-            $card['href'] = $url();
-            if ($card['latest'] !== null) {
-                $card['latest']['href'] = $url((int) $card['latest']['id']);
-            }
-            $card['others'] = array_map(fn (array $other) => ['href' => $url((int) $other['id'])] + $other, $card['others']);
-            $card['origin'] = PassegMark::origin(true, true) + ['note' => CrossTenantReader::MANAGED_BY];
-            unset($card['tenant']);
-
-            return $card;
-        })->all();
+        $foreign = $reader->collectFromSources(fn () => self::cards())
+            ->map(fn (array $card) => $card + ['origin' => PassegMark::origin(true, true)])
+            ->all();
 
         return collect([...$own, ...$foreign])
             ->sortBy(fn (array $card) => mb_strtolower($card['name']).'|'.$card['id'])

@@ -20,6 +20,8 @@ const props = defineProps({
     moduleOptions: { type: Array, default: () => [] },
     modules: { type: Object, default: () => ({}) },
     planModules: { type: Object, default: () => ({}) },
+    /** Inquilinos em que a equipe da Talents pode cadastrar o cliente (ex.: PASSEG); vazio fora da Talents. */
+    tenantOptions: { type: Array, default: () => [] },
 });
 
 const departmentsError = computed(() => Object.entries(form.errors).find(([key]) => key.startsWith('departments'))?.[1] ?? '');
@@ -44,7 +46,11 @@ const form = useForm({
     modules: { ...props.modules },
     is_active: true,
     departments: [],
+    // Vazio = cliente da Talents; chave de outro inquilino (ex.: «passeg») = cliente cadastrado direto nele (só o NR-1).
+    cadastro_inquilino: '',
 });
+
+const otherTenant = computed(() => props.tenantOptions.find((option) => option.key === form.cadastro_inquilino) ?? null);
 
 const { notice, toggle } = useCompanyModules(form, {
     options: props.moduleOptions,
@@ -98,7 +104,9 @@ const fetchCnpjFromReceita = async () => {
 };
 
 const submit = () => {
-    form.post(route('admin.companies.store'));
+    form
+        .transform((data) => (otherTenant.value ? { ...data, plan_id: null, modules: {} } : data))
+        .post(route('admin.companies.store'));
 };
 </script>
 
@@ -111,6 +119,24 @@ const submit = () => {
         </template>
 
         <form class="surface-card max-w-4xl space-y-4 p-6 text-slate-900" @submit.prevent="submit">
+            <fieldset v-if="tenantOptions.length" class="rounded-xl border border-gray-200 px-4 py-3">
+                <legend class="px-1 text-sm font-medium text-slate-900">Cliente de</legend>
+                <div class="flex flex-wrap gap-x-6 gap-y-2">
+                    <label class="flex items-center gap-2 text-sm text-slate-800">
+                        <input v-model="form.cadastro_inquilino" type="radio" value="" class="border-gray-300 text-talents-600 focus:ring-talents-500" />
+                        {{ $page.props.tenant?.name ?? 'Talents' }}
+                    </label>
+                    <label v-for="option in tenantOptions" :key="option.key" class="flex items-center gap-2 text-sm text-slate-800">
+                        <input v-model="form.cadastro_inquilino" type="radio" :value="option.key" class="border-gray-300 text-talents-600 focus:ring-talents-500" />
+                        <span class="ui-origin-badge ui-origin--passeg">{{ option.label }}</span>
+                    </label>
+                </div>
+                <p v-if="otherTenant" class="mt-2 text-xs text-slate-600">
+                    O cadastro fica na {{ otherTenant.label }}, com o módulo NR-1, e aparece em verde nas listas. Assinatura e módulos são os da {{ otherTenant.label }}.
+                </p>
+                <InputError class="mt-1" :message="form.errors.cadastro_inquilino" />
+            </fieldset>
+
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
                 <div>
                     <InputLabel for="cnpj" value="CNPJ" />
@@ -270,14 +296,14 @@ const submit = () => {
                 <InputError class="mt-1" :message="departmentsError" />
             </div>
 
-            <div>
+            <div v-if="!otherTenant">
                 <InputLabel for="plan_id" value="Assinatura inicial (opcional)" />
                 <select id="plan_id" v-model="form.plan_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-talents-500 focus:ring-talents-500">
                     <option :value="null">—</option>
                     <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }}</option>
                 </select>
             </div>
-            <ModuleCheckboxes :options="moduleOptions" :model-value="form.modules" :notice="notice" @toggle="toggle" />
+            <ModuleCheckboxes v-if="!otherTenant" :options="moduleOptions" :model-value="form.modules" :notice="notice" @toggle="toggle" />
             <InputError :message="form.errors.modules" />
             <PrimaryButton :disabled="form.processing">Salvar</PrimaryButton>
         </form>

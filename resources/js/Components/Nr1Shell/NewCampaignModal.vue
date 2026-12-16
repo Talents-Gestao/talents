@@ -174,7 +174,7 @@ const onKeydown = async (event) => {
                     >
                         <span
                             class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
-                            :class="[company.origin ? 'ui-origin-avatar' : '', company.href || company.managedBy || company.noDepartments ? '' : 'opacity-50']"
+                            :class="[company.origin ? 'ui-origin-avatar' : '', company.href || company.noDepartments ? '' : 'opacity-50']"
                             :style="company.origin ? null : monogram"
                             aria-hidden="true"
                         >
@@ -190,14 +190,10 @@ const onKeydown = async (event) => {
                                 </template>
                             </span>
                             <span v-if="company.activeCampaign" class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">Já tem campanha ativa</span>
-                            <span v-if="company.managedBy" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                                <span class="ui-origin-badge">PASSEG</span>
-                                {{ company.managedBy }}.
-                            </span>
-                            <span v-else-if="company.origin?.key === 'passeg'" class="mt-1 block">
+                            <span v-if="company.origin?.key === 'passeg'" class="mt-1 block">
                                 <span class="ui-origin-badge">PASSEG</span>
                             </span>
-                            <span v-if="!company.href && !company.managedBy && !company.noDepartments" class="mt-1 block text-xs text-amber-800">
+                            <span v-if="!company.href && !company.noDepartments" class="mt-1 block text-xs text-amber-800">
                                 <strong>Sem modelo vinculado.</strong> Vincule um na ficha da empresa, em «Mapeamentos disponíveis».
                             </span>
                         </span>

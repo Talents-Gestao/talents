@@ -20,11 +20,10 @@ const props = defineProps({
     pendingRegistrationIds: { type: Array, default: () => [] },
     registrationAdminEmails: { type: Object, default: () => ({}) },
     origins: { type: Array, default: () => [] },
-    managedByLabel: { type: String, default: '' },
 });
 
-// Ficha: a própria ou, para cliente de outro inquilino, a ficha somente leitura.
-const showUrl = (company) => company.origin?.url ?? route('admin.companies.show', company.id);
+// Ficha da empresa (cliente da PASSEG inclusive: abre com os dados dela).
+const showUrl = (company) => route('admin.companies.show', company.id);
 // Cor e selo só pela marcação «Cliente PASSEG» (empresa marcada ou cadastro lido da PASSEG = PASSEG).
 const originClass = (company) => `ui-origin--${company.passeg_client ? 'passeg' : 'talents'}`;
 
@@ -113,7 +112,6 @@ const submit = () => {
                                     <span class="truncate font-semibold" :title="c.name">{{ c.name }}</span>
                                     <span v-if="c.passeg_client" class="ui-origin-badge shrink-0">PASSEG</span>
                                 </p>
-                                <p v-if="c.origin" class="mt-0.5 text-xs text-slate-600">Somente leitura</p>
                             </td>
                             <td class="whitespace-nowrap tabular-nums">{{ formatCnpj(c.cnpj) || '—' }}</td>
                             <td class="max-w-[14rem]">
@@ -121,8 +119,7 @@ const submit = () => {
                             </td>
                             <td><UiBadge :tone="c.is_active ? 'success' : 'neutral'">{{ c.is_active ? 'Sim' : 'Não' }}</UiBadge></td>
                             <td>
-                                <span v-if="c.origin" class="text-xs text-slate-600">—</span>
-                                <UiBadge v-else :tone="hasPendingRegistration(c.id) ? 'warning' : 'success'">
+                                <UiBadge :tone="hasPendingRegistration(c.id) ? 'warning' : 'success'">
                                     {{ hasPendingRegistration(c.id) ? 'Aguarda cadastro' : 'Concluído' }}
                                 </UiBadge>
                             </td>
@@ -151,11 +148,10 @@ const submit = () => {
                             <span class="font-semibold">{{ c.name }}</span>
                             <span v-if="c.passeg_client" class="ui-origin-badge">PASSEG</span>
                         </p>
-                        <p v-if="c.origin" class="text-xs text-slate-600">Somente leitura</p>
                         <p class="text-xs text-slate-600">{{ formatCnpj(c.cnpj) || '—' }}<template v-if="c.segment"> · {{ c.segment }}</template></p>
                         <div class="flex flex-wrap items-center gap-2">
                             <UiBadge :tone="c.is_active ? 'success' : 'neutral'">{{ c.is_active ? 'Ativa' : 'Inativa' }}</UiBadge>
-                            <UiBadge v-if="!c.origin" :tone="hasPendingRegistration(c.id) ? 'warning' : 'success'">
+                            <UiBadge :tone="hasPendingRegistration(c.id) ? 'warning' : 'success'">
                                 {{ hasPendingRegistration(c.id) ? 'Aguarda cadastro' : 'Concluído' }}
                             </UiBadge>
                         </div>

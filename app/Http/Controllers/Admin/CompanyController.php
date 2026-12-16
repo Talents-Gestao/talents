@@ -52,7 +52,7 @@ class CompanyController extends Controller
 
     public function index(Request $request, CrossTenantReader $reader): Response
     {
-        // A Talents também lista os clientes da PASSEG (somente leitura). Filtro «Origem»: todas, Talents ou PASSEG; a cor
+        // A Talents também lista e opera os clientes da PASSEG. Filtro «Origem»: todas, Talents ou PASSEG; a cor
         // vem só da marcação «Cliente PASSEG» (empresa marcada ou lida da PASSEG = PASSEG; as demais = Talents).
         $readsForeign = $reader->allowedFor($request->user());
         $origin = $readsForeign ? (string) $request->query('origem', 'all') : 'own';
@@ -73,14 +73,10 @@ class CompanyController extends Controller
         $companies->getCollection()->each(function (Company $company) use ($reader, $readsForeign) {
             $origin = $reader->originOf($company);
             $marked = $origin !== 'own' || (bool) $company->getAttribute('is_passeg_client');
-            if ($origin !== 'own') {
-                // Cliente de outro inquilino: só a identificação da linha (sem contatos, endereço nem credenciais).
-                $company->setRawAttributes(Arr::only($company->getAttributes(), ['id', 'name', 'cnpj', 'segment', 'is_active']));
-            }
+            // Cliente de outro inquilino: a mesma linha, a mesma ficha e as mesmas ações (dados no contexto dele).
             $company->setAttribute('origin', $origin === 'own' ? null : [
                 'key' => $origin,
                 'label' => $reader->label($origin),
-                'url' => route('admin.companies.foreign.show', $company->id),
             ]);
             // Só para a equipe da Talents: a cor e o selo «PASSEG» da linha.
             if ($readsForeign) {
@@ -88,10 +84,9 @@ class CompanyController extends Controller
             }
         });
 
-        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa (só os próprios).
+        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa (o da PASSEG, lido lá).
         $admins = $companies->getCollection()
-            ->filter(fn (Company $company) => $company->getAttribute('origin') === null)
-            ->mapWithKeys(fn (Company $company) => [$company->id => $company->registrationAdmin()]);
+            ->mapWithKeys(fn (Company $company) => [$company->id => $reader->within($company, fn () => $company->registrationAdmin())]);
 
         return Inertia::render('Admin/Companies/Index', [
             'companies' => $companies,
@@ -100,7 +95,6 @@ class CompanyController extends Controller
                 ['key' => 'talents', 'label' => TenantBrand::name()],
                 ...array_map(fn (string $key) => ['key' => $key, 'label' => $reader->label($key)], $reader->sources()),
             ] : [],
-            'managedByLabel' => CrossTenantReader::MANAGED_BY,
             'pendingRegistrationIds' => $admins
                 ->filter(fn (?User $admin) => $admin !== null && ! $admin->hasCompletedRegistration())
                 ->keys()
@@ -109,9 +103,13 @@ class CompanyController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request, CrossTenantReader $reader): Response
     {
         return Inertia::render('Admin/Companies/Create', [
+            // A equipe da Talents também cadastra cliente direto na PASSEG (dados no inquilino dela, RecordTenantContext).
+            'tenantOptions' => $reader->allowedFor($request->user())
+                ? array_map(fn (string $key) => ['key' => $key, 'label' => $reader->label($key)], $reader->sources())
+                : [],
             'plans' => Plan::query()->where('is_active', true)->get(['id', 'name', 'slug']),
             'moduleOptions' => CompanyModuleAccess::options(),
             'modules' => CompanyModuleAccess::newCompanyDefaults(),

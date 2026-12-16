@@ -5,55 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Company;
-use App\Support\Nr1Shell\Nr1ShellCompanyPicker;
-use App\Tenancy\CrossTenantReader;
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use Inertia\Response;
+use App\Tenancy\RecordTenantContext;
+use Illuminate\Http\RedirectResponse;
 
 /**
- * Ficha somente leitura de um cliente de outro inquilino (a Talents vendo um cliente da PASSEG). Só identificação do
- * cadastro e todas as campanhas NR-1 dele (estado e período, sem resultado); nada de contatos, acessos, credenciais ou dados de
- * colaboradores. Toda ação sobre o cadastro continua exclusiva do inquilino dono.
+ * Endereço antigo da ficha somente leitura de cliente da PASSEG: a Talents opera esses clientes pela ficha normal
+ * ({@see RecordTenantContext}); o endereço só redireciona (links salvos).
  */
 class ForeignCompanyController extends Controller
 {
-    public function show(Request $request, int $foreignCompany, CrossTenantReader $reader): Response
+    public function show(int $foreignCompany): RedirectResponse
     {
-        abort_unless($reader->allowedFor($request->user()), 403);
-        $company = $reader->foreignCompany($foreignCompany);
-        abort_if($company === null, 404);
-
-        $origin = (string) $company->getAttribute('tenant_key');
-        $data = $reader->readAs($company, fn (Company $own) => [
-            'company' => [
-                'id' => (int) $own->id,
-                'name' => (string) $own->name,
-                'legal_name' => $own->legal_name,
-                'cnpj' => $own->cnpj,
-                'segment' => $own->segment,
-                'city' => $own->address_city,
-                'state' => $own->address_state,
-                'is_active' => (bool) $own->is_active,
-                'nr1_enabled' => $own->hasNr1Enabled(),
-                'created_at' => $own->created_at?->toIso8601String(),
-            ],
-            // Todas as campanhas no inquilino dono (rascunho, em coleta, em revisão, publicada), com estado e período.
-            'campaigns' => array_map(
-                fn (array $campaign) => array_intersect_key($campaign, array_flip(['id', 'title', 'period', 'status', 'collecting'])),
-                Nr1ShellCompanyPicker::campaignsFor((int) $own->id),
-            ),
-        ]);
-
-        $data['campaigns'] = array_map(fn (array $campaign) => $campaign + [
-            'url' => route('nr1.foreign.show', ['empresa' => $company->id, 'campanha' => $campaign['id']]),
-        ], $data['campaigns']);
-
-        return Inertia::render('Admin/Companies/ForeignShow', $data + [
-            'origin' => ['key' => $origin, 'label' => $reader->label($origin)],
-            'managedByLabel' => CrossTenantReader::MANAGED_BY,
-            'nr1Url' => $data['campaigns'] === [] ? null : route('nr1.foreign.show', ['empresa' => $company->id]),
-        ]);
+        return redirect()->route('admin.companies.show', $foreignCompany);
     }
 }

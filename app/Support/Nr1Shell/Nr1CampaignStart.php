@@ -70,8 +70,9 @@ final class Nr1CampaignStart
     }
 
     /**
-     * Seletor «Criar nova pesquisa» na Talents: as próprias e, desabilitadas com o aviso, as clientes da PASSEG (a
-     * campanha delas é criada só no /passeg; o servidor recusa por aqui).
+     * Seletor «Criar nova pesquisa» na Talents: as próprias e as clientes da PASSEG, misturadas. As da PASSEG são lidas
+     * no contexto dela (modelos de questionário e setores da PASSEG, mesma regra de setor obrigatório) e o link abre o
+     * formulário da campanha com os dados da PASSEG (RecordTenantContext): a campanha nasce no inquilino da PASSEG.
      *
      * @return list<array<string, mixed>>
      */
@@ -87,24 +88,8 @@ final class Nr1CampaignStart
         $marked = PassegMark::markedAmong(array_column($companies, 'id'));
         $own = array_map(fn (array $company) => $company + ['origin' => PassegMark::origin(isset($marked[$company['id']]))], $companies);
 
-        $foreign = $reader->collectFromSources(fn (string $key) => Company::query()
-            ->where('is_active', true)
-            ->withCount('surveys')
-            ->orderBy('name')
-            ->get()
-            ->filter(fn (Company $company) => self::companyEligible($company))
-            ->map(fn (Company $company) => ['id' => (int) $company->id, 'name' => (string) $company->name, 'campaigns' => (int) $company->surveys_count, 'tenant' => $key])
-            ->all())
-            ->map(fn (array $company) => [
-                'id' => $company['id'],
-                'name' => $company['name'],
-                'campaigns' => $company['campaigns'],
-                'activeCampaign' => false,
-                'href' => null,
-                'companyUrl' => route('admin.companies.foreign.show', $company['id']),
-                'managedBy' => CrossTenantReader::MANAGED_BY,
-                'origin' => PassegMark::origin(true, true),
-            ])
+        $foreign = $reader->collectFromSources(fn () => self::companies())
+            ->map(fn (array $company) => $company + ['origin' => PassegMark::origin(true, true)])
             ->all();
 
         return collect([...$own, ...$foreign])

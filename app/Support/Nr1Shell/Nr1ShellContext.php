@@ -8,7 +8,6 @@ use App\Models\Company;
 use App\Models\Survey;
 use App\Models\User;
 use App\Support\SurveyPublicationGate;
-use App\Tenancy\CrossTenantReader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -102,15 +101,6 @@ final class Nr1ShellContext
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name']);
-
-        // Empresa ou campanha de outro inquilino pedida por URL (a Talents vendo a PASSEG): 403 com o aviso, e não cair
-        // em silêncio noutra empresa. Leitura só pelo painel somente leitura (nr1.foreign.*); escrita, nunca.
-        $reader = app(CrossTenantReader::class);
-        foreach (['empresa' => new Company, 'campanha' => new Survey] as $param => $model) {
-            if ($request->query($param) !== null) {
-                $reader->refuseIfForeign($model, (int) $request->query($param));
-            }
-        }
 
         $companyId = (int) ($request->query('empresa') ?? $request->session()->get(self::SESSION_COMPANY) ?? 0);
         $company = $companies->firstWhere('id', $companyId) ?? $companies->first();
