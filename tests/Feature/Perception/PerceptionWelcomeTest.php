@@ -151,8 +151,8 @@ class PerceptionWelcomeTest extends TestCase
                     ->has('welcome.scale', 4)
                     ->where('welcome.scale.0.label', 'Nunca')
                     ->where('welcome.scale.3.label', 'Sempre')
-                    ->where('welcome.video.src', asset('videos/empresario-talents.mp4'))
-                    ->where('welcome.video.poster', asset('videos/empresario-talents.jpg')));
+                    ->where('welcome.video.src', asset('videos/empresario-talents-v2.mp4'))
+                    ->where('welcome.video.poster', asset('videos/empresario-talents-v2.jpg')));
         }
 
         $this->actingAs($companyUser)->get(route('client.dashboard'))->assertOk()
@@ -162,14 +162,14 @@ class PerceptionWelcomeTest extends TestCase
     public function test_passeg_uses_the_same_final_owner_video(): void
     {
         $talents = PerceptionQuestionnaire::payload('owner')['video'];
-        $this->assertStringEndsWith('videos/empresario-talents.mp4', $talents['src']);
-        $this->assertStringEndsWith('videos/empresario-talents.jpg', $talents['poster']);
+        $this->assertStringEndsWith('videos/empresario-talents-v2.mp4', $talents['src']);
+        $this->assertStringEndsWith('videos/empresario-talents-v2.jpg', $talents['poster']);
 
         $passeg = $this->inPasseg(fn () => PerceptionQuestionnaire::payload('owner')['video']);
-        $this->assertStringEndsWith('videos/empresario-talents.mp4', $passeg['src']);
-        $this->assertStringEndsWith('videos/empresario-talents.jpg', $passeg['poster']);
-        $this->assertFileExists(public_path('videos/empresario-talents.mp4'));
-        $this->assertFileExists(public_path('videos/empresario-talents.jpg'));
+        $this->assertStringEndsWith('videos/empresario-talents-v2.mp4', $passeg['src']);
+        $this->assertStringEndsWith('videos/empresario-talents-v2.jpg', $passeg['poster']);
+        $this->assertFileExists(public_path('videos/empresario-talents-v2.mp4'));
+        $this->assertFileExists(public_path('videos/empresario-talents-v2.jpg'));
     }
 
     public function test_modal_reappears_until_answers_are_saved_and_never_after(): void

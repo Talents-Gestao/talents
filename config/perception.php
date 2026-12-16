@@ -28,8 +28,9 @@ return [
     'owner' => [
         // Vídeo final do empresário, o mesmo na Talents e na PASSEG (vertical 720×1280, H.264+AAC, faststart).
         'video' => [
-            'src' => 'videos/empresario-talents.mp4',
-            'poster' => 'videos/empresario-talents.jpg',
+            // -v2: nova versão do vídeo (dez/2026); o nome novo evita o arquivo antigo em cache no navegador.
+            'src' => 'videos/empresario-talents-v2.mp4',
+            'poster' => 'videos/empresario-talents-v2.jpg',
             'captions' => null,
         ],
         // Vídeo próprio por inquilino (chave do inquilino => src/poster/captions); vazio = todos usam o de cima.
