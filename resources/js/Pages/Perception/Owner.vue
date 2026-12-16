@@ -8,6 +8,8 @@ import { computed, onMounted, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import PerceptionFlow from '@/Components/Perception/PerceptionFlow.vue';
 import PerceptionSuccess from '@/Components/Perception/PerceptionSuccess.vue';
+import AuthStatusIcon from '@/Components/Auth/AuthStatusIcon.vue';
+import AuthStageLayout from '@/Layouts/AuthStageLayout.vue';
 import { SUCCESS_MESSAGES, clearProgress, perceptionProgressKey, submitReducer } from '@/utils/perceptionQuestionnaire';
 
 const props = defineProps({
@@ -69,20 +71,13 @@ function closeSuccess() {
 <template>
     <Head :title="`${company.name} — boas-vindas`" />
 
-    <div class="min-h-screen bg-black">
-        <div
-            v-if="showAnswered"
-            class="relative flex min-h-screen items-center justify-center px-6 text-center text-white"
-            data-testid="perception-owner-answered"
-        >
-            <div class="max-w-md">
-                <!-- Logo em branco sobre o fundo preto (como na abertura e na página de espera): brightness(0) invert(1). -->
-                <img v-if="brandLogo" :src="brandLogo" :alt="brandName" class="mx-auto h-12 w-auto object-contain brightness-0 invert" />
-                <h1 class="mt-8 text-2xl font-semibold">Esta etapa já foi respondida.</h1>
-                <p class="mt-3 text-white/70">Obrigado por contribuir com a {{ company.name }}.</p>
-            </div>
-        </div>
+    <!-- Etapa já respondida: aviso no layout do login (palco na marca do inquilino). -->
+    <AuthStageLayout v-if="showAnswered" title="Esta etapa já foi respondida." :stage-link="false">
+        <template #icon><AuthStatusIcon kind="ok" /></template>
+        <p class="auth-card__text" data-testid="perception-owner-answered">Obrigado por contribuir com a {{ company.name }}.</p>
+    </AuthStageLayout>
 
+    <div v-else class="min-h-screen bg-black">
         <PerceptionSuccess
             v-if="showSuccess"
             :message="SUCCESS_MESSAGES.owner"

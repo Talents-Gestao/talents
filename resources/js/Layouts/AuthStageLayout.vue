@@ -1,7 +1,8 @@
 <script setup>
 /**
  * Layout das telas de autenticação: palco interativo (na marca do inquilino) e cartão do formulário. O GuestLayout
- * continua para as demais telas (MFA, escolha de workspace, assinatura pública de feedback).
+ * continua para as demais telas (MFA, escolha de workspace, assinatura pública de feedback). Também serve às telas públicas
+ * de aviso (pesquisa fechada, agradecimento, link indisponível): slot `icon` antes do título e sem o link do palco.
  */
 import '../../css/auth-stage.css';
 import AuthStage from '@/Components/Auth/AuthStage.vue';
@@ -13,6 +14,8 @@ const props = defineProps({
     title: { type: String, required: true },
     greeting: { type: Boolean, default: false },
     portal: { type: Object, default: null },
+    /** Link «Conhecer a Talents» no palco; as telas públicas de aviso não o mostram. */
+    stageLink: { type: Boolean, default: true },
 });
 
 const page = usePage();
@@ -90,10 +93,11 @@ defineExpose({
             <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         </Head>
 
-        <AuthStage ref="stage" :brand="brand" :focused="passwordFocused" :show-link="!portal" />
+        <AuthStage ref="stage" :brand="brand" :focused="passwordFocused" :show-link="!portal && stageLink" />
 
         <main class="auth__panel" @pointermove="onPointerMove" @pointerleave="resting">
             <div ref="card" class="auth-card" :class="{ 'is-shaking': shaking }" @focusin="resting">
+                <slot name="icon" />
                 <p v-if="greeting" class="auth-card__hello">{{ hello }}</p>
                 <h1 class="auth-card__title">{{ title }}</h1>
                 <slot />
