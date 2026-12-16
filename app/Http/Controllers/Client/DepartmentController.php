@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Support\Companies\CompanyDepartments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,6 +16,7 @@ class DepartmentController extends Controller
     {
         $departments = Department::query()
             ->where('company_id', $request->user()->company_id)
+            ->orderByDesc('is_active')
             ->orderBy('name')
             ->paginate(30);
 
@@ -40,9 +42,8 @@ class DepartmentController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-        ]);
+        $request->merge(['name' => trim((string) $request->input('name'))]);
+        $data = $request->validate(CompanyDepartments::rules((int) $request->user()->company_id), CompanyDepartments::messages());
 
         Department::create([
             'company_id' => $request->user()->company_id,
@@ -56,9 +57,8 @@ class DepartmentController extends Controller
     {
         $this->authorizeCompany($request, $department);
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-        ]);
+        $request->merge(['name' => trim((string) $request->input('name'))]);
+        $data = $request->validate(CompanyDepartments::rules((int) $department->company_id, (int) $department->id), CompanyDepartments::messages());
 
         $department->update($data);
 
@@ -69,9 +69,10 @@ class DepartmentController extends Controller
     {
         $this->authorizeCompany($request, $department);
 
-        $department->delete();
-
-        return back()->with('success', 'Setor removido.');
+        // Com respostas ou registros vinculados, só desativa (mesma regra do admin).
+        return back()->with('success', CompanyDepartments::remove($department) === 'removed'
+            ? 'Setor removido.'
+            : 'O setor tem respostas ou registros vinculados: foi desativado e continua no histórico.');
     }
 
     private function authorizeCompany(Request $request, Department $department): void

@@ -1,4 +1,5 @@
 <script setup>
+import DepartmentsManager from '@/Components/Companies/DepartmentsManager.vue';
 import ModuleCheckboxes from '@/Components/Companies/ModuleCheckboxes.vue';
 import { useCompanyModules } from '@/composables/useCompanyModules';
 import FormPageHeader from '@/Components/FormPageHeader.vue';
@@ -21,6 +22,8 @@ const props = defineProps({
     planModules: { type: Object, default: () => ({}) },
 });
 
+const departmentsError = computed(() => Object.entries(form.errors).find(([key]) => key.startsWith('departments'))?.[1] ?? '');
+
 const form = useForm({
     name: '',
     contact_email: '',
@@ -40,6 +43,7 @@ const form = useForm({
     plan_id: null,
     modules: { ...props.modules },
     is_active: true,
+    departments: [],
 });
 
 const { notice, toggle } = useCompanyModules(form, {
@@ -257,6 +261,13 @@ const submit = () => {
                     <InputLabel for="employee_count_estimate" value="Qtd. colaboradores (estimativa)" />
                     <TextInput id="employee_count_estimate" type="number" v-model="form.employee_count_estimate" class="mt-1 block w-full" />
                 </div>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 px-4 py-3">
+                <p class="text-sm font-medium text-slate-900">Setores</p>
+                <p class="mb-2 text-xs text-slate-600">Usados na pesquisa NR-1 e no portal da empresa. A pesquisa exige ao menos um setor ativo.</p>
+                <DepartmentsManager v-model="form.departments" />
+                <InputError class="mt-1" :message="departmentsError" />
             </div>
 
             <div>

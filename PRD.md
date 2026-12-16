@@ -470,7 +470,7 @@ Título da barra: nome da marca do portal ou «Área do cliente». Logo e cor v�
 | Férias | `client.ferias.index` | `ferias:view` |
 | Calendário estratégico | `client.strategic-calendar.index` | `calendario_estrategico:view` |
 | Tarefas | `client.tarefas.index` | `tarefas:view` |
-| Setores | `client.departments.index` | `departamentos_cargos:view` |
+| Setores | `client.departments.index` (nome obrigatório e sem repetir na empresa; remover só sem respostas ou registros vinculados, senão desativa: `departments.is_active`, `App\Support\Companies\CompanyDepartments`; a pesquisa pública só oferece setores ativos) | `departamentos_cargos:view` |
 | Cargos | `client.positions.index` | `departamentos_cargos:view` |
 | RHID / Ponto | `client.rhid.compliance.index` | `rhid:view` |
 | Avaliações | `client.avaliacoes.index` | `company_admin` |
@@ -927,6 +927,8 @@ Lead incluído manualmente também gera aviso «novo lead».
 | **Colaboradores** | Lista de colaboradores da empresa e atalho para o cadastro (7.3.4) |
 | **Regulamento interno** | Regulamentos publicados (7.3.5) |
 | **Contatos** | Contatos da empresa para comunicações da Talents (ver «Contatos da empresa» abaixo); exige `companies` |
+
+**Setores no cadastro da empresa (Nova empresa e Editar empresa, Talents e /passeg):** botão «Gerenciar setores», com a contagem «N setores» ao lado, abre um modal com a lista dos setores, adicionar (nome), renomear e remover/desativar (remover só sem respostas ou registros vinculados; com vínculo, desativa e pode reativar). Na criação, os setores digitados vão junto com a empresa (`departments[]`, sem repetir); na edição, cada ação grava na hora (`admin.companies.departments.store|update|destroy`, `companies:edit`, setor de outra empresa dá 404). Mesmas regras do portal (`CompanyDepartments`). `?setores=1` em Editar empresa abre o modal (atalho da criação de pesquisa).
 
 **Painel operacional (aba Empresa):** prop Inertia `dashboard` com contagens leves (usuários, campanhas NR-1, plano ativo, colaboradores, regulamentos, flags RHID/denúncias), atalhos tipados e listas curtas de campanhas/mapas. UI em `CompanyDashboardSummary` + `CompanyShortcutGrid`. Os atalhos de gestão não desenrolam bloco na página: abrem `CompanyShortcutDestinationModal` para escolher o destino. Acessos e Mapa de Propósito, que já eram atalhos de rotina, usam o mesmo modal. Excluir empresa abre a confirmação direto.
 
@@ -1728,6 +1730,7 @@ Selo de status no cabeçalho do painel: **Publicado** (verde), **Em revisão** (
 | Início / fim | padrão: agora e +1 mês; fim ≥ início |
 | Status | padrão `active` |
 | Grupo mínimo | padrão 5; mínimo 5, máximo 1.000 |
+| Setores | a empresa precisa ter **ao menos um setor ativo** (regra única em `CreateSurveyCampaign`, para portal, admin da Talents e /passeg): sem setor, recusa com «Não é possível criar uma pesquisa sem ao menos um setor cadastrado. Cadastre os setores da empresa e tente novamente.»; o formulário mostra o aviso no topo e desabilita «Criar», e o modal «Criar nova pesquisa» mostra a empresa desabilitada com «Cadastre ao menos um setor» e o atalho «Cadastrar setores» (Editar empresa com o modal aberto; no portal, a tela Setores). Campanhas existentes não mudam. |
 
 Efeitos: gera `public_token` (UUID), congela a versão do instrumento, grava `requires_publication = true` e leva à tela da campanha.
 
