@@ -468,29 +468,38 @@ html[data-ui] {
 .ui-banner--compact .ui-banner__title {
     font-size: 1.25rem;
 }
+/*
+ * Faixa escura (UiPageHeader e cabeçalho automático): as regras de texto e botão claros abaixo param em diálogos e
+ * pop-ups (dialog nativo, [role=dialog|alertdialog|menu|listbox|tooltip]) que ficam no DOM dentro da faixa, mesmo
+ * exibidos por cima da página; lá dentro o texto volta à tinta padrão (o :where não pesa: classes próprias vencem).
+ * Conteúdo levado ao <body> por Teleport já está no escopo [data-ui] do <html> e fora da faixa.
+ */
+:where([data-ui] :is(.ui-banner, .ui-header-auto) :is(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip'])) {
+    color: rgb(var(--ui-ink));
+}
 /* Botões e links dentro da faixa: versão clara (a faixa é escura). */
-.ui-banner .ui-btn--primary {
+.ui-banner .ui-btn--primary:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     background: rgb(var(--ui-card));
     color: rgb(var(--ui-primary));
     box-shadow: none;
 }
-.ui-banner .ui-btn--secondary,
-.ui-banner .ui-btn--ghost,
-.ui-header-auto:not(:has(.ui-banner)) .ui-btn--secondary,
-.ui-header-auto:not(:has(.ui-banner)) .ui-btn--ghost,
-.ui-header-auto:not(:has(.ui-banner)) .n1b--secondary,
-.ui-header-auto:not(:has(.ui-banner)) .n1b--ghost {
+.ui-banner .ui-btn--secondary:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-banner .ui-btn--ghost:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--secondary:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--ghost:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-header-auto:not(:has(.ui-banner)) .n1b--secondary:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-header-auto:not(:has(.ui-banner)) .n1b--ghost:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     border-color: rgb(255 255 255 / 0.4);
     background: transparent;
     color: rgb(var(--ui-on-primary));
 }
-.ui-banner .ui-btn--secondary:hover:not(:disabled),
-.ui-banner .ui-btn--ghost:hover:not(:disabled),
-.ui-header-auto:not(:has(.ui-banner)) .ui-btn--secondary:hover:not(:disabled),
-.ui-header-auto:not(:has(.ui-banner)) .ui-btn--ghost:hover:not(:disabled) {
+.ui-banner .ui-btn--secondary:hover:not(:disabled):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-banner .ui-btn--ghost:hover:not(:disabled):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--secondary:hover:not(:disabled):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+.ui-header-auto:not(:has(.ui-banner)) .ui-btn--ghost:hover:not(:disabled):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     background: rgb(255 255 255 / 0.14);
 }
-.ui-banner .ui-banner__back {
+.ui-banner .ui-banner__back:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -499,7 +508,7 @@ html[data-ui] {
     font-weight: 600;
     color: rgb(var(--ui-highlight));
 }
-.ui-banner .ui-banner__back:hover {
+.ui-banner .ui-banner__back:hover:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     color: rgb(var(--ui-on-primary));
 }
 
@@ -515,33 +524,33 @@ html[data-ui] {
     background: radial-gradient(600px 300px at 85% 20%, rgb(var(--ui-deep)), transparent 65%), rgb(var(--ui-primary));
     color: rgb(var(--ui-on-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(h1, h2, h3, p, label, li, dt, dd, time, strong, small, a:not([class^='bg-']):not([class*=' bg-']):not(.ui-btn), span:not([class^='bg-']):not([class*=' bg-']):not([class*='ring-']):not(.dashboard-header-cta-badge)) {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(h1, h2, h3, p, label, li, dt, dd, time, strong, small, a:not([class^='bg-']):not([class*=' bg-']):not(.ui-btn), span:not([class^='bg-']):not([class*=' bg-']):not([class*='ring-']):not(.dashboard-header-cta-badge)):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     color: rgb(var(--ui-on-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-talents-'] {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-talents-']:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     background: rgb(var(--ui-card));
     color: rgb(var(--ui-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) button:not([class^='bg-']):not([class*=' bg-']) {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) button:not([class^='bg-']):not([class*=' bg-']):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     border-color: rgb(255 255 255 / 0.45);
     color: rgb(var(--ui-on-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-white'] {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is(a, button)[class*='bg-white']:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     color: rgb(var(--ui-primary));
 }
 /* Voltar (BackLink) sobre a faixa. */
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) .ui-backlink,
-[data-ui] .ui-banner .ui-backlink {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .ui-backlink:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+[data-ui] .ui-banner .ui-backlink:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     color: rgb(var(--ui-on-primary));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) .ui-backlink:hover,
-[data-ui] .ui-banner .ui-backlink:hover {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .ui-backlink:hover:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+[data-ui] .ui-banner .ui-backlink:hover:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     background: rgb(255 255 255 / 0.14);
     color: rgb(var(--ui-on-primary));
 }
 /* Botão do NR-1 (Nr1Button) fora do painel: sem as variáveis do painel, vira contorno claro sobre a faixa. */
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) .n1b--secondary,
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) .n1b--ghost {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .n1b--secondary:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *),
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) .n1b--ghost:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     background: transparent;
     color: rgb(var(--ui-on-primary));
     border-color: rgb(255 255 255 / 0.4);
@@ -550,10 +559,10 @@ html[data-ui] {
  * Ilhas claras dentro da faixa (grupo de alternância, cartão, campo): o texto volta a ser escuro;
  * o item ativo (fundo branco) usa a primária.
  */
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is([class^="bg-slate-"], [class*=" bg-slate-"], [class^="bg-gray-"], [class*=" bg-gray-"], [class~="bg-white"], .ui-card) :is(button, a, span, p, label, small, strong, time):not([class*="bg-talents-"]):not(.ui-btn) {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is([class^="bg-slate-"], [class*=" bg-slate-"], [class^="bg-gray-"], [class*=" bg-gray-"], [class~="bg-white"], .ui-card) :is(button, a, span, p, label, small, strong, time):not([class*="bg-talents-"]):not(.ui-btn):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     color: rgb(var(--slate-600));
 }
-[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is([class^="bg-slate-"], [class*=" bg-slate-"], [class^="bg-gray-"], [class*=" bg-gray-"], [class~="bg-white"], .ui-card) :is(button, a)[class*="bg-white"] {
+[data-ui] .ui-header-auto:not(:has(.ui-banner)) :is([class^="bg-slate-"], [class*=" bg-slate-"], [class^="bg-gray-"], [class*=" bg-gray-"], [class~="bg-white"], .ui-card) :is(button, a)[class*="bg-white"]:not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     color: rgb(var(--ui-primary));
 }
 [data-ui] .ui-header-auto:not(:has(.ui-banner)) > div {
@@ -567,7 +576,7 @@ html[data-ui] {
 }
 
 /* Botões soltos (sem classe ui-btn) dentro da faixa: contorno claro sobre o fundo escuro. */
-html[data-ui] .ui-banner :is(button, a[class*='border']):not(.ui-btn):not([class^='bg-']):not([class*=' bg-']) {
+html[data-ui] .ui-banner :is(button, a[class*='border']):not(.ui-btn):not([class^='bg-']):not([class*=' bg-']):not(:where(dialog, [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [role='tooltip']) *) {
     border-color: rgb(255 255 255 / 0.45);
     color: rgb(var(--ui-on-primary));
 }
