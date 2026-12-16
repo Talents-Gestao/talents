@@ -10,6 +10,7 @@ use App\Models\Survey;
 use App\Models\SurveyAudienceLink;
 use App\Services\Nr1\Nr1CampaignOverview;
 use App\Services\Nr1\Nr1QuestionnairePdf;
+use App\Support\Companies\CompanyDepartments;
 use App\Support\Nr1GroupPrivacy;
 use App\Support\SurveyPublicationGate;
 use Illuminate\Http\RedirectResponse;
@@ -48,11 +49,16 @@ class SurveyController extends Controller
 
     public function create(Request $request): Response
     {
-        $templates = CreateSurveyCampaign::templates($this->companyId($request));
+        $companyId = $this->companyId($request);
+        $templates = CreateSurveyCampaign::templates($companyId);
+        $user = $request->user();
 
         return Inertia::render('Client/Surveys/Create', [
             'templates' => $templates,
             'defaultTemplateId' => CreateSurveyCampaign::defaultTemplateId($templates),
+            'hasDepartments' => CompanyDepartments::hasActive($companyId),
+            // Atalho só para quem pode cadastrar setores no portal.
+            'departmentsUrl' => $user->canAccess(PermissionModule::DepartamentosCargos, PermissionAction::Create) ? route('client.departments.index') : null,
         ]);
     }
 

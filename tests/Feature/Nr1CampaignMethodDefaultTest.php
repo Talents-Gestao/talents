@@ -56,6 +56,7 @@ class Nr1CampaignMethodDefaultTest extends TestCase
     public function test_the_method_follows_the_template_and_the_v11_template_comes_first_and_preselected(): void
     {
         $f = $this->createSurveyFixture();
+        $f->company->departments()->create(['name' => 'Operação']);
         $admin = User::factory()->companyAdmin($f->company->id)->create();
 
         // Sem o V11 vinculado à empresa: nada pré-selecionado e a campanha nasce no modelo anterior.

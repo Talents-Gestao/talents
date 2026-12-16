@@ -114,6 +114,7 @@ class PortalSurveyCreationTest extends TestCase
     private function companyWithNr1(): Company
     {
         $company = Company::query()->create(['name' => 'Empresa '.Str::random(5), 'is_active' => true]);
+        $company->departments()->create(['name' => 'Operação']);
         $module = Module::query()->firstOrCreate(['key' => Module::KEY_NR1], ['name' => 'NR-1']);
         $plan = Plan::query()->create(['name' => 'Assinatura '.Str::random(5), 'slug' => Str::random(8), 'is_active' => true]);
         $plan->modules()->sync([$module->id]);

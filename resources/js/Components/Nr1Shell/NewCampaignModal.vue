@@ -160,7 +160,10 @@ const onKeydown = async (event) => {
                             <span v-else-if="company.origin?.key === 'passeg'" class="mt-1 block">
                                 <span class="ui-origin-badge">PASSEG</span>
                             </span>
-                            <span v-else-if="!company.href" class="mt-1 block text-xs text-amber-800">
+                            <span v-if="company.noDepartments" class="mt-1 block text-xs text-amber-800">
+                                <strong>Cadastre ao menos um setor.</strong>
+                            </span>
+                            <span v-else-if="!company.href && !company.managedBy" class="mt-1 block text-xs text-amber-800">
                                 <strong>Sem modelo vinculado.</strong> Vincule um na ficha da empresa, em «Mapeamentos disponíveis».
                             </span>
                         </span>
@@ -168,7 +171,10 @@ const onKeydown = async (event) => {
                 </ul>
             </div>
 
-            <p v-if="current && !current.href" class="border-t border-slate-100 px-5 py-3 text-sm">
+            <p v-if="current && current.noDepartments" class="border-t border-slate-100 px-5 py-3 text-sm">
+                <Link :href="current.departmentsUrl" class="font-semibold text-primary-text underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">Cadastrar setores de {{ current.name }}</Link>
+            </p>
+            <p v-else-if="current && !current.href" class="border-t border-slate-100 px-5 py-3 text-sm">
                 <Link :href="current.companyUrl" class="font-semibold text-primary-text underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">Abrir a ficha de {{ current.name }}</Link>
             </p>
         </div>
