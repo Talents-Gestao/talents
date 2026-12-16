@@ -28,10 +28,10 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
         :class="origin ? `ui-origin--${origin.key}` : null"
         class="group relative flex h-full flex-col rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-slate-300/80 hover:shadow-md focus-within:border-slate-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-        <!-- Faixa superior: pela origem do cadastro quando há duas origens; senão, pelo método (lilás V11, dourado modelo anterior). -->
+        <!-- Faixa superior (decorativa): pela origem do cadastro quando a tela lista as duas (só admin da Talents); senão, o realce do inquilino. -->
         <span
             class="pointer-events-none absolute inset-x-6 top-0 rounded-b-full"
-            :class="origin ? 'ui-origin-stripe h-1' : ['h-[3px]', latest?.method === 'v11' ? 'bg-brand-c9a3df' : 'bg-[#ebc27a]']"
+            :class="origin ? 'ui-origin-stripe h-1' : 'h-[3px] bg-[rgb(var(--ui-highlight))]'"
             aria-hidden="true"
         />
 

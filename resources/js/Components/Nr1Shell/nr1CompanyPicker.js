@@ -2,7 +2,8 @@
  * Escolha de empresa do painel NR-1 (lógica pura, testada em tests/JavaScript/nr1CompanyPicker.test.mjs): busca sem
  * acento, filtros rápidos, «Abertas recentemente» primeiro e destaque do trecho encontrado.
  */
-import { DEFAULT_BRAND_HEX, contrastRatio, parseHex } from '../../utils/brandTheme.js';
+import { brandColor } from '../../utils/brandPalette.js';
+import { contrastRatio, parseHex } from '../../utils/brandTheme.js';
 
 export const FILTERS = [
     { key: 'todas', label: 'Todas', flag: null },
@@ -85,9 +86,12 @@ export function initials(name) {
         .toUpperCase();
 }
 
-/** Monograma na cor da marca da empresa (ou roxo padrão), com texto branco ou escuro conforme o contraste AA. */
+/**
+ * Monograma na cor informada ou, sem ela, na primária do inquilino (tom de marca 632a7e convertido pelo tema: roxo na
+ * Talents, azul-marinho na PASSEG), com texto branco ou escuro conforme o contraste AA.
+ */
 export function monogramColors(hex) {
-    const rgb = parseHex(hex) ?? parseHex(DEFAULT_BRAND_HEX);
+    const rgb = parseHex(hex) ?? parseHex(brandColor('632a7e'));
     const background = `rgb(${rgb.join(' ')})`;
     const white = [255, 255, 255];
     const ink = [15, 23, 42];
