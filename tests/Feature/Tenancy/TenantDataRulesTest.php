@@ -125,8 +125,11 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/TenantCatalogCopier.php',
             // Só leitura: o SMTP do inquilino principal, usado pelo inquilino que não tem o seu (TenantMailFallbackTest).
             'app/Tenancy/TenantMailFallback.php',
-            // Só leitura e de mão única: a Talents lê os clientes da PASSEG (CrossTenantReaderTest); a PASSEG não lê ninguém.
+            // Mão única: a Talents lista os clientes da PASSEG misturados aos próprios (CrossTenantReaderTest).
             'app/Tenancy/CrossTenantReader.php',
+            // Só a chave tenant_key do registro pedido, restrita aos inquilinos de CrossTenantReader::READS, para decidir a
+            // troca de contexto dos dados (TalentsActsOnPassegDataTest); a leitura em si é feita já no outro inquilino.
+            'app/Tenancy/RecordTenantContext.php',
         ];
         $found = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
@@ -135,7 +138,7 @@ class TenantDataRulesTest extends TestCase
                 continue;
             }
             $code = (string) file_get_contents($file->getPathname());
-            foreach (['DB::table(', 'DB::select(', 'DB::insert(', 'DB::update(', 'DB::delete(', 'DB::unprepared(', 'withoutGlobalScope', 'withoutTenantScope('] as $needle) {
+            foreach (['DB::table(', 'DB::select(', 'DB::insert(', 'DB::update(', 'DB::delete(', 'DB::unprepared(', 'withoutGlobalScope', 'withoutTenantScope(', 'newQueryWithoutScopes('] as $needle) {
                 if (str_contains($code, $needle)) {
                     $found[] = "{$relative}: {$needle}";
                 }
@@ -158,8 +161,13 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/TenantCatalogCopier.php',
             'app/Console/Commands/Tenants/TenantsCreateOwnerCommand.php',
             'app/Console/Commands/Tenants/TenantsRunCommand.php',
-            // Leitura dos clientes da PASSEG pela Talents (só leitura, mão única; CrossTenantReaderTest).
+            // Clientes da PASSEG nas listas da Talents (mão única; CrossTenantReaderTest).
             'app/Tenancy/CrossTenantReader.php',
+            // Ponto central da troca só dos DADOS (runData): a Talents agindo sobre registro de cliente da PASSEG
+            // (TalentsActsOnPassegDataTest, TenantRecordIsolationTest).
+            'app/Tenancy/RecordTenantContext.php',
+            // Moldura (menu, avisos, boas-vindas) sempre avaliada no inquilino da requisição (inFrame).
+            'app/Http/Middleware/HandleInertiaRequests.php',
         ];
         $found = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
@@ -168,7 +176,7 @@ class TenantDataRulesTest extends TestCase
             if (in_array($relative, $allowed, true) || ! str_contains($code, 'TenantManager')) {
                 continue;
             }
-            if (preg_match('/->(run|switchTo|each)\(/', $code) === 1) {
+            if (preg_match('/->(run|runData|inFrame|switchTo|each)\(/', $code) === 1) {
                 $found[] = $relative;
             }
         }

@@ -27,6 +27,7 @@ use App\Models\SurveyTemplate;
 use App\Models\TaskBoard;
 use App\Models\TeamSuggestion;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -42,8 +43,10 @@ use Tests\TestCase;
 
 /**
  * Isolamento por registro no banco único (PRD 2.7), no padrão dos testes de IDOR: com os dois inquilinos cheios de
- * dados de todos os módulos, quem está num lado não lista, não abre, não edita, não exclui e não exporta registro do
- * outro, por nenhuma rota do admin, do portal ou do NR-1, e os tokens públicos só abrem no próprio prefixo.
+ * dados de todos os módulos, a PASSEG não lista, não abre, não edita, não exclui e não exporta nada da Talents, por
+ * nenhuma rota do admin, do portal ou do NR-1, e os tokens públicos só abrem no próprio prefixo. Na outra mão, a
+ * única exceção (RecordTenantContext): a equipe interna da Talents opera os registros de CLIENTE da PASSEG, sem erro
+ * dos dois lados; usuário de empresa cliente da Talents e o que é interno da PASSEG continuam fora de alcance.
  * Obrigatório antes de liberar /passeg.
  */
 class TenantRecordIsolationTest extends TestCase
@@ -54,8 +57,14 @@ class TenantRecordIsolationTest extends TestCase
 
     private const MARKER = ['talents' => 'Iso-Talents-7Q2', 'passeg' => 'Iso-Passeg-4K9'];
 
-    /** Telas da Talents que listam os clientes da PASSEG (nome da empresa, somente leitura). */
+    /** Telas da Talents que listam os clientes da PASSEG misturados aos próprios (nome da empresa). */
     private const TALENTS_READS_PASSEG_CLIENTS = ['admin.companies.index', 'nr1.empresas', 'nr1.campaign-companies'];
+
+    /** Registros internos da PASSEG (sem empresa cliente): a equipe da Talents não os alcança (só no /passeg). */
+    private const PASSEG_INTERNAL = [
+        SurveyTemplate::class, TaskBoard::class, CommercialProposal::class, CommercialProduct::class,
+        FinanceBankAccount::class, FinanceReceivable::class, FinancePayable::class, Meeting::class,
+    ];
 
     public function test_passeg_cannot_reach_any_talents_record_by_any_route(): void
     {
@@ -66,13 +75,85 @@ class TenantRecordIsolationTest extends TestCase
         $this->assertCrossSweepRefused($passeg['actors'], $talents, '/passeg', self::MARKER['talents']);
     }
 
-    public function test_talents_cannot_reach_any_passeg_record_by_any_route(): void
+    public function test_talents_company_users_and_passeg_internal_records_stay_out_of_reach(): void
     {
         Queue::fake();
         $talents = $this->seedWorld('talents');
         $passeg = $this->inPasseg(fn () => $this->seedWorld('passeg'));
 
-        $this->assertCrossSweepRefused($talents['actors'], $passeg, '', self::MARKER['passeg']);
+        // Usuário de empresa cliente da Talents: nada da PASSEG, por nenhuma rota do portal.
+        $this->assertCrossSweepRefused($talents['actors'], $passeg, '', self::MARKER['passeg'],
+            fn (string $name) => str_starts_with($name, 'client.'), 20);
+
+        // Equipe da Talents: o que é interno da PASSEG (equipe, financeiro, comercial, reuniões, quadros, catálogo).
+        $internal = ['actors' => $passeg['actors'], 'records' => array_intersect_key($passeg['records'], array_flip(self::PASSEG_INTERNAL))];
+        $this->assertCrossSweepRefused($talents['actors'], $internal, '', self::MARKER['passeg'],
+            fn (string $name) => ! str_starts_with($name, 'client.'), 30);
+    }
+
+    public function test_talents_team_operates_passeg_client_records_and_passeg_screens_keep_working(): void
+    {
+        Queue::fake();
+        $talents = $this->seedWorld('talents');
+        $passeg = $this->inPasseg(fn () => $this->seedWorld('passeg'));
+        $clientRecords = array_diff_key($passeg['records'], array_flip(self::PASSEG_INTERNAL));
+        $talentsBefore = $this->snapshot($talents['records']);
+
+        // Toda rota do admin e do NR-1 com registro de cliente da PASSEG, pela equipe da Talents: nenhum erro (as
+        // leituras primeiro; exclusões por último) e nada da Talents alterado.
+        $errors = [];
+        $covered = 0;
+        foreach ($this->routesWith($clientRecords, fn (string $name) => ! str_starts_with($name, 'client.')) as [$method, $uri, $name]) {
+            $response = $this->actingAsMfa($talents['actors']['owner'])->call($method, $uri);
+            $covered++;
+            if ($response->getStatusCode() >= 500) {
+                $errors[] = "{$method} {$uri} ({$name}): ".$response->getStatusCode().' '.(string) $response->exception?->getMessage();
+            }
+        }
+        $this->assertGreaterThan(100, $covered, 'Varredura cobriu poucas rotas.');
+        $this->assertSame([], $errors);
+        $this->assertSame($talentsBefore, $this->snapshot($talents['records']), 'Registro da Talents foi alterado.');
+
+        // Depois disso, as telas do /passeg (leitura) seguem abrindo, sem FK de usuário quebrada.
+        $errors = [];
+        foreach ($this->routesWith($this->inPasseg(fn () => array_filter(array_map(fn (Model $m) => $m->fresh(), $passeg['records']))), fn (string $name) => true) as [$method, $uri, $name]) {
+            if ($method !== 'GET') {
+                continue;
+            }
+            $actor = str_starts_with($name, 'client.') ? $passeg['actors']['company'] : $passeg['actors']['owner'];
+            $response = $this->actingAsMfa($actor)->get('/passeg'.$uri);
+            if ($response->getStatusCode() >= 500) {
+                $errors[] = "GET /passeg{$uri} ({$name}): ".$response->getStatusCode().' '.(string) $response->exception?->getMessage();
+            }
+        }
+        $this->assertSame([], $errors);
+    }
+
+    /**
+     * Rotas do admin, do portal e do NR-1 com os ids dos registros dados, leituras primeiro e exclusões por último.
+     *
+     * @param  array<class-string<Model>, Model>  $records
+     * @param  Closure(string): bool  $filter
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    private function routesWith(array $records, Closure $filter): array
+    {
+        $order = ['GET' => 0, 'POST' => 1, 'PUT' => 2, 'PATCH' => 3, 'DELETE' => 4];
+        $calls = [];
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            $name = (string) $route->getName();
+            if (preg_match('/^(admin|client|nr1)\./', $name) !== 1 || ! $filter($name)) {
+                continue;
+            }
+            $uri = $this->uriWithForeignIds($route, $records);
+            if ($uri !== null) {
+                $method = (string) collect($route->methods())->reject(fn (string $m) => $m === 'HEAD')->first();
+                $calls[] = [$method, $uri, $name];
+            }
+        }
+        usort($calls, fn (array $a, array $b) => ($order[$a[0]] ?? 5) <=> ($order[$b[0]] ?? 5));
+
+        return $calls;
     }
 
     public function test_lists_and_exports_show_only_own_tenant_data(): void
@@ -210,7 +291,7 @@ class TenantRecordIsolationTest extends TestCase
      * @param  array{owner: User, company: User}  $actors
      * @param  array{actors: array<string, User>, records: array<class-string<Model>, Model>}  $foreign
      */
-    private function assertCrossSweepRefused(array $actors, array $foreign, string $prefix, string $foreignMarker): void
+    private function assertCrossSweepRefused(array $actors, array $foreign, string $prefix, string $foreignMarker, ?Closure $filter = null, int $minimum = 150): void
     {
         $before = $this->snapshot($foreign['records']);
         $failures = [];
@@ -218,7 +299,7 @@ class TenantRecordIsolationTest extends TestCase
 
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = (string) $route->getName();
-            if (preg_match('/^(admin|client|nr1)\./', $name) !== 1) {
+            if (preg_match('/^(admin|client|nr1)\./', $name) !== 1 || ($filter !== null && ! $filter($name))) {
                 continue;
             }
             $uri = $this->uriWithForeignIds($route, $foreign['records']);
@@ -239,7 +320,7 @@ class TenantRecordIsolationTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(150, $covered, 'Varredura cobriu poucas rotas.');
+        $this->assertGreaterThan($minimum, $covered, 'Varredura cobriu poucas rotas.');
         $this->assertSame([], $failures);
         $this->assertSame($before, $this->snapshot($foreign['records']), 'Registro do outro inquilino foi alterado.');
     }

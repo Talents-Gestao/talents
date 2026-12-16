@@ -25,7 +25,7 @@ final class PassegMark
 
     /**
      * Origem de cor da tela: `key` define o verde (`passeg`) ou o roxo (`talents`); `foreign` marca empresa de outro
-     * inquilino (somente leitura).
+     * inquilino (aberta com os dados dele).
      *
      * @return array{key: string, label: string, foreign: bool}
      */

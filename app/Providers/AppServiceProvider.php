@@ -13,6 +13,8 @@ use App\Policies\TaskCommentPolicy;
 use App\Support\Landing\PublicPagesSsrGateway;
 use App\Support\Mail\PasswordResetMessage;
 use App\Support\Mail\VerifyEmailMessage;
+use App\Tenancy\RecordTenantControllerDispatcher;
+use App\Tenancy\TenantAuthorship;
 use App\Tenancy\TenantAwareUrlGenerator;
 use App\Tenancy\TenantBrand;
 use App\Tenancy\TenantManager;
@@ -21,11 +23,13 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\MigrationEnded;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Routing\Contracts\ControllerDispatcher;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -46,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
         // Inquilino: criado antes de tudo para guardar a configuração original (e-mail do .env).
         $this->app->singleton(TenantManager::class, fn ($app) => new TenantManager($app));
         $tenants = $this->app->make(TenantManager::class);
+        $this->app->singleton(TenantAuthorship::class);
+
+        // Ação do controller no inquilino do registro (Talents agindo sobre cliente da PASSEG; RecordTenantContext).
+        $this->app->singleton(ControllerDispatcher::class, fn ($app) => new RecordTenantControllerDispatcher($app));
 
         // Regras exists/unique filtradas pelo inquilino corrente em toda tabela de dados. extend, e não singleton: o
         // ValidationServiceProvider é diferido e registraria o verificador dele por cima quando carregado.
@@ -147,6 +155,10 @@ class AppServiceProvider extends ServiceProvider
         VerifyEmail::toMailUsing(fn (object $notifiable, string $url) => (new VerifyEmailMessage)->message($url));
 
         // Migrations: filtro por inquilino só nas tabelas que já têm tenant_key (backfills antigos numa instalação nova).
+        // Autoria dos registros da PASSEG gravados pela equipe da Talents («Equipe Talents»; TenantAuthorship).
+        Event::listen('eloquent.saving: *', function (string $event, array $payload): ?bool {
+            return ($payload[0] ?? null) instanceof Model ? $this->app->make(TenantAuthorship::class)->saving($payload[0]) : null;
+        });
         Event::listen(MigrationsStarted::class, fn () => TenantManager::migrating(true));
         Event::listen(MigrationEnded::class, fn () => TenantManager::forgetColumnCache());
         Event::listen(MigrationsEnded::class, fn () => TenantManager::migrating(false));

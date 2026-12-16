@@ -29,6 +29,7 @@ import {
 
 const { canAdmin, canAdminAny } = useAdminPermissions();
 const page = usePage();
+const recordTenant = computed(() => page.props.tenant?.record ?? null);
 const { orgName, basePath, path: tenantPath, isDefaultTenant, tenant, restrictedModules, hasModule, inMenu } = useTenant();
 /** Item «NR-1» (perfil Talents, Nr1Shell::adminMenuUrl): ativo em qualquer /nr1/*. */
 const nr1AdminUrl = computed(() => page.props.nr1Shell?.adminUrl ?? null);
@@ -859,6 +860,17 @@ const isComercialSettingsTab = (tab) => {
         <template v-if="$slots.aside" #aside>
             <slot name="aside" />
         </template>
+
+        <!-- Talents operando cliente da PASSEG: a tela mostra e grava os dados da PASSEG (App\Tenancy\RecordTenantContext). -->
+        <p
+            v-if="recordTenant"
+            class="ui-origin--passeg mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-700"
+            role="status"
+            data-record-tenant
+        >
+            <span class="ui-origin-badge">{{ recordTenant.label }}</span>
+            Cliente da {{ recordTenant.label }}: dados gravados no sistema da {{ recordTenant.label }}.
+        </p>
 
         <slot />
 

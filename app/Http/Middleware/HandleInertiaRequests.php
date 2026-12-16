@@ -13,8 +13,11 @@ use App\Support\Notices\UnreadNoticeCounter;
 use App\Support\Nr1Shell\Nr1Shell;
 use App\Support\Perception\PerceptionWelcome;
 use App\Support\WorkspaceManager;
+use App\Tenancy\RecordTenantContext;
 use App\Tenancy\TenantBrand;
+use App\Tenancy\TenantManager;
 use App\Tenancy\TenantModules;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -113,9 +116,9 @@ class HandleInertiaRequests extends Middleware
             ],
             // Entradas do painel NR-1: «Pesquisas NR1» (empresa), item «NR-1» do Admin (Talents) e «Oportunidades NR-1» (Comercial); null sem acesso.
             'nr1Shell' => [
-                'url' => fn () => Nr1Shell::menuUrl($user),
-                'adminUrl' => fn () => Nr1Shell::adminMenuUrl($user),
-                'opportunitiesUrl' => fn () => Nr1Shell::opportunitiesMenuUrl($user),
+                'url' => $this->frame(fn () => Nr1Shell::menuUrl($user)),
+                'adminUrl' => $this->frame(fn () => Nr1Shell::adminMenuUrl($user)),
+                'opportunitiesUrl' => $this->frame(fn () => Nr1Shell::opportunitiesMenuUrl($user)),
             ],
             'sessionExpiry' => Inertia::always(fn () => $this->sessionMetaForFrontend($request)),
             'portal' => CompanyPortal::shareForRequest($request, $user),
@@ -127,22 +130,24 @@ class HandleInertiaRequests extends Middleware
                 'menu' => TenantModules::menu(),
                 'admin_routes' => TenantModules::adminRoutePatterns(),
                 'admin_routes_excluded' => TenantModules::excludedAdminRoutePatterns(),
+                // Talents agindo sobre cliente da PASSEG: os dados da tela são do inquilino da PASSEG (selo na moldura).
+                'record' => app(RecordTenantContext::class)->badge($request),
             ],
             // Boas-vindas do empresário (PRD 7.14): vídeo + questionário até o usuário salvar as respostas; null quando não precisa.
-            'welcome' => fn () => app(PerceptionWelcome::class)->sharedPayload($user),
+            'welcome' => $this->frame(fn () => app(PerceptionWelcome::class)->sharedPayload($user)),
             'nav' => [
-                'unread_notices_count' => fn () => $user
+                'unread_notices_count' => $this->frame(fn () => $user
                     ? app(UnreadNoticeCounter::class)->forUser($user)
-                    : 0,
-                'unread_assigned_leads_count' => fn () => $user
+                    : 0),
+                'unread_assigned_leads_count' => $this->frame(fn () => $user
                     ? app(UnreadNoticeCounter::class)->unreadAssignedLeadsForUser($user)
-                    : 0,
-                'notices_context' => fn () => $user
+                    : 0),
+                'notices_context' => $this->frame(fn () => $user
                     ? (app(UnreadNoticeCounter::class)->contextFor($user)[0]->value ?? null)
-                    : null,
-                'active_hiring_processes_count' => fn () => $user
+                    : null),
+                'active_hiring_processes_count' => $this->frame(fn () => $user
                     ? app(ActiveHiringProcessCounter::class)->forUser($user)
-                    : 0,
+                    : 0),
             ],
             'dailyQuote' => $user
                 ? app(MetamorfoseDailyQuote::class)->forDate()
@@ -157,6 +162,15 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $shared;
+    }
+
+    /**
+     * Prop adiada da moldura (menu, avisos, boas-vindas): avaliada no inquilino da requisição mesmo quando a página é
+     * montada com os dados de outro inquilino (RecordTenantContext); fora disso, só avalia.
+     */
+    private function frame(Closure $value): Closure
+    {
+        return fn () => app(TenantManager::class)->inFrame($value);
     }
 
     private function adminHomeUrlFor(User $user): ?string

@@ -153,68 +153,14 @@ class ShellController extends Controller
     }
 
     /**
-     * Cliente de outro inquilino (a Talents vendo um cliente da PASSEG), somente leitura: a página lista todas as campanhas
-     * da empresa no inquilino dono (rascunho, em coleta, em revisão, publicada) e abre o painel como o gestor da empresa o vê (mesmo caminho da prévia).
+     * Endereço antigo do painel somente leitura de cliente da PASSEG: a Talents abre o painel NR-1 normal da empresa
+     * (dados no contexto da PASSEG, RecordTenantContext); o endereço só redireciona (links salvos).
      */
-    public function foreign(Request $request, int $empresa, CrossTenantReader $reader): Response
+    public function foreign(Request $request, int $empresa): RedirectResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-        abort_unless($reader->allowedFor($user) && Nr1Shell::canPickCompany($user), 403);
-        $company = $reader->foreignCompany($empresa);
-        abort_if($company === null, 404);
+        $campanha = (int) $request->query('campanha', 0);
 
-        // Todas as campanhas da empresa no inquilino dono (rascunho, em coleta, em revisão, publicada), só identificação.
-        $campaigns = $reader->readAs($company, fn (Company $own) => array_map(
-            fn (array $campaign) => array_intersect_key($campaign, array_flip(['id', 'title', 'year', 'period', 'status'])),
-            Nr1ShellCompanyPicker::campaignsFor((int) $own->id),
-        ));
-
-        $menu = array_map(fn (string $key) => [
-            'key' => $key,
-            'label' => Nr1Shell::SECTIONS[$key][0],
-            'icon' => Nr1Shell::SECTIONS[$key][1],
-            'allowed' => true,
-        ], Nr1ShellPreview::sections());
-
-        $origin = (string) $company->getAttribute('tenant_key');
-
-        return Inertia::render('Nr1/ForeignCompany', [
-            'company' => ['id' => (int) $company->id, 'name' => (string) $company->name],
-            'origin' => ['key' => $origin, 'label' => $reader->label($origin)],
-            'managedByLabel' => CrossTenantReader::MANAGED_BY,
-            'campaignNotice' => CrossTenantReader::CAMPAIGN_NOTICE,
-            'menu' => $menu,
-            'selected' => (int) $request->query('campanha', 0) ?: null,
-            'campaigns' => array_map(fn (array $campaign) => $campaign + [
-                'links' => collect(Nr1ShellPreview::sections())->mapWithKeys(fn (string $key) => [
-                    $key => route('nr1.foreign.section', ['empresa' => $company->id, 'section' => $key, 'campanha' => $campaign['id']]),
-                ])->all(),
-            ], $campaigns),
-            'companyUrl' => route('admin.companies.foreign.show', $company->id),
-        ]);
-    }
-
-    /** Seção do painel de um cliente de outro inquilino (JSON, o mesmo formato da prévia), qualquer campanha. */
-    public function foreignSection(Request $request, int $empresa, string $section, Nr1ShellPageData $pages, CrossTenantReader $reader): JsonResponse
-    {
-        /** @var User $user */
-        $user = $request->user();
-        abort_unless($reader->allowedFor($user) && Nr1Shell::canPickCompany($user), 403);
-        abort_unless(in_array($section, Nr1ShellPreview::sections(), true), 404);
-        $company = $reader->foreignCompany($empresa);
-        abort_if($company === null, 404);
-        $campanha = (int) $request->validate(['campanha' => ['required', 'integer']])['campanha'];
-
-        $payload = $reader->readAs($company, function (Company $own) use ($request, $pages, $section, $campanha) {
-            // Qualquer campanha da empresa no inquilino dono, montada como o gestor da empresa a vê (mesmos presenters,
-            // anonimato e grupo mínimo); nada é gravado.
-            $survey = Survey::query()->where('company_id', $own->id)->findOrFail($campanha);
-
-            return $this->clientViewPayload($request, $pages, $own, $survey, $section, passeg: true);
-        });
-
-        return response()->json($payload);
+        return redirect()->route('nr1.visao-geral', array_filter(['empresa' => $empresa, 'campanha' => $campanha ?: null]));
     }
 
     /**
@@ -222,7 +168,7 @@ class ShellController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function clientViewPayload(Request $request, Nr1ShellPageData $pages, Company $company, Survey $survey, string $section, ?bool $passeg = null): array
+    private function clientViewPayload(Request $request, Nr1ShellPageData $pages, Company $company, Survey $survey, string $section): array
     {
         $viewer = Nr1ShellPreview::viewerFor($company);
         $asClient = Nr1ShellPreview::requestAs($request, $viewer);
@@ -244,8 +190,7 @@ class ShellController extends Controller
             'current' => $section,
             'published' => $published,
             'context' => [
-                // Só o painel somente leitura de cliente lido da PASSEG leva a cor (verde); a prévia «como o cliente» não.
-                'company' => ['id' => $company->id, 'name' => $company->name] + ($passeg === null ? [] : ['passeg' => $passeg]),
+                'company' => ['id' => $company->id, 'name' => $company->name],
                 'survey' => [
                     'id' => $survey->id,
                     'title' => $survey->title,
@@ -482,8 +427,9 @@ class ShellController extends Controller
 
         return [
             'company' => $context->company ? ['id' => $context->company->id, 'name' => $context->company->name] + (
-                // Selo «PASSEG» e cor do avatar do cabeçalho: só no admin da Talents, pela marcação da empresa.
-                PassegMark::visibleTo(auth()->user()) ? ['passeg' => (bool) $context->company->is_passeg_client] : []
+                // Selo «PASSEG» e cor do avatar do cabeçalho: só no admin da Talents, pela marcação da empresa ou por ser
+                // cliente da PASSEG (painel aberto com os dados da PASSEG).
+                PassegMark::visibleTo(auth()->user()) ? ['passeg' => (bool) $context->company->is_passeg_client || app(CrossTenantReader::class)->originOf($context->company) !== 'own'] : []
             ) : null,
             'survey' => $survey ? [
                 'id' => $survey->id,
