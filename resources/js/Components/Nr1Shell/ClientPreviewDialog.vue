@@ -20,6 +20,8 @@ const props = defineProps({
     surveyTitle: { type: String, default: '' },
     // Título da barra (a Talents vendo um cliente da PASSEG usa «Painel publicado — somente leitura»).
     title: { type: String, default: 'Pré-visualização — visão do cliente' },
+    // Aviso fixo do painel somente leitura de campanha de outro inquilino; substitui o aviso de «ainda não publicado».
+    notice: { type: String, default: '' },
 });
 
 const dialog = ref(null);
@@ -143,7 +145,8 @@ defineExpose({ open });
 
             <div id="n1-preview-panel" class="n1-preview-stage" role="tabpanel" :aria-labelledby="`n1-preview-tab-${active}`" :aria-busy="loading ? 'true' : 'false'">
                 <div class="n1-preview-viewport" :class="{ 'is-phone': device === 'mobile' }">
-                    <p v-if="unpublished" class="n1-notice warn n1-stack" role="status" data-preview-unpublished>{{ PREVIEW_UNPUBLISHED_MESSAGE }}</p>
+                    <p v-if="notice" class="n1-notice n1-stack" role="status" data-preview-notice>{{ notice }}.</p>
+                    <p v-else-if="unpublished" class="n1-notice warn n1-stack" role="status" data-preview-unpublished>{{ PREVIEW_UNPUBLISHED_MESSAGE }}</p>
 
                     <div v-if="loading && !data" class="n1-preview-loading" role="status">Carregando a visão do cliente…</div>
                     <EmptyState v-else-if="failed" title="Não foi possível carregar a prévia" text="Feche e abra de novo. Se persistir, recarregue a página." />

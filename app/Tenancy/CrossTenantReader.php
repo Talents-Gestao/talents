@@ -10,12 +10,14 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Leitura cruzada de clientes entre inquilinos (PRD 2.7), de MÃO ÚNICA e SOMENTE LEITURA: a Talents vê as empresas
  * cadastradas na PASSEG, identificadas pela origem; a PASSEG não vê nada da Talents. Usada só nas telas de Clientes e
- * do NR-1 da Talents (lista e ficha da empresa, escolha de empresa, «Criar nova pesquisa» e o painel somente leitura do
- * que a PASSEG já publicou). Nada aqui grava: as ações sobre esses cadastros continuam exclusivas do /passeg, e o
+ * do NR-1 da Talents (lista e ficha da empresa, escolha de empresa, «Criar nova pesquisa» e o painel somente leitura de
+ * todas as campanhas da PASSEG — rascunho, em coleta, em revisão e publicada —, montado como o gestor da empresa vê,
+ * com as mesmas regras de anonimato e grupo mínimo). Nada aqui grava: as ações sobre esses cadastros continuam exclusivas do /passeg, e o
  * servidor as recusa no admin da Talents ({@see Company::resolveRouteBinding()}).
  */
 final class CrossTenantReader
@@ -27,6 +29,9 @@ final class CrossTenantReader
 
     /** Aviso discreto das fichas e painéis somente leitura e da recusa (403) de escrita nos clientes de outro inquilino. */
     public const MANAGED_BY = 'Cliente cadastrado pela PASSEG — edição pelo painel da PASSEG';
+
+    /** Aviso do painel somente leitura de uma campanha da PASSEG. */
+    public const CAMPAIGN_NOTICE = 'Pesquisa da PASSEG — edição pelo painel da PASSEG';
 
     public function __construct(private readonly TenantManager $tenants) {}
 
@@ -152,10 +157,14 @@ final class CrossTenantReader
         $key = (string) $company->getAttribute('tenant_key');
         abort_unless(in_array($key, $this->sources(), true), 404);
 
+        // Garantia de somente leitura: o que o callback gravar por engano é desfeito (transação sempre revertida).
         return $this->tenants->run($key, function () use ($company, $callback) {
-            $own = Company::query()->findOrFail($company->id);
-
-            return $callback($own);
+            DB::beginTransaction();
+            try {
+                return $callback(Company::query()->findOrFail($company->id));
+            } finally {
+                DB::rollBack();
+            }
         });
     }
 

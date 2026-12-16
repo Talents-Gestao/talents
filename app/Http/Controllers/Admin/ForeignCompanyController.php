@@ -6,8 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
-use App\Models\Survey;
-use App\Support\SurveyPublicationGate;
+use App\Support\Nr1Shell\Nr1ShellCompanyPicker;
 use App\Tenancy\CrossTenantReader;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,7 +14,7 @@ use Inertia\Response;
 
 /**
  * Ficha somente leitura de um cliente de outro inquilino (a Talents vendo um cliente da PASSEG). Só identificação do
- * cadastro e as campanhas NR-1 que o inquilino dono já publicou; nada de contatos, acessos, credenciais ou dados de
+ * cadastro e todas as campanhas NR-1 dele (estado e período, sem resultado); nada de contatos, acessos, credenciais ou dados de
  * colaboradores. Toda ação sobre o cadastro continua exclusiva do inquilino dono.
  */
 class ForeignCompanyController extends Controller
@@ -40,19 +39,11 @@ class ForeignCompanyController extends Controller
                 'nr1_enabled' => $own->hasNr1Enabled(),
                 'created_at' => $own->created_at?->toIso8601String(),
             ],
-            // Só campanhas já publicadas pelo inquilino dono (mesmo gate do portal da empresa).
-            'campaigns' => SurveyPublicationGate::scopeVisible(Survey::query()->where('company_id', $own->id))
-                ->orderByDesc('starts_at')
-                ->orderByDesc('id')
-                ->get(['id', 'title', 'starts_at', 'ends_at', 'published_at', 'created_at'])
-                ->map(fn (Survey $survey) => [
-                    'id' => (int) $survey->id,
-                    'title' => (string) $survey->title,
-                    'starts_at' => $survey->starts_at?->toDateString(),
-                    'ends_at' => $survey->ends_at?->toDateString(),
-                ])
-                ->values()
-                ->all(),
+            // Todas as campanhas no inquilino dono (rascunho, em coleta, em revisão, publicada), com estado e período.
+            'campaigns' => array_map(
+                fn (array $campaign) => array_intersect_key($campaign, array_flip(['id', 'title', 'period', 'status', 'collecting'])),
+                Nr1ShellCompanyPicker::campaignsFor((int) $own->id),
+            ),
         ]);
 
         $data['campaigns'] = array_map(fn (array $campaign) => $campaign + [
