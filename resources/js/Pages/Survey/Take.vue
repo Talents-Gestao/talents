@@ -354,32 +354,36 @@ const submit = () => {
                         <p v-if="perQuestion" class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ current.sectionTitle }}</p>
                         <p v-else-if="current.description" class="mt-2 text-sm text-slate-600">{{ current.description }}</p>
 
-                        <fieldset
-                            v-for="q in current.questions"
-                            :key="q.id"
-                            class="mt-6 border-t border-slate-200/80 pt-4 first:border-t-0 first:pt-0"
-                        >
-                            <legend class="text-sm font-medium text-slate-900">{{ q.body }}</legend>
-                            <p class="mt-1 text-xs text-slate-500">
-                                {{ q.response_scale === 'agreement' ? 'Escala de concordância (1 a 5)' : 'Escala de frequência (1 a 5)' }}
-                            </p>
-                            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-5">
-                                <label
-                                    v-for="val in [1, 2, 3, 4, 5]"
-                                    :key="val"
-                                    class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs transition hover:border-talents-400 focus-within:border-talents-600 focus-within:ring-2 focus-within:ring-talents-300"
-                                >
-                                    <input
-                                        v-model="form.answers[q.id]"
-                                        type="radio"
-                                        :name="'q-' + q.id"
-                                        class="text-talents-600 focus:ring-talents-500"
-                                        :value="val"
-                                    />
-                                    <span>{{ labelsForQuestion(q)[val] }}</span>
-                                </label>
-                            </div>
-                        </fieldset>
+                        <div class="mt-6">
+                            <template v-for="(q, qi) in current.questions" :key="q.id">
+                                <!-- Separador entre perguntas (fora do fieldset: a borda do fieldset cruzava a legenda). -->
+                                <hr v-if="qi > 0" class="my-6 border-0 border-t border-slate-200" aria-hidden="true" />
+                                <fieldset class="m-0 min-w-0 border-0 p-0">
+                                    <legend class="p-0 text-sm font-medium text-slate-900">{{ q.body }}</legend>
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        {{ q.response_scale === 'agreement' ? 'Escala de concordância (1 a 5)' : 'Escala de frequência (1 a 5)' }}
+                                    </p>
+                                    <!-- Celular: lista vertical. A partir de sm: uma linha de colunas iguais; quebra se o quadro estreitar. -->
+                                    <div class="nr1-scale mt-3 grid grid-cols-1 gap-2">
+                                        <label
+                                            v-for="val in [1, 2, 3, 4, 5]"
+                                            :key="val"
+                                            class="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm transition focus-within:border-talents-600 focus-within:ring-2 focus-within:ring-talents-300 hover:border-talents-400 sm:flex-col sm:justify-center sm:gap-1.5 sm:px-2 sm:text-center sm:text-xs"
+                                            :class="form.answers[q.id] === val ? 'border-talents-600 bg-talents-50 font-semibold text-talents-800' : 'border-slate-200 bg-slate-50/80 text-slate-800'"
+                                        >
+                                            <input
+                                                v-model="form.answers[q.id]"
+                                                type="radio"
+                                                :name="'q-' + q.id"
+                                                class="shrink-0 text-talents-600 focus:ring-talents-500"
+                                                :value="val"
+                                            />
+                                            <span class="min-w-0 break-words leading-snug">{{ labelsForQuestion(q)[val] }}</span>
+                                        </label>
+                                    </div>
+                                </fieldset>
+                            </template>
+                        </div>
                     </div>
 
                     <!-- Revisão -->
@@ -445,3 +449,12 @@ const submit = () => {
         </main>
     </div>
 </template>
+
+<style scoped>
+/* Cinco opções em linha com largura igual; se o quadro não comporta, quebram em mais linhas sem cortar o texto. */
+@media (min-width: 640px) {
+    .nr1-scale {
+        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    }
+}
+</style>

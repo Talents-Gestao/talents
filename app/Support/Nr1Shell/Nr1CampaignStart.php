@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Survey;
 use App\Models\User;
 use App\Support\Companies\PassegMark;
+use App\Tenancy\CrossTenantReader;
 use Illuminate\Support\Carbon;
 
 /**
@@ -63,20 +64,46 @@ final class Nr1CampaignStart
     }
 
     /**
-     * Seletor «Criar nova pesquisa»: as empresas do inquilino, com a cor da marcação «Cliente PASSEG» para a equipe
-     * da Talents.
+     * Seletor «Criar nova pesquisa» na Talents: as próprias e, desabilitadas com o aviso, as clientes da PASSEG (a
+     * campanha delas é criada só no /passeg; o servidor recusa por aqui).
      *
      * @return list<array<string, mixed>>
      */
     public static function companiesFor(User $user): array
     {
+        $reader = app(CrossTenantReader::class);
         $companies = self::companies();
-        if (! PassegMark::visibleTo($user)) {
+        if (! $reader->allowedFor($user)) {
             return $companies;
         }
 
+        // Cor e selo só pela marcação «Cliente PASSEG» (empresas lidas da PASSEG contam como PASSEG).
         $marked = PassegMark::markedAmong(array_column($companies, 'id'));
+        $own = array_map(fn (array $company) => $company + ['origin' => PassegMark::origin(isset($marked[$company['id']]))], $companies);
 
-        return array_map(fn (array $company) => $company + ['origin' => PassegMark::origin(isset($marked[$company['id']]))], $companies);
+        $foreign = $reader->collectFromSources(fn (string $key) => Company::query()
+            ->where('is_active', true)
+            ->withCount('surveys')
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Company $company) => self::companyEligible($company))
+            ->map(fn (Company $company) => ['id' => (int) $company->id, 'name' => (string) $company->name, 'campaigns' => (int) $company->surveys_count, 'tenant' => $key])
+            ->all())
+            ->map(fn (array $company) => [
+                'id' => $company['id'],
+                'name' => $company['name'],
+                'campaigns' => $company['campaigns'],
+                'activeCampaign' => false,
+                'href' => null,
+                'companyUrl' => route('admin.companies.foreign.show', $company['id']),
+                'managedBy' => CrossTenantReader::MANAGED_BY,
+                'origin' => PassegMark::origin(true, true),
+            ])
+            ->all();
+
+        return collect([...$own, ...$foreign])
+            ->sortBy(fn (array $company) => mb_strtolower($company['name']).'|'.$company['id'])
+            ->values()
+            ->all();
     }
 }

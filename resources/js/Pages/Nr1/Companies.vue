@@ -24,7 +24,7 @@ const searchInput = ref(null);
 const failed = ref(false);
 const creating = ref(false);
 
-// Filtro pela marcação «Cliente PASSEG» (só no admin da Talents).
+// Origem do cadastro (só quando a tela lista mais de uma: a Talents vendo também os clientes da PASSEG).
 const origin = ref('todas');
 // A cor vem só da marcação «Cliente PASSEG»; o filtro e a legenda aparecem sempre que a tela traz essa marcação (admin da Talents).
 const origins = computed(() => ((props.companies ?? []).some((company) => company.origin)
