@@ -122,12 +122,12 @@ class Nr1CampaignMethodDefaultTest extends TestCase
         $company = Company::query()->where('name', 'Nova Talents')->sole();
         $this->assertSame([$v11->id], $company->surveyTemplates()->pluck('survey_templates.id')->all());
 
-        // Com um modelo anterior também vinculado: o V11 é o padrão e o outro aparece como «(modelo anterior)».
+        // Com um modelo anterior também vinculado: o V11 é o padrão e o outro aparece sem rótulo de versão.
         $company->surveyTemplates()->attach($legacy->id);
         $list = CreateSurveyCampaign::templates($company->id);
         $this->assertSame($v11->id, CreateSurveyCampaign::defaultTemplateId($list));
         $this->assertSame(self::V11_TITLE, $list->first()->title);
-        $this->assertSame('NR-1 / COPSOQ (modelo Talents) (modelo anterior)', $list->last()->title);
+        $this->assertSame('NR-1 / COPSOQ (modelo Talents)', $list->last()->title);
         $this->assertSame('NR-1 / COPSOQ (modelo Talents)', $legacy->fresh()->title, 'O título gravado não muda.');
 
         // PASSEG: empresa nova também sai com o V11 do catálogo dela.

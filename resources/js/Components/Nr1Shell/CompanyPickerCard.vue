@@ -20,7 +20,6 @@ const parts = computed(() => highlightParts(props.company.name, props.term));
 const origin = computed(() => props.company.origin ?? null);
 const monogram = computed(() => (origin.value ? null : monogramColors(null)));
 const latest = computed(() => props.company.latest);
-const methodLabel = (method) => (method === 'v11' ? 'V11' : 'Modelo anterior');
 const menuId = computed(() => `nr1-outras-${props.company.id}`);
 </script>
 
@@ -72,12 +71,6 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
 
         <div v-if="latest" class="nr1-shell mt-4 flex flex-wrap items-center gap-2">
             <StatusChip :label="latest.status.label" :tone="latest.status.tone" />
-            <span
-                class="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ring-1"
-                :class="latest.method === 'v11' ? 'bg-brand-f3eaf9 text-brand-5b2a73 ring-brand-e3d3ee' : 'bg-[#fcf0db] text-[#7a4a08] ring-[#f0d9a8]'"
-            >
-                {{ methodLabel(latest.method) }}
-            </span>
         </div>
 
         <div v-if="latest" class="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
@@ -104,10 +97,9 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
                 <li v-for="campaign in company.others" :key="campaign.id">
                     <Link
                         :href="campaign.href"
-                        class="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring"
+                        class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring"
                     >
                         <span class="truncate">{{ campaign.title }}</span>
-                        <span class="shrink-0 text-[11px] text-slate-500">{{ methodLabel(campaign.method) }}</span>
                     </Link>
                 </li>
             </ul>
