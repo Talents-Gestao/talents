@@ -214,6 +214,28 @@
     color: var(--mid);
 }
 
+/* Ícone de status das telas públicas de aviso (pesquisa fechada, agradecimento). */
+.auth-card__status {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    border-radius: 999px;
+    background: rgb(var(--c-tint));
+    color: var(--deep);
+}
+
+.auth-card__status--ok {
+    background: #effaf3;
+    color: #166534;
+}
+
+.auth-card__status svg {
+    width: 24px;
+    height: 24px;
+}
+
 .auth-card__title {
     margin-bottom: 22px;
     font-size: 1.5rem;

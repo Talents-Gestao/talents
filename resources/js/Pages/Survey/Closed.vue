@@ -1,5 +1,6 @@
 <script setup>
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
+import AuthStatusIcon from '@/Components/Auth/AuthStatusIcon.vue';
+import AuthStageLayout from '@/Layouts/AuthStageLayout.vue';
 import { Head } from '@inertiajs/vue3';
 
 defineProps({ message: String });
@@ -8,11 +9,8 @@ defineProps({ message: String });
 <template>
     <Head title="Pesquisa indisponível" />
 
-    <div class="app-shell flex min-h-screen flex-col items-center justify-center px-4 text-center text-slate-900">
-        <div class="surface-glass max-w-md px-8 py-10">
-            <ApplicationLogo class="mx-auto h-14 w-auto" />
-            <h1 class="mt-6 text-xl font-semibold text-slate-900">Pesquisa indisponível</h1>
-            <p class="mt-3 text-sm text-slate-600">{{ message }}</p>
-        </div>
-    </div>
+    <AuthStageLayout title="Pesquisa indisponível" :stage-link="false">
+        <template #icon><AuthStatusIcon /></template>
+        <p class="auth-card__text">{{ message }}</p>
+    </AuthStageLayout>
 </template>
