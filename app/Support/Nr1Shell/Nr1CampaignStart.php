@@ -31,8 +31,9 @@ final class Nr1CampaignStart
     }
 
     /**
-     * Empresas ativas com o módulo NR-1; `href` nulo quando não há modelo ativo vinculado ou setor ativo (o item fica
-     * desabilitado; `noDepartments` traz o aviso e `departmentsUrl` o atalho para cadastrar).
+     * Empresas ativas com o módulo NR-1; `href` nulo quando não há modelo ativo vinculado ou setor ativo. Sem setor
+     * (`noDepartments`), o item abre o alerta «Cadastre um setor primeiro» e o modal de setores (`departmentsApi`, JSON);
+     * `departmentsUrl` leva à edição da empresa com o modal aberto. A criação continua recusada no servidor.
      *
      * @return list<array<string, mixed>>
      */
@@ -61,6 +62,7 @@ final class Nr1CampaignStart
                 'href' => $company->surveyTemplates->isEmpty() || $company->active_departments_count === 0 ? null : route('admin.companies.campaigns.create', $company),
                 'noDepartments' => $company->active_departments_count === 0,
                 'departmentsUrl' => route('admin.companies.edit', ['company' => $company, 'setores' => 1]),
+                'departmentsApi' => route('admin.companies.departments.index', $company),
                 'companyUrl' => route('admin.companies.show', $company),
             ])
             ->values()

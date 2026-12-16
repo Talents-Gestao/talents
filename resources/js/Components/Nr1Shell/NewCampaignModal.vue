@@ -1,6 +1,8 @@
 <script setup>
+import DepartmentsManager from '@/Components/Companies/DepartmentsManager.vue';
 import Modal from '@/Components/Modal.vue';
-import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/vue/24/outline';
+import UiButton from '@/Components/Ui/UiButton.vue';
+import { ExclamationTriangleIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 import { Link, router } from '@inertiajs/vue3';
 import axios from 'axios';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -8,7 +10,9 @@ import { campaignsLabel, filterCompanies, initials, monogramColors, nextOption }
 
 /**
  * «Criar nova pesquisa»: escolhe a empresa e abre o formulário de campanha dela. O foco fica na busca; a lista é um
- * listbox navegado por setas, Enter escolhe e Esc fecha (o <dialog> modal prende o foco).
+ * listbox navegado por setas, Enter escolhe e Esc fecha (o <dialog> modal prende o foco). Empresa sem setor ativo abre
+ * o alerta «Cadastre um setor primeiro» e, dele, o modal de setores; ao fechá-lo a lista recarrega com a empresa liberada.
+ * O servidor continua recusando criar pesquisa sem setor (CreateSurveyCampaign).
  */
 const props = defineProps({
     show: { type: Boolean, default: false },
@@ -23,6 +27,11 @@ const active = ref(0);
 const failed = ref(false);
 const searchInput = ref(null);
 const list = ref(null);
+/** Empresa sem setor escolhida: alerta aberto. */
+const blocked = ref(null);
+/** Empresa cujos setores estão sendo cadastrados. */
+const managing = ref(null);
+const alertPrimary = ref(null);
 
 const monogram = monogramColors(null);
 const results = computed(() => filterCompanies(companies.value ?? [], { term: term.value }));
@@ -56,12 +65,33 @@ watch(term, () => {
 });
 
 const choose = (company) => {
+    if (company?.noDepartments && company.departmentsApi) {
+        blocked.value = company;
+        return;
+    }
     if (company?.href) {
         router.visit(company.href);
     }
 };
 
+watch(blocked, (company) => company && setTimeout(() => alertPrimary.value?.$el?.focus(), 50));
+
+const manageDepartments = () => {
+    managing.value = blocked.value;
+    blocked.value = null;
+};
+
+const departmentsClosed = async () => {
+    const id = managing.value?.id;
+    managing.value = null;
+    await load();
+    const index = results.value.findIndex((company) => company.id === id);
+    if (index >= 0) active.value = index;
+    setTimeout(() => searchInput.value?.focus(), 50);
+};
+
 const onKeydown = async (event) => {
+    if (blocked.value || managing.value) return;
     if (event.key === 'Enter') {
         event.preventDefault();
         choose(current.value);
@@ -76,7 +106,8 @@ const onKeydown = async (event) => {
 </script>
 
 <template>
-    <Modal :show="show" max-width="lg" @close="emit('close')">
+    <!-- Com o alerta ou os setores abertos, Esc e clique fora fecham só o de cima. -->
+    <Modal :show="show" max-width="lg" :closeable="!blocked && !managing" @close="emit('close')">
         <div role="document" class="flex max-h-[80vh] flex-col" aria-labelledby="nr1-new-campaign-title" data-testid="nr1-new-campaign-modal">
             <div class="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pb-4 pt-5">
                 <div>
@@ -131,27 +162,33 @@ const onKeydown = async (event) => {
                         :key="company.id"
                         role="option"
                         :aria-selected="index === active"
-                        :aria-disabled="!company.href"
+                        :aria-disabled="!company.href && !company.noDepartments"
                         class="flex items-start gap-3 rounded-xl border px-3 py-2.5"
                         :class="[
                             company.origin ? `ui-origin--${company.origin.key}` : '',
                             index === active ? 'border-primary-border bg-brand-f3eaf9' : 'border-transparent',
-                            company.href ? 'cursor-pointer' : 'cursor-not-allowed',
+                            company.href || company.noDepartments ? 'cursor-pointer' : 'cursor-not-allowed',
                         ]"
                         @mousemove="active = index"
                         @click="choose(company)"
                     >
                         <span
                             class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold"
-                            :class="[company.origin ? 'ui-origin-avatar' : '', company.href || company.managedBy ? '' : 'opacity-50']"
+                            :class="[company.origin ? 'ui-origin-avatar' : '', company.href || company.managedBy || company.noDepartments ? '' : 'opacity-50']"
                             :style="company.origin ? null : monogram"
                             aria-hidden="true"
                         >
                             {{ initials(company.name) }}
                         </span>
                         <span class="min-w-0 flex-1">
-                            <span class="block text-sm font-semibold" :class="company.href ? 'text-slate-900' : 'text-slate-500'">{{ company.name }}</span>
-                            <span class="block text-xs text-slate-600">{{ company.campaigns ? campaignsLabel(company.campaigns) : 'Sem campanha' }}</span>
+                            <span class="block text-sm font-semibold" :class="company.href || company.noDepartments ? 'text-slate-900' : 'text-slate-500'">{{ company.name }}</span>
+                            <span class="flex items-center gap-1 text-xs text-slate-600">
+                                {{ company.campaigns ? campaignsLabel(company.campaigns) : 'Sem campanha' }}
+                                <template v-if="company.noDepartments">
+                                    <ExclamationTriangleIcon class="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                                    <span class="sr-only">, sem setor cadastrado</span>
+                                </template>
+                            </span>
                             <span v-if="company.activeCampaign" class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">Já tem campanha ativa</span>
                             <span v-if="company.managedBy" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                                 <span class="ui-origin-badge">PASSEG</span>
@@ -160,10 +197,7 @@ const onKeydown = async (event) => {
                             <span v-else-if="company.origin?.key === 'passeg'" class="mt-1 block">
                                 <span class="ui-origin-badge">PASSEG</span>
                             </span>
-                            <span v-if="company.noDepartments" class="mt-1 block text-xs text-amber-800">
-                                <strong>Cadastre ao menos um setor.</strong>
-                            </span>
-                            <span v-else-if="!company.href && !company.managedBy" class="mt-1 block text-xs text-amber-800">
+                            <span v-if="!company.href && !company.managedBy && !company.noDepartments" class="mt-1 block text-xs text-amber-800">
                                 <strong>Sem modelo vinculado.</strong> Vincule um na ficha da empresa, em «Mapeamentos disponíveis».
                             </span>
                         </span>
@@ -171,12 +205,43 @@ const onKeydown = async (event) => {
                 </ul>
             </div>
 
-            <p v-if="current && current.noDepartments" class="border-t border-slate-100 px-5 py-3 text-sm">
-                <Link :href="current.departmentsUrl" class="font-semibold text-primary-text underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">Cadastrar setores de {{ current.name }}</Link>
-            </p>
-            <p v-else-if="current && !current.href" class="border-t border-slate-100 px-5 py-3 text-sm">
+            <p v-if="current && !current.href && !current.noDepartments" class="border-t border-slate-100 px-5 py-3 text-sm">
                 <Link :href="current.companyUrl" class="font-semibold text-primary-text underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">Abrir a ficha de {{ current.name }}</Link>
             </p>
         </div>
     </Modal>
+
+    <Modal :show="!!blocked" max-width="md" @close="blocked = null">
+        <div
+            v-if="blocked"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="nr1-no-departments-title"
+            aria-describedby="nr1-no-departments-text"
+            class="px-6 pb-6 pt-7 text-center"
+            data-testid="nr1-no-departments-alert"
+        >
+            <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 ring-8 ring-amber-50" aria-hidden="true">
+                <ExclamationTriangleIcon class="h-8 w-8 text-amber-700" />
+            </span>
+            <h2 id="nr1-no-departments-title" class="mt-5 text-lg font-semibold text-slate-900">Cadastre um setor primeiro</h2>
+            <p id="nr1-no-departments-text" class="mt-2 text-sm leading-relaxed text-slate-600">
+                Não é possível criar uma pesquisa NR-1 para <strong class="text-slate-900">{{ blocked.name }}</strong> sem ao menos um setor cadastrado. Os setores organizam as respostas e protegem o anonimato dos colaboradores.
+            </p>
+            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+                <UiButton variant="secondary" @click="blocked = null">Agora não</UiButton>
+                <UiButton ref="alertPrimary" @click="manageDepartments">Cadastrar setores</UiButton>
+            </div>
+        </div>
+    </Modal>
+
+    <DepartmentsManager
+        v-if="managing"
+        standalone
+        :show="!!managing"
+        :company-id="managing.id"
+        :company-name="managing.name"
+        :endpoint="managing.departmentsApi"
+        @close="departmentsClosed"
+    />
 </template>
