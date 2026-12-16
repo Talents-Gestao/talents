@@ -28,7 +28,6 @@ use App\Support\WorkspaceManager;
 use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantAccessProvisioner;
 use App\Tenancy\TenantBrand;
-use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,10 +56,8 @@ class CompanyController extends Controller
         $readsForeign = $reader->allowedFor($request->user());
         $origin = $readsForeign ? (string) $request->query('origem', 'all') : 'own';
         $q = ($readsForeign ? $reader->companiesQuery('all') : Company::query())->orderBy('name');
-        if ($readsForeign && $origin === 'passeg') {
-            $q->where(fn ($w) => $w->where('companies.tenant_key', '!=', TenantManager::currentKey())->orWhere('companies.is_passeg_client', true));
-        } elseif ($readsForeign && $origin === 'talents') {
-            $q->where('companies.tenant_key', TenantManager::currentKey())->where('companies.is_passeg_client', false);
+        if ($readsForeign) {
+            $reader->filterByOrigin($q, $origin);
         }
 
         if ($request->filled('search')) {

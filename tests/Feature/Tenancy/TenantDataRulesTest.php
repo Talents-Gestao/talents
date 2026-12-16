@@ -351,7 +351,7 @@ class TenantDataRulesTest extends TestCase
 
         $this->assertCount(1, $sent);
         [$from, $html] = $sent[0];
-        $this->assertSame('PASSEG', $from);
+        $this->assertSame('PASSEG - NR-1', $from);
         $this->assertStringContainsString('/passeg/reset-password/x', $html);
         $this->assertStringNotContainsString('Talents', $html);
         $this->assertSame('talents', app(TenantManager::class)->current()->key);

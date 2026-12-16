@@ -50,14 +50,20 @@ class CrossTenantReaderTest extends TestCase
                 ->where('origins.1.key', 'passeg')
                 ->etc());
 
+        // Os nomes são lidos do payload do Inertia: no HTML bruto o JSON escapa os acentos («Só»).
         $response = $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))->assertOk();
-        $response->assertSee('Cliente Só da PASSEG');
-        $response->assertDontSee('Cliente da Talents');
+        $response->assertInertia(fn (Assert $page) => $page
+            ->has('companies.data', 1)
+            ->where('companies.data.0.name', 'Cliente Só da PASSEG')
+            ->where('companies.data.0.origin.key', 'passeg')
+            ->where('companies.data.0.passeg_client', true));
         $response->assertDontSee('segredo@passeg.test');
 
         $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'talents']))
-            ->assertSee('Cliente da Talents')
-            ->assertDontSee('Cliente Só da PASSEG');
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('companies.data', 1)
+                ->where('companies.data.0.name', 'Cliente da Talents')
+                ->where('companies.data.0.passeg_client', false));
 
         $this->actingAsMfa($owner)->get(route('admin.companies.foreign.show', $passeg->id))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Admin/Companies/ForeignShow')

@@ -37,7 +37,7 @@ const formatDate = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`
             <p class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" role="note">
                 <span class="ui-origin-badge">{{ origin.label }}</span>
                 <LockClosedIcon class="h-4 w-4 text-slate-500" aria-hidden="true" />
-                {{ managedByLabel }}. Editar, excluir, acessos, convites, módulos e campanhas só no painel da {{ origin.label }}.
+                {{ managedByLabel }}.
             </p>
 
             <UiCard>

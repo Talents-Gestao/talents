@@ -113,7 +113,7 @@ const submit = () => {
                                     <span class="truncate font-semibold" :title="c.name">{{ c.name }}</span>
                                     <span v-if="c.passeg_client" class="ui-origin-badge shrink-0">PASSEG</span>
                                 </p>
-                                <p v-if="c.origin" class="mt-0.5 text-xs text-slate-600">{{ managedByLabel }} · somente leitura</p>
+                                <p v-if="c.origin" class="mt-0.5 text-xs text-slate-600">Somente leitura</p>
                             </td>
                             <td class="whitespace-nowrap tabular-nums">{{ formatCnpj(c.cnpj) || '—' }}</td>
                             <td class="max-w-[14rem]">
@@ -151,7 +151,7 @@ const submit = () => {
                             <span class="font-semibold">{{ c.name }}</span>
                             <span v-if="c.passeg_client" class="ui-origin-badge">PASSEG</span>
                         </p>
-                        <p v-if="c.origin" class="text-xs text-slate-600">{{ managedByLabel }} · somente leitura</p>
+                        <p v-if="c.origin" class="text-xs text-slate-600">Somente leitura</p>
                         <p class="text-xs text-slate-600">{{ formatCnpj(c.cnpj) || '—' }}<template v-if="c.segment"> · {{ c.segment }}</template></p>
                         <div class="flex flex-wrap items-center gap-2">
                             <UiBadge :tone="c.is_active ? 'success' : 'neutral'">{{ c.is_active ? 'Ativa' : 'Inativa' }}</UiBadge>

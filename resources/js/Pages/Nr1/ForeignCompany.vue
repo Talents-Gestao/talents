@@ -42,7 +42,7 @@ onMounted(() => {
 
     <AdminLayout>
         <template #header>
-            <UiPageHeader kicker="NR-1 · somente leitura" :title="company.name" :subtitle="`${managedByLabel}: resultados, parecer e plano de ação exatamente como a empresa os vê depois da publicação.`">
+            <UiPageHeader kicker="NR-1 · somente leitura" :title="company.name" :subtitle="`${managedByLabel}. Resultados, parecer e plano de ação exatamente como a empresa os vê depois da publicação.`">
                 <Link :href="companyUrl" class="ui-btn ui-btn--secondary">Ficha da empresa</Link>
             </UiPageHeader>
         </template>

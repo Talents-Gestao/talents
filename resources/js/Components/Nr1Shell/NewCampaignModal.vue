@@ -155,7 +155,7 @@ const onKeydown = async (event) => {
                             <span v-if="company.activeCampaign" class="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">Já tem campanha ativa</span>
                             <span v-if="company.managedBy" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                                 <span class="ui-origin-badge">PASSEG</span>
-                                {{ company.managedBy }}: a campanha é criada no painel dela.
+                                {{ company.managedBy }}.
                             </span>
                             <span v-else-if="company.origin?.key === 'passeg'" class="mt-1 block">
                                 <span class="ui-origin-badge">PASSEG</span>

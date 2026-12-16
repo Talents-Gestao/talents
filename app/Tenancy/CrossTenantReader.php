@@ -25,8 +25,8 @@ final class CrossTenantReader
         'talents' => ['passeg'],
     ];
 
-    /** Aviso padrão das ações indisponíveis nos clientes de outro inquilino. */
-    public const MANAGED_BY = 'Gerenciado pela PASSEG';
+    /** Aviso discreto das fichas e painéis somente leitura e da recusa (403) de escrita nos clientes de outro inquilino. */
+    public const MANAGED_BY = 'Cliente cadastrado pela PASSEG — edição pelo painel da PASSEG';
 
     public function __construct(private readonly TenantManager $tenants) {}
 
@@ -88,6 +88,20 @@ final class CrossTenantReader
     }
 
     /**
+     * Filtro «Origem» da lista de Clientes da Talents sobre {@see companiesQuery()}: `passeg` = cadastros criados na PASSEG
+     * mais as empresas da Talents marcadas «Cliente PASSEG»; `talents` = só as da Talents sem a marcação; outro valor
+     * não filtra. Fica aqui para o controller não precisar do TenantManager.
+     */
+    public function filterByOrigin(Builder $query, string $origin): Builder
+    {
+        return match ($origin) {
+            'passeg' => $query->where(fn ($w) => $w->where('companies.tenant_key', '!=', TenantManager::currentKey())->orWhere('companies.is_passeg_client', true)),
+            'talents' => $query->where('companies.tenant_key', TenantManager::currentKey())->where('companies.is_passeg_client', false),
+            default => $query,
+        };
+    }
+
+    /**
      * Rota com registro que não existe no inquilino corrente mas existe num inquilino lido (a Talents abrindo, por URL
      * direta, um registro da PASSEG): é cadastro de outro inquilino, somente leitura, e a rota de escrita é recusada
      * com 403 e o aviso, não com um 404 que pareceria registro inexistente. Só para a equipe interna do inquilino leitor.
@@ -105,7 +119,7 @@ final class CrossTenantReader
             ->whereIn($model->qualifyColumn('tenant_key'), $sources)
             ->exists();
 
-        abort_if($exists, 403, self::MANAGED_BY.': somente leitura neste painel.');
+        abort_if($exists, 403, self::MANAGED_BY.'.');
     }
 
     /** Empresa de um inquilino lido, ou null (também quando é do próprio inquilino ou de um inquilino não lido). */
