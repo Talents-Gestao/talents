@@ -27,6 +27,7 @@ use App\Support\Nr1Shell\Nr1ShellPageData;
 use App\Support\Nr1Shell\Nr1ShellPreview;
 use App\Support\Nr1Shell\Nr1ShellStageD;
 use App\Support\SurveyPublicationGate;
+use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantBrand;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -152,11 +153,80 @@ class ShellController extends Controller
     }
 
     /**
+     * Cliente de outro inquilino (a Talents vendo um cliente da PASSEG), somente leitura: a página lista as campanhas
+     * que o inquilino dono já publicou e abre o painel como o gestor da empresa o vê (mesmo caminho da prévia).
+     */
+    public function foreign(Request $request, int $empresa, CrossTenantReader $reader): Response
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($reader->allowedFor($user) && Nr1Shell::canPickCompany($user), 403);
+        $company = $reader->foreignCompany($empresa);
+        abort_if($company === null, 404);
+
+        $campaigns = $reader->readAs($company, fn (Company $own) => SurveyPublicationGate::scopeVisible(Survey::query()->where('company_id', $own->id))
+            ->orderByDesc('starts_at')
+            ->orderByDesc('id')
+            ->get(['id', 'title', 'starts_at', 'created_at'])
+            ->map(fn (Survey $survey) => [
+                'id' => (int) $survey->id,
+                'title' => (string) $survey->title,
+                'year' => ($survey->starts_at ?? $survey->created_at)?->year,
+            ])
+            ->values()
+            ->all());
+
+        $menu = array_map(fn (string $key) => [
+            'key' => $key,
+            'label' => Nr1Shell::SECTIONS[$key][0],
+            'icon' => Nr1Shell::SECTIONS[$key][1],
+            'allowed' => true,
+        ], Nr1ShellPreview::sections());
+
+        $origin = (string) $company->getAttribute('tenant_key');
+
+        return Inertia::render('Nr1/ForeignCompany', [
+            'company' => ['id' => (int) $company->id, 'name' => (string) $company->name],
+            'origin' => ['key' => $origin, 'label' => $reader->label($origin)],
+            'managedByLabel' => CrossTenantReader::MANAGED_BY,
+            'menu' => $menu,
+            'selected' => (int) $request->query('campanha', 0) ?: null,
+            'campaigns' => array_map(fn (array $campaign) => $campaign + [
+                'links' => collect(Nr1ShellPreview::sections())->mapWithKeys(fn (string $key) => [
+                    $key => route('nr1.foreign.section', ['empresa' => $company->id, 'section' => $key, 'campanha' => $campaign['id']]),
+                ])->all(),
+            ], $campaigns),
+            'companyUrl' => route('admin.companies.foreign.show', $company->id),
+        ]);
+    }
+
+    /** Seção do painel de um cliente de outro inquilino (JSON, o mesmo formato da prévia), só campanha publicada. */
+    public function foreignSection(Request $request, int $empresa, string $section, Nr1ShellPageData $pages, CrossTenantReader $reader): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless($reader->allowedFor($user) && Nr1Shell::canPickCompany($user), 403);
+        abort_unless(in_array($section, Nr1ShellPreview::sections(), true), 404);
+        $company = $reader->foreignCompany($empresa);
+        abort_if($company === null, 404);
+        $campanha = (int) $request->validate(['campanha' => ['required', 'integer']])['campanha'];
+
+        $payload = $reader->readAs($company, function (Company $own) use ($request, $pages, $section, $campanha) {
+            // Só o que o inquilino dono já publicou: campanha fora do gate não existe aqui.
+            $survey = SurveyPublicationGate::scopeVisible(Survey::query()->where('company_id', $own->id))->findOrFail($campanha);
+
+            return $this->clientViewPayload($request, $pages, $own, $survey, $section, passeg: true);
+        });
+
+        return response()->json($payload);
+    }
+
+    /**
      * A seção montada como para o gestor da empresa (perfil Empresa, gestor simulado em memória), sem gravar nada.
      *
      * @return array<string, mixed>
      */
-    private function clientViewPayload(Request $request, Nr1ShellPageData $pages, Company $company, Survey $survey, string $section): array
+    private function clientViewPayload(Request $request, Nr1ShellPageData $pages, Company $company, Survey $survey, string $section, ?bool $passeg = null): array
     {
         $viewer = Nr1ShellPreview::viewerFor($company);
         $asClient = Nr1ShellPreview::requestAs($request, $viewer);
@@ -178,7 +248,8 @@ class ShellController extends Controller
             'current' => $section,
             'published' => $published,
             'context' => [
-                'company' => ['id' => $company->id, 'name' => $company->name],
+                // Só o painel somente leitura de cliente lido da PASSEG leva a cor (verde); a prévia «como o cliente» não.
+                'company' => ['id' => $company->id, 'name' => $company->name] + ($passeg === null ? [] : ['passeg' => $passeg]),
                 'survey' => [
                     'id' => $survey->id,
                     'title' => $survey->title,

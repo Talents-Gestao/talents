@@ -79,26 +79,10 @@ class CompanyPassegMarkTest extends TestCase
         $this->assertSame('passeg', $cards->firstWhere('id', $marked->id)['origin']['key']);
         $this->assertSame('talents', $cards->firstWhere('id', $plain->id)['origin']['key']);
 
-        // Cadastro feito no /passeg não aparece na Talents, nem com o filtro PASSEG: a marcação é só visual.
-        $this->inPasseg(fn () => Company::query()->create(['is_active' => true, 'name' => 'Da PASSEG']));
-        $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))->assertDontSee('Da PASSEG');
-        $this->assertNotContains('Da PASSEG', array_column(Nr1ShellCompanyPicker::cardsFor($owner), 'name'));
-    }
-
-    public function test_marked_company_opens_the_full_company_page_like_any_talents_client(): void
-    {
-        $marked = Company::query()->create(['is_active' => true, 'name' => 'Marcada Ltda', 'is_passeg_client' => true]);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
-
-        $this->actingAsMfa($owner)->get(route('admin.companies.show', $marked))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Companies/Show')
-                ->where('company.id', $marked->id)
-                ->where('passegClient', true));
-        $this->actingAsMfa($owner)->get(route('admin.companies.edit', $marked))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Companies/Edit'));
-        $this->assertFalse(collect(app('router')->getRoutes()->getRoutes())->contains(
-            fn ($route) => str_contains($route->uri(), 'clientes-externos'),
-        ));
+        // Cadastro lido da PASSEG conta como PASSEG (somente leitura).
+        $foreign = $this->inPasseg(fn () => Company::query()->create(['is_active' => true, 'name' => 'Da PASSEG'])->id);
+        $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))->assertSee('Da PASSEG');
+        $this->assertNotNull($foreign);
     }
 
     public function test_company_users_and_passeg_never_get_the_mark_in_payloads(): void

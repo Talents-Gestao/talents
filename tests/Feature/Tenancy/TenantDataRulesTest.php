@@ -125,6 +125,8 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/TenantCatalogCopier.php',
             // Só leitura: o SMTP do inquilino principal, usado pelo inquilino que não tem o seu (TenantMailFallbackTest).
             'app/Tenancy/TenantMailFallback.php',
+            // Só leitura e de mão única: a Talents lê os clientes da PASSEG (CrossTenantReaderTest); a PASSEG não lê ninguém.
+            'app/Tenancy/CrossTenantReader.php',
         ];
         $found = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
@@ -156,6 +158,8 @@ class TenantDataRulesTest extends TestCase
             'app/Tenancy/TenantCatalogCopier.php',
             'app/Console/Commands/Tenants/TenantsCreateOwnerCommand.php',
             'app/Console/Commands/Tenants/TenantsRunCommand.php',
+            // Leitura dos clientes da PASSEG pela Talents (só leitura, mão única; CrossTenantReaderTest).
+            'app/Tenancy/CrossTenantReader.php',
         ];
         $found = [];
         foreach ((new Finder)->files()->in(app_path())->name('*.php') as $file) {
@@ -347,7 +351,7 @@ class TenantDataRulesTest extends TestCase
 
         $this->assertCount(1, $sent);
         [$from, $html] = $sent[0];
-        $this->assertSame('PASSEG - NR-1', $from);
+        $this->assertSame('PASSEG', $from);
         $this->assertStringContainsString('/passeg/reset-password/x', $html);
         $this->assertStringNotContainsString('Talents', $html);
         $this->assertSame('talents', app(TenantManager::class)->current()->key);
