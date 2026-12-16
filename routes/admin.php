@@ -370,8 +370,9 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
 
     // Contatos da empresa (aba «Contatos»): ver pela própria aba (companies:view); criar, editar, conferir,
     // arquivar e restaurar exigem companies:edit. scopeBindings: contato de outra empresa dá 404.
-    // Setores da empresa (modal «Gerenciar setores» em Editar empresa).
+    // Setores da empresa (modal «Gerenciar setores» em Editar empresa e no «Criar nova pesquisa» do NR-1, em JSON).
     Route::prefix('companies/{company}/setores')->name('companies.departments.')->scopeBindings()->middleware('admin.can:companies,edit')->group(function () {
+        Route::get('/', [CompanyDepartmentController::class, 'index'])->name('index');
         Route::post('/', [CompanyDepartmentController::class, 'store'])->name('store');
         Route::patch('{department}', [CompanyDepartmentController::class, 'update'])->name('update');
         Route::delete('{department}', [CompanyDepartmentController::class, 'destroy'])->name('destroy');

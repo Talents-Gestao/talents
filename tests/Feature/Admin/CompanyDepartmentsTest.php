@@ -62,6 +62,36 @@ class CompanyDepartmentsTest extends TestCase
         $this->assertSame($before + 1, $f->company->surveys()->count());
     }
 
+    public function test_campaign_picker_registers_departments_in_json_and_releases_the_company(): void
+    {
+        $f = $this->createSurveyFixture();
+        $f->company->update(['nr1_access' => true]);
+        $f->company->surveyTemplates()->syncWithoutDetaching([$f->template->id]);
+        $f->company->departments()->update(['is_active' => false]);
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $card = fn () => collect($this->actingAsMfa($owner)->getJson(route('nr1.campaign-companies'))->assertOk()->json('companies'))
+            ->firstWhere('id', $f->company->id);
+
+        // Sem setor: o item traz o atalho JSON e continua sem link de criação.
+        $this->assertTrue($card()['noDepartments']);
+        $this->assertNull($card()['href']);
+        $this->assertSame(route('admin.companies.departments.index', $f->company), $card()['departmentsApi']);
+        $this->actingAsMfa($owner)->getJson($card()['departmentsApi'])->assertOk()->assertJsonMissing(['is_active' => true]);
+
+        $this->actingAsMfa($owner)->postJson(route('admin.companies.departments.store', $f->company), ['name' => ''])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->actingAsMfa($owner)->postJson(route('admin.companies.departments.store', $f->company), ['name' => 'Produção'])
+            ->assertOk()->assertJsonPath('message', 'Setor cadastrado.')->assertJsonFragment(['name' => 'Produção', 'is_active' => true]);
+
+        // Com setor ativo, a empresa fica liberada para criar a pesquisa.
+        $this->assertFalse($card()['noDepartments']);
+        $this->assertSame(route('admin.companies.campaigns.create', $f->company), $card()['href']);
+
+        // Sem permissão de editar empresas, o JSON é recusado.
+        $viewer = User::factory()->superAdmin()->mfaVerified()->create();
+        $this->actingAsMfa($viewer)->getJson(route('admin.companies.departments.index', $f->company))->assertForbidden();
+    }
+
     public function test_admin_manages_departments_with_the_same_rules(): void
     {
         $company = Company::query()->create(['name' => 'Empresa A', 'is_active' => true]);
