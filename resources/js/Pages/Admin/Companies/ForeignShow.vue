@@ -9,7 +9,7 @@ import { Head, Link } from '@inertiajs/vue3';
 
 /**
  * Ficha somente leitura de um cliente de outro inquilino (a Talents vendo um cliente da PASSEG): identificação do
- * cadastro e campanhas NR-1 já publicadas. Editar, excluir, acessos, convites e módulos só no painel do inquilino dono.
+ * cadastro e todas as campanhas NR-1 (estado e período). Editar, excluir, acessos, convites e módulos só no painel do inquilino dono.
  */
 defineProps({
     company: { type: Object, required: true },
@@ -20,6 +20,9 @@ defineProps({
 });
 
 const formatDate = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR') : null);
+/** Tom do estado da campanha (ok/warn/gray do NR-1) no selo do design system. */
+const statusTone = (tone) => ({ ok: 'success', warn: 'warning' })[tone] ?? 'neutral';
+const campaignsLabel = (count) => (count === 1 ? '1 campanha' : `${count} campanhas`);
 </script>
 
 <template>
@@ -65,17 +68,22 @@ const formatDate = (value) => (value ? new Date(`${value.slice(0, 10)}T12:00:00`
             </UiCard>
 
             <UiCard>
-                <h2 class="text-base font-semibold text-slate-900">Campanhas NR-1 publicadas</h2>
-                <p v-if="!campaigns.length" class="mt-2 text-sm text-slate-600">Nenhuma campanha publicada pela {{ origin.label }} até agora.</p>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 class="text-base font-semibold text-slate-900">Campanhas NR-1</h2>
+                    <span class="text-sm text-slate-600" data-testid="foreign-campaigns-count">{{ campaignsLabel(campaigns.length) }}</span>
+                </div>
+                <p v-if="!campaigns.length" class="mt-2 text-sm text-slate-600">Nenhuma campanha criada pela {{ origin.label }} até agora.</p>
                 <ul v-else class="mt-3 divide-y divide-slate-200">
                     <li v-for="campaign in campaigns" :key="campaign.id" class="flex flex-wrap items-center justify-between gap-3 py-3">
                         <div class="min-w-0">
                             <p class="truncate font-medium text-slate-900">{{ campaign.title }}</p>
-                            <p v-if="campaign.starts_at" class="text-xs text-slate-600">
-                                {{ formatDate(campaign.starts_at) }}<template v-if="campaign.ends_at"> – {{ formatDate(campaign.ends_at) }}</template>
+                            <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                                <UiBadge v-if="campaign.status" :tone="statusTone(campaign.status.tone)">{{ campaign.status.label }}</UiBadge>
+                                <UiBadge v-if="campaign.collecting" tone="info">Em coleta</UiBadge>
+                                <span v-if="campaign.period">{{ campaign.period }}</span>
                             </p>
                         </div>
-                        <Link :href="campaign.url" class="ui-btn ui-btn--secondary ui-btn--sm">Ver resultados</Link>
+                        <Link :href="campaign.url" class="ui-btn ui-btn--secondary ui-btn--sm">Abrir painel (leitura)</Link>
                     </li>
                 </ul>
             </UiCard>

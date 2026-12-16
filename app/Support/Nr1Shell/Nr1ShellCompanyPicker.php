@@ -10,10 +10,10 @@ use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
 use App\Models\User;
 use App\Support\Companies\PassegMark;
-use App\Support\SurveyPublicationGate;
 use App\Tenancy\CrossTenantReader;
-use Illuminate\Database\Eloquent\Relations\Relation;
+use Closure;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Cartões da escolha de empresa do painel NR-1 (Talents). Só identificação da campanha: nome e marca da empresa,
@@ -28,52 +28,19 @@ final class Nr1ShellCompanyPicker
     /**
      * @return list<array<string, mixed>>
      */
-    public static function cards(bool $onlyPublished = false): array
+    public static function cards(): array
     {
-        // Só campanhas já publicadas (cartões de cliente de outro inquilino). No eager loading chega a relação: o filtro
-        // vai na consulta dela.
-        $visible = function ($query) use ($onlyPublished) {
-            if ($onlyPublished) {
-                SurveyPublicationGate::scopeVisible($query instanceof Relation ? $query->getQuery() : $query);
-            }
-
-            return $query;
-        };
         $companies = Company::query()
-            ->whereHas('surveys', fn ($query) => $visible($query))
-            ->with(['surveys' => fn ($query) => $visible($query->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id'))])
+            ->whereHas('surveys')
+            ->with(['surveys' => fn ($query) => $query->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id')])
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name']);
 
-        $v11Id = (int) SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1);
-        $surveys = $companies->flatMap(fn (Company $company) => $company->surveys);
-        $pendingReview = $surveys->filter(fn (Survey $s) => (int) $s->method_version_id === $v11Id && $s->requires_publication && $s->published_at === null)->pluck('id');
-        $rounds = $pendingReview->isEmpty() ? collect() : PsychosocialReviewRound::query()
-            ->whereIn('survey_id', $pendingReview->all())
-            ->orderByDesc('round_number')
-            ->get(['survey_id', 'status', 'round_number'])
-            ->unique('survey_id')
-            ->keyBy('survey_id');
+        $campaign = self::campaignMapper($companies->flatMap(fn (Company $company) => $company->surveys));
 
-        $now = Carbon::now();
-
-        return $companies->map(function (Company $company) use ($v11Id, $rounds, $now) {
-            $campaigns = $company->surveys->map(function (Survey $survey) use ($v11Id, $rounds, $now) {
-                $v11 = (int) $survey->method_version_id === $v11Id;
-                $status = Nr1ShellCampaignStatus::badge($survey, $v11, $rounds->get($survey->id)?->status);
-
-                return [
-                    'id' => (int) $survey->id,
-                    'title' => (string) $survey->title,
-                    'year' => ($survey->starts_at ?? $survey->created_at)?->year,
-                    'period' => self::period($survey),
-                    'method' => $v11 ? 'v11' : 'legacy',
-                    'status' => $status,
-                    'collecting' => $survey->status === 'active' && ($survey->ends_at === null || $survey->ends_at->greaterThanOrEqualTo($now)),
-                    'href' => route('nr1.visao-geral', ['empresa' => $survey->company_id, 'campanha' => $survey->id], false),
-                ];
-            })->values();
+        return $companies->map(function (Company $company) use ($campaign) {
+            $campaigns = $company->surveys->map($campaign)->values();
 
             $latest = $campaigns->first();
 
@@ -94,8 +61,57 @@ final class Nr1ShellCompanyPicker
     }
 
     /**
+     * Campanhas de uma empresa do inquilino corrente (todas, da mais recente para a mais antiga), com o mesmo estado e
+     * período dos cartões. Usado no painel somente leitura e na ficha de cliente de outro inquilino (dentro do readAs).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function campaignsFor(int $companyId): array
+    {
+        $surveys = Survey::query()->where('company_id', $companyId)->select(self::SURVEY_COLUMNS)->orderByDesc('starts_at')->orderByDesc('id')->get();
+
+        return $surveys->map(self::campaignMapper($surveys))->values()->all();
+    }
+
+    /**
+     * Linha de campanha (estado, método, período), com a última rodada de revisão em lote e o id do método V11.
+     *
+     * @param  Collection<int, Survey>  $surveys
+     * @return Closure(Survey): array<string, mixed>
+     */
+    private static function campaignMapper(Collection $surveys): Closure
+    {
+        $v11Id = (int) SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1);
+        $pendingReview = $surveys->filter(fn (Survey $s) => (int) $s->method_version_id === $v11Id && $s->requires_publication && $s->published_at === null)->pluck('id');
+        $rounds = $pendingReview->isEmpty() ? collect() : PsychosocialReviewRound::query()
+            ->whereIn('survey_id', $pendingReview->all())
+            ->orderByDesc('round_number')
+            ->get(['survey_id', 'status', 'round_number'])
+            ->unique('survey_id')
+            ->keyBy('survey_id');
+
+        $now = Carbon::now();
+
+        return function (Survey $survey) use ($v11Id, $rounds, $now): array {
+            $v11 = (int) $survey->method_version_id === $v11Id;
+
+            return [
+                'id' => (int) $survey->id,
+                'title' => (string) $survey->title,
+                'year' => ($survey->starts_at ?? $survey->created_at)?->year,
+                'period' => self::period($survey),
+                'method' => $v11 ? 'v11' : 'legacy',
+                'status' => Nr1ShellCampaignStatus::badge($survey, $v11, $rounds->get($survey->id)?->status),
+                'collecting' => $survey->status === 'active' && ($survey->ends_at === null || $survey->ends_at->greaterThanOrEqualTo($now)),
+                'href' => route('nr1.visao-geral', ['empresa' => $survey->company_id, 'campanha' => $survey->id], false),
+            ];
+        };
+    }
+
+    /**
      * Cartões do seletor com a origem do cadastro: na Talents, os próprios (origem Talents) e os clientes da PASSEG
-     * (só campanhas já publicadas, links para o painel somente leitura). Sem leitura cruzada, os cartões de sempre.
+     * com todas as campanhas (rascunho, em coleta, em revisão, publicada), com links para o painel somente leitura. Sem
+     * leitura cruzada (ex.: no /passeg), os cartões de sempre.
      *
      * @return list<array<string, mixed>>
      */
@@ -114,7 +130,7 @@ final class Nr1ShellCompanyPicker
 
         $foreign = $reader->collectFromSources(fn (string $key) => array_map(
             fn (array $card) => $card + ['tenant' => $key],
-            self::cards(onlyPublished: true),
+            self::cards(),
         ))->map(function (array $card) {
             // Links montados fora do contexto do inquilino dono: levam ao painel somente leitura da Talents.
             $url = fn (?int $campaign = null) => route('nr1.foreign.show', array_filter(['empresa' => $card['id'], 'campanha' => $campaign]));

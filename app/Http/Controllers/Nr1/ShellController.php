@@ -153,8 +153,8 @@ class ShellController extends Controller
     }
 
     /**
-     * Cliente de outro inquilino (a Talents vendo um cliente da PASSEG), somente leitura: a página lista as campanhas
-     * que o inquilino dono já publicou e abre o painel como o gestor da empresa o vê (mesmo caminho da prévia).
+     * Cliente de outro inquilino (a Talents vendo um cliente da PASSEG), somente leitura: a página lista todas as campanhas
+     * da empresa no inquilino dono (rascunho, em coleta, em revisão, publicada) e abre o painel como o gestor da empresa o vê (mesmo caminho da prévia).
      */
     public function foreign(Request $request, int $empresa, CrossTenantReader $reader): Response
     {
@@ -164,17 +164,11 @@ class ShellController extends Controller
         $company = $reader->foreignCompany($empresa);
         abort_if($company === null, 404);
 
-        $campaigns = $reader->readAs($company, fn (Company $own) => SurveyPublicationGate::scopeVisible(Survey::query()->where('company_id', $own->id))
-            ->orderByDesc('starts_at')
-            ->orderByDesc('id')
-            ->get(['id', 'title', 'starts_at', 'created_at'])
-            ->map(fn (Survey $survey) => [
-                'id' => (int) $survey->id,
-                'title' => (string) $survey->title,
-                'year' => ($survey->starts_at ?? $survey->created_at)?->year,
-            ])
-            ->values()
-            ->all());
+        // Todas as campanhas da empresa no inquilino dono (rascunho, em coleta, em revisão, publicada), só identificação.
+        $campaigns = $reader->readAs($company, fn (Company $own) => array_map(
+            fn (array $campaign) => array_intersect_key($campaign, array_flip(['id', 'title', 'year', 'period', 'status'])),
+            Nr1ShellCompanyPicker::campaignsFor((int) $own->id),
+        ));
 
         $menu = array_map(fn (string $key) => [
             'key' => $key,
@@ -189,6 +183,7 @@ class ShellController extends Controller
             'company' => ['id' => (int) $company->id, 'name' => (string) $company->name],
             'origin' => ['key' => $origin, 'label' => $reader->label($origin)],
             'managedByLabel' => CrossTenantReader::MANAGED_BY,
+            'campaignNotice' => CrossTenantReader::CAMPAIGN_NOTICE,
             'menu' => $menu,
             'selected' => (int) $request->query('campanha', 0) ?: null,
             'campaigns' => array_map(fn (array $campaign) => $campaign + [
@@ -200,7 +195,7 @@ class ShellController extends Controller
         ]);
     }
 
-    /** Seção do painel de um cliente de outro inquilino (JSON, o mesmo formato da prévia), só campanha publicada. */
+    /** Seção do painel de um cliente de outro inquilino (JSON, o mesmo formato da prévia), qualquer campanha. */
     public function foreignSection(Request $request, int $empresa, string $section, Nr1ShellPageData $pages, CrossTenantReader $reader): JsonResponse
     {
         /** @var User $user */
@@ -212,8 +207,9 @@ class ShellController extends Controller
         $campanha = (int) $request->validate(['campanha' => ['required', 'integer']])['campanha'];
 
         $payload = $reader->readAs($company, function (Company $own) use ($request, $pages, $section, $campanha) {
-            // Só o que o inquilino dono já publicou: campanha fora do gate não existe aqui.
-            $survey = SurveyPublicationGate::scopeVisible(Survey::query()->where('company_id', $own->id))->findOrFail($campanha);
+            // Qualquer campanha da empresa no inquilino dono, montada como o gestor da empresa a vê (mesmos presenters,
+            // anonimato e grupo mínimo); nada é gravado.
+            $survey = Survey::query()->where('company_id', $own->id)->findOrFail($campanha);
 
             return $this->clientViewPayload($request, $pages, $own, $survey, $section, passeg: true);
         });

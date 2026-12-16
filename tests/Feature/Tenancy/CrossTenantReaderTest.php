@@ -7,6 +7,8 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Tenancy\CrossTenantReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\UsesPassegTenant;
 use Tests\Support\CreatesSurveyFixtures;
@@ -107,7 +109,7 @@ class CrossTenantReaderTest extends TestCase
         $this->assertSame('Cliente Só da PASSEG', $this->inPasseg(fn () => Company::query()->findOrFail($passeg->id)->name));
     }
 
-    public function test_nr1_shows_only_what_passeg_published(): void
+    public function test_nr1_shows_every_passeg_campaign_read_only(): void
     {
         $published = $this->passegClient(published: true);
         $owner = User::factory()->talentsOwner()->mfaVerified()->create();
@@ -127,10 +129,74 @@ class CrossTenantReaderTest extends TestCase
             ->assertOk()
             ->assertJsonPath('context.company.name', 'Cliente Só da PASSEG');
 
-        // Campanha ainda não publicada pela PASSEG: não existe para a Talents.
+        // Campanha ainda não publicada pela PASSEG (rascunho, coleta ou revisão): a Talents também lê, no mesmo painel
+        // somente leitura do gestor (anonimato e grupo mínimo do perfil Empresa), com o aviso da PASSEG.
         $this->inPasseg(fn () => $survey->forceFill(['published_at' => null])->save());
-        $this->actingAsMfa($owner)->getJson(route('nr1.foreign.section', ['empresa' => $published->id, 'section' => 'visao-geral', 'campanha' => $survey->id]))
-            ->assertNotFound();
+        foreach (['visao-geral', 'resultados', 'parecer', 'plano-de-acao'] as $section) {
+            $this->actingAsMfa($owner)->getJson(route('nr1.foreign.section', ['empresa' => $published->id, 'section' => $section, 'campanha' => $survey->id]))
+                ->assertOk()
+                ->assertJsonPath('context.company.name', 'Cliente Só da PASSEG')
+                ->assertJsonPath('context.survey.published', false)
+                ->assertJsonMissingPath('context.survey.respondentIds');
+        }
+        $this->actingAsMfa($owner)->get(route('nr1.foreign.show', ['empresa' => $published->id]))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('campaigns', 1)
+                ->where('campaigns.0.status.label', fn ($label) => filled($label))
+                ->where('campaignNotice', CrossTenantReader::CAMPAIGN_NOTICE));
+        $this->actingAsMfa($owner)->get(route('admin.companies.foreign.show', $published->id))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('campaigns', 1)->where('campaigns.0.title', 'Campanha publicada PASSEG'));
+        $this->actingAsMfa($owner)->get(route('nr1.empresas'))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('companies.0.campaigns', 1)
+                ->where('companies.0.latest.href', route('nr1.foreign.show', ['empresa' => $published->id, 'campanha' => $survey->id]))
+                ->etc()));
+
+        // A leitura não grava nada no inquilino dono.
+        $this->assertNull($this->inPasseg(fn () => $survey->fresh()->published_at));
+    }
+
+    public function test_every_write_on_a_passeg_campaign_is_refused_with_403(): void
+    {
+        $passeg = $this->passegClient(published: false);
+        $survey = $this->inPasseg(fn () => Survey::query()->where('company_id', $passeg->id)->firstOrFail());
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+
+        // Toda rota de escrita do admin sobre a empresa (campanhas, parecer, plano, documentos, convites, publicação…).
+        $routes = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (RoutingRoute $route) => str_starts_with($route->uri(), 'admin/companies/{company}/')
+                && array_diff($route->methods(), ['GET', 'HEAD']) !== []
+                && (str_contains($route->uri(), '{survey}') || str_contains($route->uri(), 'campaigns')));
+        $this->assertGreaterThan(20, $routes->count());
+
+        foreach ($routes as $route) {
+            $uri = preg_replace('/\{[^}]+\}/', '1', str_replace(['{company}', '{survey}'], [(string) $passeg->id, (string) $survey->id], $route->uri()));
+            $method = strtolower(collect($route->methods())->first(fn ($m) => ! in_array($m, ['GET', 'HEAD'], true)));
+            $this->actingAsMfa($owner)->{$method}('/'.$uri, [])->assertStatus(403);
+        }
+
+        // Painel NR-1 da Talents (onde ficam as ações) apontado para a campanha ou a empresa da PASSEG: 403 com o aviso.
+        $this->actingAsMfa($owner)->get(route('nr1.visao-geral', ['campanha' => $survey->id]))->assertForbidden();
+        $this->actingAsMfa($owner)->get(route('nr1.plano-de-acao', ['empresa' => $passeg->id]))->assertForbidden();
+        // «Criar nova pesquisa» para empresa da PASSEG: sem link e recusada.
+        $this->actingAsMfa($owner)->get(route('admin.companies.campaigns.create', $passeg->id))->assertForbidden();
+        $this->assertSame(1, $this->inPasseg(fn () => Survey::query()->where('company_id', $passeg->id)->count()));
+    }
+
+    public function test_passeg_never_reaches_talents_campaigns(): void
+    {
+        $talents = $this->createSurveyFixture(['title' => 'Campanha só da Talents']);
+        $this->passegClient();
+        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+
+        $this->actingAsMfa($passegOwner)->get('/passeg/nr1/visao-geral?campanha='.$talents->survey->id.'&empresa='.$talents->company->id)
+            ->assertDontSee('Campanha só da Talents');
+        $this->actingAsMfa($passegOwner)->get('/passeg/nr1/clientes-externos/'.$talents->company->id)->assertForbidden();
+        $this->actingAsMfa($passegOwner)->getJson('/passeg/nr1/clientes-externos/'.$talents->company->id.'/visao-geral?campanha='.$talents->survey->id)->assertForbidden();
+        $this->actingAsMfa($passegOwner)->post('/passeg/admin/companies/'.$talents->company->id.'/surveys/'.$talents->survey->id.'/recalcular')->assertNotFound();
+        $this->actingAsMfa($passegOwner)->get('/passeg/nr1/empresas')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('companies', fn ($companies) => collect($companies)->every(fn ($c) => $c['name'] !== $talents->company->name && empty($c['origin'])))
+                ->etc()));
     }
 
     public function test_new_campaign_selector_lists_passeg_clients_disabled(): void
