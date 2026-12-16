@@ -106,7 +106,7 @@ onBeforeUnmount(hide);
     width: 22px;
     height: 22px;
     border-radius: 999px;
-    color: #8a7d97;
+    color: rgb(var(--brand-8a7d97));
     background: transparent;
     border: 0;
     padding: 0;

@@ -83,6 +83,14 @@ class CrossTenantReaderTest extends TestCase
         $this->actingAsMfa($passegOwner)->get("/passeg/admin/companies/clientes-externos/{$talents->id}")->assertForbidden();
         $this->actingAsMfa($passegOwner)->get("/passeg/admin/companies/{$talents->id}")->assertNotFound();
         $this->actingAsMfa($passegOwner)->get("/passeg/nr1/clientes-externos/{$talents->id}")->assertForbidden();
+
+        // Cor, selo, filtro e legenda de origem só existem no admin da Talents: no /passeg nada traz origem.
+        $this->actingAsMfa($passegOwner)->get('/passeg/admin/companies')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('origins', fn ($origins) => blank($origins))
+                ->where('companies.data', fn ($rows) => collect($rows)->every(fn ($row) => empty($row['origin']))));
+        $rows = $this->actingAsMfa($passegOwner)->getJson('/passeg/nr1/empresas/campanha-nova')->assertOk()->json('companies');
+        $this->assertNotEmpty($rows);
+        $this->assertTrue(collect($rows)->every(fn ($row) => ! isset($row['origin']) && ! isset($row['managedBy'])));
     }
 
     public function test_writes_on_passeg_clients_are_refused_with_403_by_direct_url(): void
