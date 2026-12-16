@@ -74,6 +74,11 @@ final class CreateCompanyWithAdmin
                 $data['modules'] ?? null,
             ));
 
+            // Setores informados no cadastro (modal «Gerenciar setores»), sem repetir nem vazio.
+            foreach (collect($data['departments'] ?? [])->map(fn ($name) => trim((string) $name))->filter()->unique(fn ($name) => mb_strtolower($name)) as $name) {
+                $company->departments()->create(['name' => $name]);
+            }
+
             // Modelo NR-1 de 39 perguntas (V11) já vinculado: é o padrão ao criar a campanha, em qualquer inquilino.
             $company->surveyTemplates()->syncWithoutDetaching(CreateSurveyCampaign::currentInstrumentTemplateIds());
 

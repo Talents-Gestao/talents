@@ -230,6 +230,7 @@ class Nr1V11PublicationGateTest extends TestCase
     public function test_new_campaigns_created_by_the_company_require_publication(): void
     {
         $campaign = $this->v11Campaign(withResponses: false);
+        $campaign->company->departments()->create(['name' => 'Operação']);
         $admin = User::factory()->companyAdmin($campaign->company->id)->create();
 
         $this->actingAs($admin)->post(route('client.surveys.store'), [

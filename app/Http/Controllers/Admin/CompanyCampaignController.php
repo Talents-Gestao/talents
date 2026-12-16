@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Surveys\CreateSurveyCampaign;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Support\Companies\CompanyDepartments;
 use App\Support\Nr1Shell\Nr1CampaignStart;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,8 @@ class CompanyCampaignController extends Controller
             'company' => $company->only(['id', 'name']),
             'templates' => $templates,
             'defaultTemplateId' => CreateSurveyCampaign::defaultTemplateId($templates),
+            'hasDepartments' => CompanyDepartments::hasActive($company->id),
+            'departmentsUrl' => route('admin.companies.edit', ['company' => $company, 'setores' => 1]),
         ]);
     }
 

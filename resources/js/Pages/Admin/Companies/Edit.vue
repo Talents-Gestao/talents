@@ -1,4 +1,5 @@
 <script setup>
+import DepartmentsManager from '@/Components/Companies/DepartmentsManager.vue';
 import ModuleCheckboxes from '@/Components/Companies/ModuleCheckboxes.vue';
 import { useCompanyModules } from '@/composables/useCompanyModules';
 import FormPageHeader from '@/Components/FormPageHeader.vue';
@@ -20,6 +21,8 @@ const props = defineProps({
     planModules: { type: Object, default: () => ({}) },
     /** Marcação visual interna da Talents (só quem é da equipe vê e altera). */
     canMarkPasseg: { type: Boolean, default: false },
+    departments: { type: Array, default: () => [] },
+    openDepartments: { type: Boolean, default: false },
     passegClient: { type: Boolean, default: false },
 });
 
@@ -194,6 +197,12 @@ const submit = () => {
                     <InputLabel for="employee_count_estimate" value="Qtd. colaboradores" />
                     <TextInput id="employee_count_estimate" type="number" v-model="form.employee_count_estimate" class="mt-1 block w-full" />
                 </div>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 px-4 py-3">
+                <p class="text-sm font-medium text-slate-900">Setores</p>
+                <p class="mb-2 text-xs text-slate-600">Usados na pesquisa NR-1 e no portal da empresa. A pesquisa exige ao menos um setor ativo.</p>
+                <DepartmentsManager :company-id="company.id" :departments="departments" :open-on-mount="openDepartments" />
             </div>
             <label class="flex items-center gap-2 text-sm">
                 <input v-model="form.is_active" type="checkbox" class="rounded border-gray-300 text-talents-600 focus:ring-talents-500" />

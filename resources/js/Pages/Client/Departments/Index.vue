@@ -109,7 +109,7 @@ const remove = async (id) => {
                         <span v-if="editForm.errors.name" class="text-xs text-red-600">{{ editForm.errors.name }}</span>
                     </form>
                     <template v-else>
-                        <span>{{ d.name }}</span>
+                        <span :class="d.is_active === false ? 'text-slate-500' : ''">{{ d.name }}<span v-if="d.is_active === false" class="ml-2 text-xs font-semibold text-slate-500">(inativo)</span></span>
                         <span class="flex items-center gap-3">
                             <button type="button" class="text-talents-700 hover:underline" @click="startEdit(d)">Renomear</button>
                             <button type="button" class="text-red-600 hover:underline" @click="remove(d.id)">Excluir</button>

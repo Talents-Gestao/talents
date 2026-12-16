@@ -31,7 +31,8 @@ final class Nr1CampaignStart
     }
 
     /**
-     * Empresas ativas com o módulo NR-1; `href` nulo quando não há modelo ativo vinculado (o item fica desabilitado).
+     * Empresas ativas com o módulo NR-1; `href` nulo quando não há modelo ativo vinculado ou setor ativo (o item fica
+     * desabilitado; `noDepartments` traz o aviso e `departmentsUrl` o atalho para cadastrar).
      *
      * @return list<array<string, mixed>>
      */
@@ -45,6 +46,7 @@ final class Nr1CampaignStart
                 'surveys' => fn ($query) => $query->select(['id', 'company_id', 'status', 'ends_at']),
                 'surveyTemplates' => fn ($query) => $query->where('is_active', true),
             ])
+            ->withCount(['departments as active_departments_count' => fn ($query) => $query->where('is_active', true)])
             ->orderBy('name')
             ->orderBy('id')
             ->get()
@@ -56,7 +58,9 @@ final class Nr1CampaignStart
                 'activeCampaign' => $company->surveys->contains(
                     fn (Survey $survey) => $survey->status === 'active' && ($survey->ends_at === null || $survey->ends_at->greaterThanOrEqualTo($now))
                 ),
-                'href' => $company->surveyTemplates->isEmpty() ? null : route('admin.companies.campaigns.create', $company),
+                'href' => $company->surveyTemplates->isEmpty() || $company->active_departments_count === 0 ? null : route('admin.companies.campaigns.create', $company),
+                'noDepartments' => $company->active_departments_count === 0,
+                'departmentsUrl' => route('admin.companies.edit', ['company' => $company, 'setores' => 1]),
                 'companyUrl' => route('admin.companies.show', $company),
             ])
             ->values()

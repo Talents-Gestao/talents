@@ -7,10 +7,12 @@ namespace App\Actions\Surveys;
 use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
 use App\Models\SurveyTemplate;
+use App\Support\Companies\CompanyDepartments;
 use App\Support\Nr1GroupPrivacy;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /** Criação de campanha NR-1: regras e valores padrão únicos para o portal da empresa e para o admin. */
 final class CreateSurveyCampaign
@@ -71,9 +73,14 @@ final class CreateSurveyCampaign
      * @param  array<string, mixed>  $data  Campos validados por {@see self::rules()}.
      *
      * @throws ModelNotFoundException modelo não vinculado à empresa
+     * @throws ValidationException empresa sem setor ativo (regra única para admin, /passeg e portal)
      */
     public function execute(int $companyId, array $data): Survey
     {
+        if (! CompanyDepartments::hasActive($companyId)) {
+            throw ValidationException::withMessages(['departments' => CompanyDepartments::REQUIRED_FOR_SURVEY]);
+        }
+
         $template = SurveyTemplate::query()
             ->where('id', $data['survey_template_id'])
             ->whereHas('companies', fn ($q) => $q->where('companies.id', $companyId))

@@ -100,6 +100,7 @@ class Nr1Stage0PrivacyTest extends TestCase
     public function test_campaign_form_rejects_below_five_and_accepts_higher(): void
     {
         $fx = $this->createSurveyFixture();
+        $fx->company->departments()->create(['name' => 'Operação']);
         $user = User::factory()->companyAdmin($fx->company->id)->create();
         $payload = ['survey_template_id' => $fx->template->id, 'title' => 'Nova', 'status' => 'active'];
 

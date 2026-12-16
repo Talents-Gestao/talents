@@ -170,7 +170,11 @@ class CompanyCampaignCreationTest extends TestCase
 
     private function company(string $name, bool $active = true, bool $nr1 = true): Company
     {
-        return Company::query()->create(['name' => $name, 'is_active' => $active, 'nr1_access' => $nr1]);
+        $company = Company::query()->create(['name' => $name, 'is_active' => $active, 'nr1_access' => $nr1]);
+        // A campanha NR-1 exige ao menos um setor ativo.
+        $company->departments()->create(['name' => 'Operação']);
+
+        return $company;
     }
 
     private function template(Company $company): SurveyTemplate

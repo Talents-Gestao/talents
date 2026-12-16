@@ -7,6 +7,8 @@ import { Head } from '@inertiajs/vue3';
 defineProps({
     templates: { type: Array, required: true },
     defaultTemplateId: { type: Number, default: null },
+    hasDepartments: { type: Boolean, default: true },
+    departmentsUrl: { type: String, default: null },
 });
 </script>
 
@@ -18,6 +20,6 @@ defineProps({
             <FormPageHeader :back-href="route('client.surveys.index')" back-label="Campanhas" title="Nova campanha" />
         </template>
 
-        <CampaignForm :templates="templates" :default-template-id="defaultTemplateId" :submit-url="route('client.surveys.store')" />
+        <CampaignForm :templates="templates" :default-template-id="defaultTemplateId" :has-departments="hasDepartments" :departments-url="departmentsUrl" :submit-url="route('client.surveys.store')" />
     </ClientLayout>
 </template>

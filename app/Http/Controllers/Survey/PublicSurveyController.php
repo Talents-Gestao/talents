@@ -39,7 +39,8 @@ class PublicSurveyController extends Controller
 
     public function show(Request $request, string $token, Nr1JourneyBuilder $journey): InertiaResponse|RedirectResponse
     {
-        $entry = SurveyPublicEntry::resolve($token, ['template.sections.questions', 'company.departments']);
+        // Só setores ativos na escolha do respondente (desativados ficam no histórico).
+        $entry = SurveyPublicEntry::resolve($token, ['template.sections.questions', 'company.departments' => fn ($query) => $query->where('is_active', true)->orderBy('name')]);
         abort_if($entry === null, 404);
 
         $survey = $entry['survey'];
@@ -158,7 +159,7 @@ class PublicSurveyController extends Controller
         $questionIds = $survey->template->sections->flatMap->questions->pluck('id')->all();
         // Empresário pelo link da empresa (público «Gestão»): sem setor, para ficar fora das médias por setor.
         $isManagement = $link?->audience === SurveyAudienceLink::AUDIENCE_MANAGEMENT;
-        $hasDepartments = ! $isManagement && Department::query()->where('company_id', $survey->company_id)->exists();
+        $hasDepartments = ! $isManagement && Department::query()->where('company_id', $survey->company_id)->active()->exists();
 
         $rules = [
             'answers' => ['required', 'array'],
@@ -185,7 +186,7 @@ class PublicSurveyController extends Controller
 
         if (! empty($data['department_id'])) {
             abort_unless(
-                Department::query()->where('id', $data['department_id'])->where('company_id', $survey->company_id)->exists(),
+                Department::query()->where('id', $data['department_id'])->where('company_id', $survey->company_id)->active()->exists(),
                 422
             );
         }

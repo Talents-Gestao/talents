@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\Commercial\SettingsController as CommercialSettin
 use App\Http\Controllers\Admin\CompanyCampaignController;
 use App\Http\Controllers\Admin\CompanyContactController;
 use App\Http\Controllers\Admin\CompanyController;
+use App\Http\Controllers\Admin\CompanyDepartmentController;
 use App\Http\Controllers\Admin\CompanyEmployeeController;
 use App\Http\Controllers\Admin\CompanyNoticeController as AdminCompanyNoticeController;
 use App\Http\Controllers\Admin\CompanyPerceptionController;
@@ -369,6 +370,13 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
 
     // Contatos da empresa (aba «Contatos»): ver pela própria aba (companies:view); criar, editar, conferir,
     // arquivar e restaurar exigem companies:edit. scopeBindings: contato de outra empresa dá 404.
+    // Setores da empresa (modal «Gerenciar setores» em Editar empresa).
+    Route::prefix('companies/{company}/setores')->name('companies.departments.')->scopeBindings()->middleware('admin.can:companies,edit')->group(function () {
+        Route::post('/', [CompanyDepartmentController::class, 'store'])->name('store');
+        Route::patch('{department}', [CompanyDepartmentController::class, 'update'])->name('update');
+        Route::delete('{department}', [CompanyDepartmentController::class, 'destroy'])->name('destroy');
+    });
+
     Route::prefix('companies/{company}/contatos')->name('companies.contacts.')->scopeBindings()->middleware('admin.can:companies,edit')->group(function () {
         Route::post('/', [CompanyContactController::class, 'store'])->name('store');
         Route::patch('{contact}', [CompanyContactController::class, 'update'])->name('update');

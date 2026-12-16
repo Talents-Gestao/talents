@@ -20,6 +20,7 @@ use App\Services\Nr1\Nr1QuestionnairePdf;
 use App\Services\ReceitaWsService;
 use App\Support\Admin\CompanyShowDashboardBuilder;
 use App\Support\Companies\CompanyAdminAccount;
+use App\Support\Companies\CompanyDepartments;
 use App\Support\Companies\CompanyModuleAccess;
 use App\Support\Companies\PassegMark;
 use App\Support\EmailAddress;
@@ -165,7 +166,10 @@ class CompanyController extends Controller
             'is_active' => ['boolean'],
             'modules' => ['sometimes', 'array'],
             'modules.*' => ['boolean'],
-        ]);
+            // Setores digitados no modal «Gerenciar setores»: salvos junto com a empresa.
+            'departments' => ['sometimes', 'array', 'max:200'],
+            'departments.*' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
+        ], ['departments.*.distinct' => 'Há setores repetidos na lista.', 'departments.*.required' => 'Informe o nome do setor.']);
 
         $result = $createCompany->execute($data);
         $company = $result['company'];
@@ -314,6 +318,9 @@ class CompanyController extends Controller
             'company' => $company,
             // Marcação visual interna: só a equipe da Talents vê e altera.
             'canMarkPasseg' => PassegMark::visibleTo(request()->user()),
+            'departments' => CompanyDepartments::listFor($company->id),
+            // ?setores=1 (atalho «Cadastrar setores» da criação de pesquisa) abre o modal.
+            'openDepartments' => request()->boolean('setores'),
             'passegClient' => (bool) $company->is_passeg_client,
             'activePlanId' => $activePlanId,
             'plans' => $plans,

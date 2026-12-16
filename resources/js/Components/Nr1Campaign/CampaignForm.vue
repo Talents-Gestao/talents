@@ -3,7 +3,8 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { useForm } from '@inertiajs/vue3';
+import UiAlert from '@/Components/Ui/UiAlert.vue';
+import { Link, useForm } from '@inertiajs/vue3';
 
 /** Formulário de campanha NR-1, o mesmo no portal da empresa e no admin; só muda o endereço de envio. */
 const props = defineProps({
@@ -11,6 +12,9 @@ const props = defineProps({
     // Modelo atual (instrumento V11, 39 itens): vem pré-selecionado quando está vinculado à empresa.
     defaultTemplateId: { type: Number, default: null },
     submitUrl: { type: String, required: true },
+    // Campanha NR-1 exige ao menos um setor ativo (o servidor recusa também).
+    hasDepartments: { type: Boolean, default: true },
+    departmentsUrl: { type: String, default: null },
 });
 
 const form = useForm({
@@ -29,6 +33,10 @@ const submit = () => {
 
 <template>
     <form class="surface-card max-w-xl space-y-4 p-6" @submit.prevent="submit">
+        <UiAlert v-if="!hasDepartments || form.errors.departments" tone="warning">
+            <p>{{ form.errors.departments || 'Não é possível criar uma pesquisa sem ao menos um setor cadastrado. Cadastre os setores da empresa e tente novamente.' }}</p>
+            <Link v-if="departmentsUrl" :href="departmentsUrl" class="mt-2 inline-block font-semibold underline underline-offset-2">Cadastrar setores</Link>
+        </UiAlert>
         <div>
             <InputLabel for="survey_template_id" value="Mapeamento" />
             <select
@@ -77,6 +85,6 @@ const submit = () => {
             </p>
             <p v-if="form.errors.min_group_size" class="mt-1 text-xs text-red-600">{{ form.errors.min_group_size }}</p>
         </div>
-        <PrimaryButton :disabled="form.processing">Criar</PrimaryButton>
+        <PrimaryButton :disabled="form.processing || !hasDepartments">Criar</PrimaryButton>
     </form>
 </template>
