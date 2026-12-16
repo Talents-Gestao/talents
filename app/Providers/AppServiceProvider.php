@@ -13,6 +13,7 @@ use App\Policies\TaskCommentPolicy;
 use App\Support\Landing\PublicPagesSsrGateway;
 use App\Support\Mail\PasswordResetMessage;
 use App\Support\Mail\VerifyEmailMessage;
+use App\Tenancy\RecordTenantControllerDispatcher;
 use App\Tenancy\TenantAwareUrlGenerator;
 use App\Tenancy\TenantBrand;
 use App\Tenancy\TenantManager;
@@ -26,6 +27,7 @@ use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Routing\Contracts\ControllerDispatcher;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
@@ -46,6 +48,9 @@ class AppServiceProvider extends ServiceProvider
         // Inquilino: criado antes de tudo para guardar a configuração original (e-mail do .env).
         $this->app->singleton(TenantManager::class, fn ($app) => new TenantManager($app));
         $tenants = $this->app->make(TenantManager::class);
+
+        // Ação do controller no inquilino do registro (Talents agindo sobre cliente da PASSEG; RecordTenantContext).
+        $this->app->singleton(ControllerDispatcher::class, fn ($app) => new RecordTenantControllerDispatcher($app));
 
         // Regras exists/unique filtradas pelo inquilino corrente em toda tabela de dados. extend, e não singleton: o
         // ValidationServiceProvider é diferido e registraria o verificador dele por cima quando carregado.

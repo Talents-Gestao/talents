@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureSurveyPublished;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogInertiaRequestTiming;
 use App\Jobs\RemindUpcomingTaskDueDatesJob;
+use App\Tenancy\Middleware\ActAsRecordTenant;
 use App\Tenancy\Middleware\EnsureUserBelongsToTenant;
 use App\Tenancy\Middleware\IdentifyTenant;
 use App\Tenancy\Middleware\OnlyInDefaultTenant;
@@ -26,6 +27,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -64,7 +66,11 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureUserBelongsToTenant::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            // Talents agindo sobre registro de cliente da PASSEG: dados no inquilino da PASSEG (RecordTenantContext).
+            ActAsRecordTenant::class,
         ]);
+        // Depois do login e antes de resolver os parâmetros da rota (que precisam ser lidos no inquilino do registro).
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ActAsRecordTenant::class);
 
         $middleware->alias([
             'super_admin' => EnsureSuperAdmin::class,

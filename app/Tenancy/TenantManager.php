@@ -32,6 +32,12 @@ class TenantManager
 
     private ?Tenant $current = null;
 
+    /** Inquilino da requisição (moldura) durante {@see runData()}; null fora dele. */
+    private ?Tenant $frame = null;
+
+    /** Raiz das URLs da requisição (moldura) durante {@see runData()}. */
+    private ?string $frameRoot = null;
+
     /** @var array<string, mixed>|null configuração do inquilino padrão, capturada antes da primeira troca */
     private ?array $baseline = null;
 
@@ -222,6 +228,114 @@ class TenantManager
                 Facade::clearResolvedInstance('session');
                 Facade::clearResolvedInstance('session.store');
             }
+        }
+    }
+
+    /**
+     * Dados de outro inquilino dentro da requisição do inquilino corrente (a Talents agindo sobre um cliente da PASSEG,
+     * {@see RecordTenantContext}). Troca o que separa os DADOS — filtro de `tenant_key`, chave de criptografia, discos,
+     * cache, catálogos, SMTP, o inquilino dos jobs e a raiz das URLs públicas (links de e-mail, convites, boas-vindas) —
+     * e mantém a MOLDURA da requisição: a mesma sessão (os mesmos objetos e o mesmo cookie), as URLs das telas internas
+     * (links e redirecionamentos do admin e do NR-1 continuam na raiz do inquilino da requisição, {@see frameRoot()} e
+     * {@see TenantAwareUrlGenerator}) e {@see frame()} para o que a moldura monta (marca, menu, permissões,
+     * notificações; {@see inFrame()}). Volta ao fim.
+     *
+     * @template T
+     *
+     * @param  Closure(Tenant): T  $callback
+     * @return T
+     */
+    public function runData(Tenant|string $tenant, Closure $callback): mixed
+    {
+        $tenant = is_string($tenant) ? $this->findOrFail($tenant) : $tenant;
+        $previous = $this->current();
+        if ($previous->key === $tenant->key) {
+            return $callback($tenant);
+        }
+
+        $keep = [];
+        foreach (['session', 'session.store'] as $abstract) {
+            if ($this->app->resolved($abstract)) {
+                $keep[$abstract] = $this->app[$abstract];
+            }
+        }
+        $config = $this->app['config'];
+        $sessionConfig = ['session.cookie' => $config->get('session.cookie'), 'session.path' => $config->get('session.path')];
+        $root = $this->app->resolved('url') ? $this->app['url']->to('/') : null;
+        $frame = $this->frame;
+        $frameRoot = $this->frameRoot;
+        $this->frame ??= $previous;
+        $this->frameRoot ??= $root;
+
+        $this->switchTo($tenant);
+        $this->keepFrame($keep, $sessionConfig, null);
+
+        try {
+            $result = $callback($tenant);
+            if ($result instanceof PendingDispatch) {
+                // Como em run(): o job é enfileirado ainda no contexto do inquilino dos dados.
+                unset($result);
+
+                return null;
+            }
+
+            return $result;
+        } finally {
+            $this->switchTo($previous);
+            $this->frame = $frame;
+            $this->frameRoot = $frameRoot;
+            $this->keepFrame($keep, $sessionConfig, $frame === null ? $root : null);
+        }
+    }
+
+    /** Inquilino da moldura (o da requisição) enquanto os dados são de outro; fora disso, o corrente. */
+    public function frame(): Tenant
+    {
+        return $this->frame ?? $this->current();
+    }
+
+    /** Raiz das URLs da moldura (a da requisição) durante {@see runData()}; null fora dele. */
+    public function frameRoot(): ?string
+    {
+        return $this->frameRoot === null ? null : rtrim($this->frameRoot, '/');
+    }
+
+    /** Há dados de outro inquilino em uso nesta requisição ({@see runData()}). */
+    public function inDataContext(): bool
+    {
+        return $this->frame !== null && $this->frame->key !== $this->current()->key;
+    }
+
+    /**
+     * Executa $callback no inquilino da moldura (ex.: props compartilhadas do layout montadas durante uma ação sobre
+     * dados de outro inquilino). Fora de {@see runData()}, só executa.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function inFrame(Closure $callback): mixed
+    {
+        return $this->inDataContext() ? $this->runData($this->frame, fn () => $callback()) : $callback();
+    }
+
+    /**
+     * Sessão e cookie da moldura de volta depois de uma troca (a troca renova o session.store) e, ao sair do último
+     * nível, a raiz de URL da requisição.
+     *
+     * @param  array<string, object>  $keep
+     * @param  array<string, mixed>  $sessionConfig
+     */
+    private function keepFrame(array $keep, array $sessionConfig, ?string $root): void
+    {
+        $this->app['config']->set($sessionConfig);
+        foreach ($keep as $abstract => $instance) {
+            $this->app->instance($abstract, $instance);
+            Facade::clearResolvedInstance($abstract);
+        }
+        if ($root !== null && $this->app->resolved('url')) {
+            URL::forceRootUrl(rtrim($root, '/'));
         }
     }
 
