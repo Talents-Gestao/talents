@@ -201,7 +201,7 @@ class Nr1ShellNavigationTest extends TestCase
                     ->where('companies.0.others.0.id', $older->id)->where('companies.0.others.0.href', '/nr1/visao-geral?empresa='.$other->company_id.'&campanha='.$older->id)
                     ->where('companies.0.flags', ['active' => true, 'review' => false, 'published' => false])
                     ->where('companies.1.name', 'Empresa V11')->missing('companies.1.brandColor')
-                    ->where('companies.1.origin', ['key' => 'talents', 'label' => 'Talents', 'foreign' => false])
+                    ->where('companies.1.origin', ['key' => 'talents', 'label' => 'Talents'])
                     ->where('companies.1.latest.method', 'v11')->where('companies.1.latest.status', ['label' => 'Publicado', 'tone' => 'ok'])
                     ->where('companies.1.flags.published', true)->missing('companies.1.flags.v11')
                     ->where('companies.1.href', '/nr1/visao-geral?empresa='.$c->company->id)

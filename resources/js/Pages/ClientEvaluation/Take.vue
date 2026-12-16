@@ -55,7 +55,7 @@ const scoreButtonClass = (active) =>
     <div class="app-shell min-h-screen text-slate-900">
         <header class="border-b border-white/40 bg-white/80 px-4 py-4 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-2xl items-center gap-3">
-                <ApplicationLogo class="h-10 w-auto" />
+                <ApplicationLogo class="h-9 w-auto max-w-[200px] shrink-0 sm:h-12" />
                 <div>
                     <p class="text-xs uppercase tracking-widest text-talents-600">Avaliação</p>
                     <p class="text-lg font-semibold text-slate-900">{{ evaluation.company_name }}</p>

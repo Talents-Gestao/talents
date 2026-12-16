@@ -213,10 +213,10 @@ const submit = () => {
     <div class="app-shell min-h-screen text-slate-900">
         <header class="sticky top-0 z-10 border-b border-white/40 bg-white/80 px-4 py-4 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-3xl items-center gap-3">
-                <ApplicationLogo class="h-10 w-auto" />
-                <div>
-                    <p class="text-xs uppercase tracking-widest text-talents-600">Pesquisa anônima NR-1</p>
-                    <p class="text-lg font-semibold text-slate-900">{{ survey.title }}</p>
+                <ApplicationLogo class="h-9 w-auto max-w-[200px] shrink-0 sm:h-12" />
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-xs font-semibold uppercase tracking-widest text-talents-600">Pesquisa anônima · NR-1</p>
+                    <p class="truncate text-base font-semibold text-slate-900 sm:text-lg" :title="survey.title">{{ survey.title }}</p>
                 </div>
             </div>
         </header>

@@ -123,7 +123,7 @@ const isLastStep = computed(() => currentStep.value === steps.value.length - 1);
 
         <header class="border-b border-white/40 bg-white/85 px-4 pb-6 pt-8 shadow-sm backdrop-blur-md">
             <div class="mx-auto flex max-w-2xl flex-col items-center text-center">
-                <ApplicationLogo class="h-12 w-auto" />
+                <ApplicationLogo class="h-9 w-auto max-w-[200px] shrink-0 sm:h-12" />
                 <p class="mt-3 text-xs font-semibold uppercase tracking-widest text-talents-600">Pesquisa de satisfação</p>
                 <h1 class="mt-2 text-xl font-bold text-talents-900 sm:text-2xl">{{ survey.title }}</h1>
             </div>

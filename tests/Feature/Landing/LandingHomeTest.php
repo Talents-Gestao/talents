@@ -44,7 +44,7 @@ class LandingHomeTest extends TestCase
         // Cada vaga leva à Solides em nova aba; o favicon é estático.
         $this->assertSame(4, preg_match_all('#<a class="btn btn-wa" href="https://talents\.vagas\.solides\.com\.br/[^"]*" target="_blank" rel="noopener noreferrer">#', $html));
         $this->assertStringContainsString('https://talents.vagas.solides.com.br/vaga/963231', $html);
-        $this->assertStringContainsString('/landing/favicon.svg?v=2', $html);
+        $this->assertStringContainsString('/landing/favicon.svg?v=3', $html);
         preg_match_all('#/landing/[A-Za-z0-9_./-]+\.(?:webm|mp4|jpg|webp|svg|ico|png)#', $html, $assets);
         $this->assertNotEmpty($assets[0]);
         foreach (array_unique($assets[0]) as $asset) {

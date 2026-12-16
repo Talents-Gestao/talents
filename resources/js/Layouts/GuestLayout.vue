@@ -13,10 +13,10 @@ defineProps({
     <div class="app-shell flex min-h-screen flex-col items-center px-4 pb-10 pt-8 sm:justify-center sm:px-6 sm:pb-12 sm:pt-6">
         <div>
             <a v-if="!portal" href="/">
-                <ApplicationLogo class="h-20 max-w-[280px] sm:h-24 sm:max-w-[320px]" />
+                <ApplicationLogo class="h-auto max-w-[280px] sm:max-w-[320px]" />
             </a>
             <div v-else class="text-center">
-                <ApplicationLogo class="mx-auto h-20 max-w-[280px] sm:h-24 sm:max-w-[320px]" />
+                <ApplicationLogo class="mx-auto h-auto max-w-[280px] sm:max-w-[320px]" />
             </div>
         </div>
 

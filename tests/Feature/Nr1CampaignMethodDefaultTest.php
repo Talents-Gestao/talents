@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Actions\Surveys\CreateSurveyCampaign;
+use App\Models\Company;
 use App\Models\Survey;
 use App\Models\SurveyMethodVersion;
 use App\Models\SurveyTemplate;
@@ -11,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\UsesPassegTenant;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
 
@@ -23,6 +26,7 @@ class Nr1CampaignMethodDefaultTest extends TestCase
 {
     use CreatesSurveyFixtures;
     use RefreshDatabase;
+    use UsesPassegTenant;
 
     private const V11_TITLE = 'Talents NR-1 (39 itens)';
 
@@ -105,5 +109,32 @@ class Nr1CampaignMethodDefaultTest extends TestCase
         // Nem por código: trocar o método de uma campanha gravada é recusado.
         $this->expectException(\LogicException::class);
         $old->fresh()->update(['method_version_id' => SurveyMethodVersion::idForCode(SurveyMethodVersion::CODE_TALENTS39_V1)]);
+    }
+
+    public function test_new_companies_get_the_v11_template_linked_in_both_tenants_and_old_models_are_labelled(): void
+    {
+        $v11 = SurveyTemplate::query()->create(['title' => self::V11_TITLE, 'is_active' => true]);
+        $legacy = SurveyTemplate::query()->create(['title' => 'NR-1 / COPSOQ (modelo Talents)', 'is_active' => true]);
+        $passegV11 = $this->inPasseg(fn () => SurveyTemplate::query()->create(['title' => self::V11_TITLE, 'is_active' => true])->id);
+
+        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->actingAsMfa($owner)->post(route('admin.companies.store'), ['name' => 'Nova Talents', 'contact_email' => 'nova@exemplo.test', 'modules' => ['nr1' => true]])->assertSessionHasNoErrors();
+        $company = Company::query()->where('name', 'Nova Talents')->sole();
+        $this->assertSame([$v11->id], $company->surveyTemplates()->pluck('survey_templates.id')->all());
+
+        // Com um modelo anterior também vinculado: o V11 é o padrão e o outro aparece como «(modelo anterior)».
+        $company->surveyTemplates()->attach($legacy->id);
+        $list = CreateSurveyCampaign::templates($company->id);
+        $this->assertSame($v11->id, CreateSurveyCampaign::defaultTemplateId($list));
+        $this->assertSame(self::V11_TITLE, $list->first()->title);
+        $this->assertSame('NR-1 / COPSOQ (modelo Talents) (modelo anterior)', $list->last()->title);
+        $this->assertSame('NR-1 / COPSOQ (modelo Talents)', $legacy->fresh()->title, 'O título gravado não muda.');
+
+        // PASSEG: empresa nova também sai com o V11 do catálogo dela.
+        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $this->actingAsMfa($passegOwner)->post('/passeg/admin/companies', ['name' => 'Nova PASSEG', 'contact_email' => 'passeg@exemplo.test', 'modules' => ['nr1' => true]])->assertSessionHasNoErrors();
+        $this->assertSame([$passegV11], $this->inPasseg(
+            fn () => Company::query()->where('name', 'Nova PASSEG')->sole()->surveyTemplates()->pluck('survey_templates.id')->all(),
+        ));
     }
 }

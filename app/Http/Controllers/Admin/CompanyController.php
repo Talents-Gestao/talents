@@ -25,10 +25,7 @@ use App\Support\Companies\PassegMark;
 use App\Support\EmailAddress;
 use App\Support\Hiring\CompanyContactsPayload;
 use App\Support\WorkspaceManager;
-use App\Tenancy\CrossTenantReader;
 use App\Tenancy\TenantAccessProvisioner;
-use App\Tenancy\TenantBrand;
-use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,17 +47,14 @@ class CompanyController extends Controller
         private WorkspaceManager $workspaceManager,
     ) {}
 
-    public function index(Request $request, CrossTenantReader $reader): Response
+    public function index(Request $request): Response
     {
-        // A Talents também lista os clientes da PASSEG (somente leitura). Filtro «Origem»: todas, Talents ou PASSEG; a cor
-        // vem só da marcação «Cliente PASSEG» (empresa marcada ou lida da PASSEG = PASSEG; as demais = Talents).
-        $readsForeign = $reader->allowedFor($request->user());
-        $origin = $readsForeign ? (string) $request->query('origem', 'all') : 'own';
-        $q = ($readsForeign ? $reader->companiesQuery('all') : Company::query())->orderBy('name');
-        if ($readsForeign && $origin === 'passeg') {
-            $q->where(fn ($w) => $w->where('companies.tenant_key', '!=', TenantManager::currentKey())->orWhere('companies.is_passeg_client', true));
-        } elseif ($readsForeign && $origin === 'talents') {
-            $q->where('companies.tenant_key', TenantManager::currentKey())->where('companies.is_passeg_client', false);
+        // Equipe da Talents: filtro «Origem» (todas, Talents ou PASSEG), cor e selo só pela marcação «Cliente PASSEG».
+        $marks = PassegMark::visibleTo($request->user());
+        $origin = $marks ? (string) $request->query('origem', 'all') : 'all';
+        $q = Company::query()->orderBy('name');
+        if ($origin === 'passeg' || $origin === 'talents') {
+            $q->where('is_passeg_client', $origin === 'passeg');
         }
 
         if ($request->filled('search')) {
@@ -72,37 +66,20 @@ class CompanyController extends Controller
         }
 
         $companies = $q->paginate(15)->withQueryString();
-        $companies->getCollection()->each(function (Company $company) use ($reader, $readsForeign) {
-            $origin = $reader->originOf($company);
-            $marked = $origin !== 'own' || (bool) $company->getAttribute('is_passeg_client');
-            if ($origin !== 'own') {
-                // Cliente de outro inquilino: só a identificação da linha (sem contatos, endereço nem credenciais).
-                $company->setRawAttributes(Arr::only($company->getAttributes(), ['id', 'name', 'cnpj', 'segment', 'is_active']));
-            }
-            $company->setAttribute('origin', $origin === 'own' ? null : [
-                'key' => $origin,
-                'label' => $reader->label($origin),
-                'url' => route('admin.companies.foreign.show', $company->id),
-            ]);
-            // Só para a equipe da Talents: a cor e o selo «PASSEG» da linha.
-            if ($readsForeign) {
-                $company->setAttribute('passeg_client', $marked);
-            }
-        });
+        if ($marks) {
+            $companies->getCollection()->each(
+                fn (Company $company) => $company->setAttribute('passeg_client', (bool) $company->is_passeg_client),
+            );
+        }
 
-        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa (só os próprios).
+        // Mesma regra da ficha e do «Reenviar convite»: o cadastro do administrador desta empresa.
         $admins = $companies->getCollection()
-            ->filter(fn (Company $company) => $company->getAttribute('origin') === null)
             ->mapWithKeys(fn (Company $company) => [$company->id => $company->registrationAdmin()]);
 
         return Inertia::render('Admin/Companies/Index', [
             'companies' => $companies,
             'filters' => $request->only(['search', 'origem']),
-            'origins' => $readsForeign ? [
-                ['key' => 'talents', 'label' => TenantBrand::name()],
-                ...array_map(fn (string $key) => ['key' => $key, 'label' => $reader->label($key)], $reader->sources()),
-            ] : [],
-            'managedByLabel' => CrossTenantReader::MANAGED_BY,
+            'origins' => $marks ? [PassegMark::origin(false), PassegMark::origin(true)] : [],
             'pendingRegistrationIds' => $admins
                 ->filter(fn (?User $admin) => $admin !== null && ! $admin->hasCompletedRegistration())
                 ->keys()

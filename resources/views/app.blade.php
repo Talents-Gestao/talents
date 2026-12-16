@@ -20,9 +20,9 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         @if ($tenantMeta['is_default'])
-            <link rel="icon" href="/landing/favicon.ico?v=2" sizes="48x48">
-            <link rel="icon" href="/landing/favicon.svg?v=2" type="image/svg+xml">
-            <link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=2">
+            <link rel="icon" href="/landing/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+            <link rel="icon" href="/landing/favicon.svg?v=3" type="image/svg+xml">
+            <link rel="apple-touch-icon" href="/landing/apple-touch-icon.png?v=3">
             <link rel="manifest" href="{{ asset('build/manifest.webmanifest') }}">
         @elseif ($tenantIcon)
             <link rel="icon" href="{{ $tenantIcon }}">

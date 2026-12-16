@@ -16,7 +16,7 @@ const props = defineProps({
 
 const open = ref(false);
 const parts = computed(() => highlightParts(props.company.name, props.term));
-// Cor do avatar: pela origem do cadastro (Talents × PASSEG) quando a tela lista as duas; senão, a cor do inquilino.
+// Cor do avatar: pela marcação «Cliente PASSEG» no admin da Talents; senão, a cor do inquilino.
 const origin = computed(() => props.company.origin ?? null);
 const monogram = computed(() => (origin.value ? null : monogramColors(null)));
 const latest = computed(() => props.company.latest);
@@ -29,7 +29,7 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
         :class="origin ? `ui-origin--${origin.key}` : null"
         class="group relative flex h-full flex-col rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-slate-300/80 hover:shadow-md focus-within:border-slate-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-        <!-- Faixa superior: pela origem do cadastro quando há duas origens; senão, pelo método (lilás V11, dourado modelo anterior). -->
+        <!-- Faixa superior: pela marcação «Cliente PASSEG» no admin da Talents; senão, pelo método (lilás V11, dourado modelo anterior). -->
         <span
             class="pointer-events-none absolute inset-x-6 top-0 rounded-b-full"
             :class="origin ? 'ui-origin-stripe h-1' : ['h-[3px]', latest?.method === 'v11' ? 'bg-brand-c9a3df' : 'bg-[#ebc27a]']"
@@ -61,7 +61,6 @@ const menuId = computed(() => `nr1-outras-${props.company.id}`);
                 <p class="mt-0.5 text-xs text-slate-600">{{ campaignsLabel(company.campaigns) }}</p>
                 <p v-if="origin?.key === 'passeg'" class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="ui-origin-badge">PASSEG</span>
-                    <span v-if="origin.foreign" class="text-[11px] text-slate-600">{{ origin.note }} · somente leitura</span>
                 </p>
             </div>
             <ArrowRightIcon

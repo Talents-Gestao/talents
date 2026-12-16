@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Company;
 
+use App\Actions\Surveys\CreateSurveyCampaign;
 use App\Enums\UserRole;
 use App\Mail\CompanyAdminAddedMail;
 use App\Mail\CompanyAdminInvitationMail;
@@ -72,6 +73,9 @@ final class CreateCompanyWithAdmin
                 empty($data['plan_id']) ? null : (int) $data['plan_id'],
                 $data['modules'] ?? null,
             ));
+
+            // Modelo NR-1 de 39 perguntas (V11) já vinculado: é o padrão ao criar a campanha, em qualquer inquilino.
+            $company->surveyTemplates()->syncWithoutDetaching(CreateSurveyCampaign::currentInstrumentTemplateIds());
 
             if (! empty($data['plan_id'])) {
                 Subscription::create([
