@@ -892,8 +892,12 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
             Route::post('linhas', [DreServiceLineController::class, 'store'])->name('linhas.store');
             Route::put('linhas/{line}', [DreServiceLineController::class, 'update'])->name('linhas.update');
             Route::patch('linhas/{line}/situacao', [DreServiceLineController::class, 'toggle'])->name('linhas.toggle');
-            // Modelo de planilha de lançamentos do ano.
+            // Importação por planilha: modelo do ano, envio com prévia, prévia em outro ano, confirmação e cancelamento.
             Route::get('importacao/modelo', [DreImportController::class, 'template'])->name('importacao.modelo');
+            Route::post('importacao', [DreImportController::class, 'upload'])->middleware('throttle:20,1')->name('importacao.store');
+            Route::post('importacao/{token}/previa', [DreImportController::class, 'preview'])->whereUuid('token')->name('importacao.previa');
+            Route::post('importacao/{token}/confirmar', [DreImportController::class, 'confirm'])->whereUuid('token')->name('importacao.confirmar');
+            Route::delete('importacao/{token}', [DreImportController::class, 'cancel'])->whereUuid('token')->name('importacao.cancelar');
         });
 
         Route::middleware('admin.can:financeiro_dre,validate')->group(function () {

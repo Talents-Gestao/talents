@@ -19,7 +19,7 @@ final class DreHistory
     public const PER_PAGE = 20;
 
     private const TYPES = [
-        'values' => [FinanceAuditLog::FIELD_DRE_AMOUNT],
+        'values' => [FinanceAuditLog::FIELD_DRE_AMOUNT, FinanceAuditLog::FIELD_DRE_IMPORT],
         'accounts' => [
             FinanceAuditLog::FIELD_DRE_ACCOUNT_CREATED,
             FinanceAuditLog::FIELD_DRE_ACCOUNT_RENAMED,
@@ -144,7 +144,7 @@ final class DreHistory
                 'when' => $log->created_at?->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
                 'user' => $log->user?->name ?? 'Sistema',
                 'description' => $entry['summary'] ?? $this->describe($log, $accountNames),
-                'reason' => $log->reason,
+                'reason' => $log->field === FinanceAuditLog::FIELD_DRE_IMPORT ? null : $log->reason,
             ];
         }, $entries);
     }
@@ -162,6 +162,7 @@ final class DreHistory
                 DreMoney::format((int) $log->old_value),
                 DreMoney::format((int) $log->new_value),
             ),
+            FinanceAuditLog::FIELD_DRE_IMPORT => (string) ($log->reason ?? 'Importação de planilha'),
             FinanceAuditLog::FIELD_DRE_MONTH_CLOSED => 'Mês '.$this->monthLabel($log->new_value).' fechado',
             FinanceAuditLog::FIELD_DRE_MONTH_REOPENED => 'Mês '.$this->monthLabel($log->old_value).' reaberto',
             FinanceAuditLog::FIELD_DRE_ACCOUNT_CREATED => 'Conta criada: '.$log->new_value,

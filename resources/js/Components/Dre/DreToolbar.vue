@@ -1,12 +1,12 @@
 <script setup>
 import Dropdown from '@/Components/Dropdown.vue';
 import UiButton from '@/Components/Ui/UiButton.vue';
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, LockClosedIcon, LockOpenIcon } from '@heroicons/vue/20/solid';
+import { ArrowUpTrayIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, LockClosedIcon, LockOpenIcon } from '@heroicons/vue/20/solid';
 import { computed, ref } from 'vue';
 
 /**
  * Cabeçalho fixo do DRE: título e situação do mês, período com setas, alternador Mês / Acumulado do ano / Mesmo mês
- * do ano anterior (no modo «Ver DRE»), «Lançar valores» e o menu «Mais». No celular: título e «Mais», depois o
+ * do ano anterior (no modo «Ver DRE»), «Lançar valores» (e, nele, «Importar planilha») e o menu «Mais». No celular: título e «Mais», depois o
  * período e «Lançar valores», depois o alternador.
  */
 const props = defineProps({
@@ -19,7 +19,7 @@ const props = defineProps({
     exportMode: { type: String, default: 'month' },
     loading: { type: Boolean, default: false },
 });
-const emit = defineEmits(['change', 'update:mode', 'update:columns', 'accounts', 'history', 'close-month', 'reopen-month']);
+const emit = defineEmits(['change', 'update:mode', 'update:columns', 'accounts', 'import', 'history', 'close-month', 'reopen-month']);
 
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const COLUMNS = [
@@ -70,6 +70,7 @@ const item = 'block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-s
                         <a :href="exportUrl('pdf')" :class="item" role="menuitem">Exportar PDF</a>
                         <a :href="exportUrl('excel')" :class="item" role="menuitem">Exportar Excel</a>
                         <button v-if="can.edit" type="button" :class="item" role="menuitem" @click="emit('accounts')">Plano de contas</button>
+                        <button v-if="can.edit" type="button" :class="item" role="menuitem" @click="emit('import')">Importar planilha</button>
                         <button type="button" :class="item" role="menuitem" @click="emit('history')">Histórico</button>
                         <button
                             v-if="can.validate"
@@ -102,7 +103,10 @@ const item = 'block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-s
             </button>
         </div>
 
-        <div v-if="can.edit" class="order-5 ml-auto xl:order-4">
+        <div v-if="can.edit" class="order-5 ml-auto flex items-center gap-2 xl:order-4">
+            <UiButton v-if="mode === 'launch'" variant="secondary" small @click="emit('import')">
+                <ArrowUpTrayIcon class="-ml-0.5 h-4 w-4" aria-hidden="true" /> Importar planilha
+            </UiButton>
             <UiButton :variant="mode === 'view' ? 'primary' : 'secondary'" small @click="emit('update:mode', mode === 'view' ? 'launch' : 'view')">
                 {{ mode === 'view' ? 'Lançar valores' : 'Ver DRE' }}
             </UiButton>
