@@ -887,18 +887,25 @@ const scrollToSection = (event, sectionId) => {
                             </p>
 
                             <div v-if="question.total" class="mt-3 space-y-2">
-                                <div v-for="value in [1, 2, 3, 4, 5]" :key="value" class="flex items-center gap-3">
-                                    <span class="w-36 shrink-0 text-xs text-gray-600 sm:w-44">
+                                <!-- Em tela estreita o rótulo e a contagem ficam na mesma linha e a barra ocupa a largura toda
+                                     embaixo: com rótulo e contagem de largura fixa ao lado, a trilha ficava com ~2px e a barra sumia. -->
+                                <div
+                                    v-for="value in [1, 2, 3, 4, 5]"
+                                    :key="value"
+                                    class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)_5rem]"
+                                    data-question-bar
+                                >
+                                    <span class="min-w-0 text-xs text-gray-600">
                                         {{ labelForOption(question.response_scale, value) }}
                                     </span>
-                                    <div class="h-4 flex-1 overflow-hidden rounded-full bg-gray-100">
+                                    <div class="order-last col-span-2 h-4 overflow-hidden rounded-full bg-gray-100 sm:order-none sm:col-span-1">
                                         <div
                                             class="h-full rounded-full transition-all"
                                             :class="questionPolarity(question, polarityOptions).bar"
                                             :style="{ width: barWidth(question, value) + '%' }"
                                         />
                                     </div>
-                                    <span class="w-20 shrink-0 text-right text-xs font-medium tabular-nums text-gray-700">
+                                    <span class="shrink-0 text-right text-xs font-medium tabular-nums text-gray-700">
                                         {{ question.counts[value] }} ({{ percentForOption(question, value) }}%)
                                     </span>
                                 </div>
