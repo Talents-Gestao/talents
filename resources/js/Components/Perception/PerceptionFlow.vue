@@ -17,11 +17,15 @@ import {
     journeyStepIndex,
     nextIndexAfterAnswer,
     optionKeyAction,
+    PLAYBACK_RATES,
+    playbackRateLabel,
     previousIndex,
     progressLabel,
+    readPlaybackRate,
     readProgress,
     seekGuard,
     submitLabel,
+    writePlaybackRate,
     writeProgress,
 } from '@/utils/perceptionQuestionnaire';
 import PerceptionJourneySteps from '@/Components/Perception/PerceptionJourneySteps.vue';
@@ -59,6 +63,37 @@ const videoProgress = ref(0);
 /** Proporção do vídeo (largura/altura), lida dos metadados; vertical (9:16) até carregar. */
 const videoRatio = ref(9 / 16);
 let maxWatched = 0;
+/** Velocidade (1x padrão, lembrada no localStorage). Só muda o ritmo: a conclusão continua pelo `ended`. */
+const safeStorage = () => {
+    try {
+        return window.localStorage;
+    } catch {
+        return null;
+    }
+};
+const playbackRate = ref(typeof window === 'undefined' ? 1 : readPlaybackRate(safeStorage()));
+function applyPlaybackRate() {
+    [videoRef.value, backdropRef.value].forEach((video) => {
+        if (video) {
+            video.defaultPlaybackRate = playbackRate.value;
+            video.playbackRate = playbackRate.value;
+        }
+    });
+}
+function setPlaybackRate(rate) {
+    playbackRate.value = rate;
+    applyPlaybackRate();
+    writePlaybackRate(safeStorage(), rate);
+}
+/** Mudança pelo menu nativo do player: os chips acompanham (e o fundo desfocado também). */
+function onRateChange() {
+    const rate = videoRef.value?.playbackRate;
+    if (PLAYBACK_RATES.includes(rate) && rate !== playbackRate.value) {
+        setPlaybackRate(rate);
+    } else if (backdropRef.value && rate) {
+        backdropRef.value.playbackRate = rate;
+    }
+}
 const soft = computed(() => props.overlay === 'soft');
 const boxStyle = computed(() => (soft.value
     ? { '--video-ratio': String(videoRatio.value) }
@@ -85,6 +120,7 @@ function onVideoError(event) {
 }
 
 function onMetadata() {
+    applyPlaybackRate();
     const video = videoRef.value;
     if (video?.videoWidth && video?.videoHeight) {
         videoRatio.value = video.videoWidth / video.videoHeight;
@@ -154,6 +190,7 @@ function syncBackdrop(playing) {
     }
     if (playing) {
         backdrop.currentTime = videoRef.value?.currentTime ?? 0;
+        backdrop.playbackRate = playbackRate.value;
         backdrop.play()?.catch?.(() => {});
     } else {
         backdrop.pause();
@@ -371,13 +408,14 @@ onBeforeUnmount(() => {
                     playsinline
                     preload="metadata"
                     disablepictureinpicture
-                    controlslist="nodownload noplaybackrate noremoteplayback"
+                    controlslist="nodownload noremoteplayback"
                     tabindex="-1"
                     @timeupdate="onTimeUpdate"
                     @seeking="onSeeking"
                     @play="syncBackdrop(true)"
                     @pause="syncBackdrop(false)"
                     @ended="onEnded"
+                    @ratechange="onRateChange"
                     @loadedmetadata="onMetadata"
                     @error="onVideoError"
                     @contextmenu.prevent
@@ -387,6 +425,29 @@ onBeforeUnmount(() => {
                 </video>
                 <div v-else-if="flow.video?.poster" class="absolute inset-0 bg-black">
                     <img :src="flow.video.poster" alt="" class="h-full w-full object-contain opacity-40" />
+                </div>
+
+                <!-- Velocidade: chips no canto superior direito (fora do rosto), só com o vídeo tocando -->
+                <div
+                    v-if="stage === 'video' && flow.video?.src && !videoFailed"
+                    class="perception-speed absolute right-3 z-10 flex items-center gap-1 rounded-full bg-black/60 p-1 text-white backdrop-blur-sm"
+                    :class="journey && !soft ? 'top-16' : 'top-3'"
+                    role="group"
+                    aria-label="Velocidade"
+                    data-testid="perception-speed"
+                >
+                    <span class="px-2 text-xs font-semibold text-white/80" aria-hidden="true">Velocidade</span>
+                    <button
+                        v-for="rate in PLAYBACK_RATES"
+                        :key="rate"
+                        type="button"
+                        class="min-h-[32px] min-w-[44px] rounded-full px-2.5 text-xs font-semibold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+                        :class="playbackRate === rate ? 'bg-primary text-primary-on' : 'text-white hover:bg-white/15'"
+                        :aria-pressed="playbackRate === rate ? 'true' : 'false'"
+                        @click="setPlaybackRate(rate)"
+                    >
+                        {{ playbackRateLabel(rate) }}
+                    </button>
                 </div>
 
                 <!-- Início: precisa de um clique para tocar com som -->
