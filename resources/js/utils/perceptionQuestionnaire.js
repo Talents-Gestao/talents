@@ -274,3 +274,32 @@ export function clearProgress(storage, key) {
         // Idem.
     }
 }
+
+/** Velocidades do vídeo das boas-vindas (chips abaixo do player). A conclusão continua pelo `ended`. */
+export const PLAYBACK_RATES = [1, 1.25, 1.5, 2];
+export const PLAYBACK_RATE_KEY = 'perception-playback-rate';
+
+/** Velocidade lembrada; 1x quando não há, quando o valor não é uma das opções ou o armazenamento falha. */
+export function readPlaybackRate(storage) {
+    try {
+        const saved = Number(storage?.getItem(PLAYBACK_RATE_KEY));
+
+        return PLAYBACK_RATES.includes(saved) ? saved : 1;
+    } catch {
+        return 1;
+    }
+}
+
+export function writePlaybackRate(storage, rate) {
+    if (!PLAYBACK_RATES.includes(rate)) {
+        return;
+    }
+    try {
+        storage?.setItem(PLAYBACK_RATE_KEY, String(rate));
+    } catch {
+        // Navegação privada ou armazenamento cheio: a escolha vale só nesta visita.
+    }
+}
+
+/** Rótulo do chip: 1x, 1,25x, 1,5x, 2x. */
+export const playbackRateLabel = (rate) => `${String(rate).replace('.', ',')}x`;
