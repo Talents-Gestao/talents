@@ -27,7 +27,7 @@ const emit = defineEmits(['accounts', 'create-chart', 'launch']);
                 <p class="text-sm text-[rgb(var(--ui-muted))]">{{ hasChart ? 'Veja se as contas de cada tópico servem para a empresa.' : 'Crie o plano de contas padrão para começar.' }}</p>
                 <div v-if="can.edit" class="mt-auto pt-1">
                     <UiButton v-if="!hasChart" small @click="emit('create-chart')">Criar plano de contas padrão</UiButton>
-                    <UiButton v-else variant="secondary" small @click="emit('accounts')">Gerenciar contas</UiButton>
+                    <UiButton v-else variant="secondary" small @click="emit('accounts')">Plano de contas</UiButton>
                 </div>
             </li>
             <li class="dre-guide__step">

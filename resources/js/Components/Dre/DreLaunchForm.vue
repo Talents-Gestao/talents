@@ -90,7 +90,7 @@ const mobileOpen = ref(false);
                             <span aria-hidden="true">{{ row.label }}</span>
                             <span class="whitespace-nowrap">{{ formatDreMoney(totals[row.key] ?? 0) }}</span>
                         </div>
-                        <p v-if="!accounts(row.key).length" class="mt-2.5 text-sm text-[rgb(var(--ui-muted))]">Nenhuma conta ativa. Inclua em Mais › Gerenciar contas.</p>
+                        <p v-if="!accounts(row.key).length" class="mt-2.5 text-sm text-[rgb(var(--ui-muted))]">Nenhuma conta ativa. Inclua em Mais › Plano de contas.</p>
                         <div v-for="account in accounts(row.key)" :key="account.id" class="mt-2.5 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                             <label :for="`dre-${account.id}`" class="min-w-0 break-words text-sm">
                                 {{ account.name }}
