@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
                         :key="rate"
                         type="button"
                         class="min-h-[32px] min-w-[44px] rounded-full px-2.5 text-xs font-semibold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
-                        :class="playbackRate === rate ? 'bg-primary text-primary-on' : 'text-white hover:bg-white/15'"
+                        :class="playbackRate === rate ? 'bg-primary text-primary-on' : 'text-white hover:bg-neutral-700'"
                         :aria-pressed="playbackRate === rate ? 'true' : 'false'"
                         @click="setPlaybackRate(rate)"
                     >
