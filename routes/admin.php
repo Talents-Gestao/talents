@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\Finance\Dre\DreAccountController;
 use App\Http\Controllers\Admin\Finance\Dre\DreController;
 use App\Http\Controllers\Admin\Finance\Dre\DreEntryController;
 use App\Http\Controllers\Admin\Finance\Dre\DreExportController;
+use App\Http\Controllers\Admin\Finance\Dre\DreImportController;
 use App\Http\Controllers\Admin\Finance\Dre\DreLegacyRedirectController;
 use App\Http\Controllers\Admin\Finance\Dre\DreMonthClosingController;
 use App\Http\Controllers\Admin\Finance\Dre\DreServiceLineController;
@@ -891,6 +892,8 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
             Route::post('linhas', [DreServiceLineController::class, 'store'])->name('linhas.store');
             Route::put('linhas/{line}', [DreServiceLineController::class, 'update'])->name('linhas.update');
             Route::patch('linhas/{line}/situacao', [DreServiceLineController::class, 'toggle'])->name('linhas.toggle');
+            // Modelo de planilha de lançamentos do ano.
+            Route::get('importacao/modelo', [DreImportController::class, 'template'])->name('importacao.modelo');
         });
 
         Route::middleware('admin.can:financeiro_dre,validate')->group(function () {
