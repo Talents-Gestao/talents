@@ -12,16 +12,18 @@ use App\Support\Perception\PerceptionQuestionnaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\ValidationException;
 use Tests\Concerns\UsesPassegTenant;
+use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
 
 /**
- * Boas-vindas com vídeo + questionário de percepção (PRD 7.14): modal do empresário, link dos colaboradores,
- * página pública anônima, grupo mínimo e isolamento entre empresas e inquilinos.
+ * Boas-vindas com vídeo + questionário de percepção (PRD 7.14, fluxo definitivo): modal do empresário, link dos
+ * colaboradores (só o vídeo e, depois, a pesquisa NR-1; as 7 perguntas saíram do fluxo dele), página pública anônima,
+ * grupo mínimo das respostas já gravadas e isolamento entre empresas e inquilinos.
  */
 class PerceptionWelcomeTest extends TestCase
 {
+    use CreatesSurveyFixtures;
     use RefreshDatabase;
     use UsesPassegTenant;
 
@@ -56,7 +58,7 @@ class PerceptionWelcomeTest extends TestCase
         ]);
     }
 
-    // ---- 7 perguntas ainda provisórias ----------------------------------------------------------------------------------
+    // ---- As 7 perguntas não chegam mais ao colaborador -----------------------------------------------------------------
 
     /** Sem campanha aberta: nem perguntas nem «Questionário em preparação», só o aviso de que a pesquisa não abriu. */
     public function test_provisional_texts_never_reach_the_employee_in_either_tenant(): void
@@ -72,54 +74,68 @@ class PerceptionWelcomeTest extends TestCase
             foreach ($paths as $path) {
                 $response = $this->get($path)->assertOk()
                     ->assertInertia(fn ($page) => $page
-                        ->component('Perception/SurveyNotOpen')
+                        ->component('Perception/EmployeeNotice')
+                        ->where('title', 'A pesquisa ainda não foi aberta')
                         ->missing('flow')
                         ->missing('token'));
                 $this->assertStringNotContainsString('Questionário em preparação', (string) $response->getContent());
                 $this->assertStringNotContainsString('PROVIS', (string) $response->getContent());
 
-                // O erro é lido na própria resposta: a sessão de cada inquilino é separada.
-                $refused = $this->from($path)->post($path, $this->employeePayload())->assertRedirect($path);
-                $this->assertInstanceOf(ValidationException::class, $refused->exception);
-                $this->assertArrayHasKey('answers', $refused->exception->errors());
+                // O envio antigo das 7 perguntas é recusado sem gravar.
+                $this->post($path, $this->employeePayload())->assertNotFound();
             }
         }
 
         $this->assertSame(0, DB::table('perception_employee_responses')->count(), 'Nada é gravado em nenhum inquilino.');
     }
 
-    public function test_ready_questionnaire_is_shown_and_saved_in_either_tenant(): void
+    /** Com campanha aberta e textos prontos: o colaborador vê só o vídeo e segue para a pesquisa; as 7 perguntas não voltam. */
+    public function test_ready_texts_do_not_bring_the_seven_questions_back_in_either_tenant(): void
     {
         $paths = [
-            'talents' => '/colaboradores/'.$this->releaseLinkFor($this->company),
-            'passeg' => '/passeg/colaboradores/'.$this->releasePassegLink(),
+            'talents' => '/colaboradores/'.$this->releaseLinkFor($this->createSurveyFixture()->company),
+            'passeg' => '/passeg/colaboradores/'.$this->inPasseg(function () {
+                $company = $this->createSurveyFixture()->company;
+
+                return app(PerceptionEmployeeLinks::class)->release($company, User::factory()->companyAdmin($company->id)->create())->token_encrypted;
+            }),
         ];
 
         foreach ($paths as $tenant => $path) {
-            $this->get($path)->assertOk()
+            $response = $this->get($path)->assertOk()
                 ->assertInertia(fn ($page) => $page
                     ->component('Perception/Employee')
                     ->where('tenant.key', $tenant)
-                    ->where('flow.questions.0.text', 'Pergunta de teste'));
-            $this->post($path, $this->employeePayload())->assertSessionHasNoErrors()->assertRedirect();
+                    ->where('flow.questions', [])
+                    ->where('flow.scale', [])
+                    ->where('survey_url', fn ($url) => str_contains((string) $url, '/pesquisa/')));
+            $this->assertStringNotContainsString('Pergunta de teste', (string) $response->getContent());
+            $this->post($path, $this->employeePayload())->assertNotFound();
         }
 
-        $this->assertSame(2, DB::table('perception_employee_responses')->count());
+        $this->assertSame(0, DB::table('perception_employee_responses')->count());
     }
 
-    public function test_invite_card_says_when_the_team_questionnaire_is_not_ready(): void
+    public function test_invite_card_tells_the_survey_state_and_not_the_questionnaire(): void
     {
+        $this->company->update(['nr1_access' => true]);
         $this->releaseLinkFor($this->company);
         $admin = User::query()->where('email', 'admin-alfa@exemplo.test')->firstOrFail();
 
-        foreach (['Pergunta de teste' => true, '[TEXTO PROVISÓRIO] Pergunta' => false] as $question => $ready) {
+        // O card avisa a situação da pesquisa NR-1 do link; os textos das 7 perguntas não contam mais.
+        foreach (['Pergunta de teste', '[TEXTO PROVISÓRIO] Pergunta'] as $question) {
             $this->useEmployeeTexts($question);
 
             $this->actingAs($admin)->get(route('client.dashboard'))
                 ->assertInertia(fn ($page) => $page
-                    ->where('teamInvite.questionnaire_ready', $ready)
+                    ->where('teamInvite.survey_state', 'not_open')
+                    ->missing('teamInvite.questionnaire_ready')
                     ->where('teamInvite.url', fn ($url) => str_contains((string) $url, '/colaboradores/')));
         }
+
+        // Com o NR-1 desligado na empresa, o card não é oferecido.
+        $this->company->update(['nr1_access' => false]);
+        $this->actingAs($admin)->get(route('client.dashboard'))->assertInertia(fn ($page) => $page->where('teamInvite', null));
     }
 
     private function releasePassegLink(): string
@@ -236,6 +252,7 @@ class PerceptionWelcomeTest extends TestCase
 
     public function test_first_company_admin_releases_the_link_and_others_still_answer_once(): void
     {
+        $this->company->update(['nr1_access' => true]);
         $first = User::factory()->companyAdmin($this->company->id)->create();
         $second = User::factory()->companyAdmin($this->company->id)->create();
         $companyUser = User::factory()->companyUser($this->company->id)->create();
@@ -274,30 +291,24 @@ class PerceptionWelcomeTest extends TestCase
         $this->assertSame(0, PerceptionEmployeeLink::query()->count());
     }
 
-    public function test_employee_flow_saves_anonymous_answers_and_thanks(): void
+    public function test_employee_page_is_only_the_video_and_the_old_post_and_thanks_go_nowhere(): void
     {
-        $token = $this->releaseLinkFor($this->company);
+        $fx = $this->createSurveyFixture();
+        $token = $this->releaseLinkFor($fx->company);
 
         $this->get("/colaboradores/{$token}")->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Perception/Employee')
-                ->where('company.name', 'Empresa Alfa')
+                ->where('company.name', 'Empresa Fixture')
                 ->where('flow.audience', 'employee')
-                ->has('flow.questions', 7)
-                ->where('flow.video.src', asset('videos/colaborador.mp4')));
+                ->where('flow.questions', [])
+                ->where('flow.video.src', asset('videos/colaborador.mp4'))
+                ->where('survey_url', route('survey.public', ['token' => $fx->survey->public_token])));
 
-        $this->post("/colaboradores/{$token}", $this->employeePayload(4))
-            ->assertRedirect(route('perception.employee.show', ['token' => $token]));
-        // A antiga página de agradecimento deu lugar ao modal de sucesso; o endereço volta ao link.
+        // O envio das 7 perguntas saiu do fluxo do colaborador; a antiga página de agradecimento volta ao link.
+        $this->post("/colaboradores/{$token}", $this->employeePayload(4))->assertNotFound();
         $this->get("/colaboradores/{$token}/obrigado")->assertRedirect(route('perception.employee.show', ['token' => $token]));
-
-        $response = PerceptionEmployeeResponse::query()->sole();
-        $this->assertSame($this->company->id, $response->company_id);
-        $this->assertSame(now()->format('Y-m'), $response->completed_month);
-        $this->assertSame(['dimension' => 'percepcao_organizacional', 'value' => 4], $response->answers[6]);
-
-        $this->post("/colaboradores/{$token}", ['answers' => ['demandas_sobrecarga' => 9]])->assertSessionHasErrors();
-        $this->assertSame(1, PerceptionEmployeeResponse::query()->count());
+        $this->assertSame(0, PerceptionEmployeeResponse::query()->count());
     }
 
     public function test_deactivated_and_regenerated_links(): void
@@ -338,13 +349,14 @@ class PerceptionWelcomeTest extends TestCase
         $this->post("/passeg/colaboradores/{$talentsToken}", $this->employeePayload())->assertNotFound();
         $this->get("/colaboradores/{$passegToken}")->assertNotFound();
 
+        $this->post("/colaboradores/{$passegToken}", $this->employeePayload())->assertNotFound();
+
+        // No próprio prefixo o link abre (com a marca da PASSEG) e o envio antigo continua recusado.
         $this->get("/passeg/colaboradores/{$passegToken}")->assertOk()
             ->assertInertia(fn ($page) => $page->where('company.name', 'Cliente PASSEG')->where('tenant.key', 'passeg'));
-        $this->post("/passeg/colaboradores/{$passegToken}", $this->employeePayload())->assertRedirect();
+        $this->post("/passeg/colaboradores/{$passegToken}", $this->employeePayload())->assertNotFound();
 
-        $this->assertSame(0, PerceptionEmployeeResponse::query()->count(), 'Nada da PASSEG aparece na Talents.');
-        $this->assertSame(1, $this->inPasseg(fn () => PerceptionEmployeeResponse::query()->count()));
-        $this->assertSame('passeg', DB::table('perception_employee_responses')->value('tenant_key'));
+        $this->assertSame(0, DB::table('perception_employee_responses')->count(), 'Nada é gravado em nenhum inquilino.');
     }
 
     public function test_employee_answers_carry_nothing_that_identifies_the_person(): void
@@ -354,19 +366,22 @@ class PerceptionWelcomeTest extends TestCase
             collect(Schema::getColumnListing('perception_employee_responses'))->sort()->values()->all(),
         );
 
-        $token = $this->releaseLinkFor($this->company);
+        $fx = $this->createSurveyFixture();
+        $token = $this->releaseLinkFor($fx->company);
         $marker = 'Agente-Unico-Rastreavel-42';
+        // Envio com dados de quem abriu: recusado, e nada (nem a linha) é gravado.
         $this->withHeaders(['User-Agent' => $marker])
             ->withServerVariables(['REMOTE_ADDR' => '203.0.113.77'])
             ->post("/colaboradores/{$token}", $this->employeePayload() + ['name' => 'Fulano', 'email' => 'fulano@exemplo.test'])
-            ->assertRedirect();
+            ->assertNotFound();
+        $this->assertSame(0, DB::table('perception_employee_responses')->count());
 
-        $row = (array) DB::table('perception_employee_responses')->first();
-        $serialized = json_encode($row);
-        foreach ([$marker, '203.0.113.77', 'Fulano', 'fulano@exemplo.test', $token] as $identifier) {
-            $this->assertStringNotContainsString($identifier, $serialized);
+        // A página do link não monta nada por pessoa: o endereço da pesquisa é o mesmo para todos.
+        $page = $this->withHeaders(['User-Agent' => $marker])->get("/colaboradores/{$token}")->assertOk();
+        $props = json_encode($page->viewData('page')['props']);
+        foreach ([$marker, '203.0.113.77'] as $identifier) {
+            $this->assertStringNotContainsString($identifier, $props);
         }
-        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}$/', $row['completed_month']);
 
         // Payload da página pública: só o necessário (sem ids de empresa ou link).
         $this->get("/colaboradores/{$token}")->assertInertia(fn ($page) => $page
@@ -413,7 +428,8 @@ class PerceptionWelcomeTest extends TestCase
 
     public function test_company_admin_only_sees_and_manages_the_own_company_link(): void
     {
-        $other = Company::query()->create(['name' => 'Empresa Beta', 'is_active' => true]);
+        $this->company->update(['nr1_access' => true]);
+        $other = Company::query()->create(['name' => 'Empresa Beta', 'is_active' => true, 'nr1_access' => true]);
         $this->releaseLinkFor($this->company);
         $otherToken = $this->releaseLinkFor($other, 'admin-beta@exemplo.test');
         $this->seedEmployeeResponses($other, 3, 1);
@@ -434,24 +450,37 @@ class PerceptionWelcomeTest extends TestCase
         $this->actingAs($alfaAdmin)->get(route('admin.companies.perception.show', $other))->assertForbidden();
     }
 
+    /**
+     * Exceção de mão única (PRD 2.7): a equipe da Talents abre a tela de Boas-vindas do cliente da PASSEG com os dados
+     * da PASSEG; a tela da empresa da Talents não soma nada da PASSEG; a PASSEG não alcança a empresa da Talents.
+     */
     public function test_admin_screens_and_counts_are_isolated_between_tenants(): void
     {
-        $passegCompany = $this->inPasseg(function () {
+        [$passegCompany, $passegOwner] = $this->inPasseg(function () {
             $company = Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]);
             $admin = User::factory()->companyAdmin($company->id)->create();
             app(PerceptionEmployeeLinks::class)->release($company, $admin);
             $this->seedEmployeeResponses($company, 6, 3);
 
-            return $company;
+            return [$company, User::factory()->talentsOwner()->create()];
         });
+        $this->seedEmployeeResponses($this->company, 2, 1);
 
         $owner = User::factory()->talentsOwner()->create();
-        $this->actingAs($owner)->get(route('admin.companies.perception.show', $passegCompany->id))->assertNotFound();
-        $this->actingAs($owner)->post(route('admin.companies.perception.deactivate', $passegCompany->id))->assertNotFound();
-        $this->assertTrue($this->inPasseg(fn () => (bool) PerceptionEmployeeLink::query()->value('active')));
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $passegCompany->id))->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('company.name', 'Cliente PASSEG')
+                ->where('link.released', true)
+                ->where('link.responses_count', 6)
+                ->where('results.responses', 6));
 
         $this->actingAs($owner)->get(route('admin.companies.perception.show', $this->company))
-            ->assertInertia(fn ($page) => $page->where('link.released', false)->where('link.responses_count', 0)->where('results.responses', 0));
+            ->assertInertia(fn ($page) => $page->where('link.released', false)->where('link.responses_count', 2)->where('results.responses', 2));
+
+        // A PASSEG não vê a empresa da Talents (nem a tela, nem os números).
+        $this->actingAs($passegOwner)->get('/passeg/admin/companies/'.$this->company->id.'/boas-vindas')->assertNotFound();
+        $this->assertSame(6, $this->inPasseg(fn () => PerceptionEmployeeResponse::query()->count()));
+        $this->assertSame(2, PerceptionEmployeeResponse::query()->count());
     }
 
     // ---- Apoio ------------------------------------------------------------------------------------------------------

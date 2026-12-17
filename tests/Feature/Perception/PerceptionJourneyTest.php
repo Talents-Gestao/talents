@@ -28,8 +28,10 @@ use Tests\Support\CreatesSurveyFixtures;
 use Tests\TestCase;
 
 /**
- * Jornada por link da empresa (PRD 7.14): vídeo → 7 perguntas → pesquisa NR-1 da campanha ativa, para o empresário
- * (link próprio) e para o colaborador (link anônimo), nas duas marcas. Textos de teste só aqui; nenhum dado real.
+ * Jornada por link da empresa (PRD 7.14, fluxo definitivo), nas duas marcas: o empresário (link próprio) vê o vídeo e
+ * responde as 7 perguntas, sem seguir para a pesquisa NR-1; o colaborador (link anônimo) vê o vídeo e segue para a
+ * pesquisa NR-1 de 39 perguntas da campanha ativa, sem as 7 perguntas. Respostas antigas do público «Gestão» continuam
+ * valendo nos resultados sem entrar em setor. Textos de teste só aqui; nenhum dado real.
  */
 class PerceptionJourneyTest extends TestCase
 {
@@ -85,32 +87,30 @@ class PerceptionJourneyTest extends TestCase
         return ['answers' => [$fx->question->id => $value]];
     }
 
-    /** Token do link «Gestão» que a jornada criou para a campanha. */
-    private function managementToken(Survey $survey): string
+    /**
+     * Link «Gestão» antigo (o empresário respondia a pesquisa por ele até o fluxo definitivo). Nenhum link novo desse
+     * público nasce mais; os existentes seguem gravando sem setor, e é isso que os testes de privacidade conferem.
+     */
+    private function legacyManagementToken(Survey $survey): string
     {
-        return SurveyAudienceLink::query()
-            ->where('survey_id', $survey->id)
-            ->where('audience', SurveyAudienceLink::AUDIENCE_MANAGEMENT)
-            ->firstOrFail()->token;
+        return SurveyAudienceLink::query()->create([
+            'survey_id' => $survey->id,
+            'audience' => SurveyAudienceLink::AUDIENCE_MANAGEMENT,
+            'token' => Str::random(40),
+            'enabled' => true,
+        ])->token;
     }
 
     // ---- Sequência completa do empresário, nas duas marcas -----------------------------------------------------------
 
-    public function test_owner_runs_the_whole_sequence_in_both_brands(): void
+    public function test_owner_sees_the_video_and_the_seven_questions_and_stops_there_in_both_brands(): void
     {
         $fx = $this->createSurveyFixture();
         $talentsToken = $this->ownerToken($fx->company);
-        [$passegToken, $passegFx] = $this->inPasseg(function () {
-            $fx = $this->createSurveyFixture();
+        $passegToken = $this->inPasseg(fn () => $this->ownerToken($this->createSurveyFixture()->company));
 
-            return [$this->ownerToken($fx->company), $fx];
-        });
-
-        foreach ([
-            ['talents', '', $talentsToken, $fx],
-            ['passeg', '/passeg', $passegToken, $passegFx],
-        ] as [$tenant, $prefix, $token, $campaign]) {
-            // 1) Vídeo e 7 perguntas.
+        foreach ([['talents', '', $talentsToken], ['passeg', '/passeg', $passegToken]] as [$tenant, $prefix, $token]) {
+            // 1) Vídeo e 7 perguntas, mesmo com campanha ativa na empresa.
             $this->get("{$prefix}/boas-vindas/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
                 ->component('Perception/Owner')
                 ->where('tenant.key', $tenant)
@@ -118,30 +118,19 @@ class PerceptionJourneyTest extends TestCase
                 ->where('company.name', 'Empresa Fixture')
                 ->has('flow.questions', 7)
                 ->has('flow.video.src')
-                ->where('flow.submit_url', fn ($url) => str_ends_with($url, "{$prefix}/boas-vindas/{$token}")));
+                ->where('flow.submit_url', fn ($url) => str_ends_with($url, "{$prefix}/boas-vindas/{$token}"))
+                ->missing('survey_url'));
 
             $this->post("{$prefix}/boas-vindas/{$token}", $this->sevenAnswers())->assertSessionHasNoErrors()->assertRedirect();
 
-            // 2) Segue direto para a pesquisa NR-1 da campanha (rota pública existente).
-            $page = $this->get("{$prefix}/boas-vindas/{$token}")->assertOk();
-            $surveyUrl = $page->viewData('page')['props']['survey_url'];
-            $this->assertStringContainsString("{$prefix}/pesquisa/", $surveyUrl);
-            $gestao = basename($surveyUrl);
-            $this->assertSame(
-                $gestao,
-                $tenant === 'passeg' ? $this->inPasseg(fn () => $this->managementToken($campaign->survey)) : $this->managementToken($campaign->survey),
-            );
-
-            $this->get($surveyUrl)->assertOk()->assertInertia(fn (Assert $p) => $p
-                ->component('Survey/Take')->where('tenant.key', $tenant)->where('audience', 'gestao')->where('audienceLabel', 'Gestão'));
-            $this->post("{$prefix}/pesquisa/{$gestao}", $this->surveyAnswer($campaign))->assertRedirect();
-
-            // 3) Agradecimento da própria pesquisa.
-            $this->get("{$prefix}/pesquisa/{$gestao}/obrigado")->assertOk()->assertInertia(fn (Assert $p) => $p->component('Survey/ThankYou'));
+            // 2) Termina no agradecimento: etapa respondida, sem continuação para a pesquisa NR-1.
+            $this->get("{$prefix}/boas-vindas/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->component('Perception/Owner')->where('answered', true)->where('flow', null)->missing('survey_url'));
         }
 
         $this->assertSame(2, PerceptionOwnerResponse::withoutTenantScope()->count());
-        $this->assertSame(2, SurveyResponse::withoutTenantScope()->where('audience', 'gestao')->count());
+        $this->assertSame(0, SurveyResponse::withoutTenantScope()->count(), 'O empresário não responde a pesquisa NR-1.');
+        $this->assertSame(0, SurveyAudienceLink::withoutTenantScope()->count(), 'Nenhum link «Gestão» novo é criado.');
     }
 
     public function test_owner_answers_are_company_level_without_a_user(): void
@@ -162,7 +151,7 @@ class PerceptionJourneyTest extends TestCase
 
     // ---- Uma conclusão por empresa e mês ---------------------------------------------------------------------------
 
-    public function test_only_one_completion_per_company_and_month_and_the_second_goes_straight_to_the_survey(): void
+    public function test_only_one_completion_per_company_and_month_and_the_second_visit_sees_it_answered(): void
     {
         $fx = $this->createSurveyFixture();
         $token = $this->ownerToken($fx->company);
@@ -179,7 +168,7 @@ class PerceptionJourneyTest extends TestCase
             ->where('answered', true)
             ->where('already', true)
             ->where('flow', null)
-            ->where('survey_url', fn ($url) => is_string($url) && str_contains($url, '/pesquisa/')));
+            ->missing('survey_url'));
         // O aviso da corrida vale uma vez só.
         $this->get("/boas-vindas/{$token}")->assertInertia(fn (Assert $page) => $page->where('already', false)->where('answered', true));
 
@@ -314,42 +303,45 @@ class PerceptionJourneyTest extends TestCase
 
     // ---- Campanha ativa ---------------------------------------------------------------------------------------------
 
-    public function test_without_an_active_campaign_the_owner_ends_at_the_seven_questions(): void
+    public function test_without_an_active_campaign_the_owner_still_answers_and_the_employee_link_is_not_open(): void
     {
         $company = Company::query()->create(['name' => 'Empresa Sem Campanha', 'is_active' => true]);
         $token = $this->ownerToken($company);
+        $employeeToken = $this->employeeToken($company);
 
-        $this->get("/boas-vindas/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page->where('survey_url', null)->has('flow'));
+        $this->get("/boas-vindas/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page->has('flow')->missing('survey_url'));
         $this->post("/boas-vindas/{$token}", $this->sevenAnswers())->assertSessionHasNoErrors();
-        $this->get("/boas-vindas/{$token}")->assertInertia(fn (Assert $page) => $page->where('answered', true)->where('survey_url', null));
+        $this->get("/boas-vindas/{$token}")->assertInertia(fn (Assert $page) => $page->where('answered', true)->missing('survey_url'));
+        $this->get("/colaboradores/{$employeeToken}")->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Perception/EmployeeNotice')->where('title', 'A pesquisa ainda não foi aberta')->missing('survey_url'));
 
         // Campanha encerrada, rascunho, fora da janela ou só por convite também não contam.
         foreach ([['status' => 'closed'], ['status' => 'draft'], ['ends_at' => now()->subDay()], ['starts_at' => now()->addDay()], ['uses_invitations' => true]] as $override) {
             $this->createSurveyFixtureFor($company, $override);
         }
         $this->assertNull(app(PerceptionJourney::class)->activeSurvey($company));
-        $this->assertSame(0, SurveyAudienceLink::query()->count(), 'Sem campanha, nenhum link «Gestão» é criado.');
+        $this->assertSame(0, SurveyAudienceLink::query()->count(), 'Nenhum link «Gestão» é criado.');
     }
 
     public function test_with_two_active_campaigns_the_most_recent_one_is_used(): void
     {
         $fx = $this->createSurveyFixture(['title' => 'Antiga']);
         $newer = $this->createSurveyFixtureFor($fx->company, ['title' => 'Nova']);
-        $token = $this->ownerToken($fx->company);
+        $employeeToken = $this->employeeToken($fx->company);
 
         $journey = app(PerceptionJourney::class);
         $this->assertSame($newer->id, $journey->activeSurvey($fx->company)->id);
         $this->assertSame(2, $journey->activeCount($fx->company));
 
-        $url = $this->get("/boas-vindas/{$token}")->viewData('page')['props']['survey_url'];
-        $this->assertStringEndsWith($this->managementToken($newer), $url);
-        $this->assertSame(1, SurveyAudienceLink::query()->count(), 'Só a campanha usada ganha o link «Gestão».');
+        $url = $this->get("/colaboradores/{$employeeToken}")->viewData('page')['props']['survey_url'];
+        $this->assertStringEndsWith($newer->public_token, $url);
+        $this->assertSame(0, SurveyAudienceLink::query()->count(), 'Nenhum link «Gestão» é criado.');
 
         $summary = app(PerceptionOwnerLinks::class)->summary($fx->company);
         $this->assertSame(['title' => 'Nova', 'active_count' => 2], $summary['campaign']);
     }
 
-    public function test_campaign_with_separate_audiences_keeps_its_rules_and_the_owner_uses_management(): void
+    public function test_campaign_with_separate_audiences_sends_the_employee_to_the_team_link(): void
     {
         $fx = $this->createSurveyFixture();
         $team = SurveyAudienceLink::query()->create(['survey_id' => $fx->survey->id, 'audience' => 'time', 'token' => Str::random(40), 'enabled' => true]);
@@ -357,9 +349,8 @@ class PerceptionJourneyTest extends TestCase
         $ownerToken = $this->ownerToken($fx->company);
         $employeeToken = $this->employeeToken($fx->company);
 
-        // Empresário: link «Gestão»; colaborador: link «Time». O link geral continua recusado e «Gestão» não vira público de NR-1.
-        $ownerUrl = $this->get("/boas-vindas/{$ownerToken}")->viewData('page')['props']['survey_url'];
-        $this->assertStringEndsWith($this->managementToken($fx->survey), $ownerUrl);
+        // Colaborador: link «Time». O empresário não segue para a pesquisa. O link geral continua recusado e «Gestão» não vira público de NR-1.
+        $this->get("/boas-vindas/{$ownerToken}")->assertInertia(fn (Assert $page) => $page->missing('survey_url'));
         $employeeUrl = $this->get("/colaboradores/{$employeeToken}")->viewData('page')['props']['survey_url'];
         $this->assertStringEndsWith($team->token, $employeeUrl);
 
@@ -367,22 +358,20 @@ class PerceptionJourneyTest extends TestCase
         $this->assertSame(['lideres', 'time'], $fx->survey->audienceLinks()->orderBy('audience')->pluck('audience')->all());
         $this->assertSame(['time', 'lideres'], SurveyAudienceLink::AUDIENCES);
 
-        // Time desligado: o colaborador termina nas 7 perguntas (sem erro técnico).
+        // Time desligado: para o colaborador a pesquisa não abriu (aviso simples, sem erro técnico).
         $team->update(['enabled' => false]);
-        $this->get("/colaboradores/{$employeeToken}")->assertInertia(fn (Assert $page) => $page->where('survey_url', null)->has('flow'));
+        $this->get("/colaboradores/{$employeeToken}")->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Perception/EmployeeNotice')->where('title', 'A pesquisa ainda não foi aberta')->missing('survey_url'));
     }
 
-    // ---- Empresário fora das médias por setor ---------------------------------------------------------------------
+    // ---- Respostas antigas do público «Gestão» fora das médias por setor ------------------------------------------
 
-    public function test_owner_response_counts_in_the_total_but_never_in_a_sector(): void
+    public function test_legacy_management_response_counts_in_the_total_but_never_in_a_sector(): void
     {
         $fx = $this->createSurveyFixture();
         $sector = Department::query()->create(['company_id' => $fx->company->id, 'name' => 'Operação']);
         Department::query()->create(['company_id' => $fx->company->id, 'name' => 'Vendas']);
-        $ownerToken = $this->ownerToken($fx->company);
-        $this->post("/boas-vindas/{$ownerToken}", $this->sevenAnswers())->assertSessionHasNoErrors();
-        $gestaoUrl = $this->get("/boas-vindas/{$ownerToken}")->viewData('page')['props']['survey_url'];
-        $gestao = basename($gestaoUrl);
+        $gestao = $this->legacyManagementToken($fx->survey);
 
         // Cinco colaboradores no setor, pelo link geral (que segue valendo com o link «Gestão» existindo).
         for ($i = 0; $i < 5; $i++) {
@@ -406,13 +395,11 @@ class PerceptionJourneyTest extends TestCase
         $this->assertSame(1, SurveyResult::query()->where('survey_id', $fx->survey->id)->whereNotNull('department_id')->whereNull('survey_template_section_id')->count());
     }
 
-    public function test_owner_response_does_not_lift_a_small_sector_over_the_minimum(): void
+    public function test_legacy_management_response_does_not_lift_a_small_sector_over_the_minimum(): void
     {
         $fx = $this->createSurveyFixture();
         $sector = Department::query()->create(['company_id' => $fx->company->id, 'name' => 'Operação']);
-        $ownerToken = $this->ownerToken($fx->company);
-        $this->post("/boas-vindas/{$ownerToken}", $this->sevenAnswers())->assertSessionHasNoErrors();
-        $gestao = basename($this->get("/boas-vindas/{$ownerToken}")->viewData('page')['props']['survey_url']);
+        $gestao = $this->legacyManagementToken($fx->survey);
 
         for ($i = 0; $i < 4; $i++) {
             $this->flushSession();
@@ -426,12 +413,10 @@ class PerceptionJourneyTest extends TestCase
         $this->assertFalse(in_array($sector->id, Nr1GroupPrivacy::publishableDepartmentIdsForSurvey($fx->survey->fresh()), true));
     }
 
-    public function test_double_submit_of_the_survey_does_not_duplicate_the_owner_response(): void
+    public function test_double_submit_on_a_legacy_management_link_does_not_duplicate_the_response(): void
     {
         $fx = $this->createSurveyFixture();
-        $ownerToken = $this->ownerToken($fx->company);
-        $this->post("/boas-vindas/{$ownerToken}", $this->sevenAnswers());
-        $gestao = basename($this->get("/boas-vindas/{$ownerToken}")->viewData('page')['props']['survey_url']);
+        $gestao = $this->legacyManagementToken($fx->survey);
 
         $payload = $this->surveyAnswer($fx) + ['submission_key' => 'chave-unica-de-teste'];
         $this->post(route('survey.public.submit', $gestao), $payload)->assertRedirect();
@@ -442,7 +427,7 @@ class PerceptionJourneyTest extends TestCase
 
     // ---- Colaborador: sequência, anonimato, bloqueio --------------------------------------------------------------
 
-    public function test_employee_runs_the_sequence_and_continues_to_the_survey_in_both_brands(): void
+    public function test_employee_watches_the_video_and_continues_to_the_survey_in_both_brands(): void
     {
         $fx = $this->createSurveyFixture();
         $talentsToken = $this->employeeToken($fx->company);
@@ -453,28 +438,35 @@ class PerceptionJourneyTest extends TestCase
         });
 
         foreach ([['talents', '', $talentsToken, $fx], ['passeg', '/passeg', $passegToken, $passegFx]] as [$tenant, $prefix, $token, $campaign]) {
+            // Só o vídeo do colaborador (sem enunciado, perguntas nem escala) e o endereço da pesquisa.
             $url = $this->get("{$prefix}/colaboradores/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
-                ->component('Perception/Employee')->where('tenant.key', $tenant)->has('flow.questions', 7))
+                ->component('Perception/Employee')
+                ->where('tenant.key', $tenant)
+                ->where('company.name', 'Empresa Fixture')
+                ->has('flow.video.src')
+                ->where('flow.questions', [])
+                ->where('flow.intro', ''))
                 ->viewData('page')['props']['survey_url'];
 
             $this->assertStringEndsWith($campaign->survey->public_token, $url);
             $this->assertStringContainsString("{$prefix}/pesquisa/", $url);
 
-            $this->post("{$prefix}/colaboradores/{$token}", $this->sevenAnswers())->assertSessionHasNoErrors();
+            // As 7 perguntas saíram do fluxo do colaborador: o POST antigo dá 404 sem gravar.
+            $this->post("{$prefix}/colaboradores/{$token}", $this->sevenAnswers())->assertNotFound();
             $this->post($url, $this->surveyAnswer($campaign) + ['department_id' => null])->assertRedirect();
         }
 
-        $this->assertSame(2, DB::table('perception_employee_responses')->count());
+        $this->assertSame(0, DB::table('perception_employee_responses')->count());
         $this->assertSame(2, SurveyResponse::withoutTenantScope()->whereNull('audience')->count());
     }
 
-    public function test_nothing_links_the_seven_answers_to_the_survey_answers(): void
+    public function test_nothing_links_the_employee_link_to_the_survey_answers(): void
     {
         $fx = $this->createSurveyFixture();
         $token = $this->employeeToken($fx->company);
 
         $first = $this->get("/colaboradores/{$token}")->viewData('page')['props']['survey_url'];
-        $this->post("/colaboradores/{$token}", $this->sevenAnswers())->assertSessionHasNoErrors();
+        $this->flushSession();
         $second = $this->get("/colaboradores/{$token}")->viewData('page')['props']['survey_url'];
         $this->assertSame($first, $second, 'O endereço da pesquisa é o mesmo para todos: nada é montado por pessoa.');
         $this->assertStringNotContainsString('?', $first);
@@ -486,33 +478,34 @@ class PerceptionJourneyTest extends TestCase
         // As únicas colunas em comum são as da infraestrutura (id e inquilino): sem chave que ligue uma resposta à outra.
         $this->assertEqualsCanonicalizing(['id', 'tenant_key'], array_values(array_intersect($perception, $survey)));
 
+        $this->post("/colaboradores/{$token}", $this->sevenAnswers())->assertNotFound();
         $this->post($first, $this->surveyAnswer($fx));
-        $this->assertSame(1, DB::table('perception_employee_responses')->count());
+        $this->assertSame(0, DB::table('perception_employee_responses')->count());
         $this->assertSame(1, SurveyResponse::query()->count());
     }
 
-    public function test_provisional_employee_texts_go_straight_to_the_survey_and_refuse_the_post(): void
+    public function test_provisional_employee_texts_never_reach_the_page_and_without_video_it_goes_straight_to_the_survey(): void
     {
         $fx = $this->createSurveyFixture();
         $token = $this->employeeToken($fx->company);
-        config(['perception.employee.questions.0.text' => '[TEXTO PROVISÓRIO] Pergunta', 'perception.employee.video.provisional' => true]);
+        config(['perception.employee.questions.0.text' => '[TEXTO PROVISÓRIO] Pergunta', 'perception.employee.intro' => '[TEXTO PROVISÓRIO] Enunciado']);
         $surveyUrl = route('survey.public', ['token' => $fx->survey->public_token]);
 
-        // Vídeo provisório: direto para a pesquisa de 39 perguntas, pelo mesmo endereço do fim das 7 perguntas.
-        $this->get("/colaboradores/{$token}")->assertRedirect($surveyUrl);
-
-        // Vídeo final: só o vídeo (sem enunciado, perguntas nem escala) e, ao terminar, a pesquisa.
-        config(['perception.employee.video.provisional' => false]);
+        // Só o vídeo (sem enunciado, perguntas nem escala) e, ao terminar, a pesquisa: o texto provisório não chega à página.
         $response = $this->get("/colaboradores/{$token}")->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Perception/Employee')
-            ->where('video_only', true)
             ->where('survey_url', $surveyUrl)
             ->where('flow.questions', [])
             ->where('flow.intro', '')
+            ->where('flow.scale', [])
             ->where('flow.video.src', asset('videos/colaborador.mp4')));
         $this->assertStringNotContainsString('PROVIS', (string) $response->getContent());
 
-        $this->post("/colaboradores/{$token}", $this->sevenAnswers())->assertSessionHasErrors('answers');
+        // Sem vídeo configurado: direto para a pesquisa.
+        config(['perception.employee.video.src' => null]);
+        $this->get("/colaboradores/{$token}")->assertRedirect($surveyUrl);
+
+        $this->post("/colaboradores/{$token}", $this->sevenAnswers())->assertNotFound();
         $this->assertSame(0, DB::table('perception_employee_responses')->count());
     }
 
@@ -532,9 +525,7 @@ class PerceptionJourneyTest extends TestCase
     public function test_results_of_the_journey_survey_show_up_in_the_nr1_panel(): void
     {
         $fx = $this->createSurveyFixture();
-        $ownerToken = $this->ownerToken($fx->company);
-        $this->post("/boas-vindas/{$ownerToken}", $this->sevenAnswers());
-        $gestao = basename($this->get("/boas-vindas/{$ownerToken}")->viewData('page')['props']['survey_url']);
+        $gestao = $this->legacyManagementToken($fx->survey);
         $this->post(route('survey.public.submit', $gestao), $this->surveyAnswer($fx));
         $this->flushSession();
         $this->post(route('survey.public.submit', $fx->survey->public_token), $this->surveyAnswer($fx));
@@ -626,7 +617,7 @@ class PerceptionJourneyTest extends TestCase
             ->component('Survey/Take')->where('audience', null)->where('audienceLabel', null));
         $this->post(route('survey.public.submit', $fx->survey->public_token), $this->surveyAnswer($fx))->assertRedirect(route('survey.public.thanks', $fx->survey->public_token));
         $this->assertNull(SurveyResponse::query()->firstOrFail()->audience);
-        $this->assertSame(0, SurveyAudienceLink::query()->count(), 'Nenhum link «Gestão» nasce sem a jornada do empresário.');
+        $this->assertSame(0, SurveyAudienceLink::query()->count(), 'Nenhum link «Gestão» novo é criado.');
         $this->assertSame([], $fx->survey->audienceLinks()->get()->all());
     }
 
