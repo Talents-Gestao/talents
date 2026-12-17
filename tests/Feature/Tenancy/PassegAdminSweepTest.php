@@ -15,7 +15,8 @@ use Tests\TestCase;
 /**
  * Fase B: todas as telas GET do admin (sem parâmetro na URL) abertas pelo Owner da PASSEG em
  * /passeg respondem como as mesmas telas da Talents abertas pelo Owner da Talents, e nenhuma traz
- * dado da Talents (nem a Talents traz dado da PASSEG).
+ * dado da Talents. A Talents só mostra cliente da PASSEG nas telas da exceção de mão única (PRD 2.7, autonomia da
+ * equipe da Talents sobre os clientes da PASSEG): a lista exata está em TALENTS_SCREENS_WITH_PASSEG_CLIENTS.
  */
 class PassegAdminSweepTest extends TestCase
 {
@@ -25,6 +26,9 @@ class PassegAdminSweepTest extends TestCase
     private const TALENTS_MARKER = 'Cliente-Exclusivo-Da-Talents';
 
     private const PASSEG_MARKER = 'Cliente-Exclusivo-Da-PASSEG';
+
+    /** Telas da Talents que listam clientes da PASSEG de propósito. Comparação exata: tela nova com a PASSEG falha aqui. */
+    private const TALENTS_SCREENS_WITH_PASSEG_CLIENTS = ['/admin/companies'];
 
     public function test_every_admin_screen_works_in_passeg_without_talents_data(): void
     {
@@ -56,6 +60,7 @@ class PassegAdminSweepTest extends TestCase
         $this->assertGreaterThan(5, $uris->count());
 
         $mismatches = [];
+        $passegClientsOnTalents = [];
         foreach ($uris as $uri) {
             $talents = $this->actingAs($talentsOwner)->get($uri);
             $passeg = $this->actingAs($passegOwner)->get('/passeg'.$uri);
@@ -72,8 +77,8 @@ class PassegAdminSweepTest extends TestCase
             if ($passeg->getStatusCode() < 500) {
                 $this->assertStringNotContainsString(self::TALENTS_MARKER, (string) $passeg->getContent(), "Dado da Talents em /passeg{$uri}");
             }
-            if ($talents->getStatusCode() < 500) {
-                $this->assertStringNotContainsString(self::PASSEG_MARKER, (string) $talents->getContent(), "Dado da PASSEG em {$uri}");
+            if ($talents->getStatusCode() < 500 && str_contains((string) $talents->getContent(), self::PASSEG_MARKER)) {
+                $passegClientsOnTalents[] = $uri;
             }
 
             if ($passeg->isRedirect()) {
@@ -85,5 +90,6 @@ class PassegAdminSweepTest extends TestCase
         }
 
         $this->assertSame([], $mismatches);
+        $this->assertSame(self::TALENTS_SCREENS_WITH_PASSEG_CLIENTS, $passegClientsOnTalents, 'Cliente da PASSEG fora das telas da exceção');
     }
 }

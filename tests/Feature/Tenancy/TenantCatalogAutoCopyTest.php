@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Tenancy;
 
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Module;
 use App\Models\Survey;
 use App\Models\TenantAccessAuditLog;
@@ -167,8 +168,9 @@ class TenantCatalogAutoCopyTest extends TestCase
         $this->actingAs($owner)->post("/passeg/admin/companies/{$company->id}/templates/{$templateId}")->assertSessionHasNoErrors();
         $this->assertTrue($this->inPasseg(fn () => $company->fresh()->subscriptionHasModuleKey(Module::KEY_NR1)));
 
-        // Campanha criada pela empresa; aparece em «Pesquisas e parecer» da ficha.
+        // Campanha criada pela empresa (exige ao menos um setor cadastrado); aparece em «Pesquisas e parecer» da ficha.
         $admin = $this->inPasseg(fn () => User::query()->where('email', 'gestora@cliente-passeg.test')->sole());
+        $this->inPasseg(fn () => Department::query()->create(['company_id' => $company->id, 'name' => 'Operação']));
         $this->actingAs($admin)->post('/passeg/client/surveys', [
             'survey_template_id' => $templateId, 'title' => 'Campanha PASSEG', 'status' => 'active', 'min_group_size' => 5,
         ])->assertRedirect();
