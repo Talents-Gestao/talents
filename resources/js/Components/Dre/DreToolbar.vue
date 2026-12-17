@@ -69,7 +69,7 @@ const item = 'block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-s
                     <div @click="closeMenu">
                         <a :href="exportUrl('pdf')" :class="item" role="menuitem">Exportar PDF</a>
                         <a :href="exportUrl('excel')" :class="item" role="menuitem">Exportar Excel</a>
-                        <button v-if="can.edit" type="button" :class="item" role="menuitem" @click="emit('accounts')">Gerenciar contas</button>
+                        <button v-if="can.edit" type="button" :class="item" role="menuitem" @click="emit('accounts')">Plano de contas</button>
                         <button type="button" :class="item" role="menuitem" @click="emit('history')">Histórico</button>
                         <button
                             v-if="can.validate"

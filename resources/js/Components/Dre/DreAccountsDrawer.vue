@@ -99,7 +99,7 @@ const field = 'rounded-lg border-slate-300 py-1.5 text-sm focus:border-talents-5
 </script>
 
 <template>
-    <DreDrawer :show="show" title="Gerenciar contas" @close="emit('close')">
+    <DreDrawer :show="show" title="Plano de contas" @close="emit('close')">
         <p v-if="flashError" class="mb-2 text-sm text-rose-700" role="alert">{{ flashError }}</p>
         <div v-if="!hasAccounts" class="mb-3 rounded-xl border border-slate-200 p-3 text-sm text-slate-700">
             <p>O plano padrão cria as linhas de serviço NR-1, Contratação e Direcionamento e as contas de cada tópico.</p>
