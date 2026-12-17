@@ -31,7 +31,7 @@ class CompanyAdminEmailChangeTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_pending_admin_follows_the_new_email_and_the_old_invitation_dies(): void
@@ -53,10 +53,10 @@ class CompanyAdminEmailChangeTest extends TestCase
         $this->assertFalse(InvitationPassword::tokenExists($reused, $token));
         $this->assertFalse(InvitationPassword::tokenExists($admin, $token));
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.show', $company))->assertOk()
+        $this->actingAs($this->owner)->get(route('admin.companies.show', $company))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('registrationAdminEmail', self::NEW)->where('pendingRegistration', true));
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.resend-invitation', $company))->assertSessionHas('success');
+        $this->actingAs($this->owner)->post(route('admin.companies.resend-invitation', $company))->assertSessionHas('success');
         Mail::assertSent(CompanyAdminInvitationMail::class, fn ($mail) => $mail->hasTo(self::NEW));
         Mail::assertNotSent(CompanyAdminInvitationMail::class, fn ($mail) => $mail->hasTo(self::OLD));
     }
@@ -113,7 +113,7 @@ class CompanyAdminEmailChangeTest extends TestCase
         [$company] = $this->companyWithAdmin(pending: false);
         $company->update(['contact_email' => self::NEW]);
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.index'))->assertOk()
+        $this->actingAs($this->owner)->get(route('admin.companies.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where("registrationAdminEmails.{$company->id}", self::OLD));
     }
 
@@ -121,11 +121,11 @@ class CompanyAdminEmailChangeTest extends TestCase
     {
         [$talentsCompany, $talentsAdmin] = $this->companyWithAdmin();
         $talentsToken = InvitationPassword::createToken($talentsAdmin);
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         [$company, $admin] = $this->inPasseg(fn () => $this->companyWithAdmin());
         $token = $this->inPasseg(fn () => InvitationPassword::createToken($admin));
 
-        $this->actingAsMfa($owner)->put("/passeg/admin/companies/{$company->id}", [
+        $this->actingAs($owner)->put("/passeg/admin/companies/{$company->id}", [
             'name' => $company->name, 'is_active' => true, 'contact_email' => self::NEW,
         ])->assertSessionHasNoErrors();
 
@@ -153,7 +153,7 @@ class CompanyAdminEmailChangeTest extends TestCase
     /** @param array<string, mixed> $extra */
     private function edit(Company $company, string $email, array $extra = [])
     {
-        return $this->actingAsMfa($this->owner)->put(route('admin.companies.update', $company), $extra + [
+        return $this->actingAs($this->owner)->put(route('admin.companies.update', $company), $extra + [
             'name' => $company->name,
             'is_active' => true,
             'contact_email' => $email,

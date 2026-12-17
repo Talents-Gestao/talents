@@ -54,7 +54,7 @@ class TalentsActsOnPassegDataTest extends TestCase
         $company = $fixture->company;
         $passegTemplateId = (int) $fixture->survey->survey_template_id;
         $talentsCompany = Company::query()->create(['is_active' => true, 'name' => 'Cliente da Talents']);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create(['name' => 'Ana da Talents']);
+        $owner = User::factory()->talentsOwner()->create(['name' => 'Ana da Talents']);
 
         $from = [];
         Event::listen(MessageSending::class, function (MessageSending $event) use (&$from) {
@@ -64,7 +64,7 @@ class TalentsActsOnPassegDataTest extends TestCase
         });
 
         // Ficha da empresa da PASSEG na sessão da Talents: abre normalmente, links na raiz da Talents.
-        $show = $this->actingAsMfa($owner)->get(route('admin.companies.show', $company->id))->assertOk();
+        $show = $this->actingAs($owner)->get(route('admin.companies.show', $company->id))->assertOk();
         $show->assertInertia(fn (Assert $page) => $page->where('company.name', 'Cliente da PASSEG')
             ->where('tenant.record.key', 'passeg')
             ->where('tenant.key', 'talents')
@@ -74,15 +74,15 @@ class TalentsActsOnPassegDataTest extends TestCase
         $show->assertInertia(fn (Assert $page) => $page->where('complaintsPublicUrl', fn ($url) => str_contains((string) $url, '/passeg/denuncia/'))->etc());
 
         // Edição, setor, campanha (modelo do catálogo da PASSEG), campo cifrado e arquivo.
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company->id), [
+        $this->actingAs($owner)->put(route('admin.companies.update', $company->id), [
             'name' => 'Cliente da PASSEG editado',
             'contact_email' => 'gestor@cliente-passeg.test',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->actingAsMfa($owner)->postJson(route('admin.companies.departments.store', $company->id), ['name' => 'Setor criado pela Talents'])
+        $this->actingAs($owner)->postJson(route('admin.companies.departments.store', $company->id), ['name' => 'Setor criado pela Talents'])
             ->assertSuccessful();
 
-        $created = $this->actingAsMfa($owner)->post(route('admin.companies.campaigns.store', $company->id), [
+        $created = $this->actingAs($owner)->post(route('admin.companies.campaigns.store', $company->id), [
             'survey_template_id' => $passegTemplateId,
             'title' => 'Campanha criada pela Talents',
             'status' => 'draft',
@@ -90,17 +90,17 @@ class TalentsActsOnPassegDataTest extends TestCase
         $this->assertNoPassegLink((string) $created->headers->get('Location'));
         $this->assertStringStartsWith(url('/nr1/visao-geral'), (string) $created->headers->get('Location'));
 
-        $this->actingAsMfa($owner)->put(route('admin.ponto.companies.settings.update', $company->id), [
+        $this->actingAs($owner)->put(route('admin.ponto.companies.settings.update', $company->id), [
             'rhid_email' => 'rh@cliente-passeg.test',
             'rhid_password' => 'senha-rhid-secreta',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->actingAsMfa($owner)->put(route('admin.companies.surveys.action-plan.update', [$company->id, $fixture->survey->id]), [
+        $this->actingAs($owner)->put(route('admin.companies.surveys.action-plan.update', [$company->id, $fixture->survey->id]), [
             'executive_report_file' => UploadedFile::fake()->create('relatorio.pdf', 12, 'application/pdf'),
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         // Nova empresa cadastrada direto na PASSEG: convite com o remetente da PASSEG.
-        $stored = $this->actingAsMfa($owner)->post(route('admin.companies.store'), [
+        $stored = $this->actingAs($owner)->post(route('admin.companies.store'), [
             'cadastro_inquilino' => 'passeg',
             'name' => 'Nova empresa da PASSEG',
             'contact_email' => 'gestor@nova-passeg.test',
@@ -143,17 +143,17 @@ class TalentsActsOnPassegDataTest extends TestCase
         $this->assertFalse(Storage::disk('local')->exists($this->files[0]));
 
         // No /passeg, a equipe dela abre as telas normalmente, com o autor «Equipe Talents» (sem FK quebrada).
-        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
-        $this->actingAsMfa($passegOwner)->get("/passeg/admin/companies/{$company->id}")->assertOk()
+        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
+        $this->actingAs($passegOwner)->get("/passeg/admin/companies/{$company->id}")->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('company.name', 'Cliente da PASSEG editado')->etc());
-        $this->actingAsMfa($passegOwner)->get("/passeg/admin/companies/{$company->id}/edit")->assertOk();
-        $this->actingAsMfa($passegOwner)->get("/passeg/nr1/visao-geral?empresa={$company->id}")->assertOk();
-        $this->actingAsMfa($passegOwner)->get('/passeg/nr1/empresas')->assertOk();
+        $this->actingAs($passegOwner)->get("/passeg/admin/companies/{$company->id}/edit")->assertOk();
+        $this->actingAs($passegOwner)->get("/passeg/nr1/visao-geral?empresa={$company->id}")->assertOk();
+        $this->actingAs($passegOwner)->get('/passeg/nr1/empresas')->assertOk();
 
         // A PASSEG não alcança a Talents, nem pelo caminho de dados.
-        $this->actingAsMfa($passegOwner)->get("/passeg/admin/companies/{$talentsCompany->id}")->assertNotFound();
-        $this->actingAsMfa($passegOwner)->put("/passeg/admin/companies/{$talentsCompany->id}", ['name' => 'Invadida'])->assertNotFound();
-        $this->actingAsMfa($passegOwner)->get("/passeg/nr1/visao-geral?empresa={$talentsCompany->id}")
+        $this->actingAs($passegOwner)->get("/passeg/admin/companies/{$talentsCompany->id}")->assertNotFound();
+        $this->actingAs($passegOwner)->put("/passeg/admin/companies/{$talentsCompany->id}", ['name' => 'Invadida'])->assertNotFound();
+        $this->actingAs($passegOwner)->get("/passeg/nr1/visao-geral?empresa={$talentsCompany->id}")
             ->assertDontSee('Cliente da Talents');
         $this->assertSame('Cliente da Talents', $talentsCompany->fresh()->name);
     }
@@ -166,22 +166,22 @@ class TalentsActsOnPassegDataTest extends TestCase
 
             return $fixture;
         });
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $rows = $this->actingAsMfa($owner)->getJson(route('nr1.campaign-companies'))->assertOk()->json('companies');
+        $rows = $this->actingAs($owner)->getJson(route('nr1.campaign-companies'))->assertOk()->json('companies');
         $row = collect($rows)->firstWhere('id', $fixture->company->id);
         $this->assertNotNull($row);
         $this->assertSame('passeg', $row['origin']['key']);
         $this->assertSame(route('admin.companies.campaigns.create', $fixture->company->id), $row['href']);
         $this->assertNoPassegLink(json_encode($rows));
 
-        $index = $this->actingAsMfa($owner)->get(route('nr1.empresas'))->assertOk();
+        $index = $this->actingAs($owner)->get(route('nr1.empresas'))->assertOk();
         $this->assertNoPassegLink($index->getContent());
 
         // Endereços antigos do modo leitura só redirecionam para as telas normais.
-        $this->actingAsMfa($owner)->get(route('admin.companies.foreign.show', $fixture->company->id))
+        $this->actingAs($owner)->get(route('admin.companies.foreign.show', $fixture->company->id))
             ->assertRedirect(route('admin.companies.show', $fixture->company->id));
-        $this->actingAsMfa($owner)->get(route('nr1.foreign.show', ['empresa' => $fixture->company->id]))
+        $this->actingAs($owner)->get(route('nr1.foreign.show', ['empresa' => $fixture->company->id]))
             ->assertRedirect(route('nr1.visao-geral', ['empresa' => $fixture->company->id]));
     }
 

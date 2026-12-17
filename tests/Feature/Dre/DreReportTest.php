@@ -28,7 +28,7 @@ class DreReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         DreThreeMonthExample::seed($this->owner);
     }
 
@@ -167,7 +167,7 @@ class DreReportTest extends TestCase
     public function test_screen_renders_the_report_with_period_header_and_note(): void
     {
         // A tela trabalha por mês: um endereço de trimestre abre no último mês dele.
-        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=quarter&ano=2026&mes=2')
+        $this->actingAs($this->owner)->get('/admin/dre?modo=quarter&ano=2026&mes=2')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
@@ -180,6 +180,6 @@ class DreReportTest extends TestCase
                 ->where('grid.has_chart', true));
 
         // Parâmetros inválidos caem no padrão, sem erro.
-        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=semestre&ano=abc&mes=99')->assertOk();
+        $this->actingAs($this->owner)->get('/admin/dre?modo=semestre&ano=abc&mes=99')->assertOk();
     }
 }

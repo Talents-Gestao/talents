@@ -24,7 +24,7 @@ class DreChartsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         DreThreeMonthExample::seed($this->owner);
     }
 
@@ -171,7 +171,7 @@ class DreChartsTest extends TestCase
 
     public function test_screen_receives_the_chart_data(): void
     {
-        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=month&ano=2026&mes=3')
+        $this->actingAs($this->owner)->get('/admin/dre?modo=month&ano=2026&mes=3')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')

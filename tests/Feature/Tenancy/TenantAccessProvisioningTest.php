@@ -48,7 +48,7 @@ class TenantAccessProvisioningTest extends TestCase
             ];
         });
 
-        $this->talentsOwner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->talentsOwner = User::factory()->talentsOwner()->create();
         $this->passegClient = Company::query()->create(['name' => 'PASSEG Segurança e Medicina do Trabalho', 'cnpj' => self::CNPJ, 'is_active' => true]);
     }
 
@@ -112,7 +112,7 @@ class TenantAccessProvisioningTest extends TestCase
         $this->updateAccess($bruno, 'Bruno Reis', 'bruno@passeg.test', true)->assertRedirect();
         $this->assertTrue($this->inPasseg(fn () => $this->passegUser('bruno@passeg.test')->isOwner()));
         $ana = User::query()->where('email', 'ana@passeg.test')->firstOrFail();
-        $this->actingAsMfa($this->talentsOwner)->put(route('admin.companies.users.update', [$this->passegClient, $ana]), [
+        $this->actingAs($this->talentsOwner)->put(route('admin.companies.users.update', [$this->passegClient, $ana]), [
             'name' => 'Ana Lima', 'email' => 'ana@passeg.test', 'role' => 'company_user', 'is_active' => true, 'permissions' => [],
         ])->assertRedirect();
         $this->assertFalse($this->inPasseg(fn () => $this->passegUser('ana@passeg.test')->isOwner()));
@@ -160,7 +160,7 @@ class TenantAccessProvisioningTest extends TestCase
         $this->assertNull($this->inPasseg(fn () => User::query()->where('email', 'bruno@passeg.test')->first()));
 
         // Excluir o Acesso: o login da PASSEG é desativado, não excluído.
-        $this->actingAsMfa($this->talentsOwner)
+        $this->actingAs($this->talentsOwner)
             ->delete(route('admin.companies.users.destroy', [$this->passegClient, $talentsUser]))
             ->assertRedirect();
         $this->assertPassegActive('bruno.reis@passeg.test', false);
@@ -238,7 +238,7 @@ class TenantAccessProvisioningTest extends TestCase
             route('admin.companies.users.create', $this->passegClient),
             route('admin.companies.users.edit', [$this->passegClient, $ana]),
         ] as $url) {
-            $response = $this->actingAsMfa($this->talentsOwner)->get($url)->assertOk();
+            $response = $this->actingAs($this->talentsOwner)->get($url)->assertOk();
             $page = json_encode($response->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
             $this->assertStringNotContainsStringIgnoringCase('passeg', str_replace('"tenant":', '', preg_replace('/"tenant":\{[^}]*\}/', '', $page)), $url);
         }
@@ -252,14 +252,14 @@ class TenantAccessProvisioningTest extends TestCase
 
     private function createAccess(Company $company, string $name, string $email, string $role = 'company_admin')
     {
-        return $this->actingAsMfa($this->talentsOwner)->post(route('admin.companies.users.store', $company), [
+        return $this->actingAs($this->talentsOwner)->post(route('admin.companies.users.store', $company), [
             'name' => $name, 'email' => $email, 'role' => $role, 'is_active' => true, 'permissions' => [],
         ]);
     }
 
     private function updateAccess(User $user, string $name, string $email, bool $active)
     {
-        return $this->actingAsMfa($this->talentsOwner)->put(route('admin.companies.users.update', [$this->passegClient, $user]), [
+        return $this->actingAs($this->talentsOwner)->put(route('admin.companies.users.update', [$this->passegClient, $user]), [
             'name' => $name, 'email' => $email, 'role' => 'company_admin', 'is_active' => $active, 'permissions' => [],
         ]);
     }

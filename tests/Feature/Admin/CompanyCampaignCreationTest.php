@@ -27,7 +27,7 @@ class CompanyCampaignCreationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_list_has_only_eligible_companies_and_flags_template_and_active_campaign(): void
@@ -59,15 +59,15 @@ class CompanyCampaignCreationTest extends TestCase
     {
         $this->template($this->company('Alfa'));
 
-        $this->actingAsMfa($this->owner)->get(route('nr1.empresas'))->assertOk()
+        $this->actingAs($this->owner)->get(route('nr1.empresas'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canCreateCampaign', true));
-        $this->actingAsMfa($this->owner)->getJson(route('nr1.campaign-companies'))->assertOk()
+        $this->actingAs($this->owner)->getJson(route('nr1.campaign-companies'))->assertOk()
             ->assertJsonCount(1, 'companies')->assertJsonPath('companies.0.name', 'Alfa');
 
         $viewer = $this->adminWith([PermissionAction::View, PermissionAction::Create, PermissionAction::Edit]);
-        $this->actingAsMfa($viewer)->get(route('nr1.empresas'))->assertOk()
+        $this->actingAs($viewer)->get(route('nr1.empresas'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canCreateCampaign', false));
-        $this->actingAsMfa($viewer)->getJson(route('nr1.campaign-companies'))->assertForbidden();
+        $this->actingAs($viewer)->getJson(route('nr1.campaign-companies'))->assertForbidden();
 
         $companyAdmin = User::factory()->companyAdmin(Company::query()->value('id'))->create();
         $this->actingAs($companyAdmin)->getJson(route('nr1.campaign-companies'))->assertForbidden();
@@ -79,13 +79,13 @@ class CompanyCampaignCreationTest extends TestCase
         $template = $this->template($company);
 
         $viewer = $this->adminWith([PermissionAction::View, PermissionAction::Create, PermissionAction::Edit]);
-        $this->actingAsMfa($viewer)->get(route('admin.companies.campaigns.create', $company))->assertForbidden();
-        $this->actingAsMfa($viewer)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertForbidden();
+        $this->actingAs($viewer)->get(route('admin.companies.campaigns.create', $company))->assertForbidden();
+        $this->actingAs($viewer)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertForbidden();
         $this->assertSame(0, Survey::query()->count());
 
         $manager = $this->adminWith([PermissionAction::View, PermissionAction::Delete]);
-        $this->actingAsMfa($manager)->get(route('admin.companies.campaigns.create', $company))->assertOk();
-        $this->actingAsMfa($manager)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertRedirect();
+        $this->actingAs($manager)->get(route('admin.companies.campaigns.create', $company))->assertOk();
+        $this->actingAs($manager)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertRedirect();
         $this->assertSame(1, Survey::query()->count());
 
         $companyAdmin = User::factory()->companyAdmin($company->id)->create();
@@ -97,18 +97,18 @@ class CompanyCampaignCreationTest extends TestCase
         $company = $this->company('Alfa');
         $template = $this->template($company);
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.campaigns.create', $company))->assertOk()
+        $this->actingAs($this->owner)->get(route('admin.companies.campaigns.create', $company))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Admin/Companies/Campaigns/Create')->has('templates', 1));
 
-        $response = $this->actingAsMfa($this->owner)->post(route('admin.companies.campaigns.store', $company), $this->payload($template));
+        $response = $this->actingAs($this->owner)->post(route('admin.companies.campaigns.store', $company), $this->payload($template));
 
         $survey = Survey::query()->sole();
         $response->assertRedirect(route('nr1.visao-geral', ['empresa' => $company->id, 'campanha' => $survey->id]));
         $this->assertSame([$company->id, 'active', 5, true], [$survey->company_id, $survey->status, $survey->min_group_size, (bool) $survey->requires_publication]);
-        $this->actingAsMfa($this->owner)->get($response->headers->get('Location'))->assertOk()
+        $this->actingAs($this->owner)->get($response->headers->get('Location'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('context.company.id', $company->id)->where('context.survey.id', $survey->id));
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.campaigns.store', $company), [])
+        $this->actingAs($this->owner)->post(route('admin.companies.campaigns.store', $company), [])
             ->assertSessionHasErrors(['survey_template_id', 'title']);
     }
 
@@ -116,8 +116,8 @@ class CompanyCampaignCreationTest extends TestCase
     {
         foreach (['inativa' => $this->company('Inativa', active: false), 'sem NR-1' => $this->company('Sem NR-1', nr1: false)] as $case => $company) {
             $template = $this->template($company);
-            $this->actingAsMfa($this->owner)->get(route('admin.companies.campaigns.create', $company))->assertForbidden();
-            $this->actingAsMfa($this->owner)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertForbidden();
+            $this->actingAs($this->owner)->get(route('admin.companies.campaigns.create', $company))->assertForbidden();
+            $this->actingAs($this->owner)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertForbidden();
             $this->assertSame(0, Survey::query()->count(), $case);
         }
     }
@@ -131,7 +131,7 @@ class CompanyCampaignCreationTest extends TestCase
         $inactive->update(['is_active' => false]);
 
         foreach ([$foreign, $inactive] as $template) {
-            $this->actingAsMfa($this->owner)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertNotFound();
+            $this->actingAs($this->owner)->post(route('admin.companies.campaigns.store', $company), $this->payload($template))->assertNotFound();
         }
         $this->assertSame(0, Survey::query()->count());
     }
@@ -140,7 +140,7 @@ class CompanyCampaignCreationTest extends TestCase
     {
         $company = $this->company('Alfa');
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.campaigns.create', $company))
+        $this->actingAs($this->owner)->get(route('admin.companies.campaigns.create', $company))
             ->assertRedirect(route('nr1.empresas'))->assertSessionHas('error');
     }
 
@@ -148,7 +148,7 @@ class CompanyCampaignCreationTest extends TestCase
     {
         $talentsCompany = $this->company('Da Talents');
         $talentsTemplate = $this->template($talentsCompany);
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         [$company, $template] = $this->inPasseg(function () {
             $company = $this->company('Da PASSEG');
 
@@ -158,12 +158,12 @@ class CompanyCampaignCreationTest extends TestCase
         $this->assertSame(['Da PASSEG'], $this->inPasseg(fn () => array_column(Nr1CampaignStart::companies(), 'name')));
         $this->assertSame(['Da Talents'], array_column(Nr1CampaignStart::companies(), 'name'));
 
-        $this->actingAsMfa($owner)->get("/passeg/admin/companies/{$talentsCompany->id}/campanhas/criar")->assertNotFound();
-        $this->actingAsMfa($owner)->post("/passeg/admin/companies/{$talentsCompany->id}/campanhas/criar", $this->payload($talentsTemplate))->assertNotFound();
-        $this->actingAsMfa($owner)->post("/passeg/admin/companies/{$company->id}/campanhas/criar", $this->payload($talentsTemplate))->assertSessionDoesntHaveErrors('title');
+        $this->actingAs($owner)->get("/passeg/admin/companies/{$talentsCompany->id}/campanhas/criar")->assertNotFound();
+        $this->actingAs($owner)->post("/passeg/admin/companies/{$talentsCompany->id}/campanhas/criar", $this->payload($talentsTemplate))->assertNotFound();
+        $this->actingAs($owner)->post("/passeg/admin/companies/{$company->id}/campanhas/criar", $this->payload($talentsTemplate))->assertSessionDoesntHaveErrors('title');
         $this->assertSame(0, $this->inPasseg(fn () => Survey::query()->count()));
 
-        $response = $this->actingAsMfa($owner)->post("/passeg/admin/companies/{$company->id}/campanhas/criar", $this->payload($template));
+        $response = $this->actingAs($owner)->post("/passeg/admin/companies/{$company->id}/campanhas/criar", $this->payload($template));
         $survey = $this->inPasseg(fn () => Survey::query()->sole());
         $this->assertStringContainsString("/passeg/nr1/visao-geral?empresa={$company->id}&campanha={$survey->id}", (string) $response->headers->get('Location'));
     }
@@ -196,7 +196,7 @@ class CompanyCampaignCreationTest extends TestCase
     /** @param list<PermissionAction> $actions permissões do módulo Empresas */
     private function adminWith(array $actions): User
     {
-        $user = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => false]);
+        $user = User::factory()->superAdmin()->create(['is_owner' => false]);
         app(SyncAdminUserPermissions::class)->execute(
             $user->talentsWorkspace(),
             array_map(fn (PermissionAction $action) => ['module' => AdminPermissionModule::Companies->value, 'action' => $action->value], $actions),

@@ -27,7 +27,7 @@ class DrePageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         DreThreeMonthExample::seed($this->owner);
     }
 
@@ -50,9 +50,9 @@ class DrePageTest extends TestCase
 
     public function test_page_answers_to_a_team_member_and_shares_the_permission_with_the_menu(): void
     {
-        $member = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => false]);
+        $member = User::factory()->superAdmin()->create(['is_owner' => false]);
 
-        $this->actingAsMfa($member)->get('/admin/dre')
+        $this->actingAs($member)->get('/admin/dre')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
@@ -78,7 +78,7 @@ class DrePageTest extends TestCase
         $rent = DreAccount::query()->where('name', 'Aluguel')->firstOrFail();
 
         // Março: aluguel passa de 3.500,00 para 4.500,00.
-        $this->actingAsMfa($this->owner)->from('/admin/dre')
+        $this->actingAs($this->owner)->from('/admin/dre')
             ->put('/admin/dre/lancamentos', ['year' => 2026, 'entries' => [['account_id' => $rent->id, 'month' => 3, 'value' => '4.500,00']]])
             ->assertSessionHas('success');
 
@@ -100,10 +100,10 @@ class DrePageTest extends TestCase
 
     public function test_closed_month_locks_every_topic(): void
     {
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/3/fechar')->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/3/fechar')->assertSessionHas('success');
 
         foreach (DreAccount::query()->get()->unique(fn (DreAccount $a) => $a->group->value) as $account) {
-            $this->actingAsMfa($this->owner)->from('/admin/dre')
+            $this->actingAs($this->owner)->from('/admin/dre')
                 ->put('/admin/dre/lancamentos', ['year' => 2026, 'entries' => [['account_id' => $account->id, 'month' => 3, 'value' => '1,00']]])
                 ->assertSessionHas('error');
         }
@@ -123,7 +123,7 @@ class DrePageTest extends TestCase
         ];
 
         foreach ($cases as $old => $new) {
-            $response = $this->actingAsMfa($this->owner)->get($old.'?ano=2026')->assertStatus(301);
+            $response = $this->actingAs($this->owner)->get($old.'?ano=2026')->assertStatus(301);
             $this->assertStringEndsWith($new.'?ano=2026', (string) $response->headers->get('Location'));
         }
     }
@@ -132,7 +132,7 @@ class DrePageTest extends TestCase
     {
         $labels = array_column($this->page()['report']['statement'], 'label');
         $file = tempnam(sys_get_temp_dir(), 'dre');
-        file_put_contents($file, $this->actingAsMfa($this->owner)->get('/admin/dre/exportar/excel?modo=month&ano=2026&mes=3')->assertOk()->getContent());
+        file_put_contents($file, $this->actingAs($this->owner)->get('/admin/dre/exportar/excel?modo=month&ano=2026&mes=3')->assertOk()->getContent());
         $column = array_column(IOFactory::createReader('Xlsx')->load($file)->getActiveSheet()->toArray(), 0);
         unlink($file);
 
@@ -143,7 +143,7 @@ class DrePageTest extends TestCase
     private function page(): array
     {
         $props = [];
-        $this->actingAsMfa($this->owner)->get('/admin/dre?modo=month&ano=2026&mes=3')->assertOk()
+        $this->actingAs($this->owner)->get('/admin/dre?modo=month&ano=2026&mes=3')->assertOk()
             ->assertInertia(function (Assert $page) use (&$props) {
                 $props = $page->toArray()['props'];
             });

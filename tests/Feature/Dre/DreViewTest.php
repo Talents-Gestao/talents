@@ -24,7 +24,7 @@ class DreViewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         DreThreeMonthExample::seed($this->owner);
     }
 
@@ -120,7 +120,7 @@ class DreViewTest extends TestCase
         $others = fn () => DreEntry::query()->where('month', '!=', 3)->orderBy('id')->pluck('amount_cents')->all();
         $before = $others();
 
-        $this->actingAsMfa($this->owner)->from('/admin/dre?ano=2026&mes=3')
+        $this->actingAs($this->owner)->from('/admin/dre?ano=2026&mes=3')
             ->put('/admin/dre/lancamentos', ['year' => 2026, 'entries' => [['account_id' => $rent->id, 'month' => 3, 'value' => '4.500,00']]])
             ->assertSessionHas('success');
 
@@ -145,8 +145,8 @@ class DreViewTest extends TestCase
 
     public function test_history_is_paginated_filtered_and_groups_the_default_chart(): void
     {
-        $this->actingAsMfa($this->owner)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/3/fechar')->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/3/fechar')->assertSessionHas('success');
 
         $accounts = $this->history('accounts');
         $this->assertSame(
@@ -176,7 +176,7 @@ class DreViewTest extends TestCase
 
     private function page(string $query = 'ano=2026&mes=3')
     {
-        return $this->actingAsMfa($this->owner)->get('/admin/dre?'.$query)->assertOk();
+        return $this->actingAs($this->owner)->get('/admin/dre?'.$query)->assertOk();
     }
 
     /** @return array<string, mixed> */

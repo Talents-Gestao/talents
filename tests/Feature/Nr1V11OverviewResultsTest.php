@@ -13,8 +13,9 @@ use App\Models\Survey;
 use App\Models\User;
 use App\Services\PsychosocialMeasureService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use LogicException;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use LogicException;
 use Tests\Support\CreatesSurveyFixtures;
 use Tests\Support\CreatesV11Campaign;
 use Tests\TestCase;
@@ -42,7 +43,7 @@ class Nr1V11OverviewResultsTest extends TestCase
             'published_at' => $published ? now() : null,
         ])->save();
 
-        $talents = User::factory()->talentsOwner()->mfaVerified()->create(['name' => 'Talents Owner']);
+        $talents = User::factory()->talentsOwner()->create(['name' => 'Talents Owner']);
         $admin = User::factory()->companyAdmin($campaign->company->id)->create();
 
         return (object) ['company' => $campaign->company, 'survey' => $campaign->survey->fresh(), 'talents' => $talents, 'admin' => $admin];
@@ -125,16 +126,16 @@ class Nr1V11OverviewResultsTest extends TestCase
     {
         $c = $this->campaign();
         $second = $c->survey->replicate(['public_token', 'published_at']);
-        $second->forceFill(['title' => 'Segunda campanha', 'public_token' => (string) \Illuminate\Support\Str::uuid(), 'published_at' => now()])->save();
+        $second->forceFill(['title' => 'Segunda campanha', 'public_token' => (string) Str::uuid(), 'published_at' => now()])->save();
         $hidden = $c->survey->replicate(['public_token', 'published_at']);
-        $hidden->forceFill(['title' => 'Campanha não publicada', 'public_token' => (string) \Illuminate\Support\Str::uuid(), 'published_at' => null])->save();
+        $hidden->forceFill(['title' => 'Campanha não publicada', 'public_token' => (string) Str::uuid(), 'published_at' => null])->save();
 
         $otherCompany = $this->v11Campaign(false);
         $otherCompany->survey->forceFill(['title' => 'De outra empresa', 'requires_publication' => true, 'published_at' => now()])->save();
 
         $this->actingAs($c->admin)
             ->get(route('nr1.resultados', ['campanha' => $c->survey->id]))
-            ->assertInertia(function (Assert $page) use ($c, $second, $hidden, $otherCompany) {
+            ->assertInertia(function (Assert $page) use ($c, $second) {
                 $page->has('context.surveys', 2);
                 $titles = collect($page->toArray()['props']['context']['surveys'])->pluck('title')->all();
                 $this->assertContains('Segunda campanha', $titles);
@@ -165,13 +166,13 @@ class Nr1V11OverviewResultsTest extends TestCase
                 ->where('internalReview.decisions.entrevistas', 'Sugerir avaliação complementar')
                 ->where('internalReview.decisions.suficiente', 'Informações suficientes para esta etapa'));
 
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), [
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), [
             'decision' => 'documental',
             'note' => self::INTERNAL_NOTE,
             'checked_items' => ['work_demands', 'item-inexistente'],
         ])->assertSessionHas('success');
 
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['decision' => 'suficiente', 'note' => '', 'checked_items' => []])
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['decision' => 'suficiente', 'note' => '', 'checked_items' => []])
             ->assertSessionHas('success');
 
         $rows = PsychosocialInternalReview::query()->orderBy('id')->get();
@@ -204,14 +205,14 @@ class Nr1V11OverviewResultsTest extends TestCase
     {
         $c = $this->campaign();
 
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['decision' => 'qualquer', 'note' => 'x'])->assertSessionHasErrors('decision');
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['note' => 'x'])->assertSessionHasErrors('decision');
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['decision' => 'qualquer', 'note' => 'x'])->assertSessionHasErrors('decision');
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['note' => 'x'])->assertSessionHasErrors('decision');
 
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['decision' => 'entrevistas', 'note' => ''])->assertSessionHas('error');
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['decision' => 'documental', 'note' => 'ok'])->assertSessionHas('error');
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['decision' => 'entrevistas', 'note' => ''])->assertSessionHas('error');
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['decision' => 'documental', 'note' => 'ok'])->assertSessionHas('error');
         $this->assertSame(0, PsychosocialInternalReview::query()->count());
 
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['decision' => 'entrevistas', 'note' => 'Sugerir avaliação complementar com o setor.'])->assertSessionHas('success');
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['decision' => 'entrevistas', 'note' => 'Sugerir avaliação complementar com o setor.'])->assertSessionHas('success');
         $this->assertSame(1, PsychosocialInternalReview::query()->count());
     }
 
@@ -232,7 +233,7 @@ class Nr1V11OverviewResultsTest extends TestCase
     public function test_internal_review_never_reaches_the_company_the_reviewer_or_commercial(): void
     {
         $c = $this->campaign();
-        $this->actingAsMfa($c->talents)->post($this->reviewUrl($c), ['decision' => 'documental', 'note' => self::INTERNAL_NOTE])->assertSessionHas('success');
+        $this->actingAs($c->talents)->post($this->reviewUrl($c), ['decision' => 'documental', 'note' => self::INTERNAL_NOTE])->assertSessionHas('success');
 
         // Empresa: o painel não carrega nada da revisão interna, nem o texto.
         $response = $this->actingAs($c->admin)->get(route('nr1.resultados', ['campanha' => $c->survey->id]))->assertOk();

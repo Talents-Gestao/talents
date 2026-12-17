@@ -24,7 +24,7 @@ class TeamEmailNormalizationTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_team_member_with_uppercase_email_reuses_the_existing_company_account(): void
@@ -56,7 +56,7 @@ class TeamEmailNormalizationTest extends TestCase
 
     private function store(string $email)
     {
-        return $this->actingAsMfa($this->owner)->post(route('admin.users.store'), [
+        return $this->actingAs($this->owner)->post(route('admin.users.store'), [
             'name' => 'Pessoa', 'email' => $email, 'is_active' => true, 'is_commercial' => false,
         ]);
     }

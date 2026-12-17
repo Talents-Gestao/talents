@@ -59,7 +59,7 @@ class Nr1OldScreensRemovedTest extends TestCase
         return (object) [
             'company' => $f->company,
             'survey' => $f->survey->fresh(),
-            'owner' => User::factory()->talentsOwner()->mfaVerified()->create(),
+            'owner' => User::factory()->talentsOwner()->create(),
             'admin' => User::factory()->companyAdmin($f->company->id)->create(),
         ];
     }
@@ -73,7 +73,7 @@ class Nr1OldScreensRemovedTest extends TestCase
         return (object) [
             'company' => $c->company,
             'survey' => $c->survey->fresh(),
-            'owner' => User::factory()->talentsOwner()->mfaVerified()->create(),
+            'owner' => User::factory()->talentsOwner()->create(),
             'admin' => User::factory()->companyAdmin($c->company->id)->create(),
         ];
     }

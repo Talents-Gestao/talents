@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 
 /**
  * Campanhas do modelo anterior (sem fluxo de revisão) dentro do shell NR-1, única tela delas: as regras de acesso,
- * publicação, MFA e o fluxo Diagnóstico/Parecer/Publicar são os do Laudo. Nada aqui grava dado; as ações do laudo postam
+ * publicação e o fluxo Diagnóstico/Parecer/Publicar são os do Laudo. Nada aqui grava dado; as ações do laudo postam
  * para as rotas de ação.
  */
 final class Nr1ShellLegacy

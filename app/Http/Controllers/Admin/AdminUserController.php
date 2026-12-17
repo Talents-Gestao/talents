@@ -12,7 +12,6 @@ use App\Http\Controllers\Controller;
 use App\Mail\UserInvitationMail;
 use App\Models\User;
 use App\Models\UserWorkspace;
-use App\Services\Mfa\MfaService;
 use App\Support\EmailAddress;
 use App\Support\InvitationPassword;
 use App\Support\WorkspaceManager;
@@ -173,11 +172,6 @@ class AdminUserController extends Controller
                 'is_commercial' => (bool) $user->is_commercial,
                 'commission_percent' => (float) ($user->commission_percent ?? 0),
                 'permissions' => $permissions,
-            ],
-            // Reset da verificação em duas etapas: só o proprietário Talents, e não sobre si mesmo.
-            'mfa' => [
-                'active' => app(MfaService::class)->isActive($user),
-                'can_reset' => (bool) (auth()->user()?->isOwner() && auth()->id() !== $user->id),
             ],
             'permissionModules' => $this->permissionModulesPayload(),
             'permissionActions' => $this->permissionActionsPayload(),

@@ -561,9 +561,9 @@ class PerceptionJourneyTest extends TestCase
     public function test_admin_card_generates_deactivates_and_regenerates_the_owner_link(): void
     {
         $fx = $this->createSurveyFixture();
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $fx->company))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $fx->company))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Companies/Perception')
             ->where('ownerLink.released', false)
             ->where('ownerLink.campaign.title', 'Campanha fixture'));

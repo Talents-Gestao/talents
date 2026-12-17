@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Registro de cliente da PASSEG aberto pela equipe da Talents ({@see RecordTenantContext}): marca a requisição com o
  * inquilino dos dados e resolve os parâmetros da rota nele. Roda depois do login e antes do SubstituteBindings
- * (prioridade em bootstrap/app.php); as demais checagens (super admin, permissões, módulos, MFA) seguem na Talents.
+ * (prioridade em bootstrap/app.php); as demais checagens (super admin, permissões, módulos) seguem na Talents.
  */
 class ActAsRecordTenant
 {

@@ -28,7 +28,7 @@ class CompanyDeletionPassegTest extends TestCase
         parent::setUp();
 
         config(['tenants.tenants.passeg.client_company_cnpj' => '12345678000190']);
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         $this->client = Company::query()->create(['name' => 'PASSEG Cliente', 'cnpj' => '12.345.678/0001-90', 'is_active' => true]);
         $this->createAccess('ana@passeg.test');
         $this->createAccess('bruno@passeg.test', 'company_user');
@@ -38,7 +38,7 @@ class CompanyDeletionPassegTest extends TestCase
     {
         // (O estado antes da exclusão, ativo, é conferido no teste de falha; um inPasseg() aqui, fora de requisição,
         // trocaria o session.store que o assertSessionHas lê.)
-        $this->actingAsMfa($this->owner)->delete(route('admin.companies.destroy', $this->client))
+        $this->actingAs($this->owner)->delete(route('admin.companies.destroy', $this->client))
             ->assertRedirect(route('admin.companies.index'))
             ->assertSessionHas('success', 'Empresa removida.');
 
@@ -59,7 +59,7 @@ class CompanyDeletionPassegTest extends TestCase
             }
         });
 
-        $this->actingAsMfa($this->owner)->from(route('admin.companies.show', $this->client))
+        $this->actingAs($this->owner)->from(route('admin.companies.show', $this->client))
             ->delete(route('admin.companies.destroy', $this->client))
             ->assertRedirect(route('admin.companies.show', $this->client))
             ->assertSessionHas('error', fn (string $message) => ! str_contains($message, 'passeg indisponível'));
@@ -73,7 +73,7 @@ class CompanyDeletionPassegTest extends TestCase
 
     private function createAccess(string $email, string $role = 'company_admin'): void
     {
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.store', $this->client), [
+        $this->actingAs($this->owner)->post(route('admin.companies.users.store', $this->client), [
             'name' => 'Pessoa', 'email' => $email, 'role' => $role, 'is_active' => true, 'permissions' => [],
         ])->assertRedirect();
     }

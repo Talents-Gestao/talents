@@ -32,7 +32,7 @@ class SharedCompanyAdminEmailTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_registered_account_is_linked_and_only_told_about_it(): void
@@ -61,11 +61,11 @@ class SharedCompanyAdminEmailTest extends TestCase
 
         $this->assertSame($admin->id, $second->registrationAdmin()?->id);
         $this->assertFalse($second->hasPendingRegistration());
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.index'))->assertOk()
+        $this->actingAs($this->owner)->get(route('admin.companies.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('pendingRegistrationIds', [])
                 ->where("registrationAdminEmails.{$second->id}", self::EMAIL));
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.show', $second))->assertOk()
+        $this->actingAs($this->owner)->get(route('admin.companies.show', $second))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('pendingRegistration', false)->where('dashboard.users_count', 1));
     }
 
@@ -86,7 +86,7 @@ class SharedCompanyAdminEmailTest extends TestCase
         $this->assertTrue($second->hasPendingRegistration());
 
         Mail::fake();
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.resend-invitation', $second))->assertSessionHas('success');
+        $this->actingAs($this->owner)->post(route('admin.companies.resend-invitation', $second))->assertSessionHas('success');
         Mail::assertSent(CompanyAdminInvitationMail::class, fn ($mail) => $mail->hasTo(self::EMAIL));
     }
 
@@ -104,9 +104,9 @@ class SharedCompanyAdminEmailTest extends TestCase
     public function test_account_of_another_tenant_is_never_linked(): void
     {
         $talentsAdmin = $this->createFirst();
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
-        $this->actingAsMfa($owner)->post('/passeg/admin/companies', [
+        $this->actingAs($owner)->post('/passeg/admin/companies', [
             'name' => 'Da Passeg', 'contact_email' => self::EMAIL, 'is_active' => true,
         ])->assertSessionHasNoErrors();
 
@@ -118,8 +118,8 @@ class SharedCompanyAdminEmailTest extends TestCase
 
     public function test_passeg_links_its_own_account_and_refuses_its_own_team(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create(['email' => 'dono@passeg.test']));
-        $create = fn (string $name, string $email) => $this->actingAsMfa($owner)->post('/passeg/admin/companies', [
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create(['email' => 'dono@passeg.test']));
+        $create = fn (string $name, string $email) => $this->actingAs($owner)->post('/passeg/admin/companies', [
             'name' => $name, 'contact_email' => $email, 'is_active' => true,
         ]);
 
@@ -157,7 +157,7 @@ class SharedCompanyAdminEmailTest extends TestCase
             $this->assertSame($company->id, (int) $admin->fresh()->company_id);
         }
 
-        $this->actingAsMfa($this->owner)->delete(route('admin.companies.destroy', $first))->assertSessionHas('success');
+        $this->actingAs($this->owner)->delete(route('admin.companies.destroy', $first))->assertSessionHas('success');
 
         $this->assertNotNull($admin->fresh());
         $this->assertSame($second->id, (int) $admin->fresh()->company_id);
@@ -173,7 +173,7 @@ class SharedCompanyAdminEmailTest extends TestCase
             'name' => 'Ana', 'company' => 'Empresa do Lead', 'email' => self::EMAIL, 'source' => LandingInterestSource::Phone,
         ]);
 
-        $this->actingAsMfa($this->owner)->post(route('admin.landing-interest.convert', $lead))
+        $this->actingAs($this->owner)->post(route('admin.landing-interest.convert', $lead))
             ->assertSessionHas('success', 'Lead convertido: empresa «Empresa do Lead» criada. Conta existente vinculada; o administrador já pode acessar pelo login atual.');
 
         $this->assertSame(1, User::query()->where('email', self::EMAIL)->count());
@@ -189,7 +189,7 @@ class SharedCompanyAdminEmailTest extends TestCase
 
     private function createCompany(string $name, string $email)
     {
-        return $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
+        return $this->actingAs($this->owner)->post(route('admin.companies.store'), [
             'name' => $name, 'contact_email' => $email, 'is_active' => true, 'modules' => ['nr1' => true],
         ]);
     }

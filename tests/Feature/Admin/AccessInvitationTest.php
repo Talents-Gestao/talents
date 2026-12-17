@@ -46,7 +46,7 @@ class AccessInvitationTest extends TestCase
             $this->sent[] = ['to' => $event->message->getTo()[0]->getAddress(), 'subject' => (string) $event->message->getSubject()];
         });
 
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         $this->company = Company::query()->create(['name' => 'Empresa Alfa', 'cnpj' => '11.111.111/0001-11', 'is_active' => true]);
         $this->passeg = Company::query()->create(['name' => 'PASSEG SEGURANCA E MEDICINA DO TRABALHO LTDA', 'cnpj' => '14281966000159', 'is_active' => true]);
     }
@@ -60,7 +60,7 @@ class AccessInvitationTest extends TestCase
         $this->assertSame([['to' => 'ana@alfa.test', 'subject' => 'Defina sua senha de acesso — Empresa Alfa']], $this->sent);
         $this->assertNotNull(User::query()->where('email', 'ana@alfa.test')->value('invitation_sent_at'));
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.users.index', $this->company))
+        $this->actingAs($this->owner)->get(route('admin.companies.users.index', $this->company))
             ->assertInertia(fn ($page) => $page->where('users.0.invitation', fn ($v) => str_starts_with($v, 'Enviado em ')));
     }
 
@@ -77,7 +77,7 @@ class AccessInvitationTest extends TestCase
         $this->assertNotNull(app(WorkspaceManager::class)->companyWorkspaceFor($user, $this->company->id), 'O Acesso continua criado');
         $this->assertNull($user->invitation_sent_at);
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.users.index', $this->company))
+        $this->actingAs($this->owner)->get(route('admin.companies.users.index', $this->company))
             ->assertInertia(fn ($page) => $page->where('users.0.invitation', 'Não enviado'));
     }
 
@@ -120,12 +120,12 @@ class AccessInvitationTest extends TestCase
         $ana = User::query()->where('email', 'ana@alfa.test')->firstOrFail();
         $this->sent = [];
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
+        $this->actingAs($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
             ->assertSessionHas('warning', 'O e-mail para ana@alfa.test acabou de ser enviado. Aguarde 1 minuto para reenviar.');
         $this->assertSame([], $this->sent);
 
         $this->travel(61)->seconds();
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
+        $this->actingAs($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
             ->assertRedirect();
         $this->assertSame(['ana@alfa.test'], array_column($this->sent, 'to'));
     }
@@ -136,7 +136,7 @@ class AccessInvitationTest extends TestCase
         $this->createAccess($this->company, 'ana@alfa.test');
         $ana = User::query()->where('email', 'ana@alfa.test')->firstOrFail();
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
+        $this->actingAs($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
             ->assertSessionHas('warning', 'Não foi possível enviar o e-mail para ana@alfa.test. Tente novamente em instantes.');
     }
 
@@ -144,7 +144,7 @@ class AccessInvitationTest extends TestCase
     {
         $ana = $this->accessWithoutInvitation($this->company, 'ana@alfa.test');
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
+        $this->actingAs($this->owner)->post(route('admin.companies.users.resend-invitation', [$this->company, $ana]))
             ->assertSessionHas('success', 'Convite reenviado. Enviamos o e-mail para definir a senha para ana@alfa.test.');
         $this->assertSame(['ana@alfa.test'], array_column($this->sent, 'to'));
     }
@@ -169,7 +169,7 @@ class AccessInvitationTest extends TestCase
         $ana->forceFill(['password_set_at' => now()])->save();
         $this->accessWithoutInvitation($this->company, 'zeca@alfa.test');
 
-        $this->actingAsMfa($this->owner)->get(route('admin.companies.users.index', $this->company))
+        $this->actingAs($this->owner)->get(route('admin.companies.users.index', $this->company))
             ->assertInertia(fn ($page) => $page
                 ->where('users.0.invitation', 'Senha definida')
                 ->where('users.1.invitation', 'Não enviado'));
@@ -177,7 +177,7 @@ class AccessInvitationTest extends TestCase
 
     private function createAccess(Company $company, string $email)
     {
-        return $this->actingAsMfa($this->owner)->post(route('admin.companies.users.store', $company), [
+        return $this->actingAs($this->owner)->post(route('admin.companies.users.store', $company), [
             'name' => ucfirst(strtok($email, '@')), 'email' => $email, 'role' => 'company_user', 'is_active' => true, 'permissions' => [],
         ]);
     }

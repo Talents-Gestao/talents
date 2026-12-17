@@ -136,13 +136,13 @@ class PerceptionWelcomeTest extends TestCase
 
     public function test_admins_and_company_admin_see_the_modal_and_company_user_does_not(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
-        $teamMember = User::factory()->superAdmin()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
+        $teamMember = User::factory()->superAdmin()->create();
         $companyAdmin = User::factory()->companyAdmin($this->company->id)->create();
         $companyUser = User::factory()->companyUser($this->company->id)->create();
 
         foreach ([$owner, $teamMember, $companyAdmin] as $user) {
-            $this->actingAsMfa($user)->get(route('profile.edit'))->assertOk()
+            $this->actingAs($user)->get(route('profile.edit'))->assertOk()
                 ->assertInertia(fn ($page) => $page
                     ->where('welcome.audience', 'owner')
                     ->has('welcome.questions', 7)
@@ -194,30 +194,30 @@ class PerceptionWelcomeTest extends TestCase
 
     public function test_validation_requires_seven_answers_between_one_and_four(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
         $missing = $this->ownerPayload();
         unset($missing['answers']['percepcao_organizacional']);
-        $this->actingAsMfa($owner)->post(route('welcome.store'), $missing)->assertSessionHasErrors();
+        $this->actingAs($owner)->post(route('welcome.store'), $missing)->assertSessionHasErrors();
 
         foreach ([0, 5, 'x', null] as $invalid) {
             $payload = $this->ownerPayload();
             $payload['answers']['lideranca_gestao'] = $invalid;
-            $this->actingAsMfa($owner)->post(route('welcome.store'), $payload)->assertSessionHasErrors('answers.lideranca_gestao');
+            $this->actingAs($owner)->post(route('welcome.store'), $payload)->assertSessionHasErrors('answers.lideranca_gestao');
         }
 
         $extra = $this->ownerPayload();
         $extra['answers']['outra'] = 2;
-        $this->actingAsMfa($owner)->post(route('welcome.store'), $extra)->assertSessionHasErrors('answers');
+        $this->actingAs($owner)->post(route('welcome.store'), $extra)->assertSessionHasErrors('answers');
 
         $this->assertSame(0, PerceptionOnboardingResponse::query()->count());
     }
 
     public function test_admin_answers_are_saved_without_company_and_release_no_link(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($owner)->post(route('welcome.store'), $this->ownerPayload(3) + ['video_completed' => true])
+        $this->actingAs($owner)->post(route('welcome.store'), $this->ownerPayload(3) + ['video_completed' => true])
             ->assertSessionHasNoErrors();
 
         $response = PerceptionOnboardingResponse::query()->sole();
@@ -230,7 +230,7 @@ class PerceptionWelcomeTest extends TestCase
         $this->assertSame(0, PerceptionEmployeeLink::query()->count());
 
         // Segundo envio (duas abas) não duplica.
-        $this->actingAsMfa($owner)->post(route('welcome.store'), $this->ownerPayload(1));
+        $this->actingAs($owner)->post(route('welcome.store'), $this->ownerPayload(1));
         $this->assertSame(1, PerceptionOnboardingResponse::query()->count());
     }
 
@@ -310,8 +310,8 @@ class PerceptionWelcomeTest extends TestCase
         $this->get("/colaboradores/{$token}")->assertNotFound();
         $this->post("/colaboradores/{$token}", $this->employeePayload())->assertNotFound();
 
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
-        $this->actingAsMfa($owner)->post(route('admin.companies.perception.regenerate', $this->company))->assertRedirect();
+        $owner = User::factory()->talentsOwner()->create();
+        $this->actingAs($owner)->post(route('admin.companies.perception.regenerate', $this->company))->assertRedirect();
         $link = PerceptionEmployeeLink::query()->sole();
         $newToken = $link->token_encrypted;
         $this->assertTrue($link->active);
@@ -379,11 +379,11 @@ class PerceptionWelcomeTest extends TestCase
 
     public function test_results_respect_the_minimum_group(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $this->releaseLinkFor($this->company);
         $this->seedEmployeeResponses($this->company, 4, 2);
 
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))->assertOk()
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $this->company))->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Companies/Perception')
                 ->where('results.responses', 4)
@@ -393,7 +393,7 @@ class PerceptionWelcomeTest extends TestCase
                 ->where('link.responses_count', 4));
 
         $this->seedEmployeeResponses($this->company, 1, 4);
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $this->company))
             ->assertInertia(fn ($page) => $page
                 ->where('results.sufficient', true)
                 ->has('results.dimensions', 7)
@@ -402,10 +402,10 @@ class PerceptionWelcomeTest extends TestCase
 
         // A configuração só sobe o mínimo, nunca desce do piso de 5.
         config(['perception.min_group_size' => 8]);
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $this->company))
             ->assertInertia(fn ($page) => $page->where('results.minimum', 8)->where('results.sufficient', false)->where('results.dimensions', []));
         config(['perception.min_group_size' => 2]);
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $this->company))
             ->assertInertia(fn ($page) => $page->where('results.minimum', 5));
     }
 
@@ -445,12 +445,12 @@ class PerceptionWelcomeTest extends TestCase
             return $company;
         });
 
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $passegCompany->id))->assertNotFound();
-        $this->actingAsMfa($owner)->post(route('admin.companies.perception.deactivate', $passegCompany->id))->assertNotFound();
+        $owner = User::factory()->talentsOwner()->create();
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $passegCompany->id))->assertNotFound();
+        $this->actingAs($owner)->post(route('admin.companies.perception.deactivate', $passegCompany->id))->assertNotFound();
         $this->assertTrue($this->inPasseg(fn () => (bool) PerceptionEmployeeLink::query()->value('active')));
 
-        $this->actingAsMfa($owner)->get(route('admin.companies.perception.show', $this->company))
+        $this->actingAs($owner)->get(route('admin.companies.perception.show', $this->company))
             ->assertInertia(fn ($page) => $page->where('link.released', false)->where('link.responses_count', 0)->where('results.responses', 0));
     }
 

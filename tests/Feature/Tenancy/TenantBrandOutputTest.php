@@ -101,9 +101,9 @@ class TenantBrandOutputTest extends TestCase
 
     public function test_owner_uploads_the_logo_and_documents_and_emails_use_it(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
-        $this->actingAsMfa($owner)->post('/passeg/admin/settings/marca', [
+        $this->actingAs($owner)->post('/passeg/admin/settings/marca', [
             'name' => 'PASSEG',
             'legal_name' => 'PASSEG Segurança e Medicina do Trabalho',
             'primary_color' => '#1B2A4A',
@@ -134,7 +134,7 @@ class TenantBrandOutputTest extends TestCase
         $this->assertNotSame($logoUri, TalentsLogoDataUri::get());
 
         // Remover o logo: volta ao logo padrão da PASSEG (public/brands/passeg/logo.png).
-        $this->actingAsMfa($owner)->post('/passeg/admin/settings/marca', [
+        $this->actingAs($owner)->post('/passeg/admin/settings/marca', [
             'name' => 'PASSEG', 'primary_color' => '#1B2A4A', 'remove_logo' => true,
         ])->assertRedirect();
         $this->inPasseg(function () use ($row, $logoUri) {
@@ -169,9 +169,9 @@ class TenantBrandOutputTest extends TestCase
 
     public function test_owner_sees_and_validates_the_brand_screen_only_in_the_tenant(): void
     {
-        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
-        $this->actingAsMfa($passegOwner)->get('/passeg/admin/settings?tab=marca')
+        $this->actingAs($passegOwner)->get('/passeg/admin/settings?tab=marca')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('brandSettings.name', 'PASSEG')
@@ -180,17 +180,17 @@ class TenantBrandOutputTest extends TestCase
                 ->where('brandSettings.logo_url', fn ($url) => str_ends_with((string) $url, '/brands/passeg/logo.png'))
                 ->where('brandSettings.has_uploaded_logo', false));
 
-        $this->actingAsMfa($passegOwner)->postJson('/passeg/admin/settings/marca', [
+        $this->actingAs($passegOwner)->postJson('/passeg/admin/settings/marca', [
             'name' => '', 'primary_color' => 'azul', 'reply_to_email' => 'x',
         ])->assertUnprocessable()->assertJsonValidationErrors(['name', 'primary_color', 'reply_to_email']);
         $this->inPasseg(fn () => $this->assertSame(0, TenantBrandSetting::query()->count()));
 
         // Talents: sem tela de marca e a rota não existe para ela.
-        $talentsOwner = User::factory()->talentsOwner()->mfaVerified()->create();
-        $this->actingAsMfa($talentsOwner)->get('/admin/settings')
+        $talentsOwner = User::factory()->talentsOwner()->create();
+        $this->actingAs($talentsOwner)->get('/admin/settings')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('brandSettings', null));
-        $this->actingAsMfa($talentsOwner)->post('/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertNotFound();
+        $this->actingAs($talentsOwner)->post('/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertNotFound();
     }
 
     public function test_talents_never_reads_the_brand_table(): void
@@ -207,9 +207,9 @@ class TenantBrandOutputTest extends TestCase
 
     public function test_passeg_brand_is_not_visible_to_non_owner_team_members(): void
     {
-        $member = $this->inPasseg(fn () => User::factory()->superAdmin()->mfaVerified()->create());
+        $member = $this->inPasseg(fn () => User::factory()->superAdmin()->create());
 
-        $this->actingAsMfa($member)->post('/passeg/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertForbidden();
+        $this->actingAs($member)->post('/passeg/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertForbidden();
     }
 
     private function questionnaireHtml(): string

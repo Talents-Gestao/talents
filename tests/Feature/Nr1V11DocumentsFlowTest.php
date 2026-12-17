@@ -93,7 +93,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $campaign->survey->forceFill(['requires_publication' => true, 'published_at' => null])->save();
         $survey = $campaign->survey->fresh();
 
-        $talents = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => true, 'name' => 'Talents Owner']);
+        $talents = User::factory()->superAdmin()->create(['is_owner' => true, 'name' => 'Talents Owner']);
         $reviewer = User::factory()->externalReviewer()->create(['name' => 'Revisor antigo']);
         $admin = User::factory()->companyAdmin($campaign->company->id)->create(['name' => 'Ana Admin']);
 
@@ -709,7 +709,7 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $this->assertSame($second->id, $this->rounds->publishedRound($flow->survey)->id);
     }
 
-    public function test_admin_publishes_through_the_routes_end_to_end_with_the_mfa_step_up(): void
+    public function test_admin_publishes_through_the_routes_end_to_end_without_a_second_factor(): void
     {
         $flow = $this->flow();
         $company = $flow->company->id;
@@ -719,12 +719,10 @@ class Nr1V11DocumentsFlowTest extends TestCase
         $round = PsychosocialReviewRound::query()->sole();
         $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.regenerate', [$company, $survey, $round->id]))->assertSessionHas('success');
 
-        // Publicar pede a verificação em duas etapas recente; sem ela, nada é publicado.
+        // Publicar não pede verificação em duas etapas (removida): sessão nova publica direto.
         $this->flushSession();
-        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertRedirect(route('mfa.challenge'));
         $this->assertSame('draft', $round->fresh()->status);
-
-        $this->actingAsMfa($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertSessionHas('success');
+        $this->actingAs($flow->talents)->post(route('admin.companies.surveys.documents.publish', [$company, $survey, $round->id]))->assertSessionHas('success');
         $this->assertSame('published', $round->fresh()->status);
         $this->assertTrue(SurveyPublicationGate::allows($flow->survey->fresh()));
 
