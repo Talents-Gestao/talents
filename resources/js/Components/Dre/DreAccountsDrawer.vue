@@ -2,9 +2,10 @@
 import DreDrawer from '@/Components/Dre/DreDrawer.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
+import UiActionMenu from '@/Components/Ui/UiActionMenu.vue';
 import { confirmDialog } from '@/composables/useConfirmDialog';
 import { router, usePage } from '@inertiajs/vue3';
-import { ChevronRightIcon } from '@heroicons/vue/24/outline';
+import { ArrowUturnLeftIcon, ChevronRightIcon, NoSymbolIcon, PencilSquareIcon, TrashIcon } from '@heroicons/vue/24/outline';
 import { computed, reactive, ref, watch } from 'vue';
 
 /** Todas as contas do DRE num lugar só, por tópico, com as linhas de serviço em Receitas. */
@@ -95,6 +96,13 @@ const remove = async (account) => {
     if (ok) router.delete(route('admin.dre.contas.destroy', account.id), opts);
 };
 
+/** Ações do menu ⋮ de cada linha: as mesmas de antes, só as permitidas (Apagar só sem lançamentos). */
+const actions = (kind, item) => [
+    { key: 'rename', label: 'Renomear', icon: PencilSquareIcon, onSelect: () => startEdit(kind, item) },
+    { key: 'toggle', label: item.is_active ? 'Desativar' : 'Reativar', icon: item.is_active ? NoSymbolIcon : ArrowUturnLeftIcon, onSelect: () => toggle(kind, item) },
+    ...(kind === 'account' && !item.has_entries ? [{ key: 'delete', label: 'Apagar', icon: TrashIcon, danger: true, onSelect: () => remove(item) }] : []),
+];
+
 const field = 'rounded-lg border-slate-300 py-1.5 text-sm focus:border-talents-500 focus:ring-talents-500';
 </script>
 
@@ -117,7 +125,7 @@ const field = 'rounded-lg border-slate-300 py-1.5 text-sm focus:border-talents-5
 
             <div v-if="openKey === group.key" class="pb-4 pl-6">
                 <ul class="divide-y divide-slate-100">
-                    <li v-for="account in group.accounts" :key="account.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <li v-for="account in group.accounts" :key="account.id" class="flex items-center justify-between gap-2 py-1.5">
                         <form v-if="editing.key === `account-${account.id}`" class="flex min-w-0 flex-1 flex-wrap gap-2" @submit.prevent="saveEdit('account', account)">
                             <input v-model="editing.name" type="text" maxlength="120" aria-label="Nome da conta" :class="field" class="min-w-0 flex-1">
                             <PrimaryButton type="submit" class="!py-1.5">Salvar</PrimaryButton>
@@ -125,16 +133,12 @@ const field = 'rounded-lg border-slate-300 py-1.5 text-sm focus:border-talents-5
                             <p v-if="editing.error" class="w-full text-xs text-rose-700">{{ editing.error }}</p>
                         </form>
                         <template v-else>
-                            <span class="min-w-0 break-words text-sm text-slate-800">
-                                {{ account.name }}
-                                <span v-if="group.by_service_line" class="ml-1 rounded bg-talents-50 px-1.5 py-0.5 text-xs text-talents-700">{{ account.service_line ?? 'Sem linha de serviço' }}</span>
-                                <span v-if="!account.is_active" class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Desativada</span>
+                            <span class="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-slate-800">
+                                <span class="truncate" :title="account.name">{{ account.name }}</span>
+                                <span v-if="group.by_service_line" class="max-w-[45%] shrink-0 truncate rounded bg-talents-50 px-1.5 py-0.5 text-xs text-talents-700">{{ account.service_line ?? 'Sem linha de serviço' }}</span>
+                                <span v-if="!account.is_active" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Desativada</span>
                             </span>
-                            <span class="flex gap-3 text-sm">
-                                <button type="button" class="text-talents-700 hover:underline" @click="startEdit('account', account)">Renomear</button>
-                                <button type="button" class="text-slate-600 hover:underline" @click="toggle('account', account)">{{ account.is_active ? 'Desativar' : 'Reativar' }}</button>
-                                <button v-if="!account.has_entries" type="button" class="text-rose-700 hover:underline" @click="remove(account)">Apagar</button>
-                            </span>
+                            <UiActionMenu :label="`Ações de ${account.name}`" :items="actions('account', account)" />
                         </template>
                     </li>
                     <li v-if="!group.accounts.length" class="py-2 text-sm text-slate-500">Nenhuma conta neste tópico.</li>
@@ -154,7 +158,7 @@ const field = 'rounded-lg border-slate-300 py-1.5 text-sm focus:border-talents-5
                     <h4 class="text-sm font-semibold text-slate-900">Linhas de serviço</h4>
                     <p class="text-xs text-slate-600">Classificam a receita. Cada linha nova ganha a sua conta.</p>
                     <ul class="mt-2 divide-y divide-slate-200">
-                        <li v-for="line in serviceLines" :key="line.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <li v-for="line in serviceLines" :key="line.id" class="flex items-center justify-between gap-2 py-1.5">
                             <form v-if="editing.key === `line-${line.id}`" class="flex min-w-0 flex-1 flex-wrap gap-2" @submit.prevent="saveEdit('line', line)">
                                 <input v-model="editing.name" type="text" maxlength="80" aria-label="Nome da linha de serviço" :class="field" class="min-w-0 flex-1">
                                 <PrimaryButton type="submit" class="!py-1.5">Salvar</PrimaryButton>
@@ -162,14 +166,11 @@ const field = 'rounded-lg border-slate-300 py-1.5 text-sm focus:border-talents-5
                                 <p v-if="editing.error" class="w-full text-xs text-rose-700">{{ editing.error }}</p>
                             </form>
                             <template v-else>
-                                <span class="min-w-0 break-words text-sm text-slate-800">
-                                    {{ line.name }}
-                                    <span v-if="!line.is_active" class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Desativada</span>
+                                <span class="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-slate-800">
+                                    <span class="truncate" :title="line.name">{{ line.name }}</span>
+                                    <span v-if="!line.is_active" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">Desativada</span>
                                 </span>
-                                <span class="flex gap-3 text-sm">
-                                    <button type="button" class="text-talents-700 hover:underline" @click="startEdit('line', line)">Renomear</button>
-                                    <button type="button" class="text-slate-600 hover:underline" @click="toggle('line', line)">{{ line.is_active ? 'Desativar' : 'Reativar' }}</button>
-                                </span>
+                                <UiActionMenu :label="`Ações de ${line.name}`" :items="actions('line', line)" />
                             </template>
                         </li>
                     </ul>
