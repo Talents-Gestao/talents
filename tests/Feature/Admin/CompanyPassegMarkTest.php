@@ -35,17 +35,17 @@ class CompanyPassegMarkTest extends TestCase
     {
         $company = Company::query()->create(['is_active' => true, 'name' => 'Empresa A']);
         $this->assertFalse($company->fresh()->is_passeg_client);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($owner)->get(route('admin.companies.edit', $company))->assertOk()
+        $this->actingAs($owner)->get(route('admin.companies.edit', $company))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('canMarkPasseg', true)->where('passegClient', false)
                 ->missing('company.is_passeg_client'));
 
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company), $this->payload($company, ['is_passeg_client' => true]))
+        $this->actingAs($owner)->put(route('admin.companies.update', $company), $this->payload($company, ['is_passeg_client' => true]))
             ->assertRedirect();
         $this->assertTrue($company->fresh()->is_passeg_client);
 
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company), $this->payload($company, ['is_passeg_client' => false]))
+        $this->actingAs($owner)->put(route('admin.companies.update', $company), $this->payload($company, ['is_passeg_client' => false]))
             ->assertRedirect();
         $this->assertFalse($company->fresh()->is_passeg_client);
     }
@@ -54,15 +54,15 @@ class CompanyPassegMarkTest extends TestCase
     {
         $marked = Company::query()->create(['is_active' => true, 'name' => 'Marcada Ltda', 'is_passeg_client' => true]);
         $plain = Company::query()->create(['is_active' => true, 'name' => 'PASSEG Nome Enganoso']);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($owner)->get(route('admin.companies.index'))->assertOk()
+        $this->actingAs($owner)->get(route('admin.companies.index'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('companies.data', fn ($rows) => collect($rows)
                 ->every(fn ($row) => $row['passeg_client'] === ($row['id'] === $marked->id))));
 
-        $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))
+        $this->actingAs($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))
             ->assertSee('Marcada Ltda')->assertDontSee('PASSEG Nome Enganoso');
-        $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'talents']))
+        $this->actingAs($owner)->get(route('admin.companies.index', ['origem' => 'talents']))
             ->assertSee('PASSEG Nome Enganoso')->assertDontSee('Marcada Ltda');
     }
 
@@ -72,7 +72,7 @@ class CompanyPassegMarkTest extends TestCase
         $marked = $this->createSurveyFixture(['title' => 'Campanha A'])->company;
         $marked->update(['is_passeg_client' => true]);
         $plain = $this->createSurveyFixture(['title' => 'Campanha B'])->company;
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $this->actingAs($owner);
 
         $cards = collect(Nr1ShellCompanyPicker::cardsFor($owner));
@@ -81,7 +81,7 @@ class CompanyPassegMarkTest extends TestCase
 
         // Cadastro lido da PASSEG conta como PASSEG (somente leitura).
         $foreign = $this->inPasseg(fn () => Company::query()->create(['is_active' => true, 'name' => 'Da PASSEG'])->id);
-        $this->actingAsMfa($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))->assertSee('Da PASSEG');
+        $this->actingAs($owner)->get(route('admin.companies.index', ['origem' => 'passeg']))->assertSee('Da PASSEG');
         $this->assertNotNull($foreign);
     }
 
@@ -95,7 +95,7 @@ class CompanyPassegMarkTest extends TestCase
         $this->assertSame([], array_filter(Nr1ShellCompanyPicker::cardsFor($companyAdmin), fn ($card) => isset($card['origin'])));
         $this->assertArrayNotHasKey('is_passeg_client', $company->fresh()->toArray());
 
-        $passegAdmin = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $passegAdmin = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         $this->inPasseg(function () use ($passegAdmin) {
             $this->actingAs($passegAdmin);
             $this->assertSame([], array_filter(Nr1ShellCompanyPicker::cardsFor($passegAdmin), fn ($card) => isset($card['origin'])));

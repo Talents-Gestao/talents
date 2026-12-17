@@ -31,7 +31,7 @@ use Tests\TestCase;
 
 /**
  * Shell NR-1, Etapa D (V11): Documentos, Soluções Talents e Oportunidades. Só apresentação e navegação: as props vêm dos
- * controllers atuais e as ações usam as rotas atuais (com o step-up de MFA de Publicar).
+ * controllers atuais e as ações usam as rotas atuais .
  */
 class Nr1ShellStageDTest extends TestCase
 {
@@ -57,7 +57,7 @@ class Nr1ShellStageDTest extends TestCase
             'company_id' => $c->company->id, 'eligible_count' => 48, 'eligible_source' => 'Cadastro de RH',
         ]);
 
-        $owner = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => true]);
+        $owner = User::factory()->superAdmin()->create(['is_owner' => true]);
         app(PsychosocialMeasureService::class)->createManual($c->survey->fresh(), ['factor_label' => 'Demandas e Sobrecarga', 'evidence_basis' => PsychosocialMeasure::BASIS_QUESTIONNAIRE_INDICATION, 'measure_description' => 'Revisar tarefas.', 'responsible_text' => 'Operações', 'suggested_due_date' => now()->addDays(30)->toDateString()], $owner);
 
         return (object) [
@@ -112,7 +112,7 @@ class Nr1ShellStageDTest extends TestCase
             ->where('section.documents.urls.acknowledge', route('client.surveys.documents.acknowledge', $c->survey->id)));
     }
 
-    public function test_publish_from_the_shell_still_requires_the_recent_mfa_and_actions_return_to_the_shell(): void
+    public function test_publish_from_the_shell_needs_no_second_factor_and_actions_return_to_the_shell(): void
     {
         $c = $this->campaign(false);
         $rounds = app(ReviewRoundService::class);
@@ -120,17 +120,15 @@ class Nr1ShellStageDTest extends TestCase
         $back = '/nr1/parecer?empresa='.$c->company->id.'&campanha='.$c->survey->id;
         $publish = route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]);
 
-        // Sem verificação recente: o step-up manda para o desafio e NADA é publicado.
-        $this->actingAs($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect(route('mfa.challenge'));
         $this->assertNull($c->survey->fresh()->published_at);
 
-        // Verificado: publica e volta para o shell (e só para caminhos /nr1; qualquer outro destino é ignorado).
-        $this->actingAsMfa($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back);
+        // Sem verificação em duas etapas: publica direto e volta para o shell (e só para caminhos /nr1; qualquer outro destino é ignorado).
+        $this->actingAs($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back);
         $this->assertNotNull($c->survey->fresh()->published_at);
 
         $regenerate = route('admin.companies.surveys.documents.start', [$c->company->id, $c->survey->id]);
         foreach (['https://evil.example/x', '//evil.example', '/admin/qualquer'] as $bad) {
-            $this->actingAsMfa($c->owner)->post($regenerate, ['_nr1_return' => $bad])->assertRedirect(route('nr1.parecer', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]));
+            $this->actingAs($c->owner)->post($regenerate, ['_nr1_return' => $bad])->assertRedirect(route('nr1.parecer', ['empresa' => $c->company->id, 'campanha' => $c->survey->id]));
             DB::table('psychosocial_review_rounds')->where('survey_id', $c->survey->id)->where('status', 'draft')->delete();
         }
     }
@@ -331,10 +329,10 @@ class Nr1ShellStageDTest extends TestCase
         $q = ['empresa' => $c->company->id, 'campanha' => $c->survey->id];
         $back = '/nr1/parecer?empresa='.$c->company->id.'&campanha='.$c->survey->id;
 
-        $this->actingAsMfa($c->owner)->post(route('admin.companies.surveys.documents.start', [$c->company->id, $c->survey->id]), ['_nr1_return' => $back])
+        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.start', [$c->company->id, $c->survey->id]), ['_nr1_return' => $back])
             ->assertRedirect($back)->assertSessionHas('success');
         $round = PsychosocialReviewRound::query()->where('survey_id', $c->survey->id)->firstOrFail();
-        $this->actingAsMfa($c->owner)->post(route('admin.companies.surveys.documents.regenerate', [$c->company->id, $c->survey->id, $round->id]), ['_nr1_return' => $back])
+        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.regenerate', [$c->company->id, $c->survey->id, $round->id]), ['_nr1_return' => $back])
             ->assertRedirect($back)->assertSessionHas('success');
 
         $this->actingAs($c->owner)->get(route('nr1.parecer', $q))->assertOk()->assertInertia(fn (Assert $p) => $p
@@ -344,7 +342,7 @@ class Nr1ShellStageDTest extends TestCase
             ->missing('section.documents.approvalMeaning')
             ->missing('section.documents.canChangeReviewRequirement'));
 
-        $this->actingAsMfa($c->owner)->post(route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]), ['_nr1_return' => $back])
+        $this->actingAs($c->owner)->post(route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]), ['_nr1_return' => $back])
             ->assertRedirect($back)->assertSessionHas('success');
         $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $round->fresh()->status);
         $this->assertNotNull($c->survey->fresh()->published_at);
@@ -397,12 +395,8 @@ class Nr1ShellStageDTest extends TestCase
             ->where('section.documents.round.status', $status)
             ->where('section.documents.round.actions', ['regenerate' => true, 'reopen' => true, 'publish' => true]));
 
-        // Publicar segue pedindo o step-up de MFA.
         $publish = route('admin.companies.surveys.documents.publish', [$c->company->id, $c->survey->id, $round->id]);
-        $this->actingAs($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect(route('mfa.challenge'));
-        $this->assertSame($status, $round->fresh()->status);
-
-        $this->actingAsMfa($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('success');
+        $this->actingAs($c->owner)->post($publish, ['_nr1_return' => $back])->assertRedirect($back)->assertSessionHas('success');
         $this->assertSame(PsychosocialReviewRound::STATUS_PUBLISHED, $round->fresh()->status);
         $this->assertNotNull($c->survey->fresh()->published_at);
     }

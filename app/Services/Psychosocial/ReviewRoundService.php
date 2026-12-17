@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  * Fluxo de documentos da campanha V11 (Caderno §12 e §13): dois documentos finais (relatório executivo e relatório
  * técnico + plano de ação) revisados e publicados JUNTOS, numa rodada.
  *
- * Em edição → Publicado. Talents: iniciar nova revisão, gerar os documentos e publicar (com o step-up de MFA na rota).
+ * Em edição → Publicado. Talents: iniciar nova revisão, gerar os documentos e publicar.
  * A revisão externa (PASSEG) foi removida em 04/12/2026: rodadas paradas em «Em revisão», «Alteração solicitada» ou
  * «Aprovado» podem ser publicadas ou voltar para edição. As tabelas e colunas daquele fluxo ficam no banco, sem uso.
  * Publicar define o "Publicado" que o SurveyPublicationGate já usa. A rodada publicada é imutável (T20).

@@ -25,7 +25,7 @@ class CompanyDeletionTest extends TestCase
     {
         parent::setUp();
 
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_user_with_access_to_another_company_keeps_the_account_and_that_access(): void
@@ -115,6 +115,6 @@ class CompanyDeletionTest extends TestCase
 
     private function destroy(Company $company)
     {
-        return $this->actingAsMfa($this->owner)->delete(route('admin.companies.destroy', $company));
+        return $this->actingAs($this->owner)->delete(route('admin.companies.destroy', $company));
     }
 }

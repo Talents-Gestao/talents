@@ -42,8 +42,8 @@ class Nr1ExternalReviewRemovedTest extends TestCase
         $this->get('/revisao')->assertNotFound();
         $this->get('/revisao/documentos/1')->assertNotFound();
         $this->actingAs($admin)->get('/revisao')->assertNotFound();
-        $this->actingAsMfa($admin)->get('/admin/revisores-externos')->assertNotFound();
-        $this->actingAsMfa($admin)->post('/admin/revisores-externos', ['name' => 'X', 'email' => 'x@org.test'])->assertNotFound();
+        $this->actingAs($admin)->get('/admin/revisores-externos')->assertNotFound();
+        $this->actingAs($admin)->post('/admin/revisores-externos', ['name' => 'X', 'email' => 'x@org.test'])->assertNotFound();
         $this->actingAs($reviewer)->get('/revisao')->assertNotFound();
     }
 

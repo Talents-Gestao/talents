@@ -27,10 +27,10 @@ class PassegAdminModulesTest extends TestCase
 
     public function test_passeg_menu_has_only_nr1_and_talents_has_no_restriction(): void
     {
-        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
-        $talentsOwner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
+        $talentsOwner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($passegOwner)->get('/passeg/admin/companies')
+        $this->actingAs($passegOwner)->get('/passeg/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenant.menu', ['companies', 'nr1'])
@@ -41,7 +41,7 @@ class PassegAdminModulesTest extends TestCase
                 ->where('tenant.admin_routes_excluded', fn ($routes) => collect($routes)->contains('admin.companies.rhid-metrics'))
                 ->where('auth.user.admin_home_url', '/passeg/nr1/empresas'));
 
-        $this->actingAsMfa($talentsOwner)->get('/admin/companies')
+        $this->actingAs($talentsOwner)->get('/admin/companies')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('tenant.modules', null)
@@ -61,7 +61,7 @@ class PassegAdminModulesTest extends TestCase
         $this->assertStringEndsWith('/passeg/nr1/empresas', (string) $login->headers->get('Location'));
 
         $owner = $this->inPasseg(fn () => User::query()->where('email', 'dona@passeg.test')->firstOrFail());
-        $home = $this->actingAsMfa($owner)->get('/passeg/admin/dashboard');
+        $home = $this->actingAs($owner)->get('/passeg/admin/dashboard');
         $home->assertRedirect();
         $this->assertStringEndsWith('/passeg/nr1/empresas', (string) $home->headers->get('Location'));
     }
@@ -75,11 +75,11 @@ class PassegAdminModulesTest extends TestCase
     {
         Queue::fake();
         Company::query()->create(['name' => 'Cliente Talents', 'is_active' => true]);
-        $talentsOwner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $talentsOwner = User::factory()->talentsOwner()->create();
         $passegOwner = $this->inPasseg(function () {
             Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]);
 
-            return User::factory()->talentsOwner()->mfaVerified()->create();
+            return User::factory()->talentsOwner()->create();
         });
 
         $routes = collect(Route::getRoutes()->getRoutes())
@@ -96,7 +96,7 @@ class PassegAdminModulesTest extends TestCase
         foreach ($routes as $route) {
             $uri = '/'.ltrim($route->uri(), '/');
             $name = (string) $route->getName();
-            $passeg = $this->actingAsMfa($passegOwner)->get('/passeg'.$uri);
+            $passeg = $this->actingAs($passegOwner)->get('/passeg'.$uri);
 
             if (! $allowed($name)) {
                 $refused++;
@@ -122,7 +122,7 @@ class PassegAdminModulesTest extends TestCase
         // Talents: a restrição não toca em nada (nenhuma tela do admin vira 404 por ela).
         foreach ($routes as $route) {
             $uri = '/'.ltrim($route->uri(), '/');
-            $talents = $this->actingAsMfa($talentsOwner)->get($uri);
+            $talents = $this->actingAs($talentsOwner)->get($uri);
             if ($talents->getStatusCode() === 404) {
                 $problems[] = "{$uri}: 404 na Talents";
             }
@@ -137,7 +137,7 @@ class PassegAdminModulesTest extends TestCase
 
     public function test_modules_outside_the_list_are_refused_even_for_the_owner(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
         foreach ([
             '/passeg/admin/financeiro', '/passeg/admin/comercial/propostas', '/passeg/admin/feedbacks',
@@ -149,30 +149,30 @@ class PassegAdminModulesTest extends TestCase
             '/passeg/admin/colaboradores', '/passeg/admin/regulamento-interno', '/passeg/admin/plans',
             '/passeg/admin/methodology-templates',
         ] as $url) {
-            $this->actingAsMfa($owner)->get($url)->assertNotFound();
+            $this->actingAs($owner)->get($url)->assertNotFound();
         }
-        $this->actingAsMfa($owner)->post('/passeg/admin/frases-do-dia', ['text' => 'x'])->assertNotFound();
+        $this->actingAs($owner)->post('/passeg/admin/frases-do-dia', ['text' => 'x'])->assertNotFound();
         // Marca só pelo config: a tela de marca (e o envio dela) não existe no /passeg.
-        $this->actingAsMfa($owner)->post('/passeg/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertNotFound();
+        $this->actingAs($owner)->post('/passeg/admin/settings/marca', ['name' => 'X', 'primary_color' => '#000000'])->assertNotFound();
 
         $company = $this->inPasseg(fn () => Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]));
-        $this->actingAsMfa($owner)->get("/passeg/admin/companies/{$company->id}/rhid-metrics")->assertNotFound();
+        $this->actingAs($owner)->get("/passeg/admin/companies/{$company->id}/rhid-metrics")->assertNotFound();
 
         // Gestão das empresas e NR-1: abertos pelo fluxo do NR-1, sem item no menu.
         foreach (['/passeg/admin/companies', '/passeg/admin/companies/create', "/passeg/admin/companies/{$company->id}",
             "/passeg/admin/companies/{$company->id}/users", '/passeg/nr1/empresas'] as $url) {
-            $this->actingAsMfa($owner)->get($url)->assertOk();
+            $this->actingAs($owner)->get($url)->assertOk();
         }
     }
 
     public function test_company_page_in_passeg_has_no_shortcut_to_hidden_modules(): void
     {
         [$owner, $company] = $this->inPasseg(fn () => [
-            User::factory()->talentsOwner()->mfaVerified()->create(),
+            User::factory()->talentsOwner()->create(),
             Company::query()->create(['name' => 'Cliente PASSEG', 'is_active' => true]),
         ]);
 
-        $this->actingAsMfa($owner)->get('/passeg/admin/companies/'.$company->id)
+        $this->actingAs($owner)->get('/passeg/admin/companies/'.$company->id)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('dashboard.shortcuts', function ($shortcuts) {
                 $keys = collect($shortcuts)->pluck('key')->all();
@@ -188,14 +188,14 @@ class PassegAdminModulesTest extends TestCase
     public function test_nr1_panel_works_in_passeg_with_its_clients_and_brand(): void
     {
         [$owner, $company] = $this->inPasseg(fn () => [
-            User::factory()->talentsOwner()->mfaVerified()->create(),
+            User::factory()->talentsOwner()->create(),
             Company::query()->create(['name' => 'Cliente NR-1 PASSEG', 'is_active' => true]),
         ]);
         Company::query()->create(['name' => 'Cliente NR-1 Talents', 'is_active' => true]);
 
         // Seletor de empresas do NR-1: abre no /passeg, com a marca e o prefixo dele (as empresas chegam por prop
         // adiada; o isolamento delas entre inquilinos é coberto pelo TenantRecordIsolationTest).
-        $this->actingAsMfa($owner)->get('/passeg/nr1/empresas')
+        $this->actingAs($owner)->get('/passeg/nr1/empresas')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Nr1/Companies')
@@ -204,7 +204,7 @@ class PassegAdminModulesTest extends TestCase
                 ->where('nr1Shell.adminUrl', fn ($url) => str_starts_with((string) $url, '/passeg/nr1')));
 
         // Item «NR-1» do menu: /passeg/nr1 leva ao painel do próprio inquilino, nunca à Talents.
-        $entry = $this->actingAsMfa($owner)->get('/passeg/nr1');
+        $entry = $this->actingAs($owner)->get('/passeg/nr1');
         $this->assertContains($entry->getStatusCode(), [200, 302]);
         if ($entry->isRedirect()) {
             $this->assertStringContainsString('/passeg/nr1', (string) $entry->headers->get('Location'));
@@ -214,12 +214,12 @@ class PassegAdminModulesTest extends TestCase
 
     public function test_ziggy_base_url_of_the_page_carries_the_tenant_prefix(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
         // O route() dos templates parte desta URL base (resources/js/utils/tenantPath.js, ziggyBasePath). O Ziggy só
         // imprime a configuração completa na primeira página do processo: zera a marca para a suíte em lote.
         BladeRouteGenerator::$generated = false;
-        $html = (string) $this->actingAsMfa($owner)->get('/passeg/admin/companies')->getContent();
+        $html = (string) $this->actingAs($owner)->get('/passeg/admin/companies')->getContent();
         $this->assertMatchesRegularExpression('#Ziggy={"url":"[^"]*passeg"#', str_replace('\/', '/', $html));
     }
 }

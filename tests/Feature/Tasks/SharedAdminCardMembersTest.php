@@ -31,7 +31,7 @@ class SharedAdminCardMembersTest extends TestCase
     {
         parent::setUp();
         Notification::fake();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
         $this->first = Company::query()->create(['name' => 'Alfa', 'is_active' => true]);
         $this->second = Company::query()->create(['name' => 'Beta', 'is_active' => true]);
         // users.company_id fica em «Alfa» (a primeira).
@@ -96,7 +96,7 @@ class SharedAdminCardMembersTest extends TestCase
     /** @param list<int> $ids */
     private function updateMembers(TaskCard $card, array $ids): void
     {
-        $this->actingAsMfa($this->owner)->patch(route('admin.tarefas.cards.update', $card), ['member_ids' => $ids])
+        $this->actingAs($this->owner)->patch(route('admin.tarefas.cards.update', $card), ['member_ids' => $ids])
             ->assertSessionHasNoErrors();
     }
 }

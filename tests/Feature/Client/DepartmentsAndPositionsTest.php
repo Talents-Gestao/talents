@@ -41,23 +41,23 @@ class DepartmentsAndPositionsTest extends TestCase
             [$admin, $item] = $within(function () use ($model) {
                 $company = Company::query()->create(['name' => 'Empresa '.uniqid(), 'is_active' => true]);
                 $this->subscribeCompanyToNr1($company);
-                $admin = User::factory()->companyAdmin($company->id)->mfaVerified()->create(['company_id' => $company->id]);
+                $admin = User::factory()->companyAdmin($company->id)->create(['company_id' => $company->id]);
 
                 return [$admin, $model::query()->create(['company_id' => $company->id, 'name' => 'Original'])];
             });
 
-            $this->actingAsMfa($admin)->get("{$prefix}/client/{$path}/create")
+            $this->actingAs($admin)->get("{$prefix}/client/{$path}/create")
                 ->assertRedirect(url("{$prefix}/client/{$path}"));
 
-            $this->actingAsMfa($admin)->get("{$prefix}/client/{$path}/{$item->id}/edit")
+            $this->actingAs($admin)->get("{$prefix}/client/{$path}/{$item->id}/edit")
                 ->assertRedirect(url("{$prefix}/client/{$path}?editar={$item->id}"));
 
-            $this->actingAsMfa($admin)->get("{$prefix}/client/{$path}?editar={$item->id}")
+            $this->actingAs($admin)->get("{$prefix}/client/{$path}?editar={$item->id}")
                 ->assertOk()
                 ->assertInertia(fn (Assert $inertia) => $inertia->component($page)->where('editingId', $item->id));
 
-            $this->actingAsMfa($admin)->post("{$prefix}/client/{$path}", ['name' => 'Novo'])->assertRedirect();
-            $this->actingAsMfa($admin)->put("{$prefix}/client/{$path}/{$item->id}", ['name' => 'Renomeado'])->assertRedirect();
+            $this->actingAs($admin)->post("{$prefix}/client/{$path}", ['name' => 'Novo'])->assertRedirect();
+            $this->actingAs($admin)->put("{$prefix}/client/{$path}/{$item->id}", ['name' => 'Renomeado'])->assertRedirect();
 
             $within(function () use ($model, $item) {
                 $this->assertSame('Renomeado', $model::query()->findOrFail($item->id)->name);
@@ -72,11 +72,11 @@ class DepartmentsAndPositionsTest extends TestCase
         $company = Company::query()->create(['name' => 'Empresa A', 'is_active' => true]);
         $this->subscribeCompanyToNr1($company);
         $other = Company::query()->create(['name' => 'Empresa B', 'is_active' => true]);
-        $admin = User::factory()->companyAdmin($company->id)->mfaVerified()->create(['company_id' => $company->id]);
+        $admin = User::factory()->companyAdmin($company->id)->create(['company_id' => $company->id]);
         $foreign = $model::query()->create(['company_id' => $other->id, 'name' => 'Alheio']);
 
-        $this->actingAsMfa($admin)->get("/client/{$path}/{$foreign->id}/edit")->assertForbidden();
-        $this->actingAsMfa($admin)->put("/client/{$path}/{$foreign->id}", ['name' => 'X'])->assertForbidden();
+        $this->actingAs($admin)->get("/client/{$path}/{$foreign->id}/edit")->assertForbidden();
+        $this->actingAs($admin)->put("/client/{$path}/{$foreign->id}", ['name' => 'X'])->assertForbidden();
         $this->assertSame('Alheio', $foreign->fresh()->name);
     }
 }

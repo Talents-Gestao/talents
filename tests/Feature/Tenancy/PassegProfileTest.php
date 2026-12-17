@@ -16,14 +16,14 @@ class PassegProfileTest extends TestCase
 
     private function passegOwner(): User
     {
-        return $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        return $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
     }
 
     public function test_passeg_profile_opens_inside_the_tenant_with_its_brand_and_modules(): void
     {
         $owner = $this->passegOwner();
 
-        $this->actingAsMfa($owner)->get('/passeg/profile')
+        $this->actingAs($owner)->get('/passeg/profile')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Profile/Edit')
@@ -38,12 +38,12 @@ class PassegProfileTest extends TestCase
     {
         $owner = $this->passegOwner();
 
-        $this->actingAsMfa($owner)->from('/passeg/profile')
+        $this->actingAs($owner)->from('/passeg/profile')
             ->patch('/passeg/profile', ['name' => 'Novo Nome', 'email' => $owner->email])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/passeg/profile');
 
-        $this->actingAsMfa($owner)->from('/passeg/profile')
+        $this->actingAs($owner)->from('/passeg/profile')
             ->put('/passeg/password', [
                 'current_password' => 'password',
                 'password' => 'nova-senha-123',
@@ -63,9 +63,9 @@ class PassegProfileTest extends TestCase
 
     public function test_talents_profile_is_unchanged(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($owner)->get('/profile')
+        $this->actingAs($owner)->get('/profile')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Profile/Edit')

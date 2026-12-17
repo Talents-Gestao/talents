@@ -35,14 +35,14 @@ class InvitationMailFailureTest extends TestCase
                 throw new TransportException(self::TECHNICAL);
             }
         });
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_company_creation_with_mail_failure_shows_a_friendly_message_and_leaves_no_token(): void
     {
         $this->failMail = true;
 
-        $response = $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
+        $response = $this->actingAs($this->owner)->post(route('admin.companies.store'), [
             'name' => 'Nova', 'contact_email' => 'contato@nova.test', 'is_active' => true, 'modules' => ['nr1' => true],
         ]);
 
@@ -62,7 +62,7 @@ class InvitationMailFailureTest extends TestCase
         ]);
         $this->failMail = true;
 
-        $this->actingAsMfa($this->owner)->post(route('admin.landing-interest.convert', $lead))
+        $this->actingAs($this->owner)->post(route('admin.landing-interest.convert', $lead))
             ->assertSessionHas('success', 'Lead convertido: empresa «Empresa Lead» criada. O e-mail de convite não pôde ser enviado; reenvie em Acessos da empresa.');
         $this->assertNoTechnicalDetail();
         $this->assertDatabaseCount('password_reset_tokens', 0);
@@ -70,14 +70,14 @@ class InvitationMailFailureTest extends TestCase
 
     public function test_resend_with_mail_failure_shows_a_friendly_message_and_leaves_no_token(): void
     {
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
+        $this->actingAs($this->owner)->post(route('admin.companies.store'), [
             'name' => 'Nova', 'contact_email' => 'contato@nova.test', 'is_active' => true, 'modules' => ['nr1' => true],
         ]);
         $company = Company::query()->where('name', 'Nova')->firstOrFail();
         $this->assertDatabaseCount('password_reset_tokens', 1);
         $this->failMail = true;
 
-        $this->actingAsMfa($this->owner)->from(route('admin.companies.show', $company))
+        $this->actingAs($this->owner)->from(route('admin.companies.show', $company))
             ->post(route('admin.companies.resend-invitation', $company))
             ->assertRedirect(route('admin.companies.show', $company))
             ->assertSessionHas('error', 'Não foi possível reenviar o convite agora. Verifique o SMTP em Configurações e tente de novo.')

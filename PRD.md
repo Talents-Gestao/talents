@@ -110,7 +110,7 @@ A **Talents Gestão de Pessoas** é uma consultoria estratégica em gestão de p
 | Superfície | Prefixo | Quem usa | Layout |
 |------------|---------|----------|--------|
 | Landing e páginas institucionais | `/`, `/para-empresas` … | Público | `Landing/LandingLayout` |
-| Autenticação e conta | `/login`, `/entrar/{slug}`, `/mfa/*`, `/profile` | Todos os perfis com login | `GuestLayout` / `AuthenticatedLayout` |
+| Autenticação e conta | `/login`, `/entrar/{slug}`, `/profile` | Todos os perfis com login | `GuestLayout` / `AuthenticatedLayout` |
 | Admin Talents | `/admin/*` | `super_admin` | `AdminLayout` |
 | Portal da empresa | `/client/*` | `company_admin`, `company_user` | `ClientLayout` (com marca da empresa) |
 | Painel NR-1 | `/nr1/*` | Talents, Empresa, Comercial, colaborador (jornada) | dentro do layout padrão: `AdminLayout` (Talents, Comercial) ou `ClientLayout` (Empresa), com a moldura `Nr1Frame`; a jornada do colaborador usa só a moldura mínima, sem login |
@@ -214,7 +214,7 @@ A matriz é editada em **Configuração → Equipe**, por usuário, com o compon
 | `nr1_dados_brutos` | Pesquisas NR-1 · Dados brutos (interno) | Exportação CSV linha a linha, sempre auditada |
 | `nr1_oportunidades` | Comercial · Oportunidades NR-1 (agregado) | Fila comercial NR-1 e perfil Comercial do painel NR-1 |
 | `settings` | Configuração · Geral e Frases do dia | IA (Mia), SMTP, Sólides, IA de Feedbacks; cartas da frase do dia (`/admin/frases-do-dia`) |
-| `equipe` | Configuração · Equipe | Usuários admin, matriz, reset de MFA |
+| `equipe` | Configuração · Equipe | Usuários admin, matriz |
 | `empresa_talents` | Configuração · Empresa Talents | Dados da própria consultoria |
 | `ferias` | Férias | Férias por empresa selecionada |
 
@@ -295,13 +295,13 @@ Decisão da gestão de 07/12/2026 (banco único decidido em 08/12/2026): a **PAS
 - **Links do admin sempre com o prefixo** (correção de 09/12/2026). O `@routes` declara `const Ziggy`, que não vira `globalThis.Ziggy`; a leitura só de `globalThis` perdia o prefixo em todo `route()` dos templates e, no `/passeg`, «Clientes» abria `/admin/companies` da Talents e caía no login de lá. `currentZiggyConfig()` (`resources/js/utils/tenantPath.js`) segue a mesma ordem do Ziggy. Testes: `tests/JavaScript/tenantPath.test.mjs` e `PassegAdminModulesTest` (rotas fora dos módulos com 404, redirects com o prefixo, nenhum autenticado mandado ao login, Talents sem 404).
 - **Mesmas telas e rotas, com prefixo.** `/passeg/login`, `/passeg/admin/...`, `/passeg/client/...`, `/passeg/nr1/...`, `/passeg/entrar/{slug}` e as páginas públicas por token. O prefixo da URL define o inquilino e a busca do token passa pelo filtro: token de um lado aberto no prefixo do outro dá 404. A landing e os leads existem só na Talents: `/passeg` (com ou sem barra) leva ao painel, que leva ao login da PASSEG quando não há sessão (resolvido no `IdentifyTenant`, antes do roteador, porque com `route:cache` a raiz do prefixo não casava com a rota «/» e dava 405). Códigos sem view própria do Laravel (ex.: 405) usam as views de reserva `errors/4xx` e `errors/5xx`, nunca a página genérica do Symfony.
 - **Fila e agendamentos.** Todo job leva o inquilino no payload e o worker troca o contexto antes de executar (filtro de dados, marca, SMTP, disco); job sem inquilino ou com inquilino desconhecido falha, em vez de rodar na Talents. O scheduler roda cada comando em cada inquilino (`tenants:run`).
-- **Contas separadas.** Usuários, senhas, MFA e convites são por inquilino (`users.tenant_key`; tokens de senha com chave `tenant_key` + e-mail): o mesmo e-mail pode ter uma conta em cada lado, com senhas diferentes, e a conta de um lado não entra no outro (o login consulta sob o filtro e `EnsureUserBelongsToTenant` invalida a sessão de usuário de outro inquilino). Perfis iguais aos da Talents: Owner do inquilino (acesso total e Equipe) e Usuários pela matriz; Administrador da empresa e Usuário no portal dos clientes dele. O primeiro Owner sai da sincronização dos Acessos da empresa PASSEG (abaixo); o comando `tenants:create-owner` continua disponível, mas não é passo de implantação.
+- **Contas separadas.** Usuários, senhas e convites são por inquilino (`users.tenant_key`; tokens de senha com chave `tenant_key` + e-mail): o mesmo e-mail pode ter uma conta em cada lado, com senhas diferentes, e a conta de um lado não entra no outro (o login consulta sob o filtro e `EnsureUserBelongsToTenant` invalida a sessão de usuário de outro inquilino). Perfis iguais aos da Talents: Owner do inquilino (acesso total e Equipe) e Usuários pela matriz; Administrador da empresa e Usuário no portal dos clientes dele. O primeiro Owner sai da sincronização dos Acessos da empresa PASSEG (abaixo); o comando `tenants:create-owner` continua disponível, mas não é passo de implantação.
 - **A Talents opera os clientes da PASSEG, com autonomia total e de mão única** (decisão da gestão, 15/12/2026; leitura e escrita desde 16/12/2026). A equipe interna da Talents vê e age sobre todos os dados dos clientes da PASSEG em todo o sistema, como faz com os próprios; a PASSEG não vê nada da Talents. Inquilinos lidos em `App\Tenancy\CrossTenantReader::READS` (`talents` lê `passeg`; a PASSEG não lê ninguém). **Troca de contexto central, só dos DADOS** (`App\Tenancy\RecordTenantContext`): o middleware `ActAsRecordTenant` (antes do `SubstituteBindings`) reconhece o registro da PASSEG pelos parâmetros da rota (empresa, campanha, setor… em qualquer modelo com `BelongsToTenant`), pela empresa ou campanha do painel NR-1 (`?empresa=`, `?campanha=` ou a empresa em foco na sessão) ou pelo campo «Cliente de: PASSEG» da Nova empresa, e resolve os parâmetros no inquilino da PASSEG; o `RecordTenantControllerDispatcher` executa a ação e monta a resposta em `TenantManager::runData`: filtro de `tenant_key`, chave de criptografia, disco, cache, catálogos, SMTP («PASSEG - NR-1») e fila da PASSEG. Login, sessão, cookie, permissões (as do usuário da Talents), marca, menu e notificações continuam da Talents (`HandleInertiaRequests` avalia a moldura na Talents); links e redirecionamentos das telas internas ficam na raiz da Talents (`TenantAwareUrlGenerator`), e links públicos e de e-mail (convite, pesquisa, portal) são da PASSEG. O escopo de inquilino nunca é desligado. **Autoria:** o que a Talents grava com o próprio id numa coluna de usuário (FK para `users`, `user_id`, `*_by`) fica com o usuário-sistema «Equipe Talents» do inquilino da PASSEG (`App\Tenancy\TenantAuthorship`: inativo, sem vínculo nem login, e-mail `equipe-talents@sistema.invalid`), e as telas do `/passeg` mostram «Equipe Talents». **Auditoria:** toda ação de escrita fica em `tenant_cross_actions`, no inquilino da PASSEG (usuário da Talents em texto, método, rota, caminho, status e data). Só a equipe interna da Talents (super admin) entra nesse modo, com as mesmas permissões de módulo que tem na Talents; usuário de empresa cliente nunca vê outra empresa. Telas: lista de Clientes misturada (filtro «Origem: Todas / Talents / PASSEG», selo e cor por origem; mesma ficha, edição, acessos, convites e exclusão), «Nova empresa» com «Cliente de: Talents / PASSEG» (na PASSEG, só o NR-1), escolha de empresa do NR-1 e «Criar nova pesquisa» misturadas (a campanha de empresa da PASSEG nasce na PASSEG, com os modelos e setores dela e a mesma regra de setor obrigatório), e o painel NR-1 completo (campanhas, resultados, parecer, documentos, plano), com o mesmo gate de publicação e o mesmo anonimato e mínimo por grupo (`Nr1GroupPrivacy`). Com dados da PASSEG em uso, a moldura mostra a linha verde «Cliente da PASSEG: dados gravados no sistema da PASSEG». Os endereços antigos `admin.companies.foreign.show` e `nr1.foreign.show` só redirecionam. Equipe, SMTP e marca da PASSEG continuam geridos no `/passeg`. Cor por origem (tokens `--ui-origin-talents` roxo `#542168` e `--ui-origin-passeg` verde `#93C983` com texto `#1B2A4A`) depende só do inquilino dono do cadastro ou da marcação «Cliente PASSEG», nunca do nome nem da marca da empresa: a empresa «PASSEG Segurança e Medicina do Trabalho» é cliente da Talents e fica roxa. Os chips de status (Em edição, Ativa, Modelo anterior, Publicada) mantêm as próprias cores.
 - **Marcação visual «Cliente PASSEG»** (só organização interna da equipe da Talents). Coluna booleana `companies.is_passeg_client` (padrão falso, sem migração de dados), marcada na edição da empresa no admin da Talents (`PassegMark::visibleTo`: só a equipe interna da Talents vê e altera). A cor e o selo vêm **só** dela: marcada = verde (`--ui-origin-passeg`, texto `--ui-origin-passeg-ink`) com o selo «PASSEG»; não marcada = roxo da Talents; os cadastros criados no /passeg (leitura cruzada acima) são PASSEG **por origem**: aparecem misturados às empresas da Talents, sempre em verde com o selo «PASSEG», sem depender do checkbox, que não existe para eles (a ficha deles é somente leitura). O filtro «PASSEG» inclui os dois casos. A PASSEG nunca vê empresa da Talents, marcada ou não. Aparece na lista de Clientes (com filtro Origem e legenda), no detalhe da empresa, em NR-1 «Escolha a empresa» (faixa, avatar, filtro), no modal «Criar nova pesquisa» e no cabeçalho do painel NR-1 (avatar e selo). Não altera acesso, módulos, isolamento entre inquilinos, logins, e-mails, campanhas, links públicos, o portal da empresa nem o /passeg, onde a marcação não aparece. Sem auditoria própria (a edição de empresa não tem trilha de auditoria hoje).
 - **A PASSEG continua cliente da Talents.** O cadastro da PASSEG como empresa cliente da Talents (`/entrar/passeg`, NR-1 dela) fica intacto e não se mistura com o inquilino.
 - **Acesso da empresa PASSEG vira login no inquilino passeg** (decisão de 08/12/2026). A empresa cliente vinculada ao inquilino é achada pelo CNPJ em `config/tenants.php` (`client_company_cnpj`, padrão `14.281.966/0001-59`, a empresa PASSEG de Clientes em produção; `PASSEG_COMPANY_CNPJ` só sobrescreve; comparado só pelos dígitos com o CNPJ cadastrado na empresa; vazio = nenhuma empresa vinculada, nada é provisionado), nunca pelo nome. O fluxo é **invisível** (decisão de 09/12/2026): a tela de Acessos da empresa vinculada é idêntica à de qualquer outra empresa (sem aviso, coluna, botão ou mensagem que mencione o sistema PASSEG; a mensagem de criação é só «Acesso criado. Enviamos o e-mail para definir a senha para {e-mail}.»). Por baixo, em `/admin` (Clientes › PASSEG › Acessos): **criar** um Acesso cria, logo depois de salvá-lo, um usuário no inquilino passeg com o mesmo nome e e-mail e envia o convite de lá (e-mail separado, assunto «Convite — equipe administrativa PASSEG», marca e link `/passeg/...`); **editar** atualiza nome, e-mail e perfil; **desativar** ou **excluir** desativa o login (conta e vínculo, sem apagar dados); **reativar** reativa. Perfil pelo papel do Acesso: **Administrador da empresa** = **Owner** da PASSEG (pode haver mais de um), **Usuário da empresa** = membro da Equipe **sem permissões** (o Owner da PASSEG concede na Equipe). A senha é separada: o usuário da PASSEG nasce com senha aleatória (hash nunca é copiado; a senha da Talents não entra no `/passeg`). Usuário criado direto no `/passeg` nunca é alterado: se o e-mail já pertence a um deles, o Acesso da Talents é salvo normalmente e o login não é criado. **Falhas não aparecem na tela:** vão para o log e para a auditoria (`failed`, sem repetir a mesma falha seguida); o Acesso da Talents nunca é desfeito por elas. **Rotina `tenants:provision-accesses`** (scheduler, a cada 10 minutos, só no inquilino padrão, idempotente): percorre os Acessos ativos da empresa vinculada e cria o login dos que ainda não têm (inclusive os anteriores à funcionalidade e os que falharam), acerta nome, e-mail, ativo e perfil, e envia o convite que nunca saiu; não reenvia para quem já tem convite pendente ou senha definida. Nada exige comando manual no servidor. Só o `/admin` provisiona (o portal da empresa, em `/client/users`, não). Toda escrita entre inquilinos fica em `App\Tenancy\TenantAccessProvisioner` (vínculo `users.provisioned_from_user_id`, sem chave estrangeira), com auditoria em `tenant_access_audit_logs` (`provisioned`, `updated`, `deactivated`, `reactivated`, `failed`; `owner_changed` e `invitation_resent` só no histórico).
 - **Configurações próprias.** SMTP e remetente, chaves de IA e Whisper, Sólides e meta do painel têm uma linha por inquilino (`tenant_key` único nessas tabelas), na Configuração · Geral do Owner dele. Inquilino sem SMTP próprio envia pelo SMTP salvo no painel da Talents (`TenantMailFallback`, só leitura), com o nome de remetente de `tenants.{chave}.mail.from_name` (PASSEG: «PASSEG - NR-1», em todos os e-mails dela) ou, sem ele, o nome da marca; o endereço é o de `tenants.{chave}.mail.from_address`, se configurado, ou o do SMTP da Talents; sem SMTP na Talents também, vale o `MAIL_*` do `.env`. Em produção, se o driver efetivo for `log` ou `array`, «Reenviar convite» da empresa mostra erro e não gera token. Sem IA configurada, a IA fica sem chave do lado dele. `tenants:check-consistency` confere que nenhum registro aponta para um pai de outro inquilino.
-- **Marca.** Nome PASSEG, cores `#1B2A4A` (principal) e `#93C983` (secundária) em todas as telas do inquilino, nos e-mails (layout, componentes e os e-mails de convite, MFA, avisos NR-1, avaliação, contratação e assinatura) e nos PDFs (questionário, laudo e documentos NR-1, panorama, resumo executivo, plano de ação, proposta, contrato, dossiê, desligamento, feedback, encaminhamento): nome, logo, cores derivadas da principal (`TenantBrand::palette`/`documentColors`, contraste AA), rodapé com a razão social e links `/passeg/...`; telefone/WhatsApp, endereço e slogan da Talents não saem no inquilino. **Logo:** o enviado pelo Owner na tela de marca (só em inquilino com Configuração; na PASSEG, não); senão o padrão do config (`brand.logo` = `public/brands/passeg/logo.png`, o logo real da PASSEG, que vale só se o arquivo existir); sem nenhum, e-mails e PDFs mostram o nome em texto e a barra lateral a inicial em quadrado na cor da marca. Na barra lateral (admin e portal do inquilino, inclusive o menu do celular), o logo ocupa o mesmo bloco de 40 px de altura do logo da Talents, contido na largura útil (sem cortar nem esticar, `alt` com o nome da marca). Recolhida, a barra usa `brand.icon` (`public/brands/passeg/icon.png`, versão quadrada, opcional; prop `tenant.icon_url`, nula com logo enviado) e, sem ele, o logo inteiro contido na área do ícone.
+- **Marca.** Nome PASSEG, cores `#1B2A4A` (principal) e `#93C983` (secundária) em todas as telas do inquilino, nos e-mails (layout, componentes e os e-mails de convite, avisos NR-1, avaliação, contratação e assinatura) e nos PDFs (questionário, laudo e documentos NR-1, panorama, resumo executivo, plano de ação, proposta, contrato, dossiê, desligamento, feedback, encaminhamento): nome, logo, cores derivadas da principal (`TenantBrand::palette`/`documentColors`, contraste AA), rodapé com a razão social e links `/passeg/...`; telefone/WhatsApp, endereço e slogan da Talents não saem no inquilino. **Logo:** o enviado pelo Owner na tela de marca (só em inquilino com Configuração; na PASSEG, não); senão o padrão do config (`brand.logo` = `public/brands/passeg/logo.png`, o logo real da PASSEG, que vale só se o arquivo existir); sem nenhum, e-mails e PDFs mostram o nome em texto e a barra lateral a inicial em quadrado na cor da marca. Na barra lateral (admin e portal do inquilino, inclusive o menu do celular), o logo ocupa o mesmo bloco de 40 px de altura do logo da Talents, contido na largura útil (sem cortar nem esticar, `alt` com o nome da marca). Recolhida, a barra usa `brand.icon` (`public/brands/passeg/icon.png`, versão quadrada, opcional; prop `tenant.icon_url`, nula com logo enviado) e, sem ele, o logo inteiro contido na área do ícone.
 - **Paleta por inquilino** (09/12/2026). Toda cor de marca da interface vem de tokens: o bloco «brand-palette» de `resources/css/tokens.css` é o único lugar com os tons (`--brand-{rrggbb}`, um por tom da Talents, com o valor exato dele), além da escala `--talents-*`/`--primary*` e dos papéis `--brand-hero` (gradiente do banner), `--brand-focus`, `--brand-accent` (secundária) e `--brand-on-primary`. Na Talents nada muda; no inquilino, `App\Support\BrandPalette` converte cada tom para a matiz da cor principal dele (mesma posição de claro/escuro, saturação proporcional) e `BrandTheme::rootCss` injeta tudo no `<style id="brand-theme">` do `<head>` (servidor, sem piscar o roxo). A cor principal vem do config (PASSEG `#1B2A4A`, verde de apoio `#93C983`, ambos amostrados do logo) e, na PASSEG, muda só no config (a tela de marca existe só em inquilino com Configuração). Uso: Tailwind `bg-brand-632a7e` (a lista sai do próprio `tokens.css`), CSS `rgb(var(--brand-632a7e))`, JS `brandColor('632a7e')` (gráficos), PDFs e e-mails `$tenantBrand['doc']['632a7e']`. O painel NR-1 (`nr1-shell*.css`, `nr1-theme.css`, `Nr1Button`) e o banner «NR-1 · Escolha a empresa» usam os tokens. Ficam fixos, por regra: cores semânticas (sucesso, alerta, erro), faixas de risco do NR-1, cores de dados com significado (dimensões, grupos e escala do NR-1, paletas categóricas de gráficos, avatares, categorias do calendário, cor escolhida pelo usuário na tarefa), a landing pública, os modelos jurídicos de contrato e a paleta de e-mail da Talents em `TenantBrand`. `BrandPaletteRulesTest` falha com roxo da Talents fixo fora de `tokens.css` e da lista de exceções, com token usado e não declarado, e confere a injeção no `/passeg` e na Talents e os PDFs do `/passeg`. PDFs já emitidos não mudam.
 - **Tela de marca** (Configuração · Geral → aba «Marca», só do Owner de inquilino com Configuração em `allowed_modules`; não existe na Talents nem, desde 09/12/2026, na PASSEG, e a rota `POST /admin/settings/marca` devolve 404 nas duas): nome, razão social, cores principal e secundária, logo (PNG/JPG até 2 MB, para fundo claro; enviar, trocar ou remover), site, e-mail de contato, **nome do remetente** e **e-mail de resposta**. Campo vazio usa o padrão de `config/tenants.php`. Grava em `tenant_brand_settings` (uma linha por inquilino); a Talents nunca lê essa tabela. Remetente no inquilino: nome da marca → nome do SMTP do painel → `tenants.{chave}.mail.from_name` → nome do remetente da marca (este prevalece); o endereço de envio é o do SMTP (ou o do `.env`). A Talents não muda: o remetente dela segue o SMTP do painel.
 - **Catálogos** (planos, templates NR-1 e versões de instrumento, formulários de metodologia, modelos de feedback e de entrevista, calendário estratégico global, produtos, modelos de contrato e processos comerciais, modelos de tarefas, vídeos de orientação NR-1, formas de pagamento, frases do dia e os vínculos fator NR-1 → serviço, estes sem dono comercial e sem revisão): nascem como cópia dos da Talents pelo comando `tenants:copy-catalogs passeg` (lista e ordem em `App\Tenancy\TenantCatalogs`) e depois são independentes. No banco único a cópia grava linhas novas com `tenant_key` do destino e ids novos (filhos com os ids traduzidos), numa transação; só lê linhas da Talents e só grava linhas do inquilino. Tabela que já tem linhas no destino é pulada com os filhos, e as casadas pela chave natural (formas de pagamento, frases do dia) só recebem o que falta: rodar de novo não duplica. Módulos e versões de método são globais e não são copiados (o plano copiado aponta para os mesmos módulos). Autoria e vínculos com empresa/usuário da Talents ficam nulos; modelos de empresa (feedback, eventos de calendário da empresa) não são copiados; os arquivos (modelo de contrato, processos, anexos, vídeos) vão para o disco do inquilino. `--dry-run` só mostra o que seria copiado. **Cópia automática do NR-1** (09/12/2026): a rotina agendada `tenants:provision-accesses` (a cada 10 min, na Talents) copia sozinha, uma vez por inquilino, os catálogos do NR-1 (`TenantCatalogCopier::AUTOMATIC_TABLES`: planos com os módulos, modelos e instrumentos de pesquisa NR-1 com seções, perguntas e versões, vídeos de orientação e regras fator NR-1 → serviço), com as mesmas regras do comando, e garante um plano ativo com o módulo NR-1 (sem nenhum entre os copiados, cria o plano «NR-1» só com ele). Nunca copia cliente, venda, financeiro nem Acesso. Registra na auditoria (`tenant_access_audit_logs`, ação `catalogs_copied`, com o resumo por tabela e o plano NR-1), que também marca que já foi feito; falha fica no log e como `failed` e a próxima rodada tenta de novo. Os demais catálogos (feedback, entrevistas, tarefas, comercial etc.) continuam só pelo comando. Antes da cópia, a PASSEG não tem catálogo nenhum (as migrations semeiam só a Talents).
@@ -321,23 +321,18 @@ Decisão da gestão de 07/12/2026 (banco único decidido em 08/12/2026): a **PAS
 | `GET /workspaces/selecionar` | `Auth/SelectWorkspace` | Escolha do ambiente |
 | `GET /verify-email` | `Auth/VerifyEmail` | Verificação de e-mail |
 | `GET /confirm-password` | `Auth/ConfirmPassword` | Reconfirma a senha para ações sensíveis |
-| `GET /mfa/inscricao` | `Auth/Mfa/Enroll` | Ativa a verificação em duas etapas (QR + código) |
-| `GET /mfa/codigos` | `Auth/Mfa/RecoveryCodes` | Mostra os códigos de recuperação uma vez |
-| `GET /mfa/desafio` | `Auth/Mfa/Challenge` | Pede o código TOTP ou de recuperação |
-| `GET /mfa` | `Auth/Mfa/Settings` | Gestão do MFA da própria conta |
 | `GET /profile` | `Profile/Edit` | Nome, e-mail, senha e exclusão da conta |
 
 O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas não é usado: o acesso é sempre por convite.
 
-**Visual das telas de autenticação.** Nos demais inquilinos (ex.: `/passeg`) o mesmo layout usa as cores e o logo do inquilino: constelação na cor secundária, logo estático no palco (com halo leve no campo de senha), sem borboleta, frases, link nem voo; ícone da aba, descrição e Open Graph também são os dele, sem o manifest PWA da Talents. Na Talents: `Auth/Login` usa o `AuthStageLayout`, na identidade da landing: tela dividida a partir de 1024 px (palco roxo com constelação que reage ao cursor, borboleta que se monta, frases já existentes na landing e o link «Conhecer a Talents», ausente no portal da empresa) e, abaixo disso, faixa superior de 35% da altura. No campo de senha o palco entra em modo foco (constelação mais apagada e lenta, afastada da marca, com um halo que pulsa atrás dela); cada tecla faz uma luz percorrer um trecho das asas (ao apagar, no sentido inverso), sem usar o que foi digitado; a borboleta é o path original e não se deforma. Com movimento reduzido a constelação só fica mais apagada; no `/passeg` não há luzes, só o escurecimento e o halo atrás do logo. Saudação pelo horário do navegador, rótulos flutuantes, aviso de Caps Lock, resposta visual a erro e, no sucesso, a borboleta voa durante a troca de página (View Transitions, sem atrasar o redirecionamento). Com movimento reduzido não há animação; sem canvas ou sem o arquivo da borboleta ficam o fundo e o logo. O desenho da borboleta é `public/brands/talents/borboleta.svg`, usado também pela landing. `Auth/ForgotPassword`, `Auth/ResetPassword` (também o convite), `Auth/ConfirmPassword` e `Auth/VerifyEmail` usam o mesmo layout e o mesmo palco, sem o voo de saída. MFA, escolha de workspace, cadastro e a assinatura pública de feedback continuam no `GuestLayout`.
+**Visual das telas de autenticação.** Nos demais inquilinos (ex.: `/passeg`) o mesmo layout usa as cores e o logo do inquilino: constelação na cor secundária, logo estático no palco (com halo leve no campo de senha), sem borboleta, frases, link nem voo; ícone da aba, descrição e Open Graph também são os dele, sem o manifest PWA da Talents. Na Talents: `Auth/Login` usa o `AuthStageLayout`, na identidade da landing: tela dividida a partir de 1024 px (palco roxo com constelação que reage ao cursor, borboleta que se monta, frases já existentes na landing e o link «Conhecer a Talents», ausente no portal da empresa) e, abaixo disso, faixa superior de 35% da altura. No campo de senha o palco entra em modo foco (constelação mais apagada e lenta, afastada da marca, com um halo que pulsa atrás dela); cada tecla faz uma luz percorrer um trecho das asas (ao apagar, no sentido inverso), sem usar o que foi digitado; a borboleta é o path original e não se deforma. Com movimento reduzido a constelação só fica mais apagada; no `/passeg` não há luzes, só o escurecimento e o halo atrás do logo. Saudação pelo horário do navegador, rótulos flutuantes, aviso de Caps Lock, resposta visual a erro e, no sucesso, a borboleta voa durante a troca de página (View Transitions, sem atrasar o redirecionamento). Com movimento reduzido não há animação; sem canvas ou sem o arquivo da borboleta ficam o fundo e o logo. O desenho da borboleta é `public/brands/talents/borboleta.svg`, usado também pela landing. `Auth/ForgotPassword`, `Auth/ResetPassword` (também o convite), `Auth/ConfirmPassword` e `Auth/VerifyEmail` usam o mesmo layout e o mesmo palco, sem o voo de saída. Escolha de workspace, cadastro e a assinatura pública de feedback continuam no `GuestLayout`.
 
 ### 3.2 Fluxo de login
 
 1. Usuário informa e-mail e senha.
 2. `LoginRequest` limita a **5 tentativas** por chave (e-mail + IP); depois mostra o tempo de espera.
 3. Usuário inativo ou sem workspace ativo é recusado.
-4. Com MFA exigido para o perfil (3.5), segue para `/mfa/desafio` ou `/mfa/inscricao`.
-5. `WorkspaceManager::redirectAfterLogin` decide o destino (2.2).
+4. `WorkspaceManager::redirectAfterLogin` decide o destino (2.2). Não há etapa de código (3.5).
 
 ### 3.3 Convite e definição de senha
 
@@ -354,23 +349,11 @@ O cadastro público (`Auth/Register`) existe no código herdado do Breeze, mas n
 - Após expirar, o login mostra «Sessão expirada».
 - `POST /logout` encerra só a sessão do inquilino da requisição (cookie e token CSRF dele); o portal da empresa volta para o login com marca; no `/passeg` volta para `/passeg/login`; a Talents, para a raiz. O `route()` do navegador mantém o prefixo do inquilino (`ziggyRelative`/`tenantPath`), senão o POST ia ao `/logout` do outro lado e dava 419.
 
-### 3.5 Verificação em duas etapas (MFA, TOTP)
+### 3.5 Verificação em duas etapas (removida em 17/12/2026)
 
-| Regra | Valor |
-|-------|-------|
-| Biblioteca | `pragmarx/google2fa` (sem criptografia própria) |
-| Tolerância | ±1 intervalo de 30 s; código já usado não vale de novo |
-| Códigos de recuperação | 10, de uso único, guardados só com hash |
-| Tentativas | 5 (`MFA_MAX_ATTEMPTS`), bloqueio de 15 min (`MFA_LOCKOUT_MINUTES`) |
-| MFA no login de todo `super_admin` | Desligado por padrão (`MFA_REQUIRED_AT_LOGIN=false`); a inscrição é opcional |
-| Step-up | Ligado (`MFA_STEP_UP_REQUIRED=true`): ações sensíveis do NR-1 exigem MFA verificado nos últimos 15 min (`MFA_STEP_UP_MINUTES`) |
-| Ações com step-up | Publicar documentos NR-1, exportar dado bruto, gravar a Revisão interna |
-| Reset pelo Owner | `POST /admin/users/{user}/mfa/reset` (Equipe); envia `MfaResetMail` |
-| Reset de emergência | `php artisan mfa:reset` (sem ator humano, auditado, avisa por e-mail) |
-| Auditoria | `mfa_audit_events`; e-mail de segurança ao usuário (`MfaSecurityMail`) |
-| Dependência | Redis em pé: o MFA falha fechado sem cache |
+A verificação em duas etapas (MFA/TOTP) saiu de todo o sistema, na Talents e na PASSEG, por decisão de produto. O login não tem etapa de código, não há telas de inscrição, desafio, códigos de recuperação nem reset, e as ações que pediam verificação recente (publicar documentos NR-1, exportar dado bruto, gravar a Revisão interna, recalcular a campanha) seguem só as permissões normais do perfil. Saíram as rotas `/mfa/*` e `POST /admin/users/{user}/mfa/reset`, o middleware `mfa` (`EnsureMfa`), `MfaService`, `MfaController`, `MfaResetController`, o comando `mfa:reset`, os e-mails `MfaResetMail` e `MfaSecurityMail`, `config/mfa.php` e as variáveis `MFA_*`.
 
-Nada do MFA trava Financeiro, Comercial, RHID ou Tarefas para quem não se inscreveu.
+**Sem uso, mantido no banco para uma limpeza futura (sem decisão):** tabelas `user_mfa_credentials`, `user_mfa_recovery_codes` e `mfa_audit_events` (apagam em cascata com o usuário) e a dependência `pragmarx/google2fa` no `composer.json`.
 
 ### 3.6 Perfil do usuário
 
@@ -601,7 +584,7 @@ sequenceDiagram
     T->>T: Resultados + Revisão interna + Mia
     T->>T: Plano de ação sugerido (responsável e prazo sugeridos)
     T->>T: Documentos: iniciar rodada e gerar
-    T->>E: publica a rodada (step-up MFA)
+    T->>E: publica a rodada
     E->>E: vê Visão geral, Resultados, Plano e Documentos
     E->>E: confirma medidas, executa, registra evidências e eficácia
     E->>T: registra ciência e integração ao PGR
@@ -1464,7 +1447,7 @@ Regras: a frase do dia (`MetamorfoseDailyQuote`, prop `dailyQuote`) é a carta a
 | Comercial | `is_commercial` (aparece como vendedor) |
 | Comissão | com/sem comissão e percentual fixo (`OptionalCommissionFields`) |
 | Permissões | matriz módulo × ação (2.3) |
-| Ações | reenviar convite, reset de MFA, excluir |
+| Ações | reenviar convite, excluir |
 
 #### 7.11.3 Revisores externos (removido em 04/12/2026)
 
@@ -1596,7 +1579,7 @@ Estas regras vêm do Caderno V11 (§2) e valem para qualquer evolução:
 | 05 | Sistema | Calcula resultados a cada envio e no recálculo | `SurveyResultCalculator` |
 | 06 | Talents | Revisa dados (Revisão interna), propõe o plano de ação, gera a análise da Mia | Resultados, Plano de ação |
 | 07 | Talents | Gera os documentos da rodada e confere as pendências | Parecer → Revisão e publicação |
-| 08 | Talents | Publica a rodada (step-up de MFA); a empresa passa a ver resultados, plano e documentos | Parecer |
+| 08 | Talents | Publica a rodada; a empresa passa a ver resultados, plano e documentos | Parecer |
 | 09 | Empresa | Confirma responsáveis e prazos, executa, registra evidências e eficácia; registra ciência e integração ao PGR | Plano de ação, Parecer |
 | 10 | Sistema e Comercial | Libera recomendações de serviços e trata oportunidades | Plano de ação («Serviços que a empresa pode contratar»), Oportunidades |
 
@@ -1698,7 +1681,7 @@ Política única em `Nr1GroupPrivacy`; toda saída por setor (painel, PDFs, expo
 | Demografia | campanhas V11 não coletam faixa etária nem tempo de casa; antigas mantêm o dado, mas o painel gerencial não os exibe |
 | Data da resposta | `completed_at` gravado só com o mês (início do mês) |
 | Exportação da empresa | só agregada, sem linhas de resposta |
-| Dado bruto | exportação CSV linha a linha só no admin, com `nr1_dados_brutos:view`, step-up de MFA e registro em `psychosocial_access_logs` |
+| Dado bruto | exportação CSV linha a linha só no admin, com `nr1_dados_brutos:view` e registro em `psychosocial_access_logs` |
 | Comercial | vê só metadados e agregados de campanhas liberadas (`Nr1CommercialSerializer`, lista branca) |
 | Auditoria de acesso | `psychosocial_access_logs` registra painel, download de documento, exportações, impressão do panorama e dado bruto |
 
@@ -1808,7 +1791,7 @@ Gravação em transação: consome o convite e cria `survey_responses` (com `ses
 | Campanha NR-1 | Etapas, orientação, treinamentos por público, links/QR, elegíveis | Etapas, período, coleta, respostas e link |
 | Minha jornada | Link do colaborador | Não existe (404) |
 | Resultados | Abas Dimensões / Setores / 39 perguntas + Revisão interna (Talents) | Laudo 01 Diagnóstico (radar, setores, mapa de calor, perguntas, insights). No Detalhamento por pergunta, a média exibida é índice de risco (1–5): enunciado favorável inverte (`6 − resposta`, via `reverse_score`), igual ao `Nr1Scoring`. As barras e o selo de cada pergunta seguem a polaridade (fonte única `reverse_score`): verde = enunciado favorável, âmbar = desfavorável; com o instrumento em `polarity_audit_status = pending_audit` (`polarityPending` no payload), tudo cinza: a Talents vê o selo «Polaridade pendente de auditoria» e a legenda; a empresa vê só o cinza neutro, sem selo nem legenda sobre auditoria. Legenda curta no topo. A barra «Ir para» é estática: faz parte do fluxo e rola com o conteúdo (não fica fixa no topo); no celular fica em uma linha com rolagem horizontal; os atalhos rolam suave até a seção, que para com um pequeno respiro (`scroll-margin-top`). No painel da empresa não aparecem a Mia nem o convite de parecer com especialista |
-| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (Iniciar, Gerar documentos, Voltar para edição quando a rodada parou na antiga revisão externa, Publicar com MFA) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
+| Parecer | Parecer técnico (Talents, com a Mia) → Revisão e publicação (Iniciar, Gerar documentos, Voltar para edição quando a rodada parou na antiga revisão externa, Publicar) → Inventário de Riscos Psicossocial (8.9.6) | Laudo 02 Parecer + 03 Publicar → Inventário de Riscos Psicossocial com o histórico (8.9.7) |
 | Plano de ação | Medidas V11 | Plano do legado (itens do parecer) |
 | Visão geral → Soluções Talents | Último bloco: título e os três serviços numerados, só Talents (8.9.8) | Mesmo bloco, também no legado |
 | Plano de ação → Serviços que a empresa pode contratar | Bloco depois das ações: serviços do catálogo, regras dimensão → serviço e pedidos (8.9.8) | Mesmo bloco, também no legado |
@@ -1862,7 +1845,7 @@ Entrada simples pelo link/QR do público. Exibe objetivo, sigilo e instruções;
 | Dimensões | barras clicáveis com as perguntas de cada dimensão e «Interpretação dos indicadores» (Menor sinalização 1,00–2,33 · Atenção 2,34–3,66 · Maior sinalização 3,67–5,00) |
 | Setores | «Onde estão os participantes»: cartões por grupo com nível (`LevelPill`, ícone + texto) e as 7 dimensões; Outros Setores sem composição |
 | 39 perguntas | cartões com distribuição nas 5 frequências, % favorável/desfavorável, busca por texto, filtro por dimensão e ordenação; 12 iniciais com «ver todas as 39» (`QuestionsExplorer`) |
-| Revisão interna (só Talents) | categorias fixas + uma por dimensão em atenção, com checkbox; decisão (Solicitar informação ou documento · Sugerir avaliação complementar · Informações suficientes para esta etapa) e nota (5.000); gravar exige step-up de MFA (`InternalReviewService`) |
+| Revisão interna (só Talents) | categorias fixas + uma por dimensão em atenção, com checkbox; decisão (Solicitar informação ou documento · Sugerir avaliação complementar · Informações suficientes para esta etapa) e nota (5.000); gravação por `InternalReviewService` |
 
 Abas com `role=tablist`, setas, Home e End. Também: cartão da **Mia** (`MiaCard`): estado da análise de IA, gerada por `GenerateAiAnalysisJob` com limite por hora e payload só agregado; «Recalcular»; relatórios e exportações (empresa com `relatorios`).
 
@@ -1972,7 +1955,7 @@ Antiga «Central de documentos» (seção Documentos, removida). Tela `ParecerVi
 | Bloco | Conteúdo |
 |-------|----------|
 | Parecer técnico | só Talents: texto da Talents com apoio da Mia (`TechnicalOpinionCard`) |
-| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar (step-up de MFA), dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). Stepper Em edição → Publicado (`ReviewStepper`). Publicar não depende de `requires_passeg_review` nem de aprovação externa. Rodada parada num estado da antiga revisão externa (`in_review`, `changes_requested`, `approved`) mostra o estado em âmbar, o texto da alteração pedida (se houver) e as ações Publicar e «Voltar para edição» (gerar novas versões também a traz de volta para edição). Desde 04/12/2026 não há quadro de exigência, envio, revisores nem aprovação da PASSEG |
+| Revisão e publicação (Talents) | situação e versão da rodada, checklist de publicação (`PublicationChecklist`), ações Iniciar nova revisão, Gerar documentos e Publicar, dados da publicação (protocolo, ciência, integração ao PGR), última rodada publicada e histórico (`ReviewTimeline`). Stepper Em edição → Publicado (`ReviewStepper`). Publicar não depende de `requires_passeg_review` nem de aprovação externa. Rodada parada num estado da antiga revisão externa (`in_review`, `changes_requested`, `approved`) mostra o estado em âmbar, o texto da alteração pedida (se houver) e as ações Publicar e «Voltar para edição» (gerar novas versões também a traz de volta para edição). Desde 04/12/2026 não há quadro de exigência, envio, revisores nem aprovação da PASSEG |
 | Publicação (empresa) | só a rodada publicada: versão, data, protocolo, «Ciência da empresa» e «Integração ao PGR» (com `relatorios:validate`) e histórico visível à empresa |
 | Inventário de Riscos Psicossocial | último bloco (`InventoryBlock`): «Imprimir ↓» abre o PDF congelado, com versão, identificador e data. Talents: a versão da rodada atual (ou a última publicada); empresa: só a versão publicada |
 
@@ -2121,14 +2104,14 @@ Na interface, os documentos vivem na seção **Parecer** do painel (8.9.6 e 8.9.
 | `approved` | Aprovado na revisão externa (estado antigo) | `draft`, `published` |
 | `published` | Publicado | — |
 
-Nenhuma rodada entra mais em `in_review`, `changes_requested` ou `approved` desde a remoção da revisão externa (04/12/2026). As que ficaram nesses estados podem ser publicadas (mesmas pendências e step-up de MFA) ou voltar para «Em edição» (botão «Voltar para edição», evento `returned_to_draft`, ou ao gerar novas versões). `published_without_review` fica `false` só quando a rodada publicada vinha de `approved`.
+Nenhuma rodada entra mais em `in_review`, `changes_requested` ou `approved` desde a remoção da revisão externa (04/12/2026). As que ficaram nesses estados podem ser publicadas (mesmas pendências) ou voltar para «Em edição» (botão «Voltar para edição», evento `returned_to_draft`, ou ao gerar novas versões). `published_without_review` fica `false` só quando a rodada publicada vinha de `approved`.
 
 | Ação | Rota (admin) | Regra |
 |------|--------------|-------|
 | Iniciar revisão | `POST …/documentos/revisao` | cria rodada N em edição |
 | Gerar documentos | `POST …/documentos/revisao/{round}/gerar` | gera versões dos dois documentos; numa rodada parada na revisão externa, primeiro volta para edição |
 | Voltar para edição | `POST …/documentos/revisao/{round}/voltar-para-edicao` | só rodada em `in_review`, `changes_requested` ou `approved`; registra no histórico |
-| Publicar | `POST …/documentos/revisao/{round}/publicar` | exige step-up de MFA; recusa se há pendências no checklist; não depende de `requires_passeg_review` nem de aprovação externa; grava `published_at` da campanha e publica aviso |
+| Publicar | `POST …/documentos/revisao/{round}/publicar` | recusa se há pendências no checklist; não depende de `requires_passeg_review` nem de aprovação externa; grava `published_at` da campanha e publica aviso |
 | Baixar versão | `GET …/documentos/versoes/{version}/download` | registrado no log de acesso |
 
 Ações da empresa: registrar ciência (`POST /client/surveys/{s}/documentos/ciencia`) e confirmar integração ao PGR com evidência (arquivo obrigatório até 20 MB, nota opcional) (`…/integracao-pgr`), ambas com `relatorios:validate`. Eventos da rodada (`psychosocial_review_events`, imutáveis): Revisão iniciada, Documentos gerados, Voltou para edição, Publicado para a empresa, Ciência da empresa registrada, Integração ao PGR confirmada. Os eventos `sent`, `change_requested` e `approved` só aparecem no histórico das rodadas antigas (rótulos «Enviado à revisão externa», «Alteração solicitada na revisão externa», «Aprovado na revisão externa»).
@@ -2597,7 +2580,7 @@ O token do canal é da empresa (`companies.complaints_public_token`), exibido no
 
 ### 11.1 Decisão
 
-O fluxo de revisão externa da PASSEG deixou de existir no sistema em 04/12/2026. Saíram: a área `/revisao` (lista, documento, comentários, aprovar, solicitar alteração e download), o cadastro e o convite de revisores (`/admin/revisores-externos`, item do menu Equipe, `ExternalReviewerInvitationMail`), o compartilhamento de versões com revisor (`…/documentos/{type}/compartilhar`, `DELETE …/document-shares/{share}`), a opção «Exigir/Dispensar revisão PASSEG» e o «Enviar à PASSEG» do Parecer, o middleware `EnsureExternalReviewer`, a policy `PsychosocialDocumentVersionPolicy` e a variável `NR1_EXTERNAL_REVIEW_MFA_REQUIRED`. O Parecer da V11 fica: Iniciar revisão → Gerar documentos → Publicar (step-up de MFA do Admin Talents), sem depender de `requires_passeg_review`.
+O fluxo de revisão externa da PASSEG deixou de existir no sistema em 04/12/2026. Saíram: a área `/revisao` (lista, documento, comentários, aprovar, solicitar alteração e download), o cadastro e o convite de revisores (`/admin/revisores-externos`, item do menu Equipe, `ExternalReviewerInvitationMail`), o compartilhamento de versões com revisor (`…/documentos/{type}/compartilhar`, `DELETE …/document-shares/{share}`), a opção «Exigir/Dispensar revisão PASSEG» e o «Enviar à PASSEG» do Parecer, o middleware `EnsureExternalReviewer`, a policy `PsychosocialDocumentVersionPolicy` e a variável `NR1_EXTERNAL_REVIEW_MFA_REQUIRED`. O Parecer da V11 fica: Iniciar revisão → Gerar documentos → Publicar (Admin Talents), sem depender de `requires_passeg_review`.
 
 ### 11.2 Contas de revisor
 
@@ -2662,7 +2645,6 @@ Regras: cada aviso tem destino ao clicar (`NoticeDestinationUrl`); a visibilidad
 | `ComplaintReporterNotificationMail` | nova mensagem ou status para denunciante identificado |
 | `FeedbackSignatureInvitationMail` | pedido de assinatura de feedback |
 | `Nr1NoticeMail` | avisos NR-1 (quando há SMTP) |
-| `MfaResetMail` / `MfaSecurityMail` | reset e eventos de segurança do MFA |
 | `HiringFollowupInvitationMail` | convite do acompanhamento pós-contratação (D15/D30/D60/D90) ao colaborador ou ao gestor, com o link individual; só por ação de uma pessoa, no mesmo limite diário de 20 e-mails de Contratação (7.4.2) |
 | `HiringCommunicationMail` | comunicação de etapa da vaga ao contato da empresa (sem dado de candidato) e envio do dossiê aprovado (PDF anexado); só com o SMTP do painel ligado, até 20 por dia (7.4.2) |
 
@@ -2764,7 +2746,6 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 | Feedbacks (exclusão de modelo e de feedback, versões, arquivamento e reabertura) | `feedback_audit_logs` |
 | NR-1 (acesso a dados e documentos) | `psychosocial_access_logs` |
 | NR-1 (medidas, rodadas, oportunidades) | `psychosocial_measure_events`, `psychosocial_review_events`, `nr1_opportunity_events` |
-| MFA | `mfa_audit_events` |
 | Tarefas | `task_activity_logs` |
 | Contatos da empresa | `company_contact_events` (só inserção): criado, alterado (só os nomes dos campos), conferido, arquivado, restaurado |
 | Comunicações da vaga | `hiring_communications`: cada comunicação de etapa ou envio do dossiê, com contato, destinatário, texto, chave de idempotência, status, data de envio, motivo da falha e autor |
@@ -2778,13 +2759,10 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 | `NR1_SOLUTIONS_REQUIRE_REVIEW` | `true` | empresa só vê regra de Soluções revisada |
 | `NR1_DUPLICATE_POLICY` | `none` | política de envio duplicado |
 | `NR1_CLIENT_DRAFT` | `false` | rascunho no navegador do respondente |
-| `MFA_REQUIRED_AT_LOGIN` | `false` | MFA no login de todo `super_admin` |
-| `MFA_STEP_UP_REQUIRED` | `true` | step-up em ações sensíveis do NR-1 |
-| `MFA_STEP_UP_MINUTES`, `MFA_MAX_ATTEMPTS`, `MFA_LOCKOUT_MINUTES`, `MFA_ISSUER` | 15, 5, 15, Talents | parâmetros do MFA |
 | `SESSION_WARNING_MINUTES` | 5 | aviso de expiração |
 | `TALENTS_DASHBOARD_MONTHLY_GOAL_CENTS` | 2.000.000 | meta mensal padrão da Home |
 
-`NR1_SHELL_ENABLED` e `NR1_SHELL_LEGACY_EMBED` **não existem mais**: o painel NR-1 é a única interface do NR-1 desde os PRs #119 e #122. O teste `EnvExampleCoversNr1AndMfaTest` falha se uma variável `NR1_*` ou `MFA_*` lida pela configuração faltar no `.env.example`.
+`NR1_SHELL_ENABLED` e `NR1_SHELL_LEGACY_EMBED` **não existem mais**: o painel NR-1 é a única interface do NR-1 desde os PRs #119 e #122. As variáveis `MFA_*` saíram com a verificação em duas etapas (17/12/2026, 3.5). O teste `EnvExampleCoversNr1Test` falha se uma variável `NR1_*` lida pela configuração faltar no `.env.example`.
 
 ---
 
@@ -2794,7 +2772,7 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 
 | Camada | Tecnologia |
 |--------|-----------|
-| Backend | PHP 8.2+, Laravel 12, Sanctum, Breeze (base de autenticação), Ziggy, DomPDF, PhpWord, `pragmarx/google2fa` |
+| Backend | PHP 8.2+, Laravel 12, Sanctum, Breeze (base de autenticação), Ziggy, DomPDF, PhpWord |
 | Frontend | Vue 3 (Composition API), Inertia 2, Vite 7, Tailwind, Heroicons, TipTap, ApexCharts, vue-draggable-plus, `vite-plugin-pwa` |
 | Banco e fila | PostgreSQL 16, Redis 7 |
 | Processamento auxiliar | `ffmpeg` (áudio), parser Python de espelhos (`tools/rhid-espelho-parser`) |
@@ -2805,9 +2783,9 @@ Proteção de chamadas de saída: URLs externas configuráveis passam por `SafeE
 | Pasta | Papel |
 |-------|-------|
 | `Http/Controllers/{Admin,Client,Auth,Nr1,Survey,Complaint,…}` | Controllers finos por superfície. Concerns `Resolves*Routes` reaproveitam controllers do portal no admin |
-| `Http/Middleware` | `EnsureSuperAdmin`, `EnsureAdminPermission`, `EnsureModulePermission`, `EnsureCompanyAdmin`, `EnsureCompanyAccess`, `Ensure*CompanySelected`, `EnsureSurveyPublished`, `EnsureMfa`, `EnsureStrategicCalendarAccess`, `HandleInertiaRequests` |
+| `Http/Middleware` | `EnsureSuperAdmin`, `EnsureAdminPermission`, `EnsureModulePermission`, `EnsureCompanyAdmin`, `EnsureCompanyAccess`, `Ensure*CompanySelected`, `EnsureSurveyPublished`, `EnsureStrategicCalendarAccess`, `HandleInertiaRequests` |
 | `Actions/` | uma operação por classe (`Notices/Publish*`, `Tasks/*`, `Commercial/*Commission*`, `Finance/*`, `Hiring/*`, `Leads/*`, `Surveys/ArchiveAndDeleteSurvey`) |
-| `Services/` | regras por domínio (`Psychosocial`, `Nr1`, `Commercial`, `Rhid`, `Solides`, `Interview`, `Meeting`, `Feedback`, `Offboarding`, `ClientEvaluation`, `Mfa`, `News`) e serviços NR-1 de cálculo e painel |
+| `Services/` | regras por domínio (`Psychosocial`, `Nr1`, `Commercial`, `Rhid`, `Solides`, `Interview`, `Meeting`, `Feedback`, `Offboarding`, `ClientEvaluation`, `News`) e serviços NR-1 de cálculo e painel |
 | `Support/` | helpers puros e políticas (`Nr1Scoring`, `Nr1GroupPrivacy`, `Nr1BandLabels`, `SurveyPublicationGate`, `WorkspaceManager`, `CompanyPortal`, `Finance/*`, `Commercial/*`, `Nr1Shell/*`) |
 | `Enums/` | 33 enums de domínio com `label()` em português |
 | `Jobs/`, `Mail/`, `Notifications/` | processamento assíncrono e mensagens |
@@ -2870,7 +2848,6 @@ Coolify com `docker-compose.prod.yml`; volume `talents_storage` guarda áudios, 
 | `commercial:notify-overdue-installments` | avisos de parcelas vencidas (agendado) |
 | `commercial:recalculate-sale-statuses` | realinha vendas e comissões (dry-run; `--apply`) |
 | `commercial:sync-canonical-contract-templates` | atualiza os três modelos canônicos de contrato |
-| `mfa:reset` | reset de emergência do MFA |
 | `nr1:*` | ver 8.4.5 |
 | `rhid:import-closed-day` | importação do dia fechado (agendado) |
 | `rhid:inspect-bank-hours` | consulta bruta de banco de horas na API RHID |
@@ -2901,7 +2878,7 @@ Coolify com `docker-compose.prod.yml`; volume `talents_storage` guarda áudios, 
 | E2E | não há (sem Dusk/Playwright no repositório) |
 | Lint PHP | Laravel Pint, rodado só nos arquivos alterados |
 | Checklist manual | `SMOKE_CHECKLIST.md` |
-| Cobertura sensível | isolamento entre empresas, gate de publicação, privacidade de grupos pequenos (varredura do payload de todas as seções do painel NR-1), MFA e step-up, cálculo V11 (cenários T09–T12), comissões |
+| Cobertura sensível | isolamento entre empresas, gate de publicação, privacidade de grupos pequenos (varredura do payload de todas as seções do painel NR-1), cálculo V11 (cenários T09–T12), comissões |
 
 Critério de pronto para qualquer entrega: testes verdes, build do frontend sem erro, textos visíveis em português correto, nenhuma regra deste PRD contrariada, e este PRD atualizado quando o comportamento mudar.
 
@@ -3740,7 +3717,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | PUT/PATCH | `/admin/users/{user}` | `admin.users.update` | auth · admin.can:equipe | — |
 | DELETE | `/admin/users/{user}` | `admin.users.destroy` | auth · admin.can:equipe | — |
 | GET | `/admin/users/{user}/edit` | `admin.users.edit` | auth · admin.can:equipe | `Admin/Users/Form` |
-| POST | `/admin/users/{user}/mfa/reset` | `admin.users.mfa.reset` | auth · admin.can:equipe | — |
 | POST | `/admin/users/{user}/resend-invitation` | `admin.users.resend-invitation` | auth · admin.can:equipe | — |
 
 #### `/client/acompanhamento`
@@ -4224,20 +4200,6 @@ Gerado a partir de `php artisan route:list` na base desta revisão (702 rotas). 
 | POST | `/mapa-proposito/{token}` | `purpose-map.public.submit` | — | — |
 | GET | `/mapa-proposito/{token}/obrigado` | `purpose-map.public.thanks` | — | `PurposeMap/ThankYou` |
 
-#### `/mfa`
-
-| Método | URI | Nome | Proteção | Tela |
-|--------|-----|------|----------|------|
-| GET | `/mfa` | `mfa.settings` | auth | `Auth/Mfa/Settings` |
-| GET | `/mfa/codigos` | `mfa.codes` | auth | `Auth/Mfa/RecoveryCodes` |
-| POST | `/mfa/codigos/gerar` | `mfa.codes.regenerate` | auth | — |
-| GET | `/mfa/desafio` | `mfa.challenge` | auth | `Auth/Mfa/Challenge` |
-| POST | `/mfa/desafio` | `mfa.verify` | auth | — |
-| POST | `/mfa/desativar` | `mfa.disable` | auth | — |
-| GET | `/mfa/inscricao` | `mfa.enroll` | auth | `Auth/Mfa/Enroll` |
-| POST | `/mfa/inscricao` | `mfa.enroll.confirm` | auth | — |
-| POST | `/mfa/recuperacao` | `mfa.recovery` | auth | — |
-
 #### `/nossos-clientes`
 
 | Método | URI | Nome | Proteção | Tela |
@@ -4357,7 +4319,7 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 
 **Inquilino (banco único, 2.7):** toda tabela com modelo, exceto `modules` e `survey_method_versions`, tem também a coluna `tenant_key` (`talents` | `passeg`, padrão `talents`, com índice), omitida nas listas abaixo; a lista completa está em `App\Tenancy\TenantTables`. Nas configurações de uma linha (`ai_settings`, `mail_settings`, `solides_settings`, `commercial_settings`, `admin_dashboard_settings`, `tenant_brand_settings`) o `tenant_key` é único. Unicidades por inquilino: `users.email`, `companies.portal_slug`, `plans.slug`, `daily_quotes.number`, `talent_candidates.solides_id`, `commercial_proposals.code`, `commercial_sales.code`, `commercial_contracts.code`, `commercial_products.slug`, `commercial_contract_templates.name`, `finance_payment_methods.slug`, `task_process_templates.slug`, `nr1_service_matches.factor_label`, `psychosocial_review_rounds.protocol`.
 
-#### Identidade, acesso e MFA
+#### Identidade e acesso
 
 | Tabela | Colunas |
 |--------|---------|
@@ -4370,9 +4332,9 @@ Gerado a partir das migrations (`database/migrations`, 181 arquivos), aplicando 
 | `user_workspaces` | `id`, `user_id`, `workspace_type`, `company_id`, `role`, `is_owner`, `is_active`, `approver_organization_id` (obsoleta desde 04/12/2026), `created_at/updated_at` |
 | `admin_user_permissions` | `id`, `user_workspace_id`, `module`, `action`, `created_at/updated_at` |
 | `approver_organizations` | `id`, `name`, `is_active`, `created_at/updated_at` |
-| `user_mfa_credentials` | `id`, `user_id`, `secret`, `confirmed_at`, `last_used_timestamp`, `created_at/updated_at` |
-| `user_mfa_recovery_codes` | `id`, `user_id`, `code_hash`, `used_at`, `created_at` |
-| `mfa_audit_events` | `id`, `actor_id`, `target_id`, `action`, `ip`, `created_at` |
+| `user_mfa_credentials` | sem uso desde 17/12/2026 (3.5): `id`, `user_id`, `secret`, `confirmed_at`, `last_used_timestamp`, `created_at/updated_at` |
+| `user_mfa_recovery_codes` | sem uso desde 17/12/2026: `id`, `user_id`, `code_hash`, `used_at`, `created_at` |
+| `mfa_audit_events` | sem uso desde 17/12/2026: `id`, `actor_id`, `target_id`, `action`, `ip`, `created_at` |
 
 #### Infraestrutura Laravel
 

@@ -31,12 +31,12 @@ class PassegAdminSweepTest extends TestCase
         Queue::fake();
 
         Company::query()->create(['name' => self::TALENTS_MARKER, 'is_active' => true]);
-        $talentsOwner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $talentsOwner = User::factory()->talentsOwner()->create();
 
         $passegOwner = $this->inPasseg(function () {
             Company::query()->create(['name' => self::PASSEG_MARKER, 'is_active' => true]);
 
-            return User::factory()->talentsOwner()->mfaVerified()->create();
+            return User::factory()->talentsOwner()->create();
         });
 
         $routes = collect(Route::getRoutes()->getRoutes())
@@ -57,8 +57,8 @@ class PassegAdminSweepTest extends TestCase
 
         $mismatches = [];
         foreach ($uris as $uri) {
-            $talents = $this->actingAsMfa($talentsOwner)->get($uri);
-            $passeg = $this->actingAsMfa($passegOwner)->get('/passeg'.$uri);
+            $talents = $this->actingAs($talentsOwner)->get($uri);
+            $passeg = $this->actingAs($passegOwner)->get('/passeg'.$uri);
 
             if ($talents->getStatusCode() !== $passeg->getStatusCode()) {
                 $mismatches[] = "{$uri}: Talents {$talents->getStatusCode()} × PASSEG {$passeg->getStatusCode()}";

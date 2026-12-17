@@ -104,7 +104,7 @@ class TenantRecordIsolationTest extends TestCase
         $errors = [];
         $covered = 0;
         foreach ($this->routesWith($clientRecords, fn (string $name) => ! str_starts_with($name, 'client.')) as [$method, $uri, $name]) {
-            $response = $this->actingAsMfa($talents['actors']['owner'])->call($method, $uri);
+            $response = $this->actingAs($talents['actors']['owner'])->call($method, $uri);
             $covered++;
             if ($response->getStatusCode() >= 500) {
                 $errors[] = "{$method} {$uri} ({$name}): ".$response->getStatusCode().' '.(string) $response->exception?->getMessage();
@@ -121,7 +121,7 @@ class TenantRecordIsolationTest extends TestCase
                 continue;
             }
             $actor = str_starts_with($name, 'client.') ? $passeg['actors']['company'] : $passeg['actors']['owner'];
-            $response = $this->actingAsMfa($actor)->get('/passeg'.$uri);
+            $response = $this->actingAs($actor)->get('/passeg'.$uri);
             if ($response->getStatusCode() >= 500) {
                 $errors[] = "GET /passeg{$uri} ({$name}): ".$response->getStatusCode().' '.(string) $response->exception?->getMessage();
             }
@@ -174,7 +174,7 @@ class TenantRecordIsolationTest extends TestCase
         foreach ($uris as $uri => $name) {
             $actorKey = str_starts_with($name, 'client.') ? 'company' : 'owner';
             foreach ([['', $talents, self::MARKER['passeg']], ['/passeg', $passeg, self::MARKER['talents']]] as [$prefix, $world, $foreignMarker]) {
-                $response = $this->actingAsMfa($world['actors'][$actorKey])->get($prefix.$uri);
+                $response = $this->actingAs($world['actors'][$actorKey])->get($prefix.$uri);
                 $body = $this->body($response);
                 // Mão única e intencional (CrossTenantReader): na Talents, a lista de Clientes e os seletores do NR-1
                 // mostram a identificação dos clientes da PASSEG. Só o nome da empresa sai; qualquer outro dado da
@@ -222,8 +222,8 @@ class TenantRecordIsolationTest extends TestCase
         $company = $fixture->company;
         $company->update(['name' => "Empresa {$marker}", 'portal_slug' => 'portal-'.$tenant, 'portal_enabled' => true]);
 
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create(['name' => "Owner {$marker}"]);
-        $companyAdmin = User::factory()->companyAdmin($company->id)->mfaVerified()->create(['company_id' => $company->id, 'name' => "Admin {$marker}"]);
+        $owner = User::factory()->talentsOwner()->create(['name' => "Owner {$marker}"]);
+        $companyAdmin = User::factory()->companyAdmin($company->id)->create(['company_id' => $company->id, 'name' => "Admin {$marker}"]);
 
         $account = FinanceBankAccount::query()->create([
             'name' => "Conta {$marker}", 'type' => FinanceBankAccountType::Checking, 'initial_balance_cents' => 0, 'is_active' => true,
@@ -309,7 +309,7 @@ class TenantRecordIsolationTest extends TestCase
 
             $method = collect($route->methods())->reject(fn (string $m) => $m === 'HEAD')->first();
             $actor = str_starts_with($name, 'client.') ? $actors['company'] : $actors['owner'];
-            $response = $this->actingAsMfa($actor)->call($method, $prefix.$uri);
+            $response = $this->actingAs($actor)->call($method, $prefix.$uri);
             $covered++;
 
             $status = $response->getStatusCode();

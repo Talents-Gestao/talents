@@ -37,7 +37,7 @@ class TalentsMailLayoutTest extends TestCase
         $samples = MailPreviewSamples::mailables();
         $covered = collect($samples)->map(fn (array $sample) => get_class(($sample['make'])()))->unique()->values();
         $mailables = collect(glob(app_path('Mail/*.php')))->map(fn (string $file) => 'App\\Mail\\'.basename($file, '.php'))->sort()->values();
-        $this->assertCount(13, $mailables); // ExternalReviewerInvitationMail saiu com a revisão externa (04/12/2026).
+        $this->assertCount(11, $mailables); // Saíram ExternalReviewerInvitationMail (04/12/2026) e os dois de MFA (17/12/2026).
         $this->assertSame($mailables->all(), $covered->sort()->values()->all(), 'Todo Mailable tem exemplo na pré-visualização.');
 
         foreach ($samples as $key => $sample) {
@@ -75,12 +75,11 @@ class TalentsMailLayoutTest extends TestCase
     public function test_subjects_drop_the_duplicated_talents_suffix_when_the_sender_is_talents(): void
     {
         config(['mail.from.name' => 'Talents']);
-        $mfa = (MailPreviewSamples::all()['mfa-reset']['make'])();
-        $this->assertSame('Sua verificação em duas etapas foi resetada', $mfa->envelope()->subject);
-        $this->assertSame('Nova solicitação de proposta', (MailPreviewSamples::all()['nr1-notice-orcamento']['make'])()->envelope()->subject);
+        $notice = (MailPreviewSamples::all()['nr1-notice-orcamento']['make'])();
+        $this->assertSame('Nova solicitação de proposta', $notice->envelope()->subject);
 
         config(['mail.from.name' => 'Sistema']);
-        $this->assertSame('Sua verificação em duas etapas foi resetada — Talents', $mfa->envelope()->subject);
+        $this->assertSame('Nova solicitação de proposta — Talents', $notice->envelope()->subject);
     }
 
     public function test_quote_notice_email_has_company_campaign_and_a_direct_link(): void

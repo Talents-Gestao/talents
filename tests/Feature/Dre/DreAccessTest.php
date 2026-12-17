@@ -29,7 +29,7 @@ class DreAccessTest extends TestCase
     /** @param list<array{0: string, 1: string}> $grants */
     private function adminWith(array $grants): User
     {
-        $user = User::factory()->superAdmin()->mfaVerified()->create(['is_owner' => false]);
+        $user = User::factory()->superAdmin()->create(['is_owner' => false]);
         $workspaceId = $user->workspaces()->firstOrFail()->id;
         foreach ($grants as [$module, $action]) {
             AdminUserPermission::query()->create(['user_workspace_id' => $workspaceId, 'module' => $module, 'action' => $action]);
@@ -58,13 +58,13 @@ class DreAccessTest extends TestCase
     public function test_company_users_are_refused(): void
     {
         $company = Company::query()->create(['name' => 'Cliente', 'is_active' => true]);
-        $admin = User::factory()->companyAdmin($company->id)->mfaVerified()->create(['company_id' => $company->id]);
-        $user = User::factory()->companyUser($company->id)->mfaVerified()->create(['company_id' => $company->id]);
+        $admin = User::factory()->companyAdmin($company->id)->create(['company_id' => $company->id]);
+        $user = User::factory()->companyUser($company->id)->create(['company_id' => $company->id]);
         $account = $this->account();
 
         foreach ([$admin, $user] as $who) {
-            $this->actingAsMfa($who)->get('/admin/dre')->assertForbidden();
-            $this->actingAsMfa($who)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
+            $this->actingAs($who)->get('/admin/dre')->assertForbidden();
+            $this->actingAs($who)->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertForbidden();
         }
         $this->assertSame(0, DreEntry::query()->count());
     }
@@ -73,23 +73,23 @@ class DreAccessTest extends TestCase
     {
         $member = $this->adminWith([]);
 
-        $this->actingAsMfa($member)->get('/admin/dre')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($member)->get('/admin/dre')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('can', ['edit' => true, 'validate' => true])
             ->where('auth.user.admin_permissions.financeiro_dre', ['view', 'create', 'edit', 'delete', 'validate']));
 
-        $this->actingAsMfa($member)->post('/admin/dre/plano-padrao')->assertSessionHas('success');
-        $this->actingAsMfa($member)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
+        $this->actingAs($member)->post('/admin/dre/plano-padrao')->assertSessionHas('success');
+        $this->actingAs($member)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
         $account = DreAccount::query()->where('name', 'Viagens')->firstOrFail();
-        $this->actingAsMfa($member)->from('/admin/dre')
+        $this->actingAs($member)->from('/admin/dre')
             ->put('/admin/dre/lancamentos', $this->entriesPayload($account))->assertSessionHas('success');
         $this->assertSame(1_000, DreEntry::query()->value('amount_cents'));
 
-        $this->actingAsMfa($member)->post('/admin/dre/meses/2026/1/fechar')->assertSessionHas('success');
-        $this->actingAsMfa($member)->post('/admin/dre/meses/2026/1/reabrir', ['reason' => 'Ajuste de um lançamento'])
+        $this->actingAs($member)->post('/admin/dre/meses/2026/1/fechar')->assertSessionHas('success');
+        $this->actingAs($member)->post('/admin/dre/meses/2026/1/reabrir', ['reason' => 'Ajuste de um lançamento'])
             ->assertSessionHas('success');
 
-        $this->actingAsMfa($member)->get('/admin/dre/exportar/pdf?modo=month&ano=2026&mes=1')->assertOk();
-        $this->actingAsMfa($member)->get('/admin/dre/exportar/excel?modo=month&ano=2026&mes=1')->assertOk();
+        $this->actingAs($member)->get('/admin/dre/exportar/pdf?modo=month&ano=2026&mes=1')->assertOk();
+        $this->actingAs($member)->get('/admin/dre/exportar/excel?modo=month&ano=2026&mes=1')->assertOk();
 
         // Derivado do perfil: nada é gravado na matriz.
         $this->assertSame(0, AdminUserPermission::query()->count());
@@ -101,7 +101,7 @@ class DreAccessTest extends TestCase
         $member->workspaces()->update(['is_active' => false]);
         $member = $member->fresh();
 
-        $this->actingAsMfa($member)->get('/admin/dre')->assertForbidden();
+        $this->actingAs($member)->get('/admin/dre')->assertForbidden();
     }
 
     public function test_the_profile_is_what_opens_the_dre_not_a_stored_grant(): void
@@ -111,7 +111,7 @@ class DreAccessTest extends TestCase
         $user->workspaces()->update(['role' => UserRole::CompanyUser->value]);
         $user = $user->fresh();
 
-        $this->actingAsMfa($user)->get('/admin/dre')->assertForbidden();
+        $this->actingAs($user)->get('/admin/dre')->assertForbidden();
         $this->assertSame([], $user->adminPermissionMatrixForFrontend());
     }
 
@@ -131,10 +131,10 @@ class DreAccessTest extends TestCase
         $this->assertContains(AdminPermissionModule::FinanceiroDre, AdminPermissionModule::all());
         $this->assertSame('Financeiro · DRE', AdminPermissionModule::FinanceiroDre->label());
 
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $member = $this->adminWith([]);
 
-        $this->actingAsMfa($owner)->get("/admin/users/{$member->id}/edit")->assertOk()
+        $this->actingAs($owner)->get("/admin/users/{$member->id}/edit")->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where(
                 'permissionModules',
                 fn ($modules): bool => collect($modules)->where('included', true)->pluck('value')->all() === ['financeiro_dre'],
@@ -146,14 +146,14 @@ class DreAccessTest extends TestCase
         $account = $this->account();
         DreEntry::query()->create(['account_id' => $account->id, 'year' => 2026, 'month' => 1, 'amount_cents' => 123]);
 
-        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $passegOwner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
         foreach (['/passeg/admin/dre', '/passeg/admin/financeiro/dre', '/passeg/admin/financeiro/dre/lancamentos'] as $uri) {
-            $this->actingAsMfa($passegOwner)->get($uri)->assertNotFound();
+            $this->actingAs($passegOwner)->get($uri)->assertNotFound();
         }
-        $this->actingAsMfa($passegOwner)->put('/passeg/admin/dre/lancamentos', $this->entriesPayload($account))->assertNotFound();
-        $this->actingAsMfa($passegOwner)->post('/passeg/admin/dre/plano-padrao')->assertNotFound();
-        $this->actingAsMfa($passegOwner)->post('/passeg/admin/dre/meses/2026/1/fechar')->assertNotFound();
+        $this->actingAs($passegOwner)->put('/passeg/admin/dre/lancamentos', $this->entriesPayload($account))->assertNotFound();
+        $this->actingAs($passegOwner)->post('/passeg/admin/dre/plano-padrao')->assertNotFound();
+        $this->actingAs($passegOwner)->post('/passeg/admin/dre/meses/2026/1/fechar')->assertNotFound();
 
         $this->inPasseg(function () {
             $this->assertSame(0, DreAccount::query()->count());

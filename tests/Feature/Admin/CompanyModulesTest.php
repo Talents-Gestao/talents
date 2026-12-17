@@ -27,16 +27,16 @@ class CompanyModulesTest extends TestCase
         $plan = $this->plan(['nr1', 'calendario_estrategico', 'ferias']);
         $company = $this->company($plan, ['tasks_access' => true, 'feedbacks_access' => false]);
         $before = $this->effective($company);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
         $modules = null;
-        $this->actingAsMfa($owner)->get(route('admin.companies.edit', $company))->assertOk()
+        $this->actingAs($owner)->get(route('admin.companies.edit', $company))->assertOk()
             ->assertInertia(function (Assert $page) use (&$modules, $plan) {
                 $page->has('moduleOptions', 11)->where("planModules.{$plan->id}", fn ($keys) => count($keys) === 3);
                 $modules = $page->toArray()['props']['modules'];
             });
 
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company), [
+        $this->actingAs($owner)->put(route('admin.companies.update', $company), [
             'name' => $company->name, 'is_active' => true, 'plan_id' => $plan->id, 'modules' => $modules,
         ])->assertSessionHasNoErrors();
 
@@ -47,10 +47,10 @@ class CompanyModulesTest extends TestCase
     {
         $plan = $this->plan(['nr1', 'tarefas']);
         $company = $this->company($plan);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $marked = ['nr1' => false, 'tarefas' => true] + CompanyModuleAccess::state($company);
 
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company), [
+        $this->actingAs($owner)->put(route('admin.companies.update', $company), [
             'name' => $company->name, 'is_active' => true, 'plan_id' => null, 'modules' => $marked,
         ])->assertSessionHasNoErrors();
 
@@ -77,9 +77,9 @@ class CompanyModulesTest extends TestCase
     public function test_new_company_takes_the_marked_modules_or_those_of_the_plan(): void
     {
         $plan = $this->plan(['nr1', 'tarefas']);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
 
-        $this->actingAsMfa($owner)->post(route('admin.companies.store'), [
+        $this->actingAs($owner)->post(route('admin.companies.store'), [
             'name' => 'Marcada', 'contact_email' => 'marcada@exemplo.test', 'plan_id' => $plan->id,
             'modules' => ['nr1' => true, 'tarefas' => false, 'rhid' => true],
         ])->assertSessionHasNoErrors();
@@ -87,7 +87,7 @@ class CompanyModulesTest extends TestCase
         $this->assertSame([true, false, true], [$marked->nr1_access, $marked->tasks_access, $marked->rhid_access]);
         $this->assertTrue($marked->feedbacks_access, 'Feedbacks internos nasce marcado.');
 
-        $this->actingAsMfa($owner)->post(route('admin.companies.store'), [
+        $this->actingAs($owner)->post(route('admin.companies.store'), [
             'name' => 'Pelo plano', 'contact_email' => 'plano@exemplo.test', 'plan_id' => $plan->id,
         ])->assertSessionHasNoErrors();
         $byPlan = Company::query()->where('name', 'Pelo plano')->sole();
@@ -98,9 +98,9 @@ class CompanyModulesTest extends TestCase
 
     public function test_passeg_offers_only_nr1_and_the_server_ignores_the_rest(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
 
-        $this->actingAsMfa($owner)->get('/passeg/admin/companies/create')->assertOk()
+        $this->actingAs($owner)->get('/passeg/admin/companies/create')->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->has('moduleOptions', 1)
                 ->where('moduleOptions.0.key', 'nr1')
@@ -108,7 +108,7 @@ class CompanyModulesTest extends TestCase
                 ->where('modules', ['nr1' => true]));
 
         $everything = array_fill_keys(array_keys(CompanyModuleAccess::MODULES), true);
-        $this->actingAsMfa($owner)->post('/passeg/admin/companies', [
+        $this->actingAs($owner)->post('/passeg/admin/companies', [
             'name' => 'Cliente PASSEG', 'contact_email' => 'cliente@exemplo.test', 'modules' => $everything,
         ])->assertSessionHasNoErrors();
 
@@ -116,7 +116,7 @@ class CompanyModulesTest extends TestCase
         $expected = ['nr1' => true] + array_fill_keys(array_keys(CompanyModuleAccess::MODULES), false);
         $this->assertSame($expected, $this->inPasseg(fn () => $this->effective($company)));
 
-        $this->actingAsMfa($owner)->put("/passeg/admin/companies/{$company->id}", [
+        $this->actingAs($owner)->put("/passeg/admin/companies/{$company->id}", [
             'name' => 'Cliente PASSEG', 'is_active' => true, 'modules' => ['nr1' => false] + $everything,
         ])->assertSessionHasNoErrors();
         $this->assertSame($expected, $this->inPasseg(fn () => $this->effective($company)));
@@ -124,18 +124,18 @@ class CompanyModulesTest extends TestCase
 
     public function test_passeg_always_saves_nr1_on_create_and_edit(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         $nr1 = fn (Company $company): ?bool => $this->inPasseg(fn () => Company::query()->findOrFail($company->id)->nr1_access);
 
         foreach (['falso' => ['modules' => ['nr1' => false]], 'sem o campo' => []] as $case => $payload) {
-            $this->actingAsMfa($owner)->post('/passeg/admin/companies', [
+            $this->actingAs($owner)->post('/passeg/admin/companies', [
                 'name' => "Cliente {$case}", 'contact_email' => Str::slug($case).'@exemplo.test',
             ] + $payload)->assertSessionHasNoErrors();
             $company = $this->inPasseg(fn () => Company::query()->where('name', "Cliente {$case}")->sole());
             $this->assertTrue($nr1($company), "criação: {$case}");
 
             $this->inPasseg(fn () => $company->update(['nr1_access' => false]));
-            $this->actingAsMfa($owner)->put("/passeg/admin/companies/{$company->id}", [
+            $this->actingAs($owner)->put("/passeg/admin/companies/{$company->id}", [
                 'name' => $company->name, 'is_active' => true,
             ] + $payload)->assertSessionHasNoErrors();
             $this->assertTrue($nr1($company), "edição: {$case}");
@@ -145,12 +145,12 @@ class CompanyModulesTest extends TestCase
     public function test_talents_still_requires_the_modules_field_and_can_turn_nr1_off(): void
     {
         $company = $this->company(null, ['nr1_access' => true]);
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $payload = ['name' => $company->name, 'is_active' => true];
 
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company), $payload)
+        $this->actingAs($owner)->put(route('admin.companies.update', $company), $payload)
             ->assertSessionHasErrors('modules');
-        $this->actingAsMfa($owner)->put(route('admin.companies.update', $company), $payload + ['modules' => ['nr1' => false]])
+        $this->actingAs($owner)->put(route('admin.companies.update', $company), $payload + ['modules' => ['nr1' => false]])
             ->assertSessionHasNoErrors();
         $this->assertFalse($company->fresh()->nr1_access);
     }

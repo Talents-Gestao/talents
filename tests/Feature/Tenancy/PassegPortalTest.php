@@ -27,13 +27,13 @@ class PassegPortalTest extends TestCase
 
         $talentsCompany = Company::query()->create(['name' => 'Portal-Exclusivo-Da-Talents', 'is_active' => true]);
         $this->subscribeCompanyToNr1($talentsCompany);
-        $talentsAdmin = User::factory()->companyAdmin($talentsCompany->id)->mfaVerified()->create(['company_id' => $talentsCompany->id]);
+        $talentsAdmin = User::factory()->companyAdmin($talentsCompany->id)->create(['company_id' => $talentsCompany->id]);
 
         $passegAdmin = $this->inPasseg(function () {
             $company = Company::query()->create(['name' => 'Portal-Exclusivo-Da-PASSEG', 'is_active' => true]);
             $this->subscribeCompanyToNr1($company);
 
-            return User::factory()->companyAdmin($company->id)->mfaVerified()->create(['company_id' => $company->id]);
+            return User::factory()->companyAdmin($company->id)->create(['company_id' => $company->id]);
         });
 
         $uris = collect(Route::getRoutes()->getRoutes())
@@ -48,8 +48,8 @@ class PassegPortalTest extends TestCase
 
         $mismatches = [];
         foreach ($uris as $uri) {
-            $talents = $this->actingAsMfa($talentsAdmin)->get($uri);
-            $passeg = $this->actingAsMfa($passegAdmin)->get('/passeg'.$uri);
+            $talents = $this->actingAs($talentsAdmin)->get($uri);
+            $passeg = $this->actingAs($passegAdmin)->get('/passeg'.$uri);
 
             if ($talents->getStatusCode() !== $passeg->getStatusCode()) {
                 $mismatches[] = "{$uri}: Talents {$talents->getStatusCode()} × PASSEG {$passeg->getStatusCode()}";

@@ -154,17 +154,17 @@ class TenantCatalogAutoCopyTest extends TestCase
         $this->artisan('tenants:provision-accesses')->assertSuccessful();
 
         [$owner, $planId, $templateId] = $this->inPasseg(fn () => [
-            User::factory()->talentsOwner()->mfaVerified()->create(),
+            User::factory()->talentsOwner()->create(),
             (int) TenantDb::table('plans')->value('id'),
             (int) TenantDb::table('survey_templates')->value('id'),
         ]);
 
         // Cadastro da empresa com o plano NR-1 e o modelo em «Mapeamentos disponíveis».
-        $this->actingAsMfa($owner)->post('/passeg/admin/companies', [
+        $this->actingAs($owner)->post('/passeg/admin/companies', [
             'name' => 'Cliente PASSEG', 'contact_email' => 'gestora@cliente-passeg.test', 'is_active' => true, 'plan_id' => $planId,
         ])->assertSessionHasNoErrors();
         $company = $this->inPasseg(fn () => Company::query()->where('name', 'Cliente PASSEG')->sole());
-        $this->actingAsMfa($owner)->post("/passeg/admin/companies/{$company->id}/templates/{$templateId}")->assertSessionHasNoErrors();
+        $this->actingAs($owner)->post("/passeg/admin/companies/{$company->id}/templates/{$templateId}")->assertSessionHasNoErrors();
         $this->assertTrue($this->inPasseg(fn () => $company->fresh()->subscriptionHasModuleKey(Module::KEY_NR1)));
 
         // Campanha criada pela empresa; aparece em «Pesquisas e parecer» da ficha.
@@ -175,7 +175,7 @@ class TenantCatalogAutoCopyTest extends TestCase
 
         $survey = $this->inPasseg(fn () => Survey::query()->where('title', 'Campanha PASSEG')->sole());
         $this->assertSame('passeg', $survey->tenant_key);
-        $this->actingAsMfa($owner)->get("/passeg/admin/companies/{$company->id}")
+        $this->actingAs($owner)->get("/passeg/admin/companies/{$company->id}")
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('company.surveys', fn ($surveys) => collect($surveys)->pluck('title')->contains('Campanha PASSEG')));
     }

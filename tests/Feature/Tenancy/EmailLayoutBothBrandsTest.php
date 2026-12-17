@@ -35,8 +35,6 @@ class EmailLayoutBothBrandsTest extends TestCase
         'hiring-communication' => ['Analista de RH'],
         'hiring-followup-invitation' => ['/acompanhamento/exemplo'],
         'landing-interest' => ['(11) 99999-0000'],
-        'mfa-reset' => ['Carla Admin', '/login'],
-        'mfa-security' => ['200.100.50.25', '/login'],
         'nr1-notice-orcamento' => ['/nr1/plano-de-acao', '11.222.333/0001-81'],
         'nr1-notice-relatorio' => ['NR1-2026-0007', '/nr1/parecer'],
         'nr1-notice-oportunidade' => ['/nr1/oportunidades'],

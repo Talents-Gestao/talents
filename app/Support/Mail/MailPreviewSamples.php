@@ -12,8 +12,6 @@ use App\Mail\FeedbackSignatureInvitationMail;
 use App\Mail\HiringCommunicationMail;
 use App\Mail\HiringFollowupInvitationMail;
 use App\Mail\LandingInterestMail;
-use App\Mail\MfaResetMail;
-use App\Mail\MfaSecurityMail;
 use App\Mail\Nr1NoticeMail;
 use App\Mail\SmtpTestMail;
 use App\Mail\UserInvitationMail;
@@ -146,8 +144,6 @@ class MailPreviewSamples
             'landing-interest' => ['label' => 'Novo interesse pelo site (LandingInterestMail)', 'make' => fn () => new LandingInterestMail(
                 'Ana Souza', 'ana.souza@exemplo.com.br', '(11) 99999-0000', 'Companhia Exemplo', "Gostaria de saber mais sobre a pesquisa NR-1.\nSomos 120 colaboradores.", 'Site',
             )],
-            'mfa-reset' => ['label' => 'Verificação em duas etapas resetada (MfaResetMail)', 'make' => fn () => new MfaResetMail($user(true), 'Carla Admin')],
-            'mfa-security' => ['label' => 'Aviso de segurança (MfaSecurityMail)', 'make' => fn () => new MfaSecurityMail($user(true), 'recovery_used', '200.100.50.25', now()->format('d/m/Y H:i'))],
             'nr1-notice-orcamento' => ['label' => 'NR-1: nova solicitação de orçamento (Nr1NoticeMail)', 'make' => fn () => new Nr1NoticeMail(
                 'Nova solicitação de proposta',
                 'Companhia Exemplo pediu: orçamento das medidas do plano de ação (campanha «Campanha 2026»), por Ana Souza.',

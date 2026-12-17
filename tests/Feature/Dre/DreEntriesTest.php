@@ -33,7 +33,7 @@ class DreEntriesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     private function account(DreGroup $group = DreGroup::Costs, string $name = 'Equipe de entrega', ?int $line = null): DreAccount
@@ -44,7 +44,7 @@ class DreEntriesTest extends TestCase
     /** @param list<array{0: int, 1: int, 2: ?string}> $entries conta, mês, valor */
     private function putEntries(array $entries, int $year = 2026)
     {
-        return $this->actingAsMfa($this->owner)
+        return $this->actingAs($this->owner)
             ->from('/admin/dre/lancamentos')
             ->put('/admin/dre/lancamentos', [
                 'year' => $year,
@@ -137,7 +137,7 @@ class DreEntriesTest extends TestCase
         $account = $this->account();
         $this->putEntries([[$account->id, 3, '100,00']]);
 
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/3/fechar')->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/3/fechar')->assertSessionHas('success');
         $this->assertTrue(DreMonthClosing::query()->where('year', 2026)->where('month', 3)->firstOrFail()->isClosed());
 
         $this->putEntries([[$account->id, 3, '999,00']])
@@ -148,9 +148,9 @@ class DreEntriesTest extends TestCase
         $this->putEntries([[$account->id, 4, '1,00']])->assertSessionHas('success');
 
         // Reabrir exige motivo de pelo menos 10 caracteres.
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/3/reabrir', ['reason' => 'curto'])
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/3/reabrir', ['reason' => 'curto'])
             ->assertSessionHasErrors('reason');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/3/reabrir', ['reason' => 'Nota fiscal lançada em duplicidade'])
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/3/reabrir', ['reason' => 'Nota fiscal lançada em duplicidade'])
             ->assertSessionHas('success');
 
         $this->putEntries([[$account->id, 3, '999,00']])->assertSessionHas('success');
@@ -169,15 +169,15 @@ class DreEntriesTest extends TestCase
 
     public function test_closing_twice_is_harmless_and_reopening_an_open_month_is_refused(): void
     {
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/5/fechar');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/5/fechar');
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/5/fechar');
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/5/fechar');
         $this->assertSame(1, DreMonthClosing::query()->count());
         $this->assertSame(1, FinanceAuditLog::query()->where('field', FinanceAuditLog::FIELD_DRE_MONTH_CLOSED)->count());
 
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/6/reabrir', ['reason' => 'Motivo qualquer aqui'])
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/6/reabrir', ['reason' => 'Motivo qualquer aqui'])
             ->assertSessionHas('error', 'Este mês já está aberto.');
 
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/13/fechar')->assertNotFound();
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/13/fechar')->assertNotFound();
     }
 
     public function test_deactivated_account_refuses_new_values_and_keeps_its_history(): void
@@ -185,21 +185,21 @@ class DreEntriesTest extends TestCase
         $account = $this->account();
         $this->putEntries([[$account->id, 1, '300,00']]);
 
-        $this->actingAsMfa($this->owner)->patch("/admin/dre/contas/{$account->id}/situacao", ['active' => false])
+        $this->actingAs($this->owner)->patch("/admin/dre/contas/{$account->id}/situacao", ['active' => false])
             ->assertSessionHas('success');
 
         $this->putEntries([[$account->id, 2, '10,00']])->assertSessionHas('error');
         $this->assertNull($this->cents($account, 2));
 
         // A conta desativada continua na grade do ano em que tem valor, e some do ano sem valor.
-        $this->actingAsMfa($this->owner)->get('/admin/dre?ano=2026')
+        $this->actingAs($this->owner)->get('/admin/dre?ano=2026')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')
                 ->where('grid.groups.3.accounts.0.name', 'Equipe de entrega')
                 ->where('grid.groups.3.accounts.0.is_active', false)
                 ->where('grid.groups.3.accounts.0.months.1.input', '300,00')
                 ->where('grid.groups.3.accounts.0.total', 'R$ 300,00'));
-        $this->actingAsMfa($this->owner)->get('/admin/dre?ano=2025')
+        $this->actingAs($this->owner)->get('/admin/dre?ano=2025')
             ->assertInertia(fn (Assert $page) => $page->where('grid.groups.3.accounts', []));
     }
 
@@ -209,11 +209,11 @@ class DreEntriesTest extends TestCase
         $unused = $this->account(DreGroup::Costs, 'Sem uso');
         $this->putEntries([[$used->id, 1, '1,00']]);
 
-        $this->actingAsMfa($this->owner)->delete("/admin/dre/contas/{$used->id}")
+        $this->actingAs($this->owner)->delete("/admin/dre/contas/{$used->id}")
             ->assertSessionHas('error', 'Esta conta tem lançamentos e não pode ser apagada. Desative a conta para tirá-la da grade.');
         $this->assertNotNull($used->fresh());
 
-        $this->actingAsMfa($this->owner)->delete("/admin/dre/contas/{$unused->id}")->assertSessionHas('success');
+        $this->actingAs($this->owner)->delete("/admin/dre/contas/{$unused->id}")->assertSessionHas('success');
         $this->assertNull($unused->fresh());
         $this->assertSame(1, FinanceAuditLog::query()->where('field', FinanceAuditLog::FIELD_DRE_ACCOUNT_DELETED)->count());
     }
@@ -222,13 +222,13 @@ class DreEntriesTest extends TestCase
     {
         $this->assertSame(0, DreAccount::query()->count());
 
-        $this->actingAsMfa($this->owner)->get('/admin/dre')
+        $this->actingAs($this->owner)->get('/admin/dre')
             ->assertInertia(fn (Assert $page) => $page->where('grid.has_chart', false));
         $this->assertSame(0, DreAccount::query()->count(), 'Abrir a tela não cria contas.');
 
-        $this->actingAsMfa($this->owner)->post('/admin/dre/plano-padrao')
+        $this->actingAs($this->owner)->post('/admin/dre/plano-padrao')
             ->assertSessionHas('success', 'Plano de contas padrão criado (19 contas).');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/plano-padrao')
+        $this->actingAs($this->owner)->post('/admin/dre/plano-padrao')
             ->assertSessionHas('success', 'O plano de contas padrão já estava completo.');
 
         $names = fn (DreGroup $g) => DreAccount::query()->where('group', $g->value)->ordered()->pluck('name')->all();
@@ -266,31 +266,31 @@ class DreEntriesTest extends TestCase
         $account = DreAccount::query()->where('service_line_id', $line->id)->firstOrFail();
         $this->putEntries([[$account->id, 2, '2.500,00']]);
 
-        $this->actingAsMfa($this->owner)->patch("/admin/dre/linhas/{$line->id}/situacao", ['active' => false])->assertSessionHas('success');
+        $this->actingAs($this->owner)->patch("/admin/dre/linhas/{$line->id}/situacao", ['active' => false])->assertSessionHas('success');
 
         $this->assertFalse($line->fresh()->is_active);
         $this->assertFalse($account->fresh()->is_active);
         $this->assertSame(250_000, $this->cents($account, 2), 'O histórico continua.');
 
         // Conta de linha desativada não é reativada sozinha.
-        $this->actingAsMfa($this->owner)->patch("/admin/dre/contas/{$account->id}/situacao", ['active' => true])
+        $this->actingAs($this->owner)->patch("/admin/dre/contas/{$account->id}/situacao", ['active' => true])
             ->assertSessionHas('error', 'Reative a linha de serviço «Direcionamento» antes da conta.');
 
-        $this->actingAsMfa($this->owner)->post('/admin/dre/linhas', ['name' => 'Palestras'])->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/linhas', ['name' => 'Palestras'])->assertSessionHas('success');
         $this->assertSame('Palestras', DreAccount::query()->where('group', 'revenue')->where('name', 'Palestras')->firstOrFail()->serviceLine->name);
 
-        $this->actingAsMfa($this->owner)->post('/admin/dre/linhas', ['name' => 'Palestras'])->assertSessionHasErrors('name');
+        $this->actingAs($this->owner)->post('/admin/dre/linhas', ['name' => 'Palestras'])->assertSessionHasErrors('name');
     }
 
     public function test_accounts_are_created_renamed_and_names_are_unique_per_group(): void
     {
-        $this->actingAsMfa($this->owner)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHasErrors('name');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/contas', ['group' => 'administrative_expenses', 'name' => 'Viagens'])->assertSessionHas('success');
-        $this->actingAsMfa($this->owner)->post('/admin/dre/contas', ['group' => 'lucro', 'name' => 'X'])->assertSessionHasErrors('group');
+        $this->actingAs($this->owner)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/contas', ['group' => 'costs', 'name' => 'Viagens'])->assertSessionHasErrors('name');
+        $this->actingAs($this->owner)->post('/admin/dre/contas', ['group' => 'administrative_expenses', 'name' => 'Viagens'])->assertSessionHas('success');
+        $this->actingAs($this->owner)->post('/admin/dre/contas', ['group' => 'lucro', 'name' => 'X'])->assertSessionHasErrors('group');
 
         $account = DreAccount::query()->where('group', 'costs')->where('name', 'Viagens')->firstOrFail();
-        $this->actingAsMfa($this->owner)->put("/admin/dre/contas/{$account->id}", ['name' => 'Viagens a clientes'])->assertSessionHas('success');
+        $this->actingAs($this->owner)->put("/admin/dre/contas/{$account->id}", ['name' => 'Viagens a clientes'])->assertSessionHas('success');
         $this->assertSame('Viagens a clientes', $account->fresh()->name);
 
         $renamed = FinanceAuditLog::query()->where('field', FinanceAuditLog::FIELD_DRE_ACCOUNT_RENAMED)->firstOrFail();
@@ -317,9 +317,9 @@ class DreEntriesTest extends TestCase
     {
         $account = $this->account();
         $this->putEntries([[$account->id, 3, '1.500,00']]);
-        $this->actingAsMfa($this->owner)->post('/admin/dre/meses/2026/3/fechar');
+        $this->actingAs($this->owner)->post('/admin/dre/meses/2026/3/fechar');
 
-        $this->actingAsMfa($this->owner)->get('/admin/dre?ano=2026')
+        $this->actingAs($this->owner)->get('/admin/dre?ano=2026')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Finance/Dre/Index')

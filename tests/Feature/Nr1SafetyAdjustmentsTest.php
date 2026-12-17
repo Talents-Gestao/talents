@@ -53,7 +53,7 @@ class Nr1SafetyAdjustmentsTest extends TestCase
         return (object) [
             'company' => $c->company,
             'survey' => $c->survey->fresh(),
-            'owner' => User::factory()->talentsOwner()->mfaVerified()->create(),
+            'owner' => User::factory()->talentsOwner()->create(),
             'admin' => User::factory()->companyAdmin($c->company->id)->create(),
         ];
     }
@@ -122,7 +122,6 @@ class Nr1SafetyAdjustmentsTest extends TestCase
 
     public function test_talents_recalculates_a_published_campaign_and_opens_a_new_version(): void
     {
-        config(['mfa.step_up_required' => false]);
         $v = $this->v11();
         $url = route('admin.companies.surveys.recalculate', [$v->company->id, $v->survey->id]);
 
@@ -137,12 +136,14 @@ class Nr1SafetyAdjustmentsTest extends TestCase
         $this->assertSame(2, PsychosocialDocument::query()->where('survey_id', $v->survey->id)->count());
     }
 
-    public function test_talents_recalculation_asks_for_recent_mfa(): void
+    public function test_talents_recalculation_needs_no_second_factor_but_still_the_admin_permission(): void
     {
-        config(['mfa.step_up_required' => true]);
         $v = $this->v11();
+        $url = route('admin.companies.surveys.recalculate', [$v->company->id, $v->survey->id]);
 
-        $this->actingAs($v->owner)->post(route('admin.companies.surveys.recalculate', [$v->company->id, $v->survey->id]))->assertRedirect(route('mfa.challenge'));
+        // Sem verificação em duas etapas (removida): só as permissões normais valem.
+        $this->actingAs($v->owner)->post($url)->assertRedirect()->assertSessionHas('success');
+        $this->actingAs($v->admin)->post($url)->assertForbidden();
     }
 
     public function test_double_click_saves_one_response(): void

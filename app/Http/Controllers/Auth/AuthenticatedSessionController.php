@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
-use App\Services\Mfa\MfaService;
 use App\Support\CompanyPortal;
 use App\Support\WorkspaceManager;
 use App\Tenancy\TenantManager;
@@ -46,9 +45,6 @@ class AuthenticatedSessionController extends Controller
         $request->authenticate();
 
         $request->session()->regenerate();
-
-        // Cada login começa sem a marca de MFA (o step-up das ações sensíveis pede o código de novo).
-        app(MfaService::class)->clearVerified($request);
 
         $user = $request->user();
 

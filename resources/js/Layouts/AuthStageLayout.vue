@@ -1,7 +1,7 @@
 <script setup>
 /**
  * Layout das telas de autenticação: palco interativo (na marca do inquilino) e cartão do formulário. O GuestLayout
- * continua para as demais telas (MFA, escolha de workspace, assinatura pública de feedback). Também serve às telas públicas
+ * continua para as demais telas (escolha de workspace, assinatura pública de feedback). Também serve às telas públicas
  * de aviso (pesquisa fechada, agradecimento, link indisponível): slot `icon` antes do título e sem o link do palco.
  */
 import '../../css/auth-stage.css';

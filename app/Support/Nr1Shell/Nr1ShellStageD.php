@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 /**
  * Etapa D (V11): Documentos, Soluções Talents e Oportunidades no shell. Só apresentação e navegação: as props vêm dos
  * MESMOS controllers das telas atuais (acesso, publicação e regras idênticos) e as ações postam para as rotas que já
- * existem (inclusive o step-up de MFA de «Publicar»). Nenhuma regra de negócio nova.
+ * existem. Nenhuma regra de negócio nova.
  */
 final class Nr1ShellStageD
 {

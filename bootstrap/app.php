@@ -7,7 +7,6 @@ use App\Http\Middleware\EnsureComplaintCompanySelected;
 use App\Http\Middleware\EnsureDesligamentoCompanySelected;
 use App\Http\Middleware\EnsureFeedbackCompanySelected;
 use App\Http\Middleware\EnsureFeriasCompanySelected;
-use App\Http\Middleware\EnsureMfa;
 use App\Http\Middleware\EnsureModulePermission;
 use App\Http\Middleware\EnsureStrategicCalendarAccess;
 use App\Http\Middleware\EnsureSuggestionCompanySelected;
@@ -74,7 +73,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'super_admin' => EnsureSuperAdmin::class,
-            'mfa' => EnsureMfa::class,
             'survey.published' => EnsureSurveyPublished::class,
             'admin.can' => EnsureAdminPermission::class,
             'company' => EnsureCompanyAccess::class,

@@ -6,8 +6,6 @@ use App\Models\Company;
 use App\Models\Module;
 use App\Models\Plan;
 use App\Models\Subscription;
-use App\Models\User;
-use App\Services\Mfa\MfaService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
@@ -46,15 +44,6 @@ abstract class TestCase extends BaseTestCase
         $app->make('db')->purge();
 
         return $app;
-    }
-
-    /**
-     * Age como o usuário com a sessão de MFA já verificada agora (para as ações sensíveis do NR-1).
-     * Use com `User::factory()->...->mfaVerified()`.
-     */
-    protected function actingAsMfa(User $user): static
-    {
-        return $this->actingAs($user)->withSession([MfaService::SESSION_VERIFIED_AT => now()->getTimestamp()]);
     }
 
     protected function setUp(): void

@@ -70,7 +70,6 @@ use App\Http\Controllers\Admin\Meetings\MeetingController;
 use App\Http\Controllers\Admin\MethodologyCompanyController;
 use App\Http\Controllers\Admin\MethodologyController as AdminMethodologyController;
 use App\Http\Controllers\Admin\MethodologyFormTemplateController;
-use App\Http\Controllers\Admin\MfaResetController;
 use App\Http\Controllers\Admin\MonthlyHighlightController;
 use App\Http\Controllers\Admin\Nr1OpportunityController;
 use App\Http\Controllers\Admin\Nr1OrientationVideoController;
@@ -294,7 +293,7 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         Route::get('companies/{company}/surveys/{survey}/resultados-psicossociais', [PsychosocialResultsAdminController::class, 'show'])
             ->name('companies.surveys.results.show');
         Route::post('companies/{company}/surveys/{survey}/revisao-interna', [PsychosocialResultsAdminController::class, 'storeInternalReview'])
-            ->middleware('mfa:stepup')->name('companies.surveys.internal-review.store');
+            ->name('companies.surveys.internal-review.store');
         // Fluxo de revisão dos dois documentos finais (campanha V11): Em edição → Publicado.
         Route::get('companies/{company}/surveys/{survey}/documentos', [ReviewRoundAdminController::class, 'index'])
             ->name('companies.surveys.documents.index');
@@ -306,7 +305,7 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         Route::post('companies/{company}/surveys/{survey}/documentos/revisao/{round}/voltar-para-edicao', [ReviewRoundAdminController::class, 'reopen'])
             ->whereNumber('round')->name('companies.surveys.documents.reopen');
         Route::post('companies/{company}/surveys/{survey}/documentos/revisao/{round}/publicar', [ReviewRoundAdminController::class, 'publish'])
-            ->whereNumber('round')->middleware('mfa:stepup')->name('companies.surveys.documents.publish');
+            ->whereNumber('round')->name('companies.surveys.documents.publish');
         Route::get('companies/{company}/surveys/{survey}/documentos/versoes/{version}/download', [ReviewRoundAdminController::class, 'download'])
             ->whereNumber('version')->name('companies.surveys.documents.download');
         Route::post('companies/{company}/surveys/{survey}/publicar', [SurveyPublicationAdminController::class, 'publish'])
@@ -322,7 +321,7 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         Route::post('companies/{company}/surveys/{survey}/action-plan/generate-suggested', [ActionPlanAdminController::class, 'generateSuggestedPlan'])
             ->name('companies.surveys.action-plan.generate-suggested');
         Route::post('companies/{company}/surveys/{survey}/recalcular', [ActionPlanAdminController::class, 'recalculate'])
-            ->middleware('mfa:stepup')->name('companies.surveys.recalculate');
+            ->name('companies.surveys.recalculate');
         Route::post('companies/{company}/surveys/{survey}/ai-analysis', [ActionPlanAdminController::class, 'generateAiAnalysis'])
             ->name('companies.surveys.ai-analysis');
         Route::post('companies/{company}/surveys/{survey}/technical-opinion', [ActionPlanAdminController::class, 'generateTechnicalOpinion'])
@@ -332,7 +331,7 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         Route::get('companies/{company}/surveys/{survey}/nr1-reports/{type}', [ActionPlanAdminController::class, 'downloadNr1Report'])
             ->name('companies.surveys.nr1-reports.download');
         Route::get('companies/{company}/surveys/{survey}/dados-brutos/csv', [SurveyRawExportController::class, 'csv'])
-            ->middleware(['admin.can:nr1_dados_brutos,view', 'mfa:stepup'])
+            ->middleware('admin.can:nr1_dados_brutos,view')
             ->name('companies.surveys.raw-export.csv');
         Route::get('mapa-proposito', [PurposeMapCampaignController::class, 'index'])
             ->name('mapa-proposito.index');
@@ -1023,6 +1022,5 @@ Route::middleware(['auth', 'verified', 'super_admin', 'tenant.modules'])->prefix
         Route::get('users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
         Route::match(['put', 'patch'], 'users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
-        Route::post('users/{user}/mfa/reset', [MfaResetController::class, 'store'])->whereNumber('user')->name('users.mfa.reset');
     });
 });

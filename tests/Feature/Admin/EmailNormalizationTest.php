@@ -26,7 +26,7 @@ class EmailNormalizationTest extends TestCase
         parent::setUp();
 
         Mail::fake();
-        $this->owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $this->owner = User::factory()->talentsOwner()->create();
     }
 
     public function test_access_with_uppercase_and_spaces_reuses_the_existing_account(): void
@@ -35,7 +35,7 @@ class EmailNormalizationTest extends TestCase
         $b = $this->company('Beta');
         $existing = User::factory()->companyAdmin($a->id)->create(['email' => 'ana@x.com']);
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.store', $b), [
+        $this->actingAs($this->owner)->post(route('admin.companies.users.store', $b), [
             'name' => 'Ana', 'email' => ' Ana@X.com ', 'role' => UserRole::CompanyUser->value, 'is_active' => true, 'permissions' => [],
         ])->assertRedirect(route('admin.companies.users.index', $b));
 
@@ -48,7 +48,7 @@ class EmailNormalizationTest extends TestCase
         $a = $this->company('Alfa');
         User::factory()->companyAdmin($a->id)->create(['email' => 'ana@x.com']);
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.store', $a), [
+        $this->actingAs($this->owner)->post(route('admin.companies.users.store', $a), [
             'name' => 'Ana', 'email' => 'ANA@x.com', 'role' => UserRole::CompanyUser->value, 'is_active' => true, 'permissions' => [],
         ])->assertSessionHasErrors('email');
 
@@ -59,7 +59,7 @@ class EmailNormalizationTest extends TestCase
     {
         $a = $this->company('Alfa');
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.users.store', $a), [
+        $this->actingAs($this->owner)->post(route('admin.companies.users.store', $a), [
             'name' => 'Bia', 'email' => ' Bia@Empresa.COM ', 'role' => UserRole::CompanyUser->value, 'is_active' => true, 'permissions' => [],
         ])->assertRedirect();
 
@@ -72,7 +72,7 @@ class EmailNormalizationTest extends TestCase
         User::factory()->companyAdmin($a->id)->create(['email' => 'ana@x.com']);
         $bruno = User::factory()->companyUser($a->id)->create(['email' => 'bruno@x.com']);
 
-        $this->actingAsMfa($this->owner)->put(route('admin.companies.users.update', [$a, $bruno]), [
+        $this->actingAs($this->owner)->put(route('admin.companies.users.update', [$a, $bruno]), [
             'name' => 'Bruno', 'email' => 'Ana@X.com', 'role' => UserRole::CompanyUser->value, 'is_active' => true, 'permissions' => [],
         ])->assertSessionHasErrors('email');
 
@@ -83,7 +83,7 @@ class EmailNormalizationTest extends TestCase
     {
         $admin = User::factory()->companyAdmin($this->company('Alfa')->id)->create(['email' => 'ana@x.com']);
 
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
+        $this->actingAs($this->owner)->post(route('admin.companies.store'), [
             'name' => 'Nova', 'contact_email' => 'Ana@X.com ', 'is_active' => true, 'modules' => ['nr1' => true],
         ])->assertSessionHasNoErrors();
 
@@ -93,7 +93,7 @@ class EmailNormalizationTest extends TestCase
 
     public function test_new_company_saves_company_and_admin_email_in_lowercase(): void
     {
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
+        $this->actingAs($this->owner)->post(route('admin.companies.store'), [
             'name' => 'Nova', 'contact_email' => ' Contato@Nova.COM ', 'is_active' => true, 'modules' => ['nr1' => true],
         ])->assertRedirect();
 
@@ -103,12 +103,12 @@ class EmailNormalizationTest extends TestCase
 
     public function test_editing_the_company_email_saves_it_in_lowercase_for_company_and_pending_admin(): void
     {
-        $this->actingAsMfa($this->owner)->post(route('admin.companies.store'), [
+        $this->actingAs($this->owner)->post(route('admin.companies.store'), [
             'name' => 'Nova', 'contact_email' => 'contato@nova.com', 'is_active' => true, 'modules' => ['nr1' => true],
         ]);
         $company = Company::query()->where('name', 'Nova')->firstOrFail();
 
-        $this->actingAsMfa($this->owner)->put(route('admin.companies.update', $company), [
+        $this->actingAs($this->owner)->put(route('admin.companies.update', $company), [
             'name' => 'Nova', 'contact_email' => ' Novo@Nova.COM ', 'is_active' => true, 'modules' => ['nr1' => true],
         ])->assertRedirect();
 

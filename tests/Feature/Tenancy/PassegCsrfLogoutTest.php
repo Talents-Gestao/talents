@@ -69,19 +69,19 @@ class PassegCsrfLogoutTest extends TestCase
 
     public function test_the_control_without_token_is_419_so_the_sweep_below_means_something(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         $session = $this->browserSession('/passeg');
 
-        $this->actingAsMfa($owner);
+        $this->actingAs($owner);
         $this->browserCall($session, 'POST', '/passeg/logout', withToken: false)->assertStatus(419);
     }
 
     public function test_logout_in_passeg_goes_to_passeg_login_and_only_touches_passeg_cookies(): void
     {
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         $session = $this->browserSession('/passeg');
 
-        $this->actingAsMfa($owner);
+        $this->actingAs($owner);
         $response = $this->browserCall($session, 'POST', '/passeg/logout');
 
         $response->assertRedirect('/passeg/login');
@@ -97,10 +97,10 @@ class PassegCsrfLogoutTest extends TestCase
 
     public function test_logout_in_talents_keeps_working_at_the_root_and_never_sets_passeg_cookies(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $session = $this->browserSession('');
 
-        $this->actingAsMfa($owner);
+        $this->actingAs($owner);
         $response = $this->browserCall($session, 'POST', '/logout');
 
         $response->assertRedirect('/');
@@ -131,9 +131,9 @@ class PassegCsrfLogoutTest extends TestCase
     public function test_no_post_screen_of_passeg_answers_419_with_an_authenticated_session_and_valid_token(): void
     {
         Queue::fake();
-        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->mfaVerified()->create());
+        $owner = $this->inPasseg(fn () => User::factory()->talentsOwner()->create());
         $session = $this->browserSession('/passeg');
-        $this->actingAsMfa($owner);
+        $this->actingAs($owner);
 
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn (RoutingRoute $route) => array_intersect(['POST', 'PUT', 'PATCH', 'DELETE'], $route->methods()) !== []

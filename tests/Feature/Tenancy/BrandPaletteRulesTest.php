@@ -174,12 +174,12 @@ class BrandPaletteRulesTest extends TestCase
 
     public function test_admin_page_of_each_tenant_ships_its_palette(): void
     {
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
-        $talents = $this->actingAsMfa($owner)->get('/admin/companies')->assertOk()->getContent();
+        $owner = User::factory()->talentsOwner()->create();
+        $talents = $this->actingAs($owner)->get('/admin/companies')->assertOk()->getContent();
         $this->assertStringNotContainsString('--brand-632a7e:', $talents);
 
-        [$passegOwner] = $this->inPasseg(fn () => [User::factory()->talentsOwner()->mfaVerified()->create()]);
-        $html = $this->actingAsMfa($passegOwner)->get('/passeg/admin/companies')->assertOk()->getContent();
+        [$passegOwner] = $this->inPasseg(fn () => [User::factory()->talentsOwner()->create()]);
+        $html = $this->actingAs($passegOwner)->get('/passeg/admin/companies')->assertOk()->getContent();
         $this->assertStringContainsString('--brand-632a7e:27 42 74', $html);
     }
 

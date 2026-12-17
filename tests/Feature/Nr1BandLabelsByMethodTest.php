@@ -102,7 +102,7 @@ class Nr1BandLabelsByMethodTest extends TestCase
         $campaign = $this->v11Campaign(true);
         $campaign->survey->forceFill(['requires_publication' => true, 'published_at' => now()])->save();
         $survey = $campaign->survey->fresh();
-        $owner = User::factory()->talentsOwner()->mfaVerified()->create();
+        $owner = User::factory()->talentsOwner()->create();
         $admin = User::factory()->companyAdmin($campaign->company->id)->create();
         $query = ['empresa' => $campaign->company->id, 'campanha' => $survey->id];
 

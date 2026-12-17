@@ -14,7 +14,7 @@ import { useNr1Toast } from './useNr1Toast';
 
 /**
  * «Parecer» da campanha V11 (antiga Central de documentos): parecer técnico (Talents), revisão e publicação e, por
- * último, o Inventário de Riscos Psicossocial. Na revisão: iniciar, gerar os documentos e publicar (com o MFA recente).
+ * último, o Inventário de Riscos Psicossocial. Na revisão: iniciar, gerar os documentos e publicar.
  * Rodadas paradas no antigo fluxo de revisão externa podem ser publicadas ou voltar para edição. A empresa só vê a rodada publicada, a ciência e a integração ao PGR. Só apresentação:
  * cada ação posta para a rota que já existe.
  */
@@ -106,7 +106,7 @@ const confirmPgr = () => pgrForm.post(props.documents.urls.pgrIntegration, { pre
                         </div>
 
                         <div class="n1-docactions no-print">
-                            <Nr1Button variant="primary" size="sm" :disabled="!round.actions.publish" @click="post(documents.urls.publish, 'Documentos publicados para a empresa.', {}, 'Publicar os documentos para a empresa? A publicação pede a verificação em duas etapas recente.')">Publicar</Nr1Button>
+                            <Nr1Button variant="primary" size="sm" :disabled="!round.actions.publish" @click="post(documents.urls.publish, 'Documentos publicados para a empresa.', {}, 'Publicar os documentos para a empresa?')">Publicar</Nr1Button>
                         </div>
 
                         <dl v-if="round.published_at" class="n1-docmeta">

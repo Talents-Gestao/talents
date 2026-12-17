@@ -7,7 +7,7 @@ import { useNr1Toast } from './useNr1Toast';
 
 /**
  * Revisão interna da Talents (só a consultoria; a empresa nunca recebe este bloco). Categorias de
- * verificação, encaminhamento e anotações; salvar passa pelo step-up de MFA da rota existente.
+ * verificação, encaminhamento e anotações; salvar usa a rota existente.
  */
 const props = defineProps({
     review: { type: Object, required: true },
