@@ -38,6 +38,9 @@ class FinanceAuditLog extends Model
     /** DRE: mês fechado e reaberto (auditable = DreMonthClosing; new_value = «AAAA-MM»; reabertura com motivo). */
     public const FIELD_DRE_MONTH_CLOSED = 'dre_month_closed';
 
+    /** DRE: importação de planilha, uma entrada por importação confirmada (auditable = usuário; new_value = quantos valores mudaram; motivo = resumo com o arquivo). */
+    public const FIELD_DRE_IMPORT = 'dre_import';
+
     public const FIELD_DRE_MONTH_REOPENED = 'dre_month_reopened';
 
     /** DRE: contas e linhas de serviço (auditable = DreAccount/DreServiceLine; old/new = nome ou situação). */

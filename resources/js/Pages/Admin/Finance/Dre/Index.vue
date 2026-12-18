@@ -10,6 +10,7 @@ import DreEvolutionChart from '@/Components/Dre/DreEvolutionChart.vue';
 import DreGuide from '@/Components/Dre/DreGuide.vue';
 import DreHero from '@/Components/Dre/DreHero.vue';
 import DreHistoryDrawer from '@/Components/Dre/DreHistoryDrawer.vue';
+import DreImportModal from '@/Components/Dre/DreImportModal.vue';
 import DreLaunchForm from '@/Components/Dre/DreLaunchForm.vue';
 import DreLinesChart from '@/Components/Dre/DreLinesChart.vue';
 import DreTable from '@/Components/Dre/DreTable.vue';
@@ -160,6 +161,16 @@ const submitReopen = () => {
     });
 };
 
+/** Importar planilha: com valores não salvos na tela, pede para salvar ou descartar antes (a importação recarrega). */
+const importOpen = ref(false);
+const openImport = async () => {
+    if (entries.dirtyKeys.length) {
+        await confirmDialog({ title: 'Há valores não salvos', message: 'Salve ou descarte as alterações antes de importar uma planilha.', confirmLabel: 'Entendi', variant: 'primary' });
+        return;
+    }
+    importOpen.value = true;
+};
+
 const createDefaultChart = () => router.post(route('admin.dre.plano-padrao.store'), {}, { preserveScroll: true, preserveState: true });
 </script>
 
@@ -180,6 +191,7 @@ const createDefaultChart = () => router.post(route('admin.dre.plano-padrao.store
                     :loading="loading"
                     @change="go"
                     @accounts="drawer = 'accounts'"
+                    @import="openImport"
                     @history="openHistory"
                     @close-month="closeMonth"
                     @reopen-month="openReopen"
@@ -247,6 +259,7 @@ const createDefaultChart = () => router.post(route('admin.dre.plano-padrao.store
             @close="drawer = null"
             @create-chart="createDefaultChart"
         />
+        <DreImportModal v-if="can.edit" :show="importOpen" :year="grid.year" :years="years" @close="importOpen = false" />
         <DreHistoryDrawer :show="drawer === 'history'" :history="history" :loading="historyLoading" @close="drawer = null" @load="loadHistory" />
 
         <Modal :show="reopen.show" max-width="md" @close="reopen.show = false">

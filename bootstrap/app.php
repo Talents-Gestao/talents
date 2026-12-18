@@ -100,6 +100,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('tenants:run', ['rhid:import-closed-day'])
             ->dailyAt('00:30')
             ->timezone('America/Sao_Paulo');
+        $schedule->command('tenants:run', ['dre:prune-imports'])->hourly();
         $schedule->command('tenants:run', ['nr1:generate-action-measures'])
             ->hourly()
             ->timezone('America/Sao_Paulo');
